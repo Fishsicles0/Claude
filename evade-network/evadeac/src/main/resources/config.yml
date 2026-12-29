@@ -51,7 +51,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, clientscan]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -473,6 +473,13 @@ checks:
     min-ms: 150
     alert-vl: 1
     cancel: false
+  crystalaura:
+    # broke an end crystal within one of their own ticks after it showed up, 8 of the last 10 times
+    enabled: true
+    window: 10
+    quick: 8
+    alert-vl: 1
+    cancel: false
   slowtimer:
     # 200 ticks in a row that were on average further apart than min-gap-ms, without any freeze, "buffer" times
     enabled: true
@@ -751,7 +758,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, clientscan]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]

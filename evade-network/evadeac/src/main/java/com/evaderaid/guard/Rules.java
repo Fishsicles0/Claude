@@ -51,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *  <li><b>airplace</b>   placed blocks against thin air</li>
  *  <li><b>badface</b>    clicked the side of a block that faces away from them</li>
  *  <li><b>pingspoof</b>  answers keep-alives late but everything else on time</li>
+ *  <li><b>crystalaura</b> breaks end crystals the moment they appear</li>
  *  <li><b>slowtimer</b>  runs the game evenly slower than 20 ticks a second</li>
  * </ul>
  * Ideas: Grim, Vulcan, TotemGuard, CultAC and NoCheatPlus publish what they look for. The code is our own.
@@ -73,6 +74,8 @@ final class Rules implements Listener {
         int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
         long digTick;
+        final Map<Integer, long[]> crystals = new ConcurrentHashMap<>(); // entity id -> {sent, client tick it was seen}
+        final ArrayDeque<Boolean> crystalHits = new ArrayDeque<>();
         int pack, lastPack, packs;
         volatile int finTicks;
         volatile long finKey = Long.MIN_VALUE;
@@ -272,6 +275,16 @@ final class Rules implements Listener {
 
     void send(PacketSendEvent e) {
         var t = e.getPacketType();
+        if (t == PacketType.Play.Server.SPAWN_ENTITY) {
+            var w = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity(e);
+            UUID id = e.getUser().getUUID();
+            if (id == null || w.getEntityType() != com.github.retrooper.packetevents.protocol.entity.type.EntityTypes.END_CRYSTAL) return;
+            S s = s(id);
+            if (s.crystals.size() > 100) s.crystals.clear();
+            s.crystals.put(w.getEntityId(), new long[]{System.nanoTime(), -1});
+            if (g.sight != null) g.sight.ask(id);
+            return;
+        }
         if (t != PacketType.Play.Server.KEEP_ALIVE && t != PacketType.Play.Server.PLAYER_POSITION_AND_LOOK && t != PacketType.Play.Server.PLAYER_ROTATION
                 && t != PacketType.Play.Server.RESPAWN && t != PacketType.Play.Server.JOIN_GAME) return;
         UUID id = e.getUser().getUUID();
@@ -358,6 +371,7 @@ final class Rules implements Listener {
                     s.hitGap = (s.hitNs - s.tickNs) / 1e6;
                 }
             }
+            if (attack && ticks && !s.crystals.isEmpty()) crystal(d, s, target);
             if (attack && ticks) {
                 if (s.attackTarget != Integer.MIN_VALUE && s.attackTarget != target) {
                     strike(d, s, "multiaura", "tick", 2, 30_000, "hit two different targets in one game tick, twice in 30 s (the crosshair can only be on one)");
@@ -405,6 +419,22 @@ final class Rules implements Listener {
         strike(d, s, "packetorder", "", g.ci("checks.packetorder.buffer", 4), 20_000,
                 "sent " + what + " after that tick's movement, again and again (the game always clicks first, then moves; auras that hit \"post\" do this)");
         cancel(e, "packetorder");
+    }
+
+    /** 3.0.0 crystal aura: how many of their own ticks passed between seeing the crystal and hitting it. Nobody reacts in 50 ms, every time. */
+    private void crystal(PData d, S s, int target) {
+        long[] c = s.crystals.remove(target);
+        if (c == null || g.sight == null) return;
+        long took = c[1] < 0 ? 0 : s.tickNo - c[1];
+        if (g.cb("checks.crystalaura.debug", false)) g.getLogger().info("[crystal] " + d.name + " " + took);
+        s.crystalHits.addLast(took <= 1);
+        int window = g.ci("checks.crystalaura.window", 10), need = g.ci("checks.crystalaura.quick", 8);
+        while (s.crystalHits.size() > window) s.crystalHits.pollFirst();
+        int quick = 0;
+        for (boolean q : s.crystalHits) if (q) quick++;
+        if (s.crystalHits.size() < window || quick < need) return;
+        s.crystalHits.clear();
+        strike(d, s, "crystalaura", "", 1, 60_000, "broke " + quick + " of " + window + " end crystals within a tick of seeing them (people need at least 3)");
     }
 
     /**
@@ -583,6 +613,10 @@ final class Rules implements Listener {
         if (s.actedAfterSlot && d.nativeClient)
             strike(d, s, "slotswap", "", g.ci("checks.slotswap.buffer", 3), 60_000, "switched slot, used it and switched back in one game tick (attribute swap / silent pot; the game sends one switch a tick)");
         s.tickEnds = true;
+        if (!s.crystals.isEmpty() && g.sight != null) {
+            long seen = g.sight.clockNs(d.id);
+            for (long[] c : s.crystals.values()) if (c[1] < 0 && c[0] <= seen) c[1] = s.tickNo;
+        }
         flick(d, s);
         for (int i = 0; i < 5; i++) {
             s.looks[i][0] = s.looks[i + 1][0];

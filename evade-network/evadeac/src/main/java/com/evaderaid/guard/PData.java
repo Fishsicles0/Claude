@@ -162,6 +162,8 @@ final class PData {
     final ArrayDeque<Double> kbSizes = new ArrayDeque<>();
     // rotations
     volatile double attackSpeed = 4; // 3.0.0: cached attribute, for the hit cooldown
+    final java.util.ArrayDeque<Object[]> stealTimes = new java.util.ArrayDeque<>(); // 3.0.0: {time, item type}
+    org.bukkit.Material lastStealType;
     volatile int ksSince = 99, airSwings; // 3.0.0: ticks from the last cooldown reset to this hit; swings at nothing
     int ksResetTick = -100; // client tick of the last hit, miss or slot change
     volatile long rocketAt; // 3.0.0: last elytra rocket

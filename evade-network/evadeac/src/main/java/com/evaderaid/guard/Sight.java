@@ -57,6 +57,12 @@ final class Sight implements org.bukkit.event.Listener {
         return playerIds.containsKey(entity);
     }
 
+    /** Sends this viewer a ping at the end of this tick, so we know when they saw what was sent before it. */
+    void ask(UUID id) {
+        V v = views.get(id);
+        if (v != null) v.dirty = true;
+    }
+
     long clockNs(UUID id) {
         V v = views.get(id);
         return v == null ? 0 : v.clock;

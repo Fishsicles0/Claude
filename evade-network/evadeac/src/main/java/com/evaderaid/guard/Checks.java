@@ -816,6 +816,22 @@ final class Checks implements Listener {
         long now = System.currentTimeMillis();
         long gap = now - d.lastStealAt;
         d.lastStealAt = now;
+        Material type = e.getCurrentItem() == null ? Material.AIR : e.getCurrentItem().getType();
+        // 3.0.0: many different items gone within a few ticks (more than one row of slots, so no quick drag either)
+        synchronized (d.stealTimes) {
+            d.stealTimes.addLast(new Object[]{now, type});
+            while (!d.stealTimes.isEmpty() && now - (long) d.stealTimes.peekFirst()[0] > 200) d.stealTimes.pollFirst();
+            if (d.stealTimes.size() >= 10 && d.stealTimes.stream().map(x -> x[1]).distinct().count() >= 3) {
+                int n = d.stealTimes.size();
+                d.stealTimes.clear();
+                d.stealStreak = 0;
+                g.alerts.flag(d, "cheststeal", n + " different items taken out of a container within 0.2 s", 2);
+                return;
+            }
+        }
+        // shift + double click takes every stack of one item in one go: that is the game, not a stealer
+        if (type == d.lastStealType && gap < 5) return;
+        d.lastStealType = type;
         // 1.8.3: shift-dragging the mouse over neighbouring slots (Mouse Tweaks, Inventory Tweaks, Lunar/Feather drag)
         // moves an item each time the cursor crosses a slot, which a fast hand does in 15-35 ms. Neighbouring slots only
         // count when they come quicker than a mouse can cross a slot (drag-gap-ms); jumps across the chest always count.

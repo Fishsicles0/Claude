@@ -114,7 +114,8 @@ final class Panel implements Listener {
             new Info("airplace", "World", Material.GLASS, "Places blocks against thin air"),
             new Info("badface", "World", Material.STONE, "Clicks the side of a block that faces away from them (scaffold, nuker)"),
             new Info("pingspoof", "Watchers", Material.CLOCK, "Fakes a high ping: slow keep-alives, fast real answers"),
-            new Info("slowtimer", "Movement", Material.SOUL_SAND, "Runs the game evenly slower than 20 ticks a second"),
+            new Info("crystalaura", "Combat", Material.END_CRYSTAL, "Breaks end crystals the moment they appear, every time"),
+            new Info("slowtimer", "Movement", Material.SOUL_SAND, "Runs the game steadily slower than 20 ticks a second"),
             new Info("nojumpdelay", "Movement", Material.SLIME_BLOCK, "Jumps again before the game's 10-tick jump delay with the key held"),
             new Info("packetorder", "Watchers", Material.COMPARATOR, "Clicks sent after the tick's movement, which the game never does (post auras)"),
             new Info("clientscan", "Watchers", Material.ENDER_EYE, "Join scan: asks the client's own game which cheat mods it has"));

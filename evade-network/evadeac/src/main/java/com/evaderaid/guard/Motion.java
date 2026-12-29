@@ -214,7 +214,7 @@ final class Motion {
 
     /** 1 when this hit is surely fully charged and lands on a player: a sprinter is always slowed to 60% by it. */
     private int full(PData d, int target) {
-        return d.nativeClient && g.sight != null && g.sight.isPlayer(target) && (d.mTick - d.ksResetTick - 1) * d.attackSpeed / 20.0 > 0.95 ? 1 : 0;
+        return d.nativeClient && g.sight != null && g.sight.isPlayer(target) && (d.attackSpeed >= 40 || (d.mTick - d.ksResetTick - 1) * d.attackSpeed / 20.0 > 0.95) ? 1 : 0;
     }
 
     /** Network thread: packets the server sends them that change how they move. */
@@ -928,8 +928,8 @@ final class Motion {
         if (attacked && g.cb("checks.motion.debug", false))
             g.getLogger().info(String.format(Locale.ROOT, "[keep] %s full %s sprint %s(%d) kb %s pend %d push %d wall %s best %.4f slow %.4f", d.name, s.slowSure, s.sprint, s.sprintChangedAgo, kb != null, s.pending.size(), s.push, wallNear, bestH, bestSlow));
         // 3.0.0 keep sprint, exact: the tick fits the maths only if the hit did not slow them, and it had to
-        if (attacked && s.slowSure && s.sprint && s.sprintChangedAgo > 3 + d.pingMax / 50 && kb == null && s.pending.isEmpty() && s.push == 0
-                && !wallNear && bestH <= H_TOL && Math.hypot(s.dx, s.dz) > 0.1 && !g.skip(p, d, "keepsprint")) {
+        if (attacked && s.slowSure && s.sprint && s.sprintChangedAgo > 3 + d.pingMax / 50 && kb == null && s.pending.isEmpty()
+                && bestH < 0.001 && Math.hypot(s.dx, s.dz) > 0.1 && !g.skip(p, d, "keepsprint")) {
             if (bestSlow > 0.02) {
                 if (++s.kept >= g.ci("checks.keepsprint.exact-buffer", 3)) {
                     s.kept = 0;

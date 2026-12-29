@@ -237,7 +237,7 @@ final class Alerts {
             java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6),
             java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55),
             java.util.Map.entry("elytra", 0.55), java.util.Map.entry("packetorder", 0.55), java.util.Map.entry("spoof", 0.6), java.util.Map.entry("multibreak", 0.55), java.util.Map.entry("vehicle", 0.45),
-            java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("nojumpdelay", 0.5));
+            java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("crystalaura", 0.5), java.util.Map.entry("nojumpdelay", 0.5));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -332,6 +332,7 @@ final class Alerts {
             case "badface" -> "Hidden Face Click";
             case "pingspoof" -> "Ping Spoof";
             case "slowtimer" -> "Slow Timer";
+            case "crystalaura" -> "Crystal Aura";
             case "nojumpdelay" -> "No Jump Delay";
             case "packetorder" -> "Packet Order";
             case "clientscan" -> "Cheat Client (join scan)";

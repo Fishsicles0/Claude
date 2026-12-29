@@ -75,7 +75,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 2.0.0 movement prediction (the method Grim made famous; our own code)
             "motion", "gravity",
             // 3.0.0 rule book, elytra flight, join scan (ideas from Grim, Vulcan, TotemGuard, CultAC, NoCheatPlus, CheckHacks; our own code)
-            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -739,7 +739,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 3.0.0: rule book, elytra flight, vehicles and the join scan are on, alert only.");
     }
 
-    static final List<String> NEW_300 = List.of("multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
+    static final List<String> NEW_300 = List.of("multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
 
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
@@ -747,7 +747,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
             "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor", "motion", "gravity",
-            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
 
     /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
     String modeText() {
