@@ -5,7 +5,7 @@ NEW: real Minecraft 1.21.11 clients (Fabric dev launch, headless under Xvfb, sof
 (tests/realclient-2.0.0/RealBot.java) through the normal key bindings, left/right click and whole mouse steps.
 Lag proxies: 40 and 125 ms one way + 12 ms jitter.
 
-LIVE DATA (Dec 18-21): 48 joins, nearly all John. Flags: MrCleann69 Fly "still rising after 15 updates" twice
+LIVE DATA (Dec 18-21): 48 joins, nearly all John. Flags: a fair player Fly "still rising after 15 updates" twice
 (Dec 18, Dec 20). Reproduced on the real-client rig (fair player stepping up slabs mid-jump) and fixed.
 
 1) MOVEMENT PREDICTION (Motion = sideways, Gravity = up/down), fair real clients

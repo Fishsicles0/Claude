@@ -256,6 +256,7 @@ final class PData {
     volatile double reachRange = 3.0, aimTrackScore;
     volatile boolean swimLow;
     volatile boolean smaller; // 3.1.0: scaled down
+    volatile long crouchAt; // 3.1.0: last time they were not simply standing
     volatile long respawnPacketAt; // 1.9.0: the client itself pressed Respawn (not a plugin)
     volatile String clientVersion = "?";
     // W-Tap (network thread) and Auto Pot (main thread)

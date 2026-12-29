@@ -80,7 +80,7 @@ Earlier versions were tested with mineflayer bots, which don't move, click or ta
 - **Inventory Move:** movement keys held for 10 ticks with a container open. The game lets go of every key when a screen opens.
 
 ### False alarms found with the real client and fixed
-- **Fly "still rising after 15 updates":** fired on fair players stepping up slabs and stairs mid-jump. This is the alert MrCleann69 got on live. Gravity now judges rising exactly, so the old rule only runs where prediction doesn't (Bedrock, older clients).
+- **Fly "still rising after 15 updates":** fired on fair players stepping up slabs and stairs mid-jump. This is the alert a fair player got on live. Gravity now judges rising exactly, so the old rule only runs where prediction doesn't (Bedrock, older clients).
 - **No Miss Cooldown is now OFF.** It was marked PROOF, but it was wrong. The real game clears its 10-tick miss cooldown as soon as you let go of the mouse button, so a fair player who clicks can swing again 1-3 ticks after a miss. It fired about 45 times a minute on fair real clients in PvP. It is also no longer a PROOF check.
 - **Block Aim:** fired on players breaking blocks right after swimming (the swimming eye height wasn't tried). All eye heights are tried now.
 - Velocity, Super Knockback and Keep Sprint stayed quiet on real clients, which confirms they only fired on the old bots.
@@ -183,7 +183,7 @@ Tests: John's self-tests 16 + 22 pass; rig re-run: fair turn-round fighter with 
 
 **EvadeAC-1.8.1.jar** replaced EvadeAC-1.8.0.jar (superseded by 1.8.2). Test log: tests/evadeac-1.8.1-test-run.txt.
 
-**Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9): it only adds `jxmp` to `exempt.aitrigger`. Freezes and cancels stay exactly as they are, so live stays alert-only. New keys use their defaults when missing.
+**Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9): it only adds one allowed player to `exempt.aitrigger`. Freezes and cancels stay exactly as they are, so live stays alert-only. New keys use their defaults when missing.
 
 ### False alarms fixed
 - **Ghost watcher could take fair hits.** The client hits the closest entity under the crosshair, so a fighter who spun round toward an enemy behind them could click the invisible ghost first, and 4 such "facing" hits in 2 s alerted. Now the ghost is parked under the ground while their head turns fast or a real player is behind them (`ghost.park`), and a ghost hit with a real player in the same line is never counted (`ghost.facing-clear-degrees`). Kill aura still hits it and is still caught.
@@ -193,7 +193,7 @@ Tests: John's self-tests 16 + 22 pass; rig re-run: fair turn-round fighter with 
 - **Auto Block:** the last few ticks of eating/blocking (plus ping) no longer count.
 - **Place While Dig:** only while still looking at the block being dug (it could stay "digging" after an insta-break).
 - **Nuker, Fast Break, Fast Place, Chest Steal** now pause during lag spikes like the other timing checks.
-- **jxmp's allowed Auto Clicker** is exempt from the AI trigger-bot check too (it was already exempt from clicks and trigger bot).
+- **A player with an allowed auto clicker** is exempt from the AI trigger-bot check too (it was already exempt from clicks and trigger bot).
 
 ### Fixes
 - **Smart freezes** count only checks that are allowed to freeze when they add up confidence (alert-only checks no longer push a freeze over the line).

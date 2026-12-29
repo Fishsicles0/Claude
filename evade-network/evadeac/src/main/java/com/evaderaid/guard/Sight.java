@@ -543,7 +543,7 @@ final class Sight implements org.bukkit.event.Listener {
                 double[] h0 = v.exBox;
                 v.exSoon.clear();
                 for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
-                others(v, target);
+                others(d, v, target);
             }
             // exact hitbox: judged when the look for this tick arrives
             v.hbTarget = target;
@@ -562,7 +562,7 @@ final class Sight implements org.bukkit.event.Listener {
     }
 
     /** 3.1.0: players standing between the two: the game always hits the nearest one, so a hit can't go through somebody. */
-    private void others(V v, int target) {
+    private void others(PData d, V v, int target) {
         v.exOther.clear();
         for (var en : v.ents.entrySet()) {
             E o = en.getValue();
@@ -572,7 +572,8 @@ final class Sight implements org.bukkit.event.Listener {
             PData od = playerIds.get(en.getKey()) == null ? null : g.dataAsync(playerIds.get(en.getKey()));
             if (od == null || od.swimLow || od.creativeOrSpectator || od.smaller) continue;
             List<double[]> at = new ArrayList<>(4);
-            double[] h = o.hist[0].clone();
+            double tall = System.currentTimeMillis() - od.crouchAt > 1000 + 2L * d.pingMax ? 1.72 : 1.42; // a crouching player is 1.5 high
+            double[] h = {o.hist[0][0], o.hist[0][1], o.hist[0][2], tall};
             at.add(h);
             if (o.histN > 1) at.add(o.hist[1].clone());
             if (o.steps > 0) at.add(new double[]{o.rx + (o.tx - o.rx) / o.steps, o.ry + (o.ty - o.ry) / o.steps, o.rz + (o.tz - o.rz) / o.steps});
@@ -588,7 +589,7 @@ final class Sight implements org.bukkit.event.Listener {
             for (int i = 0; i < at.length && all; i++)
                 for (double h : hs) {
                     double[] c = at[i];
-                    double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, new double[]{c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + 1.45, c[2] + W}, -0.08, 8);
+                    double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, new double[]{c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + at[0][3] + 0.08, c[2] + W}, -0.08, 8);
                     if (t < 0 || t > reach - 0.4) {
                         all = false;
                         break;
@@ -1017,5 +1018,6 @@ final class Sight implements org.bukkit.event.Listener {
         AttributeInstance sc = p.getAttribute(Attribute.SCALE);
         d.smaller = sc != null && Math.abs(sc.getValue() - 1) > 0.01;
         d.swimLow = p.isSwimming() || p.isGliding() || p.isRiptiding();
+        if (p.isSneaking() || p.getPose() != org.bukkit.entity.Pose.STANDING) d.crouchAt = System.currentTimeMillis();
     }
 }

@@ -351,7 +351,7 @@ final class Checks implements Listener {
                 }
                 int jump = amp(p, PotionEffectType.JUMP_BOOST);
                 // 2.0.0: movement prediction judges rising exactly; this rough count fired on fair players stepping
-                // up slabs and stairs mid-jump (seen live on MrCleann69 and on the real-client rig), so it now only
+                // up slabs and stairs mid-jump (seen live on a fair player and on the real-client rig), so it now only
                 // runs where prediction can't (Bedrock, prediction off, no packetevents)
                 boolean predicted = g.motion != null && g.cb("checks.gravity.enabled", true) && !d.bedrock && g.motion.covers(d.id);
                 if (!predicted && dy > 0 && d.airMoves > 14 + 4 * Math.max(0, jump + 1) && jump < 3) {
