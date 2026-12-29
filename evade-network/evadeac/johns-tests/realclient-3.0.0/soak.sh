@@ -8,4 +8,4 @@ rm -rf /tmp/srv/evade/plugins/EvadeAC
 /tmp/rt/srv.sh start evade 25599 /tmp/jars/pe.jar $(ls -t /home/user/Claude/evade-network/evadeac/target/EvadeAC-3*.jar | head -1) </dev/null >/tmp/swap.log 2>&1
 /tmp/rt/rc2.sh FairE 25611 </dev/null; sleep 9; /tmp/rt/rc2.sh CheatBE 25612 </dev/null; sleep 9; /tmp/rt/rc2.sh CheatAE ${APORT:-25599} </dev/null
 timeout 150 /tmp/rt/waitin.sh evade CheatAE CheatBE FairE
-python3 -I /tmp/rt/run.py evade /tmp/$1.json '^(LONG FAIR|FAIR)' > /tmp/$1.txt 2>&1
+python3 -I /tmp/rt/run.py evade /tmp/$1.json "${2:-^(LONG FAIR|FAIR)}" > /tmp/$1.txt 2>&1

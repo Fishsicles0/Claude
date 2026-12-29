@@ -74,6 +74,8 @@ final class Rules implements Listener {
         int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
         long digTick, longGapNs;
+        final Map<Long, Long> ghosts = new java.util.HashMap<>(); // spots where their own screen may show a block we refused -> when
+        final ArrayDeque<Long> airPlaces = new ArrayDeque<>();
         final Map<Integer, long[]> crystals = new ConcurrentHashMap<>(); // entity id -> {sent, client tick it was seen}
         final ArrayDeque<Boolean> crystalHits = new ArrayDeque<>();
         int pack, lastPack, packs;
@@ -764,9 +766,18 @@ final class Rules implements Listener {
         if (d == null || p.getGameMode() == GameMode.CREATIVE || g.skip(p, d, "airplace")) return;
         Block b = e.getBlockPlaced();
         if (!b.equals(e.getBlockAgainst()) || !e.getBlockReplacedState().getType().isAir()) return;
-        // clicking a block somebody else just broke looks the same for a ping, so it has to keep happening
-        if (d.buffer("airplace", System.currentTimeMillis()) >= g.ci("checks.airplace.buffer", 4)) {
-            d.resetBuffer("airplace");
+        // a block the server refused (they still stood there, say) is on their screen until the answer is back, and they build on it
+        S st = s(d.id);
+        Long ghost = st.ghosts.get(b.getBlockKey());
+        if (ghost != null && System.currentTimeMillis() - ghost < 1000 + 3L * d.pingMax) return;
+        // clicking blocks that somebody else (or a plugin) just removed looks the same until the news arrives, so it has to
+        // keep happening for longer than any news takes
+        ArrayDeque<Long> q = st.airPlaces;
+        long now = System.currentTimeMillis();
+        q.addLast(now);
+        while (now - q.peekFirst() > 20_000) q.pollFirst();
+        if (q.size() >= g.ci("checks.airplace.buffer", 4) && now - q.peekFirst() > 1500 + 2L * d.pingMax) {
+            q.clear();
             g.alerts.flag(d, "airplace", "placed " + b.getType().name().toLowerCase(Locale.ROOT) + " against thin air (the game needs a block to click)", 1);
         }
         if (g.cb("checks.airplace.cancel", false)) e.setCancelled(true);
@@ -777,6 +788,16 @@ final class Rules implements Listener {
         if (e.getClickedBlock() == null || e.getAction() == Action.PHYSICAL) return;
         Player p = e.getPlayer();
         PData d = g.data(p);
+        if (d != null && e.getAction() == Action.RIGHT_CLICK_BLOCK && e.isBlockInHand()) { // where they now see a block of their own
+            var gh = s(d.id).ghosts;
+            long now = System.currentTimeMillis(), keep = 1000 + 3L * d.pingMax;
+            Block on = e.getClickedBlock();
+            Long from = gh.get(on.getBlockKey());
+            if (!on.getType().isAir() || from != null && now - from < keep) {
+                if (gh.size() > 60) gh.values().removeIf(t -> now - t > keep);
+                gh.put(on.getRelative(e.getBlockFace()).getBlockKey(), now);
+            }
+        }
         if (d == null || p.getGameMode() == GameMode.CREATIVE || p.isInsideVehicle() || g.skip(p, d, "badface")) return;
         Block b = e.getClickedBlock();
         if (!b.getType().isOccluding()) return; // full cubes only: other shapes have faces inside the block

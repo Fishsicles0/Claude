@@ -942,7 +942,7 @@ final class Motion {
         if (hOn) score(p, d, s, true, hErr, odx, odz, bpx, bpz, keysKnown);
         if (vOn) score(p, d, s, false, vErr, ody, 0, bpy, 0, keysKnown);
         if (g.cb("checks.motion.debug", false) && (hErr > H_TOL || vErr > V_TOL))
-            g.getLogger().info(String.format(Locale.ROOT, "[motion] %s bst "+boosted(p)+" h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
+            g.getLogger().info(String.format(Locale.ROOT, "[motion] %s bst " + boosted(p) + near(p, s) + " h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
                     d.name, hErr, vErr, odx, ody, odz, bpx, bpy, bpz, s.dx, s.dy, s.dz, s.x, s.y, s.z, fr0, fr1, s.prevGround, s.ground, ground, wallNear, hColl, vertNear, s.lastVertSaved, step,
                     s.keys, s.prevKeys, s.sprint, s.sprintChangedAgo, kb != null, attacked, s.useAgo));
     }
@@ -1054,6 +1054,25 @@ final class Motion {
         long t = System.currentTimeMillis();
         s.trail.addLast(new double[]{t, s.x, s.y, s.z});
         while (s.trail.size() > 100 || s.trail.size() > 1 && t - s.trail.peekFirst()[0] > 3000) s.trail.pollFirst();
+    }
+
+    /** Debug only: who was nearest lately, and when. */
+    private String near(Player p, S s) {
+        StringBuilder b = new StringBuilder(" push " + s.push);
+        for (Player o : p.getWorld().getPlayers()) {
+            S os = o == p ? null : all.get(o.getUniqueId());
+            if (os == null || o.getLocation().distanceSquared(p.getLocation()) > 100) continue;
+            double[] best = null;
+            double bd = 99;
+            for (double[] t : os.trail) {
+                double q = Math.max(Math.abs(t[1] - s.x), Math.abs(t[3] - s.z));
+                if (q < bd) { bd = q; best = t; }
+            }
+            b.append(" [").append(o.getName()).append(' ').append(os.trail.size());
+            if (best != null) b.append(String.format(Locale.ROOT, " %.2f/%.2f %dms ago", bd, best[2] - s.y, System.currentTimeMillis() - (long) best[0]));
+            b.append(']');
+        }
+        return b.toString();
     }
 
     /** Was this player, at any moment since then, where they could touch the area? Between two spots counts too. */
