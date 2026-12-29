@@ -112,12 +112,13 @@ final class Motion {
         boolean prevOk, lastWall = true, lastVert = true, lastVertSaved;
         // 3.0.0
         int wet; // 0 dry, 1 in still water, -1 can't say (flowing water, lava, bubbles), at the start of the last move
-        double fast; // how quickly they moved lately
+        final java.util.ArrayDeque<double[]> trail = new java.util.ArrayDeque<>(); // {ms, x, y, z}: where they were lately, for what others still see
         boolean wallHit; // the last move ran into a wall
         int push; // living things close enough to push them this tick
         boolean fullHit, slowSure;
         boolean posSeen, flySeen, nextGround;
         int kept;
+        long glideEnd;
         int glideTicks, climbBad, fakeGround;
         double eBuf;
         long tick, jumpTick = -100;
@@ -434,7 +435,6 @@ final class Motion {
         s.lastWall = s.lastVert = true;
         s.ticksSincePos = 0;
         if (s.skipTicks > 0) s.skipTicks--;
-        s.fast *= 0.85;
     }
 
     private void fly(Player p, PData d, S s, Ev e) {
@@ -511,7 +511,6 @@ final class Motion {
         if (s.skipTicks > 0) s.skipTicks--;
         // move the window on
         s.wallHit = hColl;
-        s.fast = Math.max(Math.min(1, Math.hypot(ndx, ndz)), s.fast * 0.85);
         s.prevX = s.x;
         s.prevY = s.y;
         s.prevZ = s.z;
@@ -522,6 +521,7 @@ final class Motion {
         s.x = e.x();
         s.y = e.y();
         s.z = e.z();
+        trail(s);
         s.yaw = yaw;
         s.pitch = pitch;
         s.prevGround = s.ground;
@@ -830,7 +830,8 @@ final class Motion {
             }
         }
         // the server's echo of a sprint change carries the sprint boost and lands a ping later: both speeds are possible until then
-        boolean[] sprints = s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
+        // and the boost can outlive the sprint itself on both sides for a moment: the server's own copy tells
+        boolean[] sprints = s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked || boosted(p) != s.sprint ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
         boolean sneakNow = keysKnown ? (s.keys & 32) != 0 : s.sneak;
         boolean sneakUnsure = s.sneakChangedAgo <= 2 || (keysKnown && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
         boolean edge = sneakNow && s.ground; // the game holds a sneaking player back at an edge: only going too far counts
@@ -941,7 +942,7 @@ final class Motion {
         if (hOn) score(p, d, s, true, hErr, odx, odz, bpx, bpz, keysKnown);
         if (vOn) score(p, d, s, false, vErr, ody, 0, bpy, 0, keysKnown);
         if (g.cb("checks.motion.debug", false) && (hErr > H_TOL || vErr > V_TOL))
-            g.getLogger().info(String.format(Locale.ROOT, "[motion] %s h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
+            g.getLogger().info(String.format(Locale.ROOT, "[motion] %s bst "+boosted(p)+" h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
                     d.name, hErr, vErr, odx, ody, odz, bpx, bpy, bpz, s.dx, s.dy, s.dz, s.x, s.y, s.z, fr0, fr1, s.prevGround, s.ground, ground, wallNear, hColl, vertNear, s.lastVertSaved, step,
                     s.keys, s.prevKeys, s.sprint, s.sprintChangedAgo, kb != null, attacked, s.useAgo));
     }
@@ -995,7 +996,12 @@ final class Motion {
     private String unsure(Player p, PData d, S s, double odx, double ody, double odz, int wet) {
         if (wet < 0) return "flowing water, lava or bubbles";
         if (p.isInsideVehicle()) return "riding";
-        if (p.isGliding()) return "elytra";
+        // an elytra that breaks or is taken off in the air: their game keeps gliding until it hears about it
+        if (p.isGliding()) {
+            s.glideEnd = System.currentTimeMillis() + 150 + 2L * d.pingMax;
+            return "elytra";
+        }
+        if (System.currentTimeMillis() < s.glideEnd) return "elytra";
         if (p.isFlying() || p.getAllowFlight() && p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) return "flying";
         if (p.isRiptiding() || System.currentTimeMillis() - d.riptideAt < 3000) return "riptide";
         if (p.isDead() || p.isSleeping()) return "dead";
@@ -1024,15 +1030,15 @@ final class Motion {
         String b = specialBlocks(w, area);
         if (b != null) return b;
         s.push = 0;
-        // players push only when the boxes touch, on the pusher's or the pushed one's screen: look as far as the other one can have moved in that time
-        int late = 4 + (int) (d.pingMax / 50);
-        for (Entity en : w.getNearbyEntities(area.clone().expand(2.5, 0.8, 2.5), x -> x != p)) {
-            double far = 0;
-            if (en instanceof Player o) {
-                S os = all.get(o.getUniqueId());
-                far = os == null ? 0.5 : Math.min(2.5, 0.2 + os.fast * late);
-            }
-            if (!en.getBoundingBox().expand(far).overlaps(area)) continue;
+        // the game pushes you off whoever touches you on your own screen, and there the other one stands where they were up to a ping ago
+        long now0 = System.currentTimeMillis();
+        double behind = d.pingMax + 300 + (g.sight == null ? 0 : g.sight.unansweredMs(d.id));
+        double mob = Math.min(2, 0.2 + behind / 50 * 0.12);
+        for (Entity en : w.getNearbyEntities(area.clone().expand(5, 4, 5), x -> x != p)) {
+            S os = en instanceof Player o ? all.get(o.getUniqueId()) : null;
+            if (os != null && !os.trail.isEmpty()) {
+                if (!passed(os, en, area, now0 - (long) behind)) continue;
+            } else if (!en.getBoundingBox().expand(en instanceof org.bukkit.entity.LivingEntity ? mob : 0.1).overlaps(area)) continue;
             if (en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
                     || en instanceof org.bukkit.entity.AreaEffectCloud || en instanceof org.bukkit.entity.Display || en instanceof org.bukkit.entity.Interaction
                     || en instanceof org.bukkit.entity.Marker) continue;
@@ -1042,6 +1048,27 @@ final class Motion {
             return "pushed by " + en.getType().name().toLowerCase(Locale.ROOT);
         }
         return null;
+    }
+
+    private static void trail(S s) {
+        long t = System.currentTimeMillis();
+        s.trail.addLast(new double[]{t, s.x, s.y, s.z});
+        while (s.trail.size() > 100 || s.trail.size() > 1 && t - s.trail.peekFirst()[0] > 3000) s.trail.pollFirst();
+    }
+
+    /** Was this player, at any moment since then, where they could touch the area? Between two spots counts too. */
+    private static boolean passed(S o, Entity en, BoundingBox area, long since) {
+        BoundingBox b = en.getBoundingBox();
+        double w = b.getWidthX() / 2 + 0.1, h = b.getHeight() + 0.1;
+        double[] prev = null;
+        for (double[] at : o.trail) {
+            double[] a = prev == null ? at : prev;
+            prev = at;
+            if (at[0] < since) continue; // the last spot before then still counts: it is "a" of the next one
+            if (new BoundingBox(Math.min(a[1], at[1]) - w, Math.min(a[2], at[2]) - 0.1, Math.min(a[3], at[3]) - w,
+                    Math.max(a[1], at[1]) + w, Math.max(a[2], at[2]) + h, Math.max(a[3], at[3]) + w).overlaps(area)) return true;
+        }
+        return prev != null && b.expand(0.1).overlaps(area);
     }
 
     private static final java.util.EnumSet<Material> SPECIAL = java.util.EnumSet.noneOf(Material.class);
@@ -1188,6 +1215,13 @@ final class Motion {
     }
 
     /** Walking speed without the sprint bonus (sprint is tried separately), as a float like the game. */
+    /** Does the server's copy of their speed carry the sprint boost right now? */
+    private static boolean boosted(Player p) {
+        AttributeInstance i = p.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (i != null) for (AttributeModifier m : i.getModifiers()) if (m.getKey().getKey().equals("sprinting")) return true;
+        return false;
+    }
+
     static double speedNoSprint(Player p) {
         AttributeInstance i = p.getAttribute(Attribute.MOVEMENT_SPEED);
         if (i == null) return 0.1F;

@@ -63,6 +63,10 @@ final class Sight implements org.bukkit.event.Listener {
         if (v != null) v.dirty = true;
     }
 
+    boolean isSelf(int entityId, UUID id) {
+        return id.equals(playerIds.get(entityId));
+    }
+
     /** Pings answered out of turn since the last call (they skipped older ones). */
     int takeSkipped(UUID id) {
         V v = views.get(id);
@@ -563,11 +567,11 @@ final class Sight implements org.bukkit.event.Listener {
             }
         } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")) {
             v.exReach.addLast(now);
-            while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 180_000) v.exReach.pollFirst();
+            while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 600_000) v.exReach.pollFirst();
             if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3)) {
                 int n = v.exReach.size();
                 v.exReach.clear();
-                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 3 minutes from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
+                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 10 minutes from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
             }
         }
     }

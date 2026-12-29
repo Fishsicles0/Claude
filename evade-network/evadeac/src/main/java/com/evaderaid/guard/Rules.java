@@ -258,7 +258,8 @@ final class Rules implements Listener {
         Bukkit.getScheduler().runTask(g, () -> {
             Player p = Bukkit.getPlayer(d.id);
             // these windows are proof on their own, so a check that shares its name with a softer old rule alerts right away
-            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") || check.equals("autototem") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
+            // (gone already = the server kicked them for this very packet; the network-side rules above said yes)
+            if (p == null ? check.equals("crash") || check.equals("spoof") : !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") || check.equals("autototem") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
 
@@ -315,6 +316,12 @@ final class Rules implements Listener {
         if (WrapperPlayClientPlayerFlying.isFlying(t)) {
             WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
             s.clientGround = f.isOnGround();
+            var at = f.getLocation();
+            if (f.hasPositionChanged() && !(Double.isFinite(at.getX()) && Double.isFinite(at.getY()) && Double.isFinite(at.getZ()))
+                    || f.hasRotationChanged() && !(Float.isFinite(at.getYaw()) && Float.isFinite(at.getPitch()))) {
+                crash(e, d, s, "a position that isn't a number");
+                return;
+            }
             if (s.teleportAnswers > 0) { // the one extra packet that answers a server teleport
                 s.teleportAnswers--;
                 return;
@@ -351,6 +358,8 @@ final class Rules implements Listener {
         }
         if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
             s.slotChanges++;
+            int slot = new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange(e).getSlot();
+            if (slot < 0 || slot > 8) crash(e, d, s, "hotbar slot " + slot + " (there are 9)");
             if (s.acted) s.actedAfterSlot |= s.slotChanges >= 2;
             return;
         }
@@ -364,6 +373,10 @@ final class Rules implements Listener {
                 attack = w.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
             }
             if (s.slotChanges > 0) s.acted = true;
+            if (g.sight != null && g.sight.isSelf(target, d.id)) {
+                crash(e, d, s, (attack ? "a hit" : "a click") + " on themselves");
+                return;
+            }
             if (ticks) late(e, d, s, attack ? "a hit" : "a use");
             if (attack) {
                 s.hitTick = s.tickNo;
@@ -406,7 +419,7 @@ final class Rules implements Listener {
         if (t == PacketType.Play.Client.KEEP_ALIVE) {
             Long at = s.keepAlives.remove(new WrapperPlayClientKeepAlive(e).getId());
             if (at == null) {
-                if (s.sawKeepAlive && stale(d, d.joinAt)) strike(d, s, "spoof", "ka", 2, 120_000, "answered a keep-alive the server never sent");
+                if (s.sawKeepAlive && stale(d, d.joinAt)) strike(d, s, "spoof", "ka", 1, 120_000, "answered a keep-alive the server never sent");
             } else keepAlive(d, s, (System.nanoTime() - at) / 1e6);
             return;
         }
@@ -662,7 +675,8 @@ final class Rules implements Listener {
         if (g.sight != null && d.nativeClient && s.tickNo % 100 == 0) {
             if (now - s.longGapNs > 12_000_000_000L && g.sight.unansweredMs(d.id) > 10_000)
                 strike(d, s, "pingspoof", "silent", 2, 60_000, "plays on normally but has not answered our pings for over 10 seconds (hides its lag and knockback from anti-cheats)");
-            if (g.sight.takeSkipped(d.id) > 0) strike(d, s, "pingspoof", "skip", 3, 60_000, "threw away some of our pings and answered later ones (the game answers every ping, in order)");
+            // answers arrive in order over the game's connection, so several gaps in one go are as sure as a repeat
+            for (int k = Math.min(3, (g.sight.takeSkipped(d.id) + 2) / 3); k > 0; k--) strike(d, s, "pingspoof", "skip", 3, 60_000, "threw away some of our pings and answered later ones (the game answers every ping, in order)");
         }
         bursts(d, s, gap);
         if (gap <= 0 || gap > 400) {

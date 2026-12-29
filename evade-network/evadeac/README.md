@@ -57,7 +57,7 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 ## How it was tested
 
-Real Minecraft 1.21.11 clients, driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The rig is in `johns-tests/`, so you can repeat it.
+Real Minecraft 1.21.11 clients, driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.0.0/`. The test mod itself is not published, because it contains working cheats.
 
 <!-- RESULTS -->
 

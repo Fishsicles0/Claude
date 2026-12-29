@@ -91,7 +91,7 @@ final class Alerts {
                 + " vl=" + String.format(Locale.ROOT, "%.1f", v) + " " + detail);
         debug(d, "&e" + check + " &7" + detail + " &8(vl " + String.format(Locale.ROOT, "%.1f", v) + ")");
         double at = g.getConfig().getDouble("checks." + check + ".alert-vl", 3);
-        if (v >= at) alert(f, now);
+        if (v >= at) alert(d, f, now);
         return v;
     }
 
@@ -122,9 +122,8 @@ final class Alerts {
         if (g.freeze != null) g.freeze.onAlert(d.id, source, detail);
     }
 
-    private void alert(Flag f, long now) {
-        PData d = g.data(f.id());
-        if (d == null) return;
+    /** Works for someone who is already gone too: the server kicks for some of these packets before staff could be told why. */
+    private void alert(PData d, Flag f, long now) {
         d.evidence.put(f.check(), now);
         boolean proofNow = isProof(d, f.check(), now);
         long cd = g.getConfig().getLong("alerts.cooldown-seconds", 3) * 1000L;
