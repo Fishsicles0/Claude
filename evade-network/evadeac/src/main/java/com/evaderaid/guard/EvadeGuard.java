@@ -647,18 +647,17 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     }
 
     /**
-     * 1.8.1: the owner's own Evade Client Auto Clicker (allowed on Evade Network, 12 CPS, only for jxmp) swings only
-     * when the crosshair is on a target in its Cooldown mode, which the Combat AI's trigger-bot net reads as a trigger
-     * bot. jxmp was already exempt from the old Clicks and Trigger Bot checks; the AI trigger check joins them.
+     * 1.8.1: a player exempt from the Trigger Bot check (an auto clicker the server allows) is also exempt from the
+     * Combat AI's trigger-bot net, which reads the same clicks.
      */
     private void upgradeConfig181() {
         var c = getConfig();
         if (c.getInt("config-rev", 0) >= 9) return;
         java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("exempt.aitrigger"));
-        if (!ex.contains("jxmp")) ex.add("jxmp");
+        for (String n : c.getStringList("exempt.triggerbot")) if (!ex.contains(n)) ex.add(n);
         c.set("exempt.aitrigger", ex);
         c.set("config-rev", 9);
-        getLogger().info("Config moved to 1.8.1: jxmp's allowed Auto Clicker is exempt from the AI trigger-bot check; ghost parking on.");
+        getLogger().info("Config moved to 1.8.1: players exempt from the trigger-bot check are exempt from its AI twin too; ghost parking on.");
     }
 
     /**

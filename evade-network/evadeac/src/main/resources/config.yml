@@ -58,13 +58,13 @@ bedrock:
   # extra blocks of reach / block reach for Bedrock (touch and controller aim through Geyser)
   reach-margin: 0.3
 
-# Players listed here are never checked by the named checks. "jxmp" is the owner's account, whose own
-# 12 CPS auto clicker is allowed on Evade Network.
+# Players listed here are never checked by the named checks, for example a player whose auto clicker you allow:
+#   clicks: [SomePlayer]
+# Any check name works. Nobody is exempt on a new install.
 exempt:
-  clicks: [jxmp]
-  triggerbot: [jxmp]
-  # 1.8.1: the AI trigger-bot check reads his Auto Clicker's Cooldown mode as a trigger bot
-  aitrigger: [jxmp]
+  clicks: []
+  triggerbot: []
+  aitrigger: []
 
 checks:
   reach:

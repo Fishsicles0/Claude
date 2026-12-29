@@ -13,6 +13,9 @@ Replaces 2.0.1. The config upgrades itself once (config-rev 13). Every new check
 - **No pause between blocks:** the game waits 5 ticks before a held button starts the next block. Starting it at once 8 times in a row now counts as Fast Break (`checks.fastbreak.no-wait`).
 - **Items moved while walking:** shift-clicking something in your own inventory with a movement key held (auto armour) counts after two times in 5 minutes. The game lets go of every key when a screen opens.
 
+### Changed
+- A new install exempts nobody. Servers that already exempt a player keep that exemption when they upgrade.
+
 ### Fixed
 - EvadeAC's own invisible watcher and aim-test player could nudge fair players in a fight. They no longer collide with anyone.
 - Bad internet (up to a second of freeze) no longer causes Motion, Gravity, Air Place or Reach alerts: pushes by players seen late, an elytra taken off in the air, and blocks the server refused are all allowed for.
