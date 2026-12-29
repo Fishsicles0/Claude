@@ -126,6 +126,8 @@ final class Motion {
         boolean jumpHeld; // the jump key has been down since that jump
         int omniTicks, invTicks; // 2.0.0 key rules (1.21.2+)
         String skipWhy = "";
+        long elytraTick = -1000; // 3.1.0
+        int elytraTries;
     }
 
     Motion(EvadeGuard g) {
@@ -400,7 +402,13 @@ final class Motion {
                 if (e.type() == SLOT) s.slotAgo = 0;
             }
             case BLAST -> reset(s, 20, "knockback/effect from the server");
-            case ELYTRA -> reset(s, 40, "elytra");
+            case ELYTRA -> {
+                // 3.1.0: only a start the server believes (or a few that just missed) pauses the prediction; a hack client
+                // could send it every tick without wearing an elytra and never be judged
+                if (p.isGliding() || s.tick - s.elytraTick > 200) s.elytraTries = 0;
+                s.elytraTick = s.tick;
+                if (p.isGliding() || hasGlider(p) && ++s.elytraTries <= 5) reset(s, 40, "elytra");
+            }
             case TICK_END -> {
                 if (s.kind == 0 && !s.posSeen) still(p, s);
                 s.posSeen = s.flySeen = false;
@@ -411,6 +419,12 @@ final class Motion {
             default -> {
             }
         }
+    }
+
+    private static boolean hasGlider(Player p) {
+        for (var i : p.getInventory().getArmorContents())
+            if (i != null && (i.getType() == Material.ELYTRA || i.hasItemMeta() && i.getItemMeta().isGlider())) return true;
+        return false;
     }
 
     private static void age(S s) {

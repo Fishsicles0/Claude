@@ -761,7 +761,7 @@ final class Rules implements Listener {
     /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */
     private void keepAlive(PData d, S s, double ms) {
         double real = g.sight == null ? -1 : g.sight.rttMs(d.id);
-        if (real < 0 || d.unstable(System.currentTimeMillis(), 10_000)) {
+        if (real < 0 || d.fakePong() || d.unstable(System.currentTimeMillis(), 10_000)) {
             s.pings.clear();
             return;
         }

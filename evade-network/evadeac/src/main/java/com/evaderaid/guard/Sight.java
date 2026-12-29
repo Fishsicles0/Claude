@@ -355,6 +355,7 @@ final class Sight implements org.bukkit.event.Listener {
             double ms = (System.nanoTime() - at) / 1e6;
             v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
             v.rttAt = System.currentTimeMillis();
+            d.pongTook(ms);
             if (ms >= v.peak || v.rttAt - v.peakAt > 3000) {
                 v.peak = ms;
                 v.peakAt = v.rttAt;
@@ -507,6 +508,10 @@ final class Sight implements org.bukkit.event.Listener {
         if (!on() || d.bedrock) return;
         V v = views.get(d.id);
         if (v == null) return;
+        if (d.fakePong()) { // 3.1.0: we can't know what they had on screen; the check with the ping window judges it
+            d.sightTarget = -1;
+            return;
+        }
         synchronized (v) {
             E en = v.ents.get(target);
             if (en == null || !en.confirmedOnce || !v.hasPos || !v.hasRot) return;
@@ -844,7 +849,7 @@ final class Sight implements org.bukkit.event.Listener {
      * inhuman delays (-2..1) is what a cheat adds.
      */
     private void aimTick(PData d, V v) {
-        if (!g.cb("checks.aimtrack.enabled", true) || d.legacyOrUnknown() && !g.cb("checks.aimtrack.legacy", true)) return;
+        if (!g.cb("checks.aimtrack.enabled", true) || d.fakePong() || d.legacyOrUnknown() && !g.cb("checks.aimtrack.legacy", true)) return;
         long now = System.currentTimeMillis();
         if (now > v.fightUntil || v.fightTarget < 0 || !v.hasPos || !v.hasRot) { if (v.ringN > 0) resetAim(v); return; }
         E en = v.ents.get(v.fightTarget);

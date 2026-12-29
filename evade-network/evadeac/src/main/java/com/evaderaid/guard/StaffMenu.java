@@ -164,7 +164,7 @@ final class StaffMenu implements Listener {
         }
         int alertsToday = 0;
         for (Alerts.Flag f : hq.g.alerts.recent) if (f.at() >= dayStart) alertsToday++;
-        p.set(4, item(Material.CONDUIT, "&3&lSTAFF HQ", List.of("&8Evade Network staff dashboard",
+        p.set(4, item(Material.CONDUIT, "&3&lSTAFF HQ", List.of("&8Staff dashboard",
                 "",
                 "&7TPS   " + bar(tps, 20, true) + " &f" + String.format(Locale.ROOT, "%.1f", tps),
                 "&7MSPT  " + bar(mspt, 50, false) + " &f" + String.format(Locale.ROOT, "%.1f ms", mspt),

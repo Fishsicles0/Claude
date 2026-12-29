@@ -25,6 +25,14 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     public interface Sink { void flag(Player p, String check, String detail); }
     final JavaPlugin plugin;
     private final Sink sink;
+    /** 3.1.0: false when a plugin (area damage, builder's wand) or a spear made this hit or block, not the player's own click. */
+    public java.util.function.BiPredicate<Player,org.bukkit.entity.Entity> ownHit=(p,t)->true;
+    public java.util.function.Predicate<Player> ownPlace=p->true;
+    /** 3.1.0: attributes from items, kits and plugins raise the limits, like the EvadeGuard checks. */
+    private static double attr(Player p,org.bukkit.attribute.Attribute a,double def) {
+        var i=p.getAttribute(a);
+        return i==null?def:i.getValue();
+    }
     public EvadeAC(JavaPlugin plugin, Sink sink) { this.plugin = plugin; this.sink = sink; }
     Logger getLogger() { return plugin.getLogger(); }
     Server getServer() { return plugin.getServer(); }
@@ -95,7 +103,11 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     private void saveCases(boolean async) {
         if(!book.dirty) return;
         String text=book.toYaml();
-        Runnable w=()->{ try { java.nio.file.Files.writeString(casesFile(),text); } catch(Exception ex) { getLogger().warning("Couldn't save evadeac-cases.yml: "+ex.getMessage()); } };
+        Runnable w=()->{ try {
+            // 3.1.0: written next to it first, so a crash half way can't leave half a file
+            var tmp=casesFile().resolveSibling("evadeac-cases.yml.tmp");
+            synchronized(book) { java.nio.file.Files.writeString(tmp,text); java.nio.file.Files.move(tmp,casesFile(),java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+        } catch(Exception ex) { getLogger().warning("Couldn't save evadeac-cases.yml: "+ex.getMessage()); } };
         if(async) getServer().getScheduler().runTaskAsynchronously(plugin,w); else w.run();
     }
     public void onDisable() {menu.closeAll(); saveCases(false);}
@@ -160,7 +172,8 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     /** 1.0.0: Speed I adds 20% per level, so the limit grows the same way. */
     private static double speedFactor(Player p) {
         PotionEffect sp=p.getPotionEffect(PotionEffectType.SPEED);
-        return sp==null?1:1+0.2*(sp.getAmplifier()+1);
+        double potion=sp==null?1:1+0.2*(sp.getAmplifier()+1);
+        return Math.max(potion,attr(p,org.bukkit.attribute.Attribute.MOVEMENT_SPEED,0.1)/(p.isSprinting()?1.3:1)/0.1);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void melee(EntityDamageByEntityEvent e) {
@@ -168,6 +181,7 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
             || !(e.getEntity() instanceof Player target) || p.getWorld()!=target.getWorld()) return;
         State s=state(p), t=state(target);
         if(!ready(p,s) || !ready(target,t)) return;
+        if(!ownHit.test(p,target)) return;
         attacks++;
         if(!target.getUniqueId().equals(s.opponent) || tick>s.until) {
             s.opponent=target.getUniqueId();
@@ -177,14 +191,14 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
         if(!settings.enabled("reach")) return;
         Location eye=p.getEyeLocation();
         double value=t.boxes.nearest(tick-2-(p.getPing()+49)/50,eye.getX(),eye.getY(),eye.getZ(),box(target));
-        double limit=profile(p).reach;
+        double limit=profile(p).reach+Math.max(0,attr(p,org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE,3)-3);
         if(s.reach.review(tick,value>limit)) flag(p,"Reach",value,limit);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
         Player p=e.getPlayer();
         State s=state(p);
-        if(!settings.enabled("placement") || !ready(p,s)) return;
+        if(!settings.enabled("placement") || !ready(p,s) || !ownPlace.test(p)) return;
         places++;
         int n=s.rate.add(ms()), limit=profile(p).places;
         if(s.build.review(tick,n>limit)) flag(p,"Placement",n,limit);

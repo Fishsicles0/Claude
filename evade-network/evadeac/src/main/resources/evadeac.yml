@@ -1,4 +1,4 @@
-# EvadeAC review engine (John's checks). Experimental review thresholds, not punishment criteria.
+# EvadeAC review engine (tracking, reach, horizontal, placement). Experimental review thresholds, not punishment criteria.
 # The EvadeGuard checks are set in config.yml in this same folder.
 profile: practice
 # 1.6.0: worlds that aren't listed below use this profile (the lenient hcf one), not the strict practice profile

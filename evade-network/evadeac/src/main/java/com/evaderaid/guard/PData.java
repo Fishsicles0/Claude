@@ -232,6 +232,22 @@ final class PData {
     long pLastFly;
     /** 1.4.1: true once we know the client runs the server version (no ViaVersion/ViaRewind translation). */
     volatile boolean nativeClient, legacyClient;
+    final java.util.Map<String, long[]> flagRate = new java.util.HashMap<>(); // 3.1.0, main thread
+
+    /**
+     * 3.1.0: clients older than 1.17 have no ping packet. ViaBackwards answers ours itself, at once, unless its option
+     * handle-pings-as-inv-acknowledgements is on. Such an answer says nothing about what the player has seen yet.
+     */
+    volatile boolean pre117;
+    volatile int realPongs;
+
+    void pongTook(double ms) {
+        realPongs = ms >= 1.5 ? Math.min(40, realPongs + 1) : Math.max(0, realPongs - 2);
+    }
+
+    boolean fakePong() {
+        return pre117 && realPongs < 5;
+    }
     // 1.9.0 client view (Sight): last exact reach, set on the network thread at the attack
     volatile int sightTarget = -1;
     volatile double sightReach, sightLimit;

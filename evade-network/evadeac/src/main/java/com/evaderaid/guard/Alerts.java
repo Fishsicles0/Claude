@@ -94,17 +94,29 @@ public final class Alerts {
             Bukkit.getScheduler().runTask(g, () -> flag(d, check, detail0, vlAdd));
             return d.vl.getOrDefault(check, 0.0);
         }
-        String detail = clean(detail0);
+        String detail1 = clean(detail0);
         long now = System.currentTimeMillis();
+        // 3.1.0: one flooding cheater must not push everybody else out of the history or fill the disk: at most 20 lines per
+        // check in 10 seconds, the rest is counted on the next line
+        long[] rate = d.flagRate.computeIfAbsent(check, k -> new long[]{now, 0, 0});
+        if (now - rate[0] > 10_000) {
+            rate[0] = now;
+            rate[1] = 0;
+        }
+        boolean keep = ++rate[1] <= 20;
+        String detail = keep && rate[2] > 0 ? detail1 + " (+" + rate[2] + " more like it)" : detail1;
+        rate[2] = keep ? 0 : rate[2] + 1;
         double cap = g.cd("vl-cap", 50);
         double v = d.vl.merge(check, vlAdd, (a, b) -> Math.min(cap, a + b));
         d.lastFlag.put(check, now);
         total++;
         Flag f = new Flag(now, d.id, d.name, check, detail, v);
-        recent.addLast(f);
-        while (recent.size() > 2000) recent.pollFirst();
-        toWrite.add(LocalDateTime.now(ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " " + d.name + " " + check
-                + " vl=" + String.format(Locale.ROOT, "%.1f", v) + " " + detail);
+        if (keep) {
+            recent.addLast(f);
+            while (recent.size() > 2000) recent.pollFirst();
+            toWrite.add(LocalDateTime.now(ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " " + d.name + " " + check
+                    + " vl=" + String.format(Locale.ROOT, "%.1f", v) + " " + detail);
+        }
         debug(d, "&e" + check + " &7" + detail + " &8(vl " + String.format(Locale.ROOT, "%.1f", v) + ")");
         double at = g.getConfig().getDouble("checks." + check + ".alert-vl", 3);
         if (v >= at) alert(d, f, now);

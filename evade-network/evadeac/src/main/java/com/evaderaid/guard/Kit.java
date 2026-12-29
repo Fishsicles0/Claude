@@ -70,6 +70,7 @@ final class Kit implements Listener {
             // 1.6.0: set once (was every packet), and versionKnown tells the 1.8-sensitive checks the answer is real
             d.clientVersion = cv.getReleaseName();
             d.legacyClient = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
+            d.pre117 = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_17);
             // "native" = same protocol as the server. Newer clients (26.x through ViaBackwards) stay "translated"
             // on purpose: their physics through Via are untested, so the native-only checks stay off for them.
             d.nativeClient = cv == com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();

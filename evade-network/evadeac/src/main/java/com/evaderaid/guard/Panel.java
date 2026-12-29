@@ -287,7 +287,7 @@ final class Panel implements Listener {
         int freezesToday = 0;
         for (Freeze.Entry e : g.freeze.recent) if (e.at() >= today && e.outcome().startsWith("frozen")) freezesToday++;
         p.set(4, item(Material.ENDER_EYE, "&4&lEVADE&f&lAC &7" + g.getPluginMeta().getVersion(), List.of(
-                "&8Own anti-cheat, next to Matrix",
+                "&8Free and open source",
                 "",
                 "&7Server TPS  " + (tps >= 19 ? "&a" : tps >= 17 ? "&6" : "&c") + String.format(Locale.ROOT, "%.1f", tps) + (g.lagging() ? " &c(checks paused)" : ""),
                 "&7Checks on   &f" + on + "&7/" + INFO.size(),
@@ -338,7 +338,7 @@ final class Panel implements Listener {
                 "&7" + aiFighting() + " fighting now", "&8Models: " + (g.ai == null ? "off" : g.ai.modelSource), "", "&eClick &7to open"), true), c -> ai(v));
         p.set(42, item(Material.CONDUIT, "&3&lStaff HQ &8(new)", List.of("&7Player timelines, staff team,", "&7punishments, reports, server health", "", "&eClick &7to open"), true),
                 c -> v.performCommand("staffhq"));
-        p.set(40, item(Material.HOPPER, "&fReview queue &8(EvadeAC cases)", "&7Cases from John's EvadeAC checks:", "&7confirm, clear or note each one", "", "&eClick &7to open"),
+        p.set(40, item(Material.HOPPER, "&fReview queue &8(EvadeAC cases)", "&7Cases from every check:", "&7confirm, clear or note each one", "", "&eClick &7to open"),
                 c -> v.performCommand("evadeac review"));
         p.set(53, item(Material.BOOK, "&fCommands", List.of("&f/guard &8- &7this menu", "&f/guard info <player>", "&f/guard ghost <player> [secs|off]",
                 "&f/guard lure <player>", "&f/guard freeze|unfreeze <player>", "&f/guard freezes", "&f/guard debug <player>", "&f/guard wave add <player> [reason]",
@@ -666,7 +666,7 @@ final class Panel implements Listener {
         });
         p.set(38, item(Material.WRITABLE_BOOK, "&fLabel a fight", "&7After a ban or a screenshare, tell the", "&7AI what it saw (admins):", "&f/guard ai label <player> legit", "&f/guard ai label <player> killaura 2",
                 "&8(last N hours, default 24)", "&8killaura, triggerbot, aimassist or legit"), null);
-        p.set(39, item(Material.ENCHANTING_TABLE, "&fRetrain on Evade Network fights", List.of("&7Trains new models on labelled fights,", "&7tests them on fights they never saw,",
+        p.set(39, item(Material.ENCHANTING_TABLE, "&fRetrain on your own fights", List.of("&7Trains new models on labelled fights,", "&7tests them on fights they never saw,",
                 "&7and keeps them only if no fair player", "&7would be alerted. Needs " + g.ci("ai.train.min-fair-windows", 300) + "+ fair windows.", "",
                 ai.candidate != null ? "&aA tested candidate is waiting" : "&8No candidate", "", "&eClick &7to train" + (ai.candidate != null ? " &8| &aShift-click &7to apply it" : "")), ai.candidate != null), c -> {
             if (!canEdit(v)) return;

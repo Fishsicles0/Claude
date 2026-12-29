@@ -86,6 +86,7 @@ final class CombatAI implements Listener {
         long dampUntil;
         int dampLevel;
         long windowsJudged;
+        volatile long turnedAt; // 3.1.0: last time their view turned
     }
 
     final Map<UUID, State> states = new ConcurrentHashMap<>();
@@ -138,6 +139,7 @@ final class CombatAI implements Listener {
     void flying(PData d, boolean pos, boolean rot, double x, double y, double z, float yaw, float pitch) {
         if (!on() || d.bedrock) return;
         State s = states.computeIfAbsent(d.id, k -> new State());
+        if (rot) s.turnedAt = System.currentTimeMillis();
         if (s.in.size() > 400) return; // main thread is behind (or not fighting); never grow without bound
         s.in.add(new double[]{FLY, System.currentTimeMillis(), yaw, pitch, x, y, z, -1, pos ? 1 : 0, rot ? 1 : 0});
     }
@@ -261,6 +263,16 @@ final class CombatAI implements Listener {
         for (var en : cnt.entrySet()) if (en.getValue() > best) { best = en.getValue(); target = en.getKey(); }
         ArrayDeque<double[]> tr = target < 0 ? null : tracks.get(target);
         if (tr == null || tr.size() < 10) return;
+        // 3.1.0: somebody who stands there and never looks around only moves when they are hit, so the attacker knows where
+        // they go before it happens. That looks like no reaction time at all; such a fight says nothing.
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o.getEntityId() != target) continue;
+            State os = states.get(o.getUniqueId());
+            PData od = g.data(o);
+            if (od == null || od.bedrock) break; // Bedrock looks are not collected
+            if (os == null || now - os.turnedAt > 4000) return;
+            break;
+        }
         int myWorld = p.getWorld().getUID().hashCode();
         List<double[]> samples = new ArrayList<>();
         for (double[] v : tr) if ((int) v[6] == myWorld) samples.add(v);
@@ -450,7 +462,7 @@ final class CombatAI implements Listener {
                     r.session = r.player + "@" + f.getName().substring(0, 10);
                     out.add(r);
                 }
-            } catch (java.io.EOFException cut) {
+            } catch (java.io.IOException cut) { // 3.1.0: also a file cut off by a crash; it used to end the whole run
                 // the newest gzip member is still being written; what came before it is fine
             }
         }
@@ -474,7 +486,7 @@ final class CombatAI implements Listener {
                     b.bufferWindows = g.ci("ai.buffer-windows", 4);
                     b.bufferSeconds = g.ci("ai.buffer-seconds", 60);
                     b.run(models, l);
-                    text = "Benchmark on " + l.size() + " labelled windows from Evade Network (models: " + modelSource + ")\n" + b.table();
+                    text = "Benchmark on " + l.size() + " labelled windows from this server (models: " + modelSource + ")\n" + b.table();
                 }
                 writeReport("bench", text);
             } catch (Exception e) {
@@ -531,7 +543,7 @@ final class CombatAI implements Listener {
                         }
                         Model m = Model.train(kind, x, y, 20, 80, 42);
                         m.calibrate(fairX, g.cd("ai.threshold", 0.9), 0.002);
-                        m.note = "retrained on Evade Network fights: " + fairX.size() + " fair, " + pos + " " + kind;
+                        m.note = "retrained on this server's fights: " + fairX.size() + " fair, " + pos + " " + kind;
                         cand.models.put(kind, m);
                         sb.append(kind).append(": retrained on ").append(fairX.size()).append(" fair + ").append(pos).append(" cheat windows\n");
                     }

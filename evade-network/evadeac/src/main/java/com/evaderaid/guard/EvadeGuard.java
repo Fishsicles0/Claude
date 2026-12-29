@@ -10,9 +10,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -32,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * into the same history, and queues ban waves. Because it never moves a player or changes knockback, the two
  * can't fight each other.
  */
-public final class EvadeGuard extends JavaPlugin implements Listener, TabCompleter {
+public final class EvadeGuard extends JavaPlugin implements TabCompleter {
     private final Map<UUID, PData> data = new ConcurrentHashMap<>();
     network.evade.EvadeAC review;
     Alerts alerts;
@@ -163,6 +160,32 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         return copy;
     }
 
+    /** Why a settings file can't be read (a typo, or half a file after a crash), or null if it is fine or not there. */
+    private static String broken(File f) {
+        if (!f.isFile()) return null;
+        try {
+            new YamlConfiguration().load(f);
+            return null;
+        } catch (IOException e) {
+            return null; // can't be opened right now: not the file's fault, leave it alone
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            String m = String.valueOf(e.getMessage()).replaceAll("\\s+", " ");
+            return m.length() > 160 ? m.substring(0, 160) + "..." : m;
+        }
+    }
+
+    /**
+     * 3.1.0: one typo in config.yml used to replace the whole file with the defaults at the next start, and a broken
+     * evadeac.yml switched the review engine off. The unreadable file is kept next to it now, and staff are told.
+     */
+    private void setAside(File f) {
+        String why = broken(f);
+        if (why == null) return;
+        File to = new File(f.getParentFile(), f.getName() + ".broken-" + System.currentTimeMillis() / 1000);
+        if (f.renameTo(to)) getLogger().severe(f.getName() + " can't be read, so EvadeAC starts with a fresh one. Yours is kept as " + to.getName() + ": fix the line below, rename it back and restart. " + why);
+        else getLogger().severe(f.getName() + " can't be read and couldn't be set aside: " + why);
+    }
+
     /** Drops the snapshot; called after every reload and save (so Panel edits apply at once). */
     void configChanged() {
         cfgCache.clear();
@@ -204,6 +227,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     @Override
     public void onEnable() {
+        for (String f : List.of("config.yml", "evadeac.yml", "evadeac-cases.yml", "wave.yml", "staffhq/staff.yml", "ai/labels.yml")) setAside(new File(getDataFolder(), f));
         migrateFrom012();
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
@@ -230,6 +254,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 PData d = data(p);
                 if (d != null) alerts.external(d, "EvadeAC " + check, detail);
             });
+            review.ownHit = this::ownHit;
+            review.ownPlace = this::ownPlace;
             review.onEnable();
             var ac = getCommand("evadeac");
             if (ac != null) {
@@ -240,7 +266,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             review = null;
             getLogger().warning("EvadeAC review engine failed to start: " + t);
         }
-        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new Doors(this), this);
         getServer().getPluginManager().registerEvents(checks, this);
         extra = new Extra(this);
         getServer().getPluginManager().registerEvents(extra, this);
@@ -306,8 +332,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     }
 
     /** 1.6.0: packetevents enabling after us (late load or a plugin manager reload) now hooks in instead of staying off. */
-    @EventHandler
-    public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
+    void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
         if (e.getPlugin() == this) return;
         String n = e.getPlugin().getName();
         if (n.equalsIgnoreCase("packetevents") && packets == null) {
@@ -421,18 +446,17 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         int pv = Compat.viaProtocol(d.id);
         if (pv <= 0) return;
         d.legacyClient = pv < Compat.PROTOCOL_1_9;
+        d.pre117 = pv < 755;
         if ("?".equals(d.clientVersion)) d.clientVersion = d.legacyClient ? (pv <= 5 ? "1.7" : "1.8") : "protocol " + pv;
         d.versionKnown = true;
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onJoin(PlayerJoinEvent e) {
+    void onJoin(PlayerJoinEvent e) {
         add(e.getPlayer());
         if (scan != null) scan.join(e.getPlayer());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onQuit(PlayerQuitEvent e) {
+    void onQuit(PlayerQuitEvent e) {
         data.remove(e.getPlayer().getUniqueId());
         alerts.muted.remove(e.getPlayer().getUniqueId());
         alerts.forget(e.getPlayer().getUniqueId());
@@ -995,6 +1019,12 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
             case "reload" -> {
                 if (!admin) return deny(s);
+                for (File f : new File[]{new File(getDataFolder(), "config.yml"), waveFile}) {
+                    String why = broken(f);
+                    if (why == null) continue;
+                    msg(s, "&c" + f.getName() + " has a mistake in it, nothing was changed: &7" + why);
+                    return true;
+                }
                 reloadConfig(); // also refreshes the thread-safe snapshot (configChanged)
                 Compat.reset();
                 if (matrix != null) {
@@ -1079,7 +1109,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 }
             }
             case "bench" -> {
-                msg(s, "Running the benchmark on labelled Evade Network fights...");
+                msg(s, "Running the benchmark on labelled fights...");
                 ai.bench(t -> {
                     for (String line : t.split("\n")) s.sendMessage(line);
                 });

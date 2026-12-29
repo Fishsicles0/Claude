@@ -185,7 +185,7 @@ final class Menu implements Listener {
         g.add(30,Material.PLAYER_HEAD,"§fPlayer inspector",()->players(p,0),"§7Online players, most open cases first","","§eClick §7to open");
         g.add(31,on?Material.LIME_DYE:Material.GRAY_DYE,"§fYour EvadeAC alerts "+(on?"§aON":"§7OFF"),()->{ac.toggle(p);home(p);},
             "§7Case alerts in your chat for this login","§8/evadeac alerts","","§eClick §7to switch");
-        g.add(32,Material.IRON_CHESTPLATE,"§fJohn's checks",()->checks(p),"§7Tracking, Reach, Horizontal, Placement","","§eClick §7to open");
+        g.add(32,Material.IRON_CHESTPLATE,"§fReview checks",()->checks(p),"§7Tracking, Reach, Horizontal, Placement","","§eClick §7to open");
         g.add(33,Material.COMPARATOR,"§fProfiles",()->profiles(p),"§7Limits per game mode","§8Default: "+cfg.yaml.getString("profile","practice"),"","§eClick §7to open");
         g.add(34,Material.GRASS_BLOCK,"§fWorlds",()->worlds(p,0),"§7Which profile each world uses",
             "§8Here: "+cfg.yaml.getString("worlds."+p.getWorld().getName(),cfg.yaml.getString("profile","practice")),"","§eClick §7to open");
@@ -213,9 +213,9 @@ final class Menu implements Listener {
         g.add(52,Material.SUNFLOWER,"§fRefresh",()->stats(p));g.open();
     }
 
-    // ============================================================ John's checks, profiles, worlds
+    // ============================================================ Review checks, profiles, worlds
     private void checks(Player p) {
-        Page g=new Page(p,"John's checks",()->home(p));
+        Page g=new Page(p,"Review checks",()->home(p));
         for(int i=0;i<4;i++) {
             String key=Settings.CHECKS.get(i);
             boolean on=cfg.enabled(key);

@@ -543,7 +543,7 @@ checks:
     # 1.9.0: aim that follows the enemy's movement with no human delay (people need 150-250 ms, 3+ ticks).
     # Built on the client view (where the enemy was drawn on the player's own screen).
     # WATCH ONLY: the score shows on the player page; in bot tests fair aim overlapped light aim assist, so alerts
-    # stay off until it has been checked on real Evade Network players.
+    # stay off until it has been checked on many real players.
     enabled: true
     alerts: false
     alert-vl: 1
@@ -712,11 +712,11 @@ checks:
 
 # 1.1.0 ghost watcher: a fake player only the fighting player's game knows about (invisible, not in tab, no server
 # entity) follows a couple of blocks behind their back. Kill aura / trigger bots hit it; normal players can't.
-# John's rule: EvadeAC never bans by itself. When a check alerts, the player is frozen for a few seconds
+# EvadeAC never bans by itself. When a check alerts, the player is frozen for a few seconds
 # (no moving, no damage taken, no hitting, no commands) and staff are told at once. Logging out while frozen
 # kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
 # 3.0.0 join scan: asks every joining client (1.20 and newer) which cheat mods it has, with a sign only that client sees.
-# A normal game, Lunar, Badlion, Feather, Forge and Fabric players answer "none" and never see anything.
+# Players without such a mod answer "none" and never see anything. Tested on the plain game, Fabric, Forge and NeoForge.
 scan:
   enabled: true
   # alert = tell staff only. kick = also remove players whose client says it has something from the "kick" kinds below.
@@ -782,7 +782,7 @@ freeze:
   seconds: 5
   # the same player isn't frozen again within this many seconds (they still alert)
   cooldown-seconds: 60
-  # which alerts freeze: "all" = every EvadeGuard check + John's EvadeAC checks (Matrix only if you add "matrix")
+  # which alerts freeze: "all" = every check, the EvadeAC review checks too (Matrix only if you add "matrix")
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
@@ -860,7 +860,7 @@ ai:
     min-fair-windows: 300
     min-cheat-windows: 40
   # mlsac.net's "suppression": a flagged fighter deals less and takes more damage for a while, stronger each alert.
-  # OFF by default (it changes fights; John decides). per-level 0.1 = 10% per alert, up to max-level.
+  # OFF by default (it changes fights). per-level 0.1 = 10% per alert, up to max-level.
   dampen:
     enabled: false
     seconds: 60

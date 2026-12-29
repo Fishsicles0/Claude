@@ -210,7 +210,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         try (FileWriter w = new FileWriter(f, java.nio.charset.StandardCharsets.UTF_8, true)) {
             String l;
             int n = 0;
-            while ((l = toWrite.poll()) != null && n++ < 20000) w.write(l + "\n");
+            while (n++ < 20000 && (l = toWrite.poll()) != null) w.write(l + "\n");
         } catch (Exception e) {
             g.getLogger().warning("Staff HQ log: " + e.getMessage());
         }
@@ -436,7 +436,10 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
             }
         }
         try {
-            staff.save(staffFile);
+            // written next to it first, so a crash half way can't leave half a file
+            File tmp = new File(staffFile.getParentFile(), staffFile.getName() + ".tmp");
+            staff.save(tmp);
+            Files.move(tmp.toPath(), staffFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             g.getLogger().warning("Staff HQ: couldn't save staff.yml: " + e.getMessage());
         }

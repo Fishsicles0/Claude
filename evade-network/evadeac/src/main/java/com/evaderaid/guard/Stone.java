@@ -28,7 +28,7 @@ import java.util.*;
 final class Stone implements Listener {
     private final EvadeGuard g;
     private final Map<UUID, Long> deathAt = new HashMap<>();
-    private final Map<UUID, ArrayDeque<Long>> armour = new HashMap<>();
+    private final Map<UUID, ArrayDeque<long[]>> armour = new HashMap<>();
     private final Map<UUID, Long> biteAt = new HashMap<>();
     private final Map<UUID, ArrayDeque<Long>> fishViol = new HashMap<>();
 
@@ -78,15 +78,23 @@ final class Stone implements Listener {
         PData d = g.data(p);
         if (d == null || g.skip(p, d, "autoarmor")) return;
         long now = System.currentTimeMillis();
-        ArrayDeque<Long> q = armour.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
-        q.addLast(now);
+        int part = part(e.getSlotType() == InventoryType.SlotType.ARMOR ? e.getCursor() : e.getCurrentItem());
+        ArrayDeque<long[]> q = armour.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
+        // 3.1.0: shift + double click moves every copy of one item at once, so the same body part counts once
+        q.removeIf(x -> x[1] == part);
+        q.addLast(new long[]{now, part});
         long span = g.cl("checks.autoarmor.window-ms", 150);
-        while (!q.isEmpty() && now - q.peekFirst() > span) q.pollFirst();
+        while (!q.isEmpty() && now - q.peekFirst()[0] > span) q.pollFirst();
         int need = g.ci("checks.autoarmor.pieces", 3);
         if (q.size() >= need) {
-            g.alerts.flag(d, "autoarmor", q.size() + " armour pieces put on within " + (now - q.peekFirst()) + " ms (each one is a separate click)", 1);
+            g.alerts.flag(d, "autoarmor", q.size() + " armour pieces put on within " + (now - q.peekFirst()[0]) + " ms (each one is a separate click)", 1);
             q.clear();
         }
+    }
+
+    private static int part(ItemStack i) {
+        String n = i == null ? "" : i.getType().name();
+        return n.endsWith("_HELMET") ? 0 : n.endsWith("_LEGGINGS") ? 2 : n.endsWith("_BOOTS") ? 3 : 1;
     }
 
     private static boolean isArmour(ItemStack i) {
