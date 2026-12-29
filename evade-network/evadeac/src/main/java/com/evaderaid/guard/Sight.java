@@ -11,7 +11,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,18 +33,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  * Everything runs on the player's own network thread, apart from the once-a-tick ping on the main thread.
  */
-final class Sight {
+final class Sight implements org.bukkit.event.Listener {
     private final EvadeGuard g;
     private final Map<UUID, V> views = new ConcurrentHashMap<>();
     private final Map<Integer, UUID> playerIds = new ConcurrentHashMap<>(); // entity id -> player, for every online player
-    private BukkitTask task;
 
     Sight(EvadeGuard g) {
         this.g = g;
     }
 
     void start() {
-        task = Bukkit.getScheduler().runTaskTimer(g, this::tick, 1L, 1L);
+        Bukkit.getPluginManager().registerEvents(this, g);
         for (Player p : Bukkit.getOnlinePlayers()) playerIds.put(p.getEntityId(), p.getUniqueId());
     }
 
@@ -65,7 +63,7 @@ final class Sight {
     }
 
     void stop() {
-        if (task != null) task.cancel();
+        org.bukkit.event.HandlerList.unregisterAll(this);
         views.clear();
     }
 
@@ -148,6 +146,7 @@ final class Sight {
         final ArrayDeque<Long> trackViol = new ArrayDeque<>();
         final ArrayDeque<Long> reachViol = new ArrayDeque<>();
         final ArrayDeque<Long> hbViol = new ArrayDeque<>();
+        final List<double[]> exSoon = new ArrayList<>(4);
         final ArrayDeque<Long> exMiss = new ArrayDeque<>(), exReach = new ArrayDeque<>();
         double lastScore;
     }
@@ -262,8 +261,13 @@ final class Sight {
         if (v != null) synchronized (v) { v.ents.remove(ent); }
     }
 
-    /** Main thread, once a tick: one ping after this tick's position packets, for every viewer that got some. */
-    private void tick() {
+    /**
+     * Main thread, once a tick: one ping after this tick's position packets, for every viewer that got some. It goes out
+     * at the very end of the tick: a scheduled task runs at the start of the next one, up to 50 ms later, and the client
+     * could already have drawn the new position by then (fair hits then read as up to 3.35 blocks).
+     */
+    @org.bukkit.event.EventHandler
+    public void onTickEnd(com.destroystokyo.paper.event.server.ServerTickEndEvent ev) {
         if (!on() || g.packetHook() == null) return;
         for (V v : views.values()) {
             if (v.user == null) continue;
@@ -463,6 +467,10 @@ final class Sight {
                 v.exBox = en.hist[0].clone();
                 v.exNext = en.steps > 0 ? new double[]{en.rx + (en.tx - en.rx) / en.steps, en.ry + (en.ty - en.ry) / en.steps, en.rz + (en.tz - en.rz) / en.steps} : v.exBox;
                 v.exPrev = en.histN > 1 ? en.hist[1].clone() : v.exBox;
+                // on its way and not answered yet: they may have drawn the first step towards it
+                double[] h0 = v.exBox;
+                v.exSoon.clear();
+                for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
             }
             // exact hitbox: judged when the look for this tick arrives
             v.hbTarget = target;
@@ -496,8 +504,12 @@ final class Sight {
         double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
         double[] hs = d.swimLow ? new double[]{1.62, 1.27, 0.4} : new double[]{1.62, 1.27};
         double miss = 9, reach = 9;
+        List<double[]> spots = new ArrayList<>(v.exSoon);
+        spots.add(v.exBox);
+        spots.add(v.exNext);
+        spots.add(v.exPrev);
         for (int k = 0; k < GROW.length && miss > 8; k++)
-            for (double h : hs) for (double[] c : new double[][]{v.exBox, v.exNext, v.exPrev}) {
+            for (double h : hs) for (double[] c : spots) {
                 double[] b = {c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + H, c[2] + W};
                 double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, b, GROW[k], 8);
                 if (t < 0) continue;

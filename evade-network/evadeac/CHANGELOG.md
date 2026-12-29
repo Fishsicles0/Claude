@@ -1,6 +1,6 @@
-# EvadeAC 1.0.0
+# EvadeAC changelog
 
-## NEW: EvadeAC 2.0.0 (movement prediction, tested with the real game client; replaces 1.9.0)
+## EvadeAC 2.0.0 (movement prediction, tested with the real game client; replaces 1.9.0)
 
 **EvadeAC-2.0.0.jar** replaces EvadeAC-1.9.0.jar (or any older one). Install ONLY this jar. Test log: tests/evadeac-2.0.0-test-run.txt.
 

@@ -179,6 +179,8 @@ checks:
     enabled: true
     # break must take at least this share of the real break time
     min-share: 0.7
+    # 1.21.2+ clients: too few of the client's own ticks between start and finish, this many times in 30 s
+    exact-buffer: 4
     alert-vl: 4
     decay: 2
     cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
@@ -472,12 +474,11 @@ checks:
     alert-vl: 1
     cancel: false
   slowtimer:
-    # a hint, not proof: 200 ticks evenly further apart than min-gap-ms, twice in a minute
+    # 200 ticks in a row that were on average further apart than min-gap-ms, without any freeze, "buffer" times
     enabled: true
     min-gap-ms: 54
-    evenness: 0.25
     buffer: 2
-    alert-vl: 2
+    alert-vl: 1
     cancel: false
   nojumpdelay:
     enabled: true

@@ -925,6 +925,8 @@ final class Motion {
             vErr = Math.min(vErr, 0);
         }
         s.judged++;
+        if (attacked && g.cb("checks.motion.debug", false))
+            g.getLogger().info(String.format(Locale.ROOT, "[keep] %s full %s sprint %s(%d) kb %s pend %d push %d wall %s best %.4f slow %.4f", d.name, s.slowSure, s.sprint, s.sprintChangedAgo, kb != null, s.pending.size(), s.push, wallNear, bestH, bestSlow));
         // 3.0.0 keep sprint, exact: the tick fits the maths only if the hit did not slow them, and it had to
         if (attacked && s.slowSure && s.sprint && s.sprintChangedAgo > 3 + d.pingMax / 50 && kb == null && s.pending.isEmpty() && s.push == 0
                 && !wallNear && bestH <= H_TOL && Math.hypot(s.dx, s.dz) > 0.1 && !g.skip(p, d, "keepsprint")) {
@@ -1125,7 +1127,8 @@ final class Motion {
     private static void addKeys(List<int[]> l, int k) {
         int f = ((k & 1) != 0 ? 1 : 0) - ((k & 2) != 0 ? 1 : 0);
         int st = ((k & 4) != 0 ? 1 : 0) - ((k & 8) != 0 ? 1 : 0);
-        l.add(new int[]{st, f, (k & 16) != 0 ? 1 : 0});
+        l.add(new int[]{st, f, 0}); // also with the jump key down: the game waits 10 ticks between jumps, a low ceiling lands them sooner
+        if ((k & 16) != 0) l.add(new int[]{st, f, 1});
     }
 
     /** moveRelative: the input turned into a push this tick, the way each client version does it. */

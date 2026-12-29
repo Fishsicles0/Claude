@@ -72,7 +72,14 @@ final class Rules implements Listener {
         double hitGap;
         int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
-        boolean posted;
+        long digTick;
+        int pack, lastPack, packs;
+        volatile int finTicks;
+        volatile long finKey = Long.MIN_VALUE;
+        long stealTick, stealGap;
+        int stealSlot = -1, stealRun;
+        boolean posted, placed;
+        int placeRun;
         // long-lived (network thread)
         volatile int teleportAnswers, lookAnswers;
         volatile long teleportSentAt;
@@ -122,8 +129,11 @@ final class Rules implements Listener {
         all.remove(id);
     }
 
+    private volatile boolean oddRate; // /tick rate: clients follow the server's speed
+
     private void tick() {
         long now = System.currentTimeMillis();
+        oddRate = Bukkit.getServerTickManager().getTickRate() != 20f || Bukkit.getServerTickManager().isFrozen();
         for (Player p : Bukkit.getOnlinePlayers()) {
             S s = s(p.getUniqueId());
             GameMode m = p.getGameMode();
@@ -184,6 +194,31 @@ final class Rules implements Listener {
         strike(d, s(d.id), "phase", "fail", g.ci("checks.phase.refused", 4), 10_000, "tried to move into or through blocks " + g.ci("checks.phase.refused", 4) + " times in 10 s (the server put them back)");
     }
 
+    /**
+     * 3.0.0 fast break, exact: the client counts the block's progress once a tick, starting in the tick it clicks. So the
+     * ticks between "start" and "finish" can't be fewer than the tool needs. Lag doesn't matter, only the client's own ticks.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDug(BlockBreakEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null) return;
+        S s = s(d.id);
+        Block b = e.getBlock();
+        if (s.finKey == Long.MIN_VALUE || s.finKey != new com.github.retrooper.packetevents.util.Vector3i(b.getX(), b.getY(), b.getZ()).getSerializedPosition()) return;
+        s.finKey = Long.MIN_VALUE;
+        if (p.getGameMode() != GameMode.SURVIVAL) return;
+        double per = b.getBreakSpeed(p);
+        // they may have stood on the ground, or been out of the water, for most of it: only the best case counts
+        if (!p.isOnGround()) per *= 5;
+        if (p.isInWater()) per *= 5;
+        if (!(per > 0) || per >= 1) return;
+        int need = (int) Math.ceil(1 / per - 0.001) - 1, took = s.finTicks;
+        if (g.cb("checks.fastbreak.exact-debug", false)) g.getLogger().info("[dig] " + d.name + " " + b.getType() + " took " + took + " needs " + need);
+        if (took < need) strike(d, s, "fastbreak", "exact", g.ci("checks.fastbreak.exact-buffer", 4), 30_000,
+                "broke " + b.getType().name().toLowerCase(Locale.ROOT) + " in " + took + " of their game's ticks where their tool needs " + need + " (4 times in 30 s)");
+    }
+
     private static boolean hasGlider(Player p) {
         var inv = p.getInventory();
         for (EquipmentSlot sl : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFF_HAND}) {
@@ -218,7 +253,8 @@ final class Rules implements Listener {
         }
         Bukkit.getScheduler().runTask(g, () -> {
             Player p = Bukkit.getPlayer(d.id);
-            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, 1);
+            // these windows are proof on their own, so a check that shares its name with a softer old rule alerts right away
+            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
 
@@ -340,6 +376,7 @@ final class Rules implements Listener {
         if (t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
             if (s.slotChanges > 0) s.acted = true;
             if (ticks) late(e, d, s, "a block click");
+            s.placed = true;
             if (new WrapperPlayClientPlayerBlockPlacement(e).getSequence() < 0) crash(e, d, s, "a negative action number");
             return;
         }
@@ -422,6 +459,7 @@ final class Rules implements Listener {
             // opening any screen lets go of every key, so a real player can't click items with a movement key still down
             if (s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
                 strike(d, s, "inventorymove", "click", 3, 15_000, "moved items in an inventory with movement keys held down, 3 times (the game lets go of every key when a screen opens)");
+            if (w.getWindowId() != 0 && s.tickEnds && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.QUICK_MOVE) steady(d, s, w.getSlot());
             String bad = click(w);
             if (bad != null) crash(e, d, s, bad);
         } else if (t == PacketType.Play.Client.NAME_ITEM) {
@@ -450,6 +488,25 @@ final class Rules implements Listener {
             int vd = new WrapperPlayClientSettings(e).getViewDistance();
             if (vd < 2) crash(e, d, s, "a view distance of " + vd + " (the lowest setting is 2)");
         }
+    }
+
+    /**
+     * 3.0.0 chest stealer with a "human" delay: item after item, always the same number of ticks apart. A hand has to
+     * aim at every slot, so its gaps wander; dragging with shift held runs at one speed only along a row.
+     */
+    private void steady(PData d, S s, int slot) {
+        long gap = s.tickNo - s.stealTick;
+        s.stealTick = s.tickNo;
+        if (slot == s.stealSlot || gap < 2 || gap > 8) {
+            s.stealRun = 0;
+        } else if (gap == s.stealGap) {
+            if (++s.stealRun == g.ci("checks.cheststeal.steady-run", 11)) {
+                s.stealRun = 0;
+                strike(d, s, "cheststeal", "steady", 1, 60_000, "took 12 items out of a container, each exactly " + gap + " ticks after the last (a hand is never that even)");
+            }
+        } else s.stealRun = 1;
+        s.stealGap = gap;
+        s.stealSlot = slot;
     }
 
     /** Window clicks no screen can make, or null. */
@@ -488,7 +545,12 @@ final class Rules implements Listener {
             if (s.digs == 0) s.digs = 1;
             s.lastDigPos = key;
             s.digStarted = key;
+            s.digTick = s.tickNo;
         } else if (a == DiggingAction.FINISHED_DIGGING) {
+            if (ticks && s.tickEnds && d.nativeClient && key == s.digStarted) {
+                s.finTicks = (int) Math.min(100_000, s.tickNo - s.digTick);
+                s.finKey = key;
+            }
             if (d.nativeClient && s.digStarted != Long.MIN_VALUE && key != s.digStarted && !d.creativeOrSpectator)
                 strike(d, s, "multibreak", "fin", 3, 30_000, "finished breaking a block it never started on (packet mining)");
         } else if (a == DiggingAction.RELEASE_USE_ITEM) {
@@ -528,6 +590,13 @@ final class Rules implements Listener {
         }
         s.lookN++;
         s.tickNo++;
+        // holding the use key clicks every 4th tick, and a hand that clicks 20 times a second misses ticks and doubles others
+        s.placeRun = s.placed ? s.placeRun + 1 : 0;
+        s.placed = false;
+        if (s.placeRun == 15) {
+            s.placeRun = 0;
+            strike(d, s, "fastplace", "run", g.ci("checks.fastplace.run-buffer", 2), 20_000, "clicked blocks in every single game tick, 15 ticks in a row, twice (holding the key does it every 4th tick)");
+        }
         s.posted = false;
         s.moves = s.extraMoves = s.slotChanges = s.digs = 0;
         s.acted = s.actedAfterSlot = false;
@@ -551,6 +620,7 @@ final class Rules implements Listener {
         }
         s.tickNs = now;
         clock(d, s, now, gap);
+        bursts(d, s, gap);
         if (gap <= 0 || gap > 400) {
             s.gapN = 0;
             return;
@@ -560,10 +630,35 @@ final class Rules implements Listener {
         double[] x = s.gaps.clone();
         s.gapN = 0;
         java.util.Arrays.sort(x);
-        double p10 = x[x.length / 10], p50 = x[x.length / 2], p90 = x[x.length * 9 / 10];
-        if (p50 > g.cd("checks.slowtimer.min-gap-ms", 54) && p10 > 50.5 && p90 - p10 < p50 * g.cd("checks.slowtimer.evenness", 0.25) && !g.lagging())
-            strike(d, s, "slowtimer", "", g.ci("checks.slowtimer.buffer", 2), 60_000,
-                    String.format(Locale.ROOT, "ran the game evenly at %.1f ticks a second instead of 20 (slow timer)", 1000 / p50));
+        // a slow PC still runs 20 ticks a second (it does several per frame), so a steady shortage without one long freeze is the game itself running slow
+        double sum = 0;
+        for (double v : x) sum += v;
+        double p50 = sum / x.length;
+        if (p50 > g.cd("checks.slowtimer.min-gap-ms", 54) && x[x.length - 1] < 250 && !g.lagging() && !oddRate)
+            strike(d, s, "slowtimer", "", g.ci("checks.slowtimer.buffer", 2), 90_000,
+                    String.format(Locale.ROOT, "ran the game steadily at %.1f ticks a second instead of 20 (slow timer)", 1000 / p50));
+    }
+
+    /**
+     * 3.0.0 fake lag: ticks held back and let go in packs of the same size, over and over. Bad internet also bunches
+     * ticks up, but its packs are never all the same size with nothing arriving in between.
+     */
+    private void bursts(PData d, S s, double gap) {
+        if (gap < 10) {
+            s.pack++;
+            return;
+        }
+        int size = s.pack + 1, last = s.lastPack;
+        s.pack = 0;
+        s.lastPack = size;
+        if (gap < 180 || size < 5 || Math.abs(size - last) > 1) {
+            s.packs = 0;
+            return;
+        }
+        if (++s.packs < g.ci("checks.fakelag.same-packs", 10)) return;
+        s.packs = 0;
+        if (d.nativeClient && !g.lagging()) strike(d, s, "fakelag", "packs", 1, 60_000,
+                "held back " + size + " ticks at a time and sent them at once, " + g.ci("checks.fakelag.same-packs", 10) + " times in a row (fake lag / blink; real lag is never that regular)");
     }
 
     /**
@@ -577,7 +672,7 @@ final class Rules implements Listener {
         if (g.sight != null && now - s.stallNs > 1_500_000_000L) s.clock = Math.max(s.clock, g.sight.clockNs(d.id) - 120_000_000L); // ticks a slow client dropped can't be saved up
         if (s.clock <= now + 25_000_000L) return;
         s.clock -= 50_000_000L;
-        if (d.nativeClient && now - s.stallNs > 1_500_000_000L && !g.lagging())
+        if (d.nativeClient && now - s.stallNs > 1_500_000_000L && !g.lagging() && !oddRate)
             strike(d, s, "timer", "clock", g.ci("checks.timer.exact-buffer", 10), 20_000, "ran their game faster than 20 ticks a second (10 ticks too many in 20 s)");
     }
 
