@@ -417,8 +417,8 @@ checks:
     enabled: true
     tolerance: 0.003
     buffer: 10
-    # 1.8.x and 1.21 or newer clients by default: they were tested against the real game (1.8.9 since 3.3.0). true = also
-    # judge the versions in between (1.9-1.20.6) and 1.7, which haven't been tested with a real client yet.
+    # By default the versions tested against the real game: 1.8.x, 1.12.x, 1.16.x, 1.18.2 to 1.20.6 (3.4.0) and 1.21 or
+    # newer. true = also judge 1.7, 1.9-1.11, 1.13-1.15 and 1.17-1.18.1, which haven't been tested with a real client yet.
     all-versions: false
     alert-vl: 2
     cancel: false

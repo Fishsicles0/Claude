@@ -235,7 +235,7 @@ final class Proto {
     }
 
     private void tickEnd(PData d, S s) {
-        if (g.sight != null) g.sight.clientTick(d);
+        if (g.sight != null) g.sight.tickPacket(d);
         if (s.atkPending > 0 && --s.atkPending == 0)
             strike(d, "noswing", g.ci("checks.noswing.buffer", 3), 60_000, "hit without swinging their arm (the game swings with every hit)");
     }

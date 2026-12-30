@@ -108,8 +108,13 @@ final class PacketHook extends PacketListenerAbstract {
         }
         // 1.0.0: every server teleport/position correction makes the client answer with one extra position packet
         // that isn't a game tick. Without this, players being pushed back (walls, claims, lag-backs) looked like Timer.
-        else if (e.getPacketType() == PacketType.Play.Client.TELEPORT_CONFIRM) {
+        else if (d.itemMove && d.samePos && pt == PacketType.Play.Client.USE_ITEM) {
+            d.timerBalance -= 50; // 3.4.0
+            if (g.rules != null) g.rules.notATick(d);
+            d.samePos = false;
+        } else if (e.getPacketType() == PacketType.Play.Client.TELEPORT_CONFIRM) {
             d.timerBalance -= 50;
+            if (g.rules != null) g.rules.notATick(d);
             d.snapArmed = false; // a server teleport rotates them; not a snap
             d.snapDelta = 0;
             java.util.Arrays.fill(d.rotDeltas, 99f);
@@ -207,7 +212,8 @@ final class PacketHook extends PacketListenerAbstract {
         double[] kb = d.kbArmed;
         boolean pos = f.hasPositionChanged();
         double x = f.getLocation().getX(), y = f.getLocation().getY(), z = f.getLocation().getZ();
-        if (kb != null && d.hasPos) {
+        d.samePos = d.itemMove && d.hasPos && pos && f.hasRotationChanged() && x == d.lastX && y == d.lastY && z == d.lastZ;
+        if (kb != null && d.hasPos && !d.samePos) {
             d.kbArmed = null;
             double dx = pos ? x - d.lastX : 0, dy = pos ? y - d.lastY : 0, dz = pos ? z - d.lastZ : 0;
             double[] got = {kb[0], kb[1], kb[2], dx, dy, dz};
@@ -429,6 +435,7 @@ final class PacketHook extends PacketListenerAbstract {
     }
 
     private void timer(PData d, long now) {
+        if (g.rules != null) g.rules.olderClock(d, now);
         if (d.inVehicle || !g.packetCheck(d, "timer")) {
             // 1.6.0: timer is lag-gated now. While a stall's catch-up burst arrives the check is paused, and the
             // balance it banked is dropped, so a lag spike followed by a burst of delayed packets is never "Timer".

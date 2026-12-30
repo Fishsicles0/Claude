@@ -99,7 +99,7 @@ final class Rules implements Listener {
         boolean clientGround = true;
         long digStarted = Long.MIN_VALUE;
         final ArrayDeque<double[]> pings = new ArrayDeque<>();
-        long tickNs, clock, stallNs;
+        long tickNs, clock, stallNs, oldClock, oldNs, oldStall;
         double slowGap; // 3.2.0
         int slowN;
         final double[] gaps = new double[200];
@@ -763,6 +763,30 @@ final class Rules implements Listener {
         s.clock -= 50_000_000L;
         if (d.nativeClient && now - s.stallNs > 1_500_000_000L && !g.lagging() && !oddRate)
             strike(d, s, "timer", "clock", g.ci("checks.timer.exact-buffer", 10), 40_000, "ran their game faster than 20 ticks a second (10 ticks too many in 40 s)");
+    }
+
+    /**
+     * 3.4.0: the same clock for older clients, which don't close their ticks. A movement packet is at least one tick, a player
+     * standing still sends fewer, so counting them can only run late. Needs pings the game itself answers.
+     */
+    void olderClock(PData d, long now) {
+        if (d.nativeClient || d.bedrock || d.inVehicle || d.fakePong() || g.sight == null || g.sight.clockNs(d.id) == 0) return;
+        S s = s(d.id);
+        double gap = s.oldNs == 0 ? 0 : (now - s.oldNs) / 1e6;
+        s.oldNs = now;
+        if (gap > 200) s.oldStall = now;
+        if (s.oldClock == 0) s.oldClock = now;
+        s.oldClock = Math.max(s.oldClock + 50_000_000L, g.sight.clockNs(d.id) - 120_000_000L);
+        if (s.oldClock <= now + 30_000_000L) return;
+        s.oldClock -= 50_000_000L;
+        if (!g.lagging() && !oddRate && now - s.oldStall > 500_000_000L)
+            strike(d, s, "timer", "old", g.ci("checks.timer.exact-buffer", 10) + 2, 40_000, "ran their game faster than 20 ticks a second (12 ticks too many in 40 s)");
+    }
+
+    /** That movement packet was an answer to the server or a copy, not a tick. */
+    void notATick(PData d) {
+        S s = s(d.id);
+        if (s.oldClock != 0) s.oldClock -= 50_000_000L;
     }
 
     /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */

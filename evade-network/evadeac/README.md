@@ -17,7 +17,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.3.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.4.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
@@ -60,7 +60,8 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 - A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
-- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8.x (since 3.3.0) and for 1.21 and 1.21.1. 1.9 to 1.20.6 and 1.7 still get the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8 and 0.08 on 1.21 to 1.21.10. Hits on mobs are only judged on 1.21.11.
+- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8.x, 1.12.x, 1.16.x, 1.18.2 to 1.20.6, 1.21 and 1.21.1, each checked with a real game. 1.7, 1.9 to 1.11, 1.13 to 1.15 and 1.17 to 1.18.1 still get the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8. On 1.9 to 1.21.1 it is exact (0.05 extra) only while the attacker keeps moving. Hits on mobs are only judged on 1.21.11.
+- A fake ping that delays every answer by the same time looks almost like real lag. Our test for it was caught in 8 of 11 runs.
 - 1.8 to 1.16.5 clients know no blocks below height 0 or above 255. Movement isn't judged there.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
 
@@ -110,6 +111,18 @@ New in 3.3.0 (`johns-tests/realclient-3.3.0/`), with two real 1.8.9 clients on V
 | No knockback, and half knockback | caught, on bad internet. A fair player hit 183 times on the course, in water, in a closed box and standing still: no alerts |
 | Timer 1.5 | caught. Timer 1.1 was not, in 20 seconds on bad internet |
 
+New in 3.4.0 (`johns-tests/realclient-3.4.0/`), with real 1.8.9, 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4, 1.20.6, 1.21.1 and 1.21.11 clients:
+
+| Test | Result |
+| --- | --- |
+| Fair play on each of the eight older versions, about 3 minutes each on bad internet: chores, fight, sprint jumps, bridging, sneak tapping, blocking or eating | no alerts |
+| Speed 1.05 on all eight; glide, fly and air speed 1.1 on 1.8.9, 1.20.4, 1.20.6 and 1.21.1 | caught |
+| Timer 1.1 on 1.8.9 and 1.16.5, on very bad internet | caught |
+| Reach 3.5 on 1.12.2 to 1.21.1 | caught on all seven |
+| 1.21.11: longest of 2,464 fair hits | 3.000 blocks. The limit is 3.03 |
+| 1.21.11: reach 3.05 on very bad internet, against a target that stands still | caught |
+| 1.21.11: the full list again | 47 of 47 fair tests quiet, 141 of 142 cheats caught, three of them only when repeated |
+
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
 ## Build
@@ -118,7 +131,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.3.0.jar`.
+The jar is `target/EvadeAC-3.4.0.jar`.
 
 ## Credits
 

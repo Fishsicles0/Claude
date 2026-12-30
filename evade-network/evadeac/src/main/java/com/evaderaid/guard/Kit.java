@@ -71,11 +71,14 @@ final class Kit implements Listener {
             d.clientVersion = cv.getReleaseName();
             d.legacyClient = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
             d.pre117 = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_17);
+            d.itemMove = !d.pre117 && cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21);
             // "native" = same protocol as the server. Newer clients (26.x through ViaBackwards) stay "translated"
             // on purpose: their physics through Via are untested, so the native-only checks stay off for them.
             d.nativeClient = cv == com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
             d.midClient = !d.nativeClient && cv.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21)
                     && cv.isOlderThan(com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion());
+            d.olderClient = !d.nativeClient && !d.legacyClient && cv.isOlderThan(com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion());
+            d.flyEnds = d.olderClient && cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2);
             d.versionKnown = true;
         }
         missCooldown(e, d, t);

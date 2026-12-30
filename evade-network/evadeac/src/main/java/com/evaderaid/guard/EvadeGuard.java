@@ -454,6 +454,7 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
         if (pv <= 0) return;
         d.legacyClient = pv < Compat.PROTOCOL_1_9;
         d.pre117 = pv < 755;
+        d.itemMove = pv >= 755 && pv < 767; // 1.17 to 1.20.6
         if ("?".equals(d.clientVersion)) d.clientVersion = d.legacyClient ? (pv <= 5 ? "1.7" : "1.8") : "protocol " + pv;
         d.versionKnown = true;
     }

@@ -239,6 +239,8 @@ final class PData {
      * handle-pings-as-inv-acknowledgements is on. Such an answer says nothing about what the player has seen yet.
      */
     volatile boolean pre117;
+    volatile boolean itemMove; // 3.4.0: 1.17-1.20.6 send one extra position packet when they use an item
+    boolean samePos; // network thread: the last movement packet was such a copy, or looked like one
     volatile int realPongs;
 
     void pongTook(double ms) {
@@ -252,6 +254,7 @@ final class PData {
     volatile int sightTarget = -1;
     volatile double sightReach, sightLimit;
     volatile boolean sightLoose;
+    volatile boolean olderClient, flyEnds; // 3.4.0: 1.9 up to one version below the server; its movement packet ends the tick (before 1.21.2)
     volatile boolean midClient; // 3.2.0: 1.21 up to one version below the server: measured with a real 1.21.1 game
     volatile long sightAt;
     volatile double reachRange = 3.0, aimTrackScore;

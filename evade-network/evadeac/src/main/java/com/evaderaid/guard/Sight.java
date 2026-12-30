@@ -269,6 +269,9 @@ final class Sight implements org.bukkit.event.Listener {
         float lockYaw = Float.NaN; // look at the end of the last tick
         final boolean[] locked = new boolean[24];
         int lockN;
+        int moving; // 3.4.0: movement packets in a row that each moved: 1.9-1.21.1 send one every tick then, so no tick is hidden
+        boolean flew, exSteady; int held; // 3.4.0: a movement packet already closed this tick; tick ends without one while walking
+        int hits, hbNo; // 3.4.0: attack packets so far, only for the debug line
         int hbTarget = -1;
         double[][] hbBoxes;
         double[][] hbEyes;
@@ -440,19 +443,31 @@ final class Sight implements org.bukkit.event.Listener {
         if (!on() || g.packetHook() == null) return;
         for (V v : views.values()) {
             if (v.user == null) continue;
-            // 3.0.0: also one a second when nobody is near, so the ping spoof rule always has a real ping to compare with
-            if (!v.dirty && ++v.idle < 20) continue;
-            v.idle = 0;
-            v.dirty = false;
-            int id = g.packetHook().nextSightPingId();
-            v.myPings.add(id);
-            if (v.pingAt.size() > 400) v.pingAt.clear();
-            v.pingAt.put(id, System.nanoTime());
-            if (v.myPings.size() > 400) v.myPings.clear(); // a client that stopped answering
+            // 3.4.0: decided on the player's network thread, after this tick's positions went through it. Deciding here on the main
+            // thread could miss a position that was still queued there, and its ping then left a whole tick late.
             try {
-                v.user.sendPacket(new WrapperPlayServerPing(id)); // not silent: our send listener batches on it
+                Object ch = v.user.getChannel();
+                if (ch == null) continue;
+                com.github.retrooper.packetevents.netty.channel.ChannelHelper.runInEventLoop(ch, () -> mark(v));
             } catch (Throwable ignored) {
             }
+        }
+    }
+
+    /** Network thread of the viewer: one ping behind the positions of this tick. */
+    private void mark(V v) {
+        // 3.0.0: also one a second when nobody is near, so the ping spoof rule always has a real ping to compare with
+        if (!v.dirty && ++v.idle < 20) return;
+        v.idle = 0;
+        v.dirty = false;
+        int id = g.packetHook().nextSightPingId();
+        v.myPings.add(id);
+        if (v.pingAt.size() > 400) v.pingAt.clear();
+        v.pingAt.put(id, System.nanoTime());
+        if (v.myPings.size() > 400) v.myPings.clear(); // a client that stopped answering
+        try {
+            v.user.sendPacket(new WrapperPlayServerPing(id)); // not silent: our send listener batches on it
+        } catch (Throwable ignored) {
         }
     }
 
@@ -515,6 +530,23 @@ final class Sight implements org.bukkit.event.Listener {
         return diff > 0 && diff < PacketHook.SIGHT_IDS / 2;
     }
 
+    /**
+     * A tick-end packet. 1.21.2+ clients send it themselves. For older ones ViaVersion makes it up, somewhere around the next
+     * movement packet, so 3.4.0 takes their movement packet as the end of the tick and uses this only while they stand still.
+     * No movement packet from someone who was walking means lag, not a tick.
+     */
+    void tickPacket(PData d) {
+        if (d.flyEnds) {
+            V v = views.get(d.id);
+            if (v == null) return;
+            synchronized (v) {
+                if (v.flew) { v.flew = false; return; }
+                if (v.moving > 0 && ++v.held < 10) return;
+            }
+        }
+        clientTick(d);
+    }
+
     /** End of one client tick: step the game's 3-tick smoothing for every enemy. */
     void clientTick(PData d) {
         V v = views.get(d.id);
@@ -545,6 +577,7 @@ final class Sight implements org.bukkit.event.Listener {
     void fly(PData d, boolean pos, double x, double y, double z, boolean rot, float yaw, float pitch) {
         V v = v(d);
         synchronized (v) {
+            v.moving = pos && v.hasPos && Math.hypot(x - v.px, z - v.pz) > 0.04 ? v.moving + 1 : 0;
             if (pos) {
                 if (v.hasPos) { v.ppx = v.px; v.ppy = v.py; v.ppz = v.pz; } else { v.ppx = x; v.ppy = y; v.ppz = z; }
                 v.px = x; v.py = y; v.pz = z;
@@ -556,6 +589,11 @@ final class Sight implements org.bukkit.event.Listener {
                 v.hasRot = true;
             }
             if (v.hbTarget >= 0) judgeHitbox(d, v);
+            if (d.flyEnds) { // 3.4.0: their movement packet is the end of the tick, with the look of the hit in it
+                v.flew = true;
+                v.held = 0;
+                clientTick(d);
+            }
         }
     }
 
@@ -610,7 +648,7 @@ final class Sight implements org.bukkit.event.Listener {
 
     /** Eye points: the camera sits between the last two positions, at any of the heights the pose allows. */
     private double[][] eyes(PData d, V v) {
-        double[] hs = d.legacyOrUnknown() ? new double[]{1.62, 1.54} : new double[]{1.62, 1.27};
+        double[] hs = d.legacyOrUnknown() ? new double[]{1.62, 1.54} : d.pre117 ? new double[]{1.62, 1.54, 1.27} : new double[]{1.62, 1.27}; // 1.54 = sneaking before 1.14
         boolean low = d.swimLow;
         int n = hs.length + (low ? 1 : 0);
         double[][] out = new double[n * 3][];
@@ -631,6 +669,7 @@ final class Sight implements org.bukkit.event.Listener {
         if (!on() || d.bedrock) return;
         V v = views.get(d.id);
         if (v == null) return;
+        v.hits++;
         if (d.fakePong()) { // 3.1.0: we can't know what they had on screen; the check with the ping window judges it
             d.sightTarget = -1;
             return;
@@ -648,7 +687,8 @@ final class Sight implements org.bukkit.event.Listener {
                 v.exOther.clear();
                 return;
             }
-            boolean loose = !d.nativeClient && !d.legacyClient; // 1.9-1.21.1 through ViaVersion: ticks aren't exact
+            // 1.9-1.21.1 through ViaVersion: ticks are only known for sure while they keep moving (3.4.0)
+            boolean loose = !d.nativeClient && !d.legacyClient && !(d.olderClient && v.moving >= g.ci("checks.reach.exact-moving-ticks", 4));
             boolean legacy = d.legacyOrUnknown();
             double grow = legacy ? 0.1 : 0.0; // 1.8 picks a hitbox 0.1 bigger
             List<double[]> bs = boxes(en, loose, grow);
@@ -667,8 +707,16 @@ final class Sight implements org.bukkit.event.Listener {
                 v.exHigh = (float) H;
                 others(d, v, target);
             }
+            else if (d.flyEnds && !loose && en.histN > 1) { // 3.4.0: the same for 1.9-1.21.1 while they keep moving
+                exact(v, en, target);
+                v.exMob = null;
+                v.exHalf = (float) W;
+                v.exHigh = (float) H;
+                v.exOther.clear();
+            }
             // exact hitbox: judged when the look for this tick arrives
             v.hbTarget = target;
+            v.hbNo = v.hits;
             v.hbBoxes = bs.toArray(new double[0][]);
             v.hbEyes = eyes;
             v.hbYaw = v.yaw;
@@ -693,6 +741,7 @@ final class Sight implements org.bukkit.event.Listener {
         // on its way and not answered yet: they may have drawn the first step towards it
         double[] h0 = v.exBox;
         v.exSoon.clear();
+        v.exSteady = v.moving >= 4;
         for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
     }
 
@@ -749,7 +798,7 @@ final class Sight implements org.bukkit.event.Listener {
         if (!v.hasRot || d.unstable(System.currentTimeMillis(), 3000)) return;
         double yaw = Math.toRadians(v.yaw), pitch = Math.toRadians(v.pitch);
         double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
-        double[] hs = d.swimLow ? new double[]{1.62, 1.27, 0.4} : new double[]{1.62, 1.27};
+        double[] hs = d.swimLow ? new double[]{1.62, 1.27, 0.4} : d.pre117 ? new double[]{1.62, 1.54, 1.27} : new double[]{1.62, 1.27};
         double miss = 9, reach = 9;
         List<double[]> spots = new ArrayList<>(v.exSoon);
         spots.add(v.exBox);
@@ -763,8 +812,16 @@ final class Sight implements org.bukkit.event.Listener {
                 miss = GROW[k];
                 reach = Math.min(reach, t);
             }
+        // 3.4.0: the replay follows their screen to a thousandth of a block, so where the enemy was that very tick is the right one.
+        // The nearest of all the places above only counts when the look missed that one.
+        double sure = 9;
+        for (double h : hs) {
+            double[] c = v.exBox;
+            double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, new double[]{c[0] - v.exHalf, c[1], c[2] - v.exHalf, c[0] + v.exHalf, c[1] + v.exHigh, c[2] + v.exHalf}, 0, 8);
+            if (t >= 0) sure = Math.min(sure, t);
+        }
         if (g.cb("checks.hitbox.exact-debug", false))
-            g.getLogger().info(String.format(Locale.ROOT, "[exact] %s miss %.3f reach %.3f ping %d", d.name, miss, reach, d.ping));
+            g.getLogger().info(String.format(Locale.ROOT, "[exact] %s #%d miss %.3f reach %.3f sure %.3f ping %d", d.name, v.hits, miss, reach, sure, d.ping));
         if (v.exMob != null) {
             mobHit(d, v, v.exMob, miss, reach);
             return;
@@ -787,14 +844,15 @@ final class Sight implements org.bukkit.event.Listener {
                 flag(d, "hitbox", String.format(Locale.ROOT, "%d hits in 30 s where their crosshair passed %s the enemy, on their own screen in that very tick", n,
                         miss > 8 ? "nowhere near" : String.format(Locale.ROOT, "%.2f blocks beside", miss)), false);
             }
-        } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")
+        } else if (miss < 8 && (sure < 8 && (!d.flyEnds || v.exSteady) ? sure > (d.reachRange > 0 ? d.reachRange : 3.0) + (d.flyEnds ? 0.05 : 0.03)
+                : reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02)) && g.packetCheck(d, "reach")
                 && (reach > 3.25 || v.peak < v.rtt + 250 || now - v.peakAt > 3000)) { // right after their line froze, a few hundredths mean nothing
             v.exReach.addLast(now);
             while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 600_000) v.exReach.pollFirst();
-            if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3)) {
+            if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3) + (d.flyEnds ? 1 : 0)) {
                 int n = v.exReach.size();
                 v.exReach.clear();
-                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 10 minutes from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
+                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 10 minutes from past 3 blocks, the last from %.2f, along their look in that very tick", n, sure < 8 ? sure : reach), false);
             }
         }
     }
@@ -885,7 +943,7 @@ final class Sight implements org.bukkit.event.Listener {
         double range = d.reachRange > 0 ? d.reachRange : 3.0;
         return range + g.cd("checks.reach.exact-tolerance", 0.03)
                 + (legacy ? g.cd("checks.reach.exact-legacy-extra", 0.09) : 0) // 1/32 block positions + 0.03 move threshold
-                + (loose ? d.midClient ? g.cd("checks.reach.exact-mid-extra", 0.05) : g.cd("checks.reach.exact-loose-extra", 0.3) : 0);
+                + (legacy || d.nativeClient ? 0 : !loose || d.midClient ? g.cd("checks.reach.exact-mid-extra", 0.05) : g.cd("checks.reach.exact-loose-extra", 0.3));
     }
 
     private void judgeReach(PData d, V v, int target, double best, boolean legacy, boolean loose, boolean alongLook) {
@@ -893,7 +951,7 @@ final class Sight implements org.bukkit.event.Listener {
         double range = d.reachRange > 0 ? d.reachRange : 3.0;
         double limit = limitFor(d, legacy, loose);
         if (g.cb("checks.reach.exact-debug", false))
-            g.getLogger().info(String.format(Locale.ROOT, "[reach] %s %.3f limit %.3f%s%s ping %d", d.name, best, limit, loose ? " loose" : "", alongLook ? "" : " nolook", d.ping));
+            g.getLogger().info(String.format(Locale.ROOT, "[reach] %s #%d %.3f limit %.3f%s%s ping %d", d.name, v.hbNo, best, limit, loose ? " loose" : "", alongLook ? "" : " nolook", d.ping));
         if (best <= limit) return;
         long now = System.currentTimeMillis();
         v.reachViol.addLast(now);

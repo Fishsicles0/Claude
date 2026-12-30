@@ -1,5 +1,22 @@
 # EvadeAC changelog
 
+## EvadeAC 3.4.0
+
+Players on Minecraft 1.12, 1.16 and 1.18.2 to 1.20.6 are now judged as exactly as new ones, and reach is measured much more precisely on every version from 1.9 up. No settings to change; everything stays alert only.
+
+### New
+- **Movement prediction for 1.12.x, 1.16.x and 1.18.2 to 1.20.6.** Checked with real 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4 and 1.20.6 games. Still on the older, looser checks: 1.7, 1.9 to 1.11, 1.13 to 1.15 and 1.17 to 1.18.1. `checks.motion.all-versions: true` judges those too.
+- **Exact reach for 1.9 to 1.21.1.** Four hits from past 3.05 blocks in 10 minutes give an alert, while the attacker keeps moving. Before, 1.21 allowed 3.08 and older versions 3.33 blocks, and much of a long reach still slipped through.
+- **Sharper reach on 1.21.2 and newer.** EvadeAC took the nearest of several places the enemy could have been. It now knows the right one, so reach 3.05 is caught.
+- **Timer for older versions.** A game that runs 10% too fast is caught on 1.8 to 1.21.1 as well.
+
+### Fixed
+- EvadeAC's marker behind the enemy's positions sometimes left a full tick (50 ms) late, on every version. Its picture of the attacker's screen was off for a moment then.
+- For older versions the end of a tick was taken from a packet that ViaVersion adds, which can come early or late. The player's own movement packet is used now.
+- On flat ground with nothing around, small speed cheats could be excused as "a wall is near", on every version.
+- Standing on the last millimetre of a block could count as hovering.
+- 1.17 to 1.20.6 games send their position twice when they use an item. That second one was counted as a move.
+
 ## EvadeAC 3.3.0
 
 Minecraft 1.8 players are now judged as exactly as new ones. No settings to change; everything stays alert only.

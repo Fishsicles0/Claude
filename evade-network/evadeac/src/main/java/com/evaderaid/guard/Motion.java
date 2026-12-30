@@ -90,6 +90,8 @@ final class Motion {
         boolean flyNoPos; // a movement packet without a position came in between (older clients)
         long lastPosNs;
         // keys (1.21.2+), sprint and sneak state as the client said
+        int waited, sneakWall; // 3.4.0
+        int waterKind = 1, gripKind = 1; // 3.4.0
         boolean fits; // 3.3.0: the last judged move was exactly right
         boolean noPing; // 3.3.0: older than 1.17, ViaBackwards answers our pings itself, so an answer says nothing
         boolean proven; // 3.2.0: this client version was checked with the real game
@@ -165,6 +167,16 @@ final class Motion {
         return all.get(id);
     }
 
+    /**
+     * Versions whose movement was compared with the real game, on a good and a bad connection: 1.8.9 (3.3.0), 1.12.2, 1.16.5, 1.18.2,
+     * 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones between 1.18.2 and 1.21.11 share those rules; the rest isn't judged.
+     */
+    private static boolean provenVersion(ClientVersion cv) {
+        return cv != null && (cv.isNewerThanOrEquals(ClientVersion.V_1_18_2) || cv == ClientVersion.V_1_8
+                || cv.isNewerThanOrEquals(ClientVersion.V_1_12) && cv.isOlderThan(ClientVersion.V_1_13)
+                || cv.isNewerThanOrEquals(ClientVersion.V_1_16) && cv.isOlderThan(ClientVersion.V_1_17));
+    }
+
     private static int kindOf(ClientVersion cv) {
         if (cv == null) return 3;
         if (cv.isNewerThanOrEquals(ClientVersion.V_1_21_2)) return 0;
@@ -180,8 +192,11 @@ final class Motion {
         S s = state(d.id);
         if (s.kind < 0 && e.getUser() != null) {
             var cv = e.getUser().getClientVersion();
-            s.proven = cv != null && (cv.isNewerThanOrEquals(ClientVersion.V_1_21) || cv == ClientVersion.V_1_8); // 1.8.x since 3.3.0 (real 1.8.9 test players); 1.21 and 1.21.1 share a protocol; both have real 1.21.1 test players behind them
+            s.proven = provenVersion(cv);
             s.kind = kindOf(cv);
+            // 3.4.0: swimming changed in 1.13, and the block whose grip counts in 1.15
+            s.waterKind = cv == null || cv.isOlderThan(ClientVersion.V_1_13) ? 3 : 1;
+            s.gripKind = cv == null || cv.isOlderThan(ClientVersion.V_1_13) ? 3 : cv.isOlderThan(ClientVersion.V_1_15) ? 2 : 1;
             s.noPing = cv == null || cv.isOlderThan(ClientVersion.V_1_17);
         }
         if (WrapperPlayClientPlayerFlying.isFlying(t)) {
@@ -222,7 +237,7 @@ final class Motion {
                 s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, full(d, w.getEntityId())));
             else s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
         } else if (t == PacketType.Play.Client.USE_ITEM || t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
-            s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
+            s.q.add(new Ev(USE, 0, 0, 0, 0, 0, t == PacketType.Play.Client.USE_ITEM ? 1 : 0));
         } else if (t == PacketType.Play.Client.PLAYER_DIGGING) {
             var a = new WrapperPlayClientPlayerDigging(e).getAction();
             if (a == com.github.retrooper.packetevents.protocol.player.DiggingAction.RELEASE_USE_ITEM
@@ -341,7 +356,21 @@ final class Motion {
         if (s == null) return;
         Ev e;
         int n = 0;
-        while ((e = s.q.poll()) != null) {
+        while ((e = s.q.peek()) != null) {
+            // 3.4.0: using an item, a 1.17-1.20.6 game first sends its position once more. That is no tick of its own
+            if (d.itemMove && s.has && e.type() == FLY && (e.bits() & 3) == 3 && e.x() == s.x && e.y() == s.y && e.z() == s.z) {
+                var it = s.q.iterator();
+                it.next();
+                Ev next = it.hasNext() ? it.next() : null;
+                if (next == null && s.waited++ < 3) break; // what follows it will tell
+                if (next != null && next.type() == USE && next.bits() == 1) {
+                    s.waited = 0;
+                    s.q.poll();
+                    continue;
+                }
+            }
+            s.waited = 0;
+            s.q.poll();
             if (++n > 400) { // way behind (a frozen server); start over
                 s.q.clear();
                 reset(s, 20, "catching up");
@@ -532,7 +561,7 @@ final class Motion {
             }
         } else if (ndy < -0.1 || ground) s.fakeGround = 0;
         if (chain && s.hasDelta && kb == null && s.pending.isEmpty() && s.kbAgo > 3) climb(p, d, s, ndy);
-        int wet = s.has ? water(p.getWorld(), s.x, s.y, s.z, p.getHeight(), s.kind) : -1;
+        int wet = s.has ? water(p.getWorld(), s.x, s.y, s.z, p.getHeight(), s.waterKind) : -1;
         String why = s.has ? unsure(p, d, s, ndx, ndy, ndz, wet) : "start";
         boolean normal = why == null;
         // 1.21+ clients were proven exact with the real game (1.21.1 since 3.2.0); older clients through
@@ -730,22 +759,22 @@ final class Motion {
         boolean[] sprints = sprintSure ? new boolean[]{s.sprint} : new boolean[]{true, false};
         List<double[]> carry = new ArrayList<>();
         if (s.wet == 1) for (boolean sp : sprints) {
-            double h = eff * (s.prevGround ? 1 : 0.5), f = sp && s.kind < 2 ? 0.9F : 0.8F; // swimming fast came with 1.13
+            double h = eff * (s.prevGround ? 1 : 0.5), f = sp && s.waterKind < 2 ? 0.9F : 0.8F; // swimming fast came with 1.13
             f += (0.54600006F - f) * h;
             double vy = s.dy * 0.8F;
-            boolean sink = !sp || s.kind >= 2;
-            carry.add(new double[]{s.dx * f, sink ? vy - (s.kind >= 2 ? 0.02 : grav / 16) : vy, s.dz * f});
+            boolean sink = !sp || s.waterKind >= 2;
+            carry.add(new double[]{s.dx * f, sink ? vy - (s.waterKind >= 2 ? 0.02 : grav / 16) : vy, s.dz * f});
             if (!sp && Math.abs(vy - grav / 16) < 0.003) carry.add(new double[]{s.dx * f, -0.003, s.dz * f});
             if (s.wallHit) carry.add(new double[]{s.dx * f, 0.3F, s.dz * f}); // climbing out at an edge
-            if (s.ground) carry.add(new double[]{s.dx * f, sink ? s.kind >= 2 ? -0.02 : -grav / 16 : 0, s.dz * f}); // on the bottom
+            if (s.ground) carry.add(new double[]{s.dx * f, sink ? s.waterKind >= 2 ? -0.02 : -grav / 16 : 0, s.dz * f}); // on the bottom
         } else {
-            double fr = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, s.kind) : 1.0;
+            double fr = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, s.gripKind) : 1.0;
             if (Double.isNaN(fr)) return;
             carry.add(new double[]{s.dx * fr * 0.91F, (s.dy - grav) * 0.9800000190734863, s.dz * fr * 0.91F});
             if (s.ground) carry.add(new double[]{s.dx * fr * 0.91F, -grav * 0.9800000190734863, s.dz * fr * 0.91F});
         }
         for (double[] k : kbs(s, kb)) if (k != null) carry.add(k);
-        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.kind) : 1.0;
+        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.gripKind) : 1.0;
         if (Double.isNaN(fr1)) return;
         boolean known = s.kind == 0 && s.keys >= 0;
         List<int[]> inputs = new ArrayList<>();
@@ -786,7 +815,7 @@ final class Motion {
         BoundingBox box = Checks.boxAt(new Location(w, s.x, s.y, s.z), p);
         boolean wall = hColl || collides(w, box.clone().union(box.clone().shift(odx, 0, odz)).expand(0.06, -0.02, 0.06))
                 || collides(w, box.clone().shift(bx, 0.03, bz).expand(0.03, -0.02, 0.03));
-        boolean vert = collides(w, box.clone().union(box.clone().shift(0, ody, 0)).union(box.clone().shift(0, by, 0)).expand(-0.01, 0.03, -0.01));
+        boolean vert = collides(w, box.clone().union(box.clone().shift(0, ody, 0)).union(box.clone().shift(0, by, 0)).expand(-1.0E-5, 0.03, -1.0E-5));
         s.lastWall = wall;
         s.lastVert = vert;
         double hErr = Math.max(0, bestH - g.cd("checks.motion.push-slack", 0.12) * s.push), vErr = vert || wall ? 0 : bestV;
@@ -841,7 +870,7 @@ final class Motion {
         boolean legacy = s.kind == 3;
         // velocity carried in from the last tick: the last move, times friction (read under the spot it started from,
         // with the ground flag it started with), gravity, and the soul sand / honey slowdown of where it ended
-        double fr0 = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, s.kind) : 1.0;
+        double fr0 = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, s.gripKind) : 1.0;
         if (Double.isNaN(fr0)) { s.skipped++; s.skipWhy = "mixed blocks under foot"; return; }
         double sf = speedFactor(w, s.x, s.y, s.z);
         if (Double.isNaN(sf)) { s.skipped++; s.skipWhy = "slow block"; return; }
@@ -859,7 +888,7 @@ final class Motion {
             cvys = new double[]{(vy0 + (up - vy0) * 0.2) * 0.9800000190734863, (up * 0.2) * 0.9800000190734863};
         }
         // this tick's accel inputs
-        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.kind) : 1.0;
+        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.gripKind) : 1.0;
         if (Double.isNaN(fr1)) { s.skipped++; s.skipWhy = "mixed blocks under foot"; return; }
         double base = speedNoSprint(p);
         float jumpPower = (float) (attr(p, Attribute.JUMP_STRENGTH, 0.42) * jumpFactor(w, s.x, s.y, s.z));
@@ -971,12 +1000,19 @@ final class Motion {
         boolean step = (s.ground || ground) && ody > 1e-6 && ody <= stepH + 1e-4 && collides(w, new BoundingBox(Math.min(box.getMinX(), box.getMinX() + odx) - 0.1, box.getMinY() + 0.001,
                 Math.min(box.getMinZ(), box.getMinZ() + odz) - 0.1, Math.max(box.getMaxX(), box.getMaxX() + odx) + 0.1, box.getMinY() + ody, Math.max(box.getMaxZ(), box.getMaxZ() + odz) + 0.1));
         // landing on a carpet/slab edge: the game steps the player up while it lands, so they fall less than gravity
-        if (!step && ground && ody < 0.6 && ody > minVY + V_TOL && collides(w, new BoundingBox(Math.min(box.getMinX(), box.getMinX() + odx) - 0.1,
+        // 3.4.0: not for somebody who simply walks on level ground (that made every step there "a wall is near" and hid small speed cheats)
+        // (with nothing under the feet it still counts: falling off an edge into the next block's side steps straight back up, net 0)
+        boolean level = s.ground && Math.abs(ody) < 1e-6
+                && collides(w, new BoundingBox(box.getMinX() + 1.0E-5, box.getMinY() - 0.03, box.getMinZ() + 1.0E-5, box.getMaxX() - 1.0E-5, box.getMinY() - 0.001, box.getMaxZ() - 1.0E-5));
+        if (!step && ground && !level && ody < 0.6 && ody > minVY + V_TOL && collides(w, new BoundingBox(Math.min(box.getMinX(), box.getMinX() + odx) - 0.1,
                 box.getMinY() + Math.min(minVY, ody) - 0.001, Math.min(box.getMinZ(), box.getMinZ() + odz) - 0.1, Math.max(box.getMaxX(), box.getMaxX() + odx) + 0.1,
                 box.getMinY() + ody, Math.max(box.getMaxZ(), box.getMaxZ() + odz) + 0.1))) step = true;
         if (step) wallNear = true;
-        boolean vertNear = collides(w, box.clone().shift(0, bpy, 0).expand(-0.01, 0.03, -0.01))
-                || collides(w, box.clone().shift(0, ody, 0).expand(-0.01, 0.03, -0.01));
+        // 3.4.0: a player can stand on the last millimetre of a block, so next to nothing is taken off the sides (was 0.01)
+        boolean vertNear = collides(w, box.clone().shift(0, bpy, 0).expand(-1.0E-5, 0.03, -1.0E-5))
+                || collides(w, box.clone().shift(0, ody, 0).expand(-1.0E-5, 0.03, -1.0E-5))
+                // jumping into a tunnel two blocks high: the game slides them in under its ceiling
+                || ody > 1e-6 && collides(w, box.clone().shift(odx, ody, odz).expand(-1.0E-5, 0.03, -1.0E-5));
         boolean held = s.held;
         s.held = edge && overEdge(w, box, bpx, bpz);
         s.lastVertSaved = s.lastVert;
@@ -989,7 +1025,13 @@ final class Motion {
             // only moving further than the best prediction allows
             // a wall shortens the move along each axis, so only going further than ANY key combination allows counts
             double over = Math.max(0, Math.abs(odx) - maxAX) + Math.max(0, Math.abs(odz) - maxAZ);
+            // 3.4.0: touching walls on two sides, 1.14 to 1.18.1 keep the speed a wall takes away; it shows when they get free
+            if (s.kind == 2 && over > H_TOL && over < 0.2 && collides(w, box.clone().expand(0.001, -0.001, -0.001)) && collides(w, box.clone().expand(-0.001, -0.001, 0.001))) over = 0;
             hErr = over > H_TOL + 0.12 * s.push ? over : 0;
+            // 3.4.0: along a wall or an edge too the sneak key of an older client may come a tick late
+            if (lagged && !sneakUnsure && hErr > 0 && Math.abs(odx) - anyMaxX <= H_TOL && Math.abs(odz) - anyMaxZ <= H_TOL) {
+                if (++s.sneakWall <= 2) hErr = 0;
+            } else s.sneakWall = 0;
             if (step) vErr = 0; // stepped up a slab, stair or carpet
         }
         if (held) hErr = Math.max(0, hErr - 0.04);
@@ -1258,17 +1300,14 @@ final class Motion {
     /** Block friction under a spot, the way the game picks it. NaN when the blocks there disagree. */
     private static double friction(World w, double x, double y, double z, int kind) {
         double f = Double.NaN;
-        double[] ys = kind == 3 ? new double[]{y - 1.0, y - 0.500001} : new double[]{y - 0.500001};
+        double[] ys = kind >= 2 ? new double[]{y - 1.0, y - 0.500001} : new double[]{y - 0.500001};
         for (double yy : ys)
             for (double ox : new double[]{-0.3, 0.3})
                 for (double oz : new double[]{-0.3, 0.3}) {
                     Block b = w.getBlockAt((int) Math.floor(x + ox), (int) Math.floor(yy), (int) Math.floor(z + oz));
                     Material m = b.getType();
                     double v = m.isAir() ? Double.NaN : slip(m);
-                    if (m == Material.BLUE_ICE && kind >= 2) { // new in 1.13: a 1.8 client is shown packed ice there
-                        if (kind == 2) return Double.NaN;
-                        v = 0.98F;
-                    }
+                    if (m == Material.BLUE_ICE && kind == 3) v = 0.98F; // new in 1.13: older clients are shown packed ice there
                     if (Double.isNaN(v)) continue;
                     if (Double.isNaN(f)) f = v;
                     else if (Math.abs(f - v) > 1e-9) return Double.NaN;
