@@ -6,12 +6,15 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
-#define HAZE_FROM_VERTEX
 #include "/lib/fog.glsl"
+#define DRAW_CLOUDS
+#include "/lib/clouds.glsl"
+#include "/lib/waves.glsl"
 
 uniform sampler2D colortex0;
 uniform sampler2D colortex1;
 uniform sampler2D colortex2;
+uniform sampler2D colortex4;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 
@@ -54,6 +57,58 @@ vec4 screenSpaceReflection(vec3 viewPos, vec3 rayDir, float noise) {
 }
 #endif
 
+#ifdef GLOSS_ON
+// Rings spreading from raindrops: slope of the water at xz. Two layers of cells, each with its own drop and rhythm.
+vec2 rainRipples(vec2 xz, float t) {
+    vec2 slope = vec2(0.0);
+    for (int i = 0; i < 2; i++) {
+        vec2 p = xz * (i == 0 ? 1.7 : 2.6) + float(i) * 7.3;
+        vec2 cell = floor(p);
+        float h = hash12(cell);
+        float age = fract(t * (0.9 + 0.5 * h) + h * 17.0);
+        vec2 c = fract(p) - 0.5 - (vec2(hash12(cell + 3.7 + floor(t * (0.9 + 0.5 * h) + h * 17.0)), h) - 0.5) * 0.4;
+        float d = length(c);
+        float ring = d - age * 0.45;
+        slope += c / max(d, 1e-3) * sin(ring * 45.0) * exp(-ring * ring * 260.0) * (1.0 - age);
+    }
+    return slope;
+}
+
+// Puddles, metal and polished stone: the world mirrored in opaque blocks.
+vec3 shine(vec3 color, vec3 viewPos, vec3 viewDir, vec4 info) {
+    float gloss = info.g;
+    float metal = step(0.495, info.b);
+    float sky = saturate((info.b - metal * 0.5) / 0.49 * 1.07 - 0.04);
+    float dist = length(viewPos);
+    vec3 n = normalize(mat3(gbufferModelViewInverse) * normalFromDepth(depthtex1, uv, viewPos));
+    vec3 a = abs(n);                                        // blocks face along the axes: snap away depth noise
+    if (max(a.x, max(a.y, a.z)) > 0.94) n = a.x > 0.94 ? vec3(sign(n.x), 0.0, 0.0) : a.y > 0.94 ? vec3(0.0, sign(n.y), 0.0) : vec3(0.0, 0.0, sign(n.z));
+    float noise = ignAnimated(gl_FragCoord.xy, frameCounter);
+    bool puddle = metal < 0.5 && gloss > 0.56 && n.y > 0.9;
+    if (puddle && rainStrength > 0.05) {
+        vec2 xz = viewToPlayer(viewPos).xz + cameraPosition.xz;
+        n.xz += rainRipples(xz, frameTimeCounter) * 0.16 * rainStrength * exp(-dist * 0.05);
+    } else if (!puddle) {
+        n += (vec3(noise, fract(noise * 7.13), fract(noise * 13.7)) - 0.5) * 0.07 * (1.0 - gloss); // slightly rough
+    }
+    n = normalize(mat3(gbufferModelView) * normalize(n));
+    float cosV = saturate(dot(-viewDir, n));
+    float f0 = metal > 0.5 ? 0.45 : 0.045;
+    float amount = (f0 + (1.0 - f0) * pow(1.0 - cosV, 5.0)) * gloss * (metal > 0.5 ? 0.8 : 1.0) * smoothstep(110.0, 70.0, dist);
+    if (amount < 0.004) return color;
+    vec3 rv = reflect(viewDir, n);
+    vec3 rw = mat3(gbufferModelViewInverse) * rv;
+    vec3 refl = color; // under a roof with nothing to mirror: unchanged
+    if (isOverworld()) refl = mix(color, skyAtmosphere(rw) * mix(1.0, 0.3, smoothstep(0.06, -0.12, rw.y)), sky * sky); // land is darker than sky
+  #if WATER_REFLECTIONS == 2
+    vec4 ssr = screenSpaceReflection(viewPos, rv, noise);
+    refl = mix(refl, ssr.rgb, ssr.a);
+  #endif
+    if (metal > 0.5) refl *= mix(vec3(1.0), color / max(luma(color), 1e-4), 0.75);
+    return mix(color, refl, amount);
+}
+#endif
+
 void main() {
     vec3 color = texture(colortex0, uv).rgb;
     float depth0 = texture(depthtex0, uv).r;
@@ -91,9 +146,19 @@ void main() {
             vec3 tint = toLinear(water.rgb);
             vec3 extinction = mix(WATER_EXTINCTION * 1.2, (1.0 - tint) * 0.4 + 0.02, 0.5);
             vec3 T = exp(-extinction * thickness);
+  #ifdef WATER_CAUSTICS
+            if (isOverworld() && depth1 < 1.0) {
+                vec3 l = lightDirWorld();
+                vec3 fw = viewToPlayer(floorPos) + cameraPosition;
+                float focus = saturate(thickness * 0.8) * exp(-thickness * 0.10) * sunVis * smoothstep(0.1, 0.4, l.y);
+                color *= mix(1.0, waterCaustics(fw.xz - fw.y * l.xz / max(l.y, 0.3), frameTimeCounter), focus * 0.75);
+            }
+  #endif
             float skyEnergy = skyLevel * skyLevel * (1.0 - rainStrength * 0.5);
-            vec3 scatterCol = tint * ambientLightColor() * 0.14 * mix(0.04, 1.0, dayFactor()) * skyEnergy
-                            + tint * 0.002;
+            // The water's own glow: the biome's colour pulled towards clear blue-green, lit by the sky and the sun on it.
+            vec3 body = mix(tint, vec3(0.035, 0.30, 0.42) * (0.4 + 1.2 * luma(tint) / 0.2), 0.55);
+            vec3 scatterCol = body * (ambientLightColor() * 0.13 + directLightColor() * 0.07 * sunVis)
+                            * mix(0.05, 1.0, dayFactor()) * skyEnergy + tint * 0.002;
             color = color * T + scatterCol * (1.0 - T);
         }
 
@@ -111,7 +176,16 @@ void main() {
             vec3 reflView = reflect(viewDir, n);
             vec3 reflWorld = mat3(gbufferModelViewInverse) * reflView;
             vec3 refl = vec3(0.0);
-            if (isOverworld()) refl = skyAtmosphere(reflWorld) * skyLevel * skyLevel;
+            if (isOverworld()) {
+                refl = skyAtmosphere(reflWorld);
+    #if CLOUD_MODE >= 1
+                if (isWater && skyLevel > 0.4) {
+                    vec4 cl = flatClouds(reflWorld, viewToPlayer(viewPos) + cameraPosition);
+                    refl = refl * cl.a + cl.rgb;
+                }
+    #endif
+                refl *= skyLevel * skyLevel;
+            }
             else if (hasCeiling) refl = toLinear(fogColor) * 0.5;
             else refl = vec3(0.02, 0.012, 0.03);
   #if WATER_REFLECTIONS == 2
@@ -129,6 +203,12 @@ void main() {
 #endif
         }
     }
+#ifdef GLOSS_ON
+    else if (depth0 < 1.0 && depth0 > 0.56 && texture(depthtex1, uv).r == depth0) {
+        vec4 info = texture(colortex4, uv);
+        if (info.g > 0.02) color = shine(color, viewPos, viewDir, info);
+    }
+#endif
 
     color = applyFog(color, viewPos, depth0 >= 1.0);
     outColor = vec4(color, 1.0);

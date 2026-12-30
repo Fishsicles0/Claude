@@ -128,6 +128,11 @@ def validate():
     macros = "\n".join(f"#define MC_RENDER_STAGE_{s} {i}" for i, s in enumerate(STAGES))
     macros += "\n#define MC_VERSION 12111\n#define MC_GL_VERSION 450\n#define MC_GLSL_VERSION 450\n#define IS_IRIS\n"
     failures = 0
+    # Iris only reads a buffer setting from a line that starts with "const" (not " * const"): a slip here silently
+    # turns the HDR buffers into 8-bit ones.
+    setup = [l.strip() for f in SRC.glob("*.fsh") for l in f.read_text().splitlines() if re.search(r"const\s+\w+\s+colortex\d", l)]
+    if not any(l.startswith("const int colortex0Format = RGBA16F;") for l in setup) or any(not l.startswith("const") for l in setup):
+        sys.exit("buffer formats: a line does not start with 'const', so Iris would ignore it")
     with tempfile.TemporaryDirectory() as tmp:
         for prof, opts in profiles().items():
             for p in progs:

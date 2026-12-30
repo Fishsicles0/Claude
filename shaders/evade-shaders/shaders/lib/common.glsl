@@ -50,6 +50,16 @@ vec3 viewToPlayer(vec3 v) { return mat3(gbufferModelViewInverse) * v + gbufferMo
 float packDistance(float d) { return d / (d + 16.0); }
 float unpackDistance(float p) { return 16.0 * p / max(1.0 - p, 1e-5); }
 
+// A view-space normal from the four neighbouring depths. The smaller step on each axis stays on the same surface.
+vec3 normalFromDepth(sampler2D depthTex, vec2 p, vec3 c) {
+    vec2 t = 1.0 / vec2(viewWidth, viewHeight);
+    vec3 r = screenToView(p + vec2(t.x, 0.0), texture(depthTex, p + vec2(t.x, 0.0)).r) - c;
+    vec3 l = c - screenToView(p - vec2(t.x, 0.0), texture(depthTex, p - vec2(t.x, 0.0)).r);
+    vec3 u = screenToView(p + vec2(0.0, t.y), texture(depthTex, p + vec2(0.0, t.y)).r) - c;
+    vec3 d = c - screenToView(p - vec2(0.0, t.y), texture(depthTex, p - vec2(0.0, t.y)).r);
+    return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d)); // view space
+}
+
 float linearDepth(float d) { return (2.0 * near * far) / (far + near - (d * 2.0 - 1.0) * (far - near)); }
 
 // Light-direction helpers (world space, unit length).

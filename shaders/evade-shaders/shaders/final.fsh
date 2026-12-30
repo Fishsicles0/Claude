@@ -18,6 +18,22 @@ in vec2 uv;
 
 layout(location = 0) out vec4 outColor;
 
+// Evade's own curve. A smooth S on a log scale (x^p / (x^p + k)): gentle contrast in the shadows and a very long
+// shoulder, so a sunset keeps its orange where a shorter curve would turn it white. It runs partly on each channel and
+// partly on brightness alone, which keeps hues true but still lets the very brightest light burn out to white.
+vec3 tonemapEvade(vec3 x) {
+    const float P = 1.32, K = 0.345;  // K puts mid grey (0.18) at 0.23
+    float peak = max(x.r, max(x.g, x.b));
+    x = mix(vec3(luma(x)), x, 1.0 - 0.35 * peak / (peak + 6.0));
+    vec3 c = pow(max(x, 0.0), vec3(P));
+    c = c / (c + K);
+    float l = max(luma(x), 1e-5);
+    float lp = pow(l, P);
+    vec3 h = x * (lp / (lp + K) / l);
+    float over = max(h.r, max(h.g, h.b));
+    h = mix(h, vec3(1.0), 1.0 - exp(-max(over - 0.8, 0.0) * 0.5)); // bright and colourful: eases towards white, never clips
+    return saturate(mix(min(h, 1.0), c, 0.45) * 1.03);
+}
 // ACES filmic curve, Narkowicz 2015 fit.
 vec3 tonemapACES(vec3 x) { return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)); }
 // Soft: Reinhard on luminance with a white point, keeps hues.
@@ -72,15 +88,17 @@ void main() {
     color *= EXPOSURE;
 #ifdef AUTO_EXPOSURE
     // Eye adaptation from the light around the camera (smoothed over a few seconds by eyeBrightnessHalflife): up to
-    // 1.6x in a dark cave, none in daylight or by a torch. The night sky counts as dim, so nights brighten a little
+    // 1.25x in a dark cave, none in daylight or by a torch. The night sky counts as dim, so nights brighten a little
     // too. Not in the Nether or the End, whose fog and sky are graded for their own light.
     if (isOverworld()) {
         float sky = float(eyeBrightnessSmooth.y) / 240.0 * mix(0.3, 1.0, dayFactor());
         float block = float(eyeBrightnessSmooth.x) / 240.0 * 0.85;
-        color *= mix(1.6, 1.0, smoothstep(0.04, 0.55, max(sky, block)));
+        color *= mix(1.25, 1.0, smoothstep(0.04, 0.55, max(sky, block)));
     }
 #endif
 #if TONEMAP == 0
+    color = tonemapEvade(color);
+#elif TONEMAP == 3
     color = tonemapACES(color);
 #elif TONEMAP == 1
     color = tonemapSoft(color);
