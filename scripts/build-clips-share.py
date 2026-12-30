@@ -57,7 +57,6 @@ HEAD = """<!doctype html>
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=CSSV">
 <style>
 .clips-sums{padding:22px 24px}

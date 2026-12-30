@@ -37,7 +37,7 @@ import java.util.Set;
  * Layouts offers the built-in layouts and HUD-only share codes (Ctrl+C / Ctrl+V copy and paste one).
  */
 public class HudEditorScreen extends Screen {
-    private static final int SNAP = 4, GRID = 8, UNDO_LIMIT = 100, BTN_H = 16;
+    private static final int GRID = 8, UNDO_LIMIT = 100, BTN_H = 16;
     /** Undo steps closer together than this on the same thing (scroll notches, held arrows) merge into one. */
     private static final long MERGE_MS = 700;
     private final Screen parent;
@@ -53,7 +53,9 @@ public class HudEditorScreen extends Screen {
     private boolean boxing;
     private double boxX0, boxY0, boxX1, boxY1;
     private Set<HudElementModule> boxBase = Set.of();
-    private Integer guideX, guideY;
+    /** The magnets across and down (see {@link net.evadeclient.hud.HudSnap}), and whether they hold the widget now. */
+    private final net.evadeclient.hud.HudSnap snapAcross = new net.evadeclient.hud.HudSnap(), snapDown = new net.evadeclient.hud.HudSnap();
+    private boolean guiding;
     /** Whether the widget being dragged is snapped to the vertical centre line (stored as centred). */
     private boolean centred;
     /** Mouse position in HUD units, from the last frame (for the keyboard shortcuts). */
@@ -123,13 +125,17 @@ public class HudEditorScreen extends Screen {
     private float k = 1f;
     private int realW, realH;
 
+    /** Nested calls count, so an action run from inside a click doesn't scale the screen twice. */
+    private int hudSpace;
+
     private void enterHudSpace() {
+        if (hudSpace++ > 0) return;
         k = net.evadeclient.hud.Hud.scale();
         realW = width; realH = height;
         width = Math.round(realW / k); height = Math.round(realH / k);
     }
 
-    private void leaveHudSpace() { width = realW; height = realH; }
+    private void leaveHudSpace() { if (--hudSpace > 0) return; width = realW; height = realH; }
 
     private MouseButtonEvent hud(MouseButtonEvent c) { return new MouseButtonEvent(c.x() / k, c.y() / k, c.buttonInfo()); }
 
@@ -355,7 +361,7 @@ public class HudEditorScreen extends Screen {
     private void renderChrome(GuiGraphics ctx, int mx, int my) {
         kit.begin(ctx, mx, my);
         float f = Theme.fade;
-        float in = Motion.level() == Motion.Level.OFF ? 1f : Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_BASE);
+        float in = Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_BASE));
         Theme.fade = f * in;
         try {
             if (minecraft.player != null) {
@@ -363,8 +369,10 @@ public class HudEditorScreen extends Screen {
                 drawOutlines(ctx);
             }
             float kk = k;
-            if (guideX != null) guide(ctx, guideX * kk, true);
-            if (guideY != null) guide(ctx, guideY * kk, false);
+            if (guiding && dragging != null) {
+                guide(ctx, snapAcross, true);
+                guide(ctx, snapDown, false);
+            }
             if (dragging != null && dragFrom.size() == 1) measures(ctx, dragging);
             if (resizing != null) measures(ctx, resizing);
             if (minecraft.player != null && dragging == null && !boxing && pop == Pop.NONE && noWidgets()) emptyHint(ctx);
@@ -435,31 +443,62 @@ public class HudEditorScreen extends Screen {
         if (dxv > 0) {
             float a = leftNear ? 0 : (x + w) * kk, b = leftNear ? x * kk : this.width;
             net.evadeclient.gui.kit.Paint.rect(ctx, a, my, b, my + t, 0, col);
-            measureChip(ctx, String.valueOf(dxv), (a + b) / 2f, my);
+            // Up against the edge there is no room for the number (the readout has it).
+            if (b - a > 24) measureChip(ctx, String.valueOf(dxv), (a + b) / 2f, my);
         }
         if (dyv > 0) {
             float a = topNear ? 0 : (y + h) * kk, b = topNear ? y * kk : this.height;
             net.evadeclient.gui.kit.Paint.rect(ctx, mx, a, mx + t, b, 0, col);
-            measureChip(ctx, String.valueOf(dyv), mx, (a + b) / 2f);
+            if (b - a > 18) measureChip(ctx, String.valueOf(dyv), mx, (a + b) / 2f);
         }
     }
 
     private void measureChip(GuiGraphics ctx, String n, float cxm, float cym) {
         int w = UiFont.tabularWidth(font, n, Role.TINY, kit.smooth) + 10;
+        cxm = Math.max(w / 2f + 2, Math.min(this.width - w / 2f - 2, cxm));
+        cym = Math.max(9, Math.min(this.height - 9, cym));
         float x1 = cxm - w / 2f, y1 = cym - 7;
         net.evadeclient.gui.kit.Paint.pill(ctx, x1, y1, x1 + w, y1 + 14, Theme.alpha(Tokens.N300, 0.95f));
         UiFont.drawTabular(ctx, font, n, Math.round(x1 + 5), Math.round(UiFont.centredY(Role.TINY, cym, kit.smooth)), Tokens.N950, Role.TINY, kit.smooth);
     }
 
-    /** A snapping guide: a 1 device px accent line across the screen at {@code at} GUI px. */
-    private void guide(GuiGraphics ctx, float at, boolean vertical) {
-        float t = 1f / Theme.deviceScale(ctx);
+    /**
+     * What the dragged widget is lined up with: a 1 device px accent line, across the screen for its edges and centre,
+     * else from one widget to the other with a dot at each end; two measured gaps when it is evenly spaced.
+     */
+    private void guide(GuiGraphics ctx, net.evadeclient.hud.HudSnap s, boolean across) {
+        if (s.kind == net.evadeclient.hud.HudSnap.Kind.NONE) return;
+        float kk = k, t = 1f / Theme.deviceScale(ctx), at = s.line * kk;
         int c = Theme.alpha(Tokens.A400, 0.9f);
-        if (vertical) net.evadeclient.gui.kit.Paint.rect(ctx, at, 0, at + t, realOr(height, true), 0, c);
-        else net.evadeclient.gui.kit.Paint.rect(ctx, 0, at, realOr(width, false), at + t, 0, c);
+        if (s.kind == net.evadeclient.hud.HudSnap.Kind.EVEN) {
+            evenGap(ctx, s.gapA * kk, (s.gapA + s.gap) * kk, at, across, c, s.gap);
+            evenGap(ctx, s.gapB * kk, (s.gapB + s.gap) * kk, at, across, c, s.gap);
+            return;
+        }
+        boolean whole = s.from > s.to;
+        float a = whole ? 0 : s.from * kk - 6, b = whole ? (across ? this.height : this.width) : s.to * kk + 6;
+        if (across) net.evadeclient.gui.kit.Paint.rect(ctx, at, a, at + t, b, 0, c);
+        else net.evadeclient.gui.kit.Paint.rect(ctx, a, at, b, at + t, 0, c);
+        if (whole) return;
+        net.evadeclient.gui.kit.Paint.circle(ctx, across ? at + t / 2 : a, across ? a : at + t / 2, 3, c);
+        net.evadeclient.gui.kit.Paint.circle(ctx, across ? at + t / 2 : b, across ? b : at + t / 2, 3, c);
     }
 
-    private float realOr(int v, boolean h) { return h ? this.height : this.width; }
+    /** One of two equal gaps: a line with end ticks and its size. */
+    private void evenGap(GuiGraphics ctx, float a, float b, float cross, boolean across, int c, int size) {
+        float t = 1f / Theme.deviceScale(ctx);
+        if (across) {
+            net.evadeclient.gui.kit.Paint.rect(ctx, a, cross, b, cross + t, 0, c);
+            net.evadeclient.gui.kit.Paint.rect(ctx, a, cross - 3, a + t, cross + 3, 0, c);
+            net.evadeclient.gui.kit.Paint.rect(ctx, b - t, cross - 3, b, cross + 3, 0, c);
+            if (b - a > 26) measureChip(ctx, String.valueOf(size), (a + b) / 2f, cross);
+        } else {
+            net.evadeclient.gui.kit.Paint.rect(ctx, cross, a, cross + t, b, 0, c);
+            net.evadeclient.gui.kit.Paint.rect(ctx, cross - 3, a, cross + 3, a + t, 0, c);
+            net.evadeclient.gui.kit.Paint.rect(ctx, cross - 3, b - t, cross + 3, b, 0, c);
+            if (b - a > 18) measureChip(ctx, String.valueOf(size), cross, (a + b) / 2f);
+        }
+    }
 
     /** Outlines for every widget: a faint dashed frame at rest (so you can see what's editable), solid white under
      *  the mouse, accent with corner handles when picked; the lock glyph; and the readout chip. */
@@ -542,15 +581,17 @@ public class HudEditorScreen extends Screen {
     }
 
     /**
-     * "FPS · 92×18 · x 8 y 6 · 100%": 6 above the widget; when that hits the screen edge, another widget or the dock,
+     * "FPS  x 8  y 6  92×18  100%": 6 above the widget; when that hits the screen edge, another widget or the dock,
      * below it, then to its right, then its left (the first spot that's clear; failing that, the one covering least).
      */
     private void readoutChip(GuiGraphics ctx, HudElementModule el, int hudW, int hudH) {
         int x = gx(el, hudW), y = gy(el, hudH), w = el.scaledWidth(), h = el.scaledHeight();
-        String more = selection.size() > 1 && selection.contains(el) ? "  ·  +" + (selection.size() - 1) : "";
-        String text = el.getName() + "  ·  " + w + "×" + h + "  ·  x " + x + "  y " + y + "  ·  " + Math.round(el.scale.get() * 100) + "%"
-                + (el.locked.get() ? "  ·  locked" : "") + more;
-        int tw = UiFont.tabularWidth(font, text, Role.TINY, kit.smooth) + 16 + 8, th = 16; // dot + 16 before, 8 after
+        // The name in the text face, then the live numbers in the mono one: place, size, scale.
+        String name = el.getName(), at = "x " + x + "  y " + y, size = w + "×" + h, pct = Math.round(el.scale.get() * 100) + "%";
+        String note = (el.locked.get() ? net.evadeclient.util.Lang.tr("Locked") : "")
+                + (selection.size() > 1 && selection.contains(el) ? (el.locked.get() ? "  " : "") + "+" + (selection.size() - 1) : "");
+        int gap = 10, nameW = kit.width(name, Role.TINY), atW = tab(at), sizeW = tab(size), pctW = tab(pct), noteW = note.isEmpty() ? 0 : kit.width(note, Role.TINY) + gap;
+        int tw = 16 + nameW + gap + atW + gap + sizeW + gap + pctW + noteW + 8, th = 18; // the dot before, 8 after
         float kk = k;
         float gx1 = x * kk, gy1 = y * kk, gx2 = (x + w) * kk, gy2 = (y + h) * kk;
         float[][] spots = {
@@ -566,11 +607,22 @@ public class HudEditorScreen extends Screen {
         }
         cx1 = Math.max(4, Math.min(cx1, this.width - tw - 4));
         cy1 = Math.max(4, Math.min(cy1, this.height - th - 4));
-        net.evadeclient.gui.kit.Paint.surface(ctx, cx1, cy1, cx1 + tw, cy1 + th, th / 2f, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.97f)), 0, Float.NaN);
+        net.evadeclient.gui.kit.Paint.surface(ctx, cx1, cy1, cx1 + tw, cy1 + th, th / 2f, Tokens.E4.withFill(Theme.alpha(Tokens.N200, 0.97f)), 0, Float.NaN);
         net.evadeclient.gui.kit.Paint.circle(ctx, cx1 + 9, cy1 + th / 2f, 5, el.locked.get() ? Tokens.N600 : Tokens.A500);
-        UiFont.drawTabular(ctx, font, text, Math.round(cx1 + 16), Math.round(UiFont.centredY(Role.TINY, cy1 + th / 2f, kit.smooth)),
-                Tokens.N950, Role.TINY, kit.smooth);
+        float my = cy1 + th / 2f;
+        int tx = Math.round(cx1 + 16), ty = Math.round(UiFont.centredY(Role.TINY, my, kit.smooth));
+        kit.textCentredY(name, tx, my, Tokens.N950, Role.TINY);
+        tx += nameW + gap;
+        // The numbers being changed right now are the bright ones.
+        UiFont.drawTabular(ctx, font, at, tx, ty, resizing == null ? Tokens.N950 : Tokens.N800, Role.TINY, kit.smooth);
+        tx += atW + gap;
+        UiFont.drawTabular(ctx, font, size, tx, ty, Tokens.N800, Role.TINY, kit.smooth);
+        tx += sizeW + gap;
+        UiFont.drawTabular(ctx, font, pct, tx, ty, resizing != null ? Tokens.N950 : Tokens.N800, Role.TINY, kit.smooth);
+        if (!note.isEmpty()) kit.textCentredY(note, tx + pctW + gap, my, Tokens.N700, Role.TINY);
     }
+
+    private int tab(String s) { return UiFont.tabularWidth(font, s, Role.TINY, kit.smooth); }
 
     /** How much of the widgets and the dock a chip at (x, y) w x h (GUI px) would cover (0 = clear). */
     private float chipCover(float x, float y, float w, float h, int hudW, int hudH) {
@@ -679,7 +731,7 @@ public class HudEditorScreen extends Screen {
         try {
             for (DockItem d : items) {
                 if (d == null) {
-                    net.evadeclient.gui.kit.Paint.rect(ctx, x + 4, cy - 9, x + 5, cy + 9, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
+                    net.evadeclient.gui.kit.Paint.rect(ctx, x + 4, cy - 9, x + 5, cy + 9, 0, Theme.alpha(Tokens.LINE, 0.08f));
                     x += 9 + 2;
                     continue;
                 }
@@ -726,10 +778,10 @@ public class HudEditorScreen extends Screen {
         String id = "dock:" + d.id();
         int st = kit.state(id, x, y, x + w, y + h, true);
         float hov = kit.anim(id + "#h", (st & net.evadeclient.gui.kit.Kit.HOVER) != 0 ? 1f : 0f);
-        if (d.on()) net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.ACCENT_SURFACE);
+        if (d.on()) net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.N350);
         else if (hov > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.8f * hov));
         int col = d.on() ? Tokens.N950 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov);
-        PanelGlyphs.draw(ctx, d.glyph(), x + 8, y + h / 2f - 6, 12, d.on() ? Tokens.A400 : col);
+        PanelGlyphs.draw(ctx, d.glyph(), x + 8, y + h / 2f - 6, 12, col);
         kit.textCentredY(d.label(), x + 25, y + h / 2f, col, dockRole());
         if ((st & net.evadeclient.gui.kit.Kit.FOCUSED) != 0)
             net.evadeclient.gui.kit.Paint.focusRing(kit, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
@@ -809,7 +861,7 @@ public class HudEditorScreen extends Screen {
             else y = Math.min(sh - h - 6, dockY2 + 8);
         }
         popX1 = x; popY1 = y; popX2 = x + w; popY2 = y + h;
-        net.evadeclient.gui.kit.Paint.surface(kit.ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
+        net.evadeclient.gui.kit.Paint.surface(kit.ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N200, 0.98f)), 0, Float.NaN);
         kit.barrier("pop#body", x, y, x + w, y + h, null);
         return new int[]{x, y};
     }
@@ -855,7 +907,7 @@ public class HudEditorScreen extends Screen {
             Map.entry("Paper Doll", "hub:person"), Map.entry("Ping Graph", "hub:lines"), Map.entry("Ping", "hub:ping"),
             Map.entry("Playtime", "hub:play"), Map.entry("Potion Effects", "hub:potion"), Map.entry("Reach Display", "hub:ruler"),
             Map.entry("Saturation", "hub:apple"), Map.entry("Schematic Materials", "schematic"), Map.entry("Scoreboard", "hub:table"),
-            Map.entry("Server Address", "server"), Map.entry("Server TPS", "hub:orbit"), Map.entry("Speed", "hub:motion"),
+            Map.entry("Server Address", "server"), Map.entry("Server TPS", "hub:orbit"), Map.entry("Speed", "hub:motion"), Map.entry("Target HUD", "hub:sword"),
             Map.entry("Stopwatch", "hub:stopwatch"), Map.entry("Subtitles", "hub:speaker"), Map.entry("Tech Info", "hub:brackets"),
             Map.entry("Titles", "hub:tooltip"), Map.entry("Toggle Sprint", "hub:sprint"), Map.entry("Totem Counter", "hub:heart"),
             Map.entry("Watermark", "hub:watermark"));
@@ -933,7 +985,6 @@ public class HudEditorScreen extends Screen {
                 float shown = previewW > 0 && el == addHover ? 0.7f : 0f;
                 float fill = Math.max(hv, shown);
                 if (fill > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Theme.alpha(Tokens.N350, fill));
-                if (shown > 0) net.evadeclient.gui.kit.Paint.edgeLight(ctx, x + 1, ry + 6, ry + ADD_ROW - 8, Tokens.A500);
                 String[] kd = kind(el);
                 net.evadeclient.gui.kit.Paint.rect(ctx, x + 4, ry + 5, x + 26, ry + 27, Tokens.R_XS, Theme.lerpColor(Tokens.N250, Tokens.N400, hv));
                 PanelGlyphs.draw(ctx, kd[1], x + 8, ry + 9, 14, Theme.lerpColor(Tokens.N800, Tokens.N950, hv));
@@ -961,7 +1012,7 @@ public class HudEditorScreen extends Screen {
             ctx.disableScissor();
         }
         if (max > 0) {
-            net.evadeclient.gui.kit.Scrollbar.edgeFades(kit, x - 4, y, x + listW + 4, y + listH, Theme.alpha(Tokens.N300, 0.98f), sc > 1, sc < max - 1);
+            net.evadeclient.gui.kit.Scrollbar.edgeFades(kit, x - 4, y, x + listW + 4, y + listH, Theme.alpha(Tokens.N200, 0.98f), sc > 1, sc < max - 1);
             net.evadeclient.gui.kit.Scrollbar.draw(kit, "add#bar", x + listW + 6, y, y + listH, sc, max, v -> { addScroll = v; kit.snapAnim("add#scroll", v); });
         }
         if (hov != null) addHover = hov;
@@ -1039,7 +1090,7 @@ public class HudEditorScreen extends Screen {
         y += 22;
         for (String[] r : rows) {
             if (r == null) {
-                net.evadeclient.gui.kit.Paint.rect(ctx, x + 6, y + 4, x + w - 18, y + 5, 0, Theme.alpha(0xFFFFFFFF, 0.06f));
+                net.evadeclient.gui.kit.Paint.rect(ctx, x + 6, y + 4, x + w - 18, y + 5, 0, Theme.alpha(Tokens.LINE, 0.06f));
                 y += 9;
                 continue;
             }
@@ -1108,13 +1159,13 @@ public class HudEditorScreen extends Screen {
     /** Scale the widget (and the rest of its selection) by {@code delta}, clamped, as one merged undo step. */
     void stepScale(HudElementModule el, double delta) {
         List<HudElementModule> els = selection.contains(el) ? new ArrayList<>(selection) : List.of(el);
-        mergedChange("menu-scale", () -> {
+        enterHudSpace();
+        try { mergedChange("menu-scale", () -> {
             for (HudElementModule e : els) {
                 if (e.locked.get()) continue;
-                double v = Math.round((e.scale.get() + delta) * 20) / 20.0;
-                e.scale.set(Math.max(e.scale.getMin(), Math.min(e.scale.getMax(), v)));
+                rescale(e, Math.max(e.scale.getMin(), Math.round((e.scale.get() + delta) * 20) / 20.0));
             }
-        });
+        }); } finally { leaveHudSpace(); }
     }
 
     /** Test hook: the Size row's + / − without the mouse. */
@@ -1137,7 +1188,7 @@ public class HudEditorScreen extends Screen {
         y += 22;
         for (String[] r : rows) {
             if (r == null) {
-                net.evadeclient.gui.kit.Paint.rect(ctx, x + 6, y + 4, x + w - 18, y + 5, 0, Theme.alpha(0xFFFFFFFF, 0.06f));
+                net.evadeclient.gui.kit.Paint.rect(ctx, x + 6, y + 4, x + w - 18, y + 5, 0, Theme.alpha(Tokens.LINE, 0.06f));
                 y += 9;
                 continue;
             }
@@ -1180,14 +1231,15 @@ public class HudEditorScreen extends Screen {
         kit.barrier("help#scrim", 0, 0, sw, sh, this::closePop);
         Theme.fill(ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.55f));
         String[][] keys = {
-                {"Drag", "Move (snaps to edges and other widgets)"}, {"Shift-click", "Pick several"},
+                {"Drag", "Move (snaps to edges, widgets and even gaps)"}, {"Shift-click", "Pick several"},
                 {"Drag on empty", "Box-pick widgets"}, {"Ctrl A", "Pick every widget"},
                 {"Scroll", "Resize"}, {"Drag a corner", "Resize from the opposite corner"},
                 {"Arrows", "Nudge 1 (Shift: 10)"}, {"Right-click", "Widget menu, or add one on empty space"},
-                {"L", "Lock in place"}, {"?", "This sheet"},
+                {"Alt-drag", "Move without snapping"}, {"L", "Lock in place"},
                 {"Delete", "Hide"}, {"R", "Reset position"},
                 {"G", "Snap to a grid"}, {"Ctrl Z", "Undo (Ctrl Y redo)"},
                 {"Ctrl C", "Copy the HUD as a code"}, {"Ctrl V", "Paste a HUD code"},
+                {"?", "This sheet"},
         };
         // The key column is as wide as the widest chip plus 16.
         int keyW = 0;
@@ -1200,15 +1252,15 @@ public class HudEditorScreen extends Screen {
         int w = cols * colW + 40 + (cols - 1) * 24, h = 56 + 14 + rowsN * rowH + 56;
         int x = (sw - w) / 2, y = (sh - h) / 2;
         popX1 = x; popY1 = y; popX2 = x + w; popY2 = y + h;
-        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_LG, Tokens.E5.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
+        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_LG, Tokens.E5.withFill(Theme.alpha(Tokens.N200, 0.98f)), 0, Float.NaN);
         kit.barrier("help#body", x, y, x + w, y + h, null);
         // The dialog chrome: a 56 header with an icon tile, HEADLINE and the close x, a divider, and a 56 footer.
         net.evadeclient.gui.kit.Paint.surface(ctx, x + 20, y + 12, x + 52, y + 44, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
         PanelGlyphs.draw(ctx, "keyboard", x + 28, y + 20, 16, Tokens.N900);
         kit.textCentredY("HUD editor shortcuts", x + 64, y + 28, Tokens.N950, Role.HEADLINE);
         net.evadeclient.gui.kit.Button.icon(kit, "help#close", x + w - 20 + 4 - 24, y + 16, 24, "close", "Close (Esc)", true, this::closePop);
-        net.evadeclient.gui.kit.Paint.fadeLine(ctx, x + 10, y + 56, x + w - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
-        net.evadeclient.gui.kit.Paint.fadeLine(ctx, x + 10, y + h - 56, x + w - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+        net.evadeclient.gui.kit.Paint.fadeLine(ctx, x + 10, y + 56, x + w - 10, Theme.alpha(Tokens.LINE, 0.06f));
+        net.evadeclient.gui.kit.Paint.fadeLine(ctx, x + 10, y + h - 56, x + w - 10, Theme.alpha(Tokens.LINE, 0.06f));
         int ty = y + 70;
         for (int i = 0; i < keys.length; i++) {
             int c = cols == 2 ? i % 2 : 0, r = cols == 2 ? i / 2 : i;
@@ -1328,6 +1380,11 @@ public class HudEditorScreen extends Screen {
 
     /** Spread the unlocked widgets of the selection out evenly, across ({@code horizontal}) or down. */
     public void distribute(boolean horizontal) {
+        if (hudSpace == 0) { // called from outside a click (a test, a shortcut): positions are in HUD units
+            enterHudSpace();
+            try { distribute(horizontal); } finally { leaveHudSpace(); }
+            return;
+        }
         List<HudElementModule> els = movable();
         if (els.size() < 3) return;
         els.sort(Comparator.comparingInt(e -> horizontal ? rawL(e) : rawT(e)));
@@ -1413,6 +1470,10 @@ public class HudEditorScreen extends Screen {
             grabY = my;
             dragFrom.clear();
             for (HudElementModule s : selection) dragFrom.put(s, new int[]{left(s), top(s)});
+            snapAcross.release();
+            snapDown.release();
+            // Locked ones stay where they are; the magnets see them like any other widget.
+            dragFrom.keySet().removeIf(s -> s.locked.get());
             return true;
         }
         if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) { togglePop(Pop.ADD, (int) Math.round(mx), (int) Math.round(my)); return true; }
@@ -1429,7 +1490,7 @@ public class HudEditorScreen extends Screen {
 
     /** A press on a picked, unlocked widget's corner handle starts a resize from the opposite corner. */
     private boolean startResize(double mx, double my) {
-        double tol = 5 / k;
+        double tol = 7 * cs / k; // the handle is 6 across: a little more to grab
         for (HudElementModule el : selection) {
             if (!el.isEnabled() || el.locked.get()) continue;
             double x1 = left(el), y1 = top(el), x2 = x1 + el.scaledWidth(), y2 = y1 + el.scaledHeight();
@@ -1456,10 +1517,13 @@ public class HudEditorScreen extends Screen {
         HudElementModule el = resizing;
         double f = Math.max(Math.abs(mx - anchorX) / resizeW0, Math.abs(my - anchorY) / resizeH0);
         double sMin = el.scale.getMin(), sMax = el.scale.getMax();
-        double sc = Math.max(sMin, Math.min(sMax, Math.round(resizeS0 * f * 20) / 20.0));
+        boolean leftSide = resizeCorner == 0 || resizeCorner == 2, topSide = resizeCorner < 2;
+        // No further than the screen's margins, measured from the corner that stays put.
+        double roomX = leftSide ? anchorX - EDGE : width - EDGE - anchorX, roomY = topSide ? anchorY - EDGE : height - EDGE - anchorY;
+        double most = Math.floor(resizeS0 * Math.min(roomX / resizeW0, roomY / resizeH0) * 20 + 1e-6) / 20.0;
+        double sc = Math.max(sMin, Math.min(Math.min(sMax, Math.max(resizeS0, most)), Math.round(resizeS0 * f * 20) / 20.0));
         el.scale.set(sc);
         int w = el.scaledWidth(), h = el.scaledHeight();
-        boolean leftSide = resizeCorner == 0 || resizeCorner == 2, topSide = resizeCorner < 2;
         int x = (int) Math.round(leftSide ? anchorX - w : anchorX), y = (int) Math.round(topSide ? anchorY - h : anchorY);
         place(el, x, y, false);
     }
@@ -1491,84 +1555,62 @@ public class HudEditorScreen extends Screen {
         int[] from = dragFrom.get(dragging);
         int x = (int) Math.round(from[0] + click.x() - grabX), y = (int) Math.round(from[1] + click.y() - grabY);
         int w = dragging.scaledWidth(), h = dragging.scaledHeight();
-        guideX = guideY = null;
         centred = false;
-        if (grid()) { // snap to the grid; the edge and element guides below still win when close
+        if (grid()) { // snap to the grid; the magnets below still win when close
             x = Math.round(x / (float) GRID) * GRID;
             y = Math.round(y / (float) GRID) * GRID;
         }
-        int[] sx = snapX(x, w), sy = snapY(y, h);
-        x = sx[0];
-        y = sy[0];
-        boolean single = dragFrom.size() == 1;
-        if (single) {
-            dragging.moveTo(x, y, width, height, centred);
-            return true;
+        guiding = !minecraft.hasAltDown(); // Alt: place it freely
+        if (guiding) {
+            snapAcross.clear();
+            snapDown.clear();
+            for (HudElementModule o : EvadeClient.modules.hudElements()) {
+                if (!o.isEnabled() || dragFrom.containsKey(o)) continue;
+                int ol = left(o), ot = top(o), ow = o.scaledWidth(), oh = o.scaledHeight();
+                snapAcross.add(ol, ow, ot, oh);
+                snapDown.add(ot, oh, ol, ow);
+            }
+            x = snapAcross.solve(x, w, width, y, h, EDGE, net.evadeclient.hud.HudFlow.GAP);
+            y = snapDown.solve(y, h, height, x, w, EDGE, net.evadeclient.hud.HudFlow.GAP);
+            centred = snapAcross.kind == net.evadeclient.hud.HudSnap.Kind.CENTRE;
         }
+        // The whole selection stops at the screen's edge together, so it keeps its shape.
         int ddx = x - from[0], ddy = y - from[1];
+        int loX = Integer.MIN_VALUE, hiX = Integer.MAX_VALUE, loY = Integer.MIN_VALUE, hiY = Integer.MAX_VALUE;
         for (var e : dragFrom.entrySet()) {
             HudElementModule el = e.getKey();
-            if (el.locked.get()) continue;
+            loX = Math.max(loX, EDGE - e.getValue()[0]);
+            hiX = Math.min(hiX, width - EDGE - el.scaledWidth() - e.getValue()[0]);
+            loY = Math.max(loY, EDGE - e.getValue()[1]);
+            hiY = Math.min(hiY, height - EDGE - el.scaledHeight() - e.getValue()[1]);
+        }
+        ddx = Math.max(loX, Math.min(Math.max(loX, hiX), ddx));
+        ddy = Math.max(loY, Math.min(Math.max(loY, hiY), ddy));
+        for (var e : dragFrom.entrySet()) {
+            HudElementModule el = e.getKey();
             el.moveTo(e.getValue()[0] + ddx, e.getValue()[1] + ddy, width, height, el == dragging && centred);
         }
         return true;
     }
 
-    /** {x} snapped to the screen and other widgets' left edges, centres and right edges; sets the guide. */
-    private int[] snapX(int x, int w) {
-        int best = SNAP, out = x;
-        int[] offsets = {0, w / 2, w};
-        List<int[]> targets = new ArrayList<>(); // {target, isScreenCentre}
-        targets.add(new int[]{0, 0});
-        targets.add(new int[]{width / 2, 1});
-        targets.add(new int[]{width, 0});
-        for (HudElementModule o : EvadeClient.modules.hudElements()) {
-            if (!o.isEnabled() || dragFrom.containsKey(o)) continue;
-            int ol = left(o), ow = o.scaledWidth();
-            targets.add(new int[]{ol, 0});
-            targets.add(new int[]{ol + ow / 2, 0});
-            targets.add(new int[]{ol + ow, 0});
-        }
-        for (int[] t : targets) {
-            for (int i = 0; i < offsets.length; i++) {
-                int d = Math.abs(x + offsets[i] - t[0]);
-                if (d < best) {
-                    best = d;
-                    out = t[0] - offsets[i];
-                    guideX = t[0];
-                    centred = t[1] == 1 && i == 1;
-                }
-            }
-        }
-        return new int[]{out};
+    /** How near a screen edge a widget may sit: the game's own safe margin, so it stays where it is dropped. */
+    private static final int EDGE = net.evadeclient.hud.HudFlow.MARGIN;
+
+    /** The biggest scale at which {@code el} still fits between the margins (never under its smallest). */
+    private double fitScale(HudElementModule el) {
+        double s = Math.max(0.01, el.scale.get());
+        double room = Math.min((width - 2.0 * EDGE) / Math.max(1, el.scaledWidth()), (height - 2.0 * EDGE) / Math.max(1, el.scaledHeight()));
+        return Math.max(el.scale.getMin(), Math.min(el.scale.getMax(), Math.floor(s * room * 20 + 1e-6) / 20.0));
     }
 
-    /** {y} snapped to the screen, other widgets' tops, middles and bottoms, and stacking 2 apart; sets the guide. */
-    private int[] snapY(int y, int h) {
-        int best = SNAP, out = y;
-        int[] offsets = {0, h / 2, h};
-        List<Integer> targets = new ArrayList<>(List.of(0, height / 2, height));
-        List<int[]> stacks = new ArrayList<>(); // {top target, guide}
-        for (HudElementModule o : EvadeClient.modules.hudElements()) {
-            if (!o.isEnabled() || dragFrom.containsKey(o)) continue;
-            int ot = top(o), oh = o.scaledHeight();
-            targets.add(ot);
-            targets.add(ot + oh / 2);
-            targets.add(ot + oh);
-            stacks.add(new int[]{ot + oh + 2, ot + oh + 2});
-            stacks.add(new int[]{ot - 2 - h, ot - 2});
-        }
-        for (int t : targets) {
-            for (int off : offsets) {
-                int d = Math.abs(y + off - t);
-                if (d < best) { best = d; out = t - off; guideY = t; }
-            }
-        }
-        for (int[] s : stacks) {
-            int d = Math.abs(y - s[0]);
-            if (d < best) { best = d; out = s[0]; guideY = s[1]; }
-        }
-        return new int[]{out};
+    /** Set {@code el}'s scale, no bigger than the screen, and bring it back inside the margins if it grew past one. */
+    private void rescale(HudElementModule el, double to) {
+        boolean centre = el.x == HudElementModule.CENTER;
+        el.scale.set(Math.min(to, fitScale(el)));
+        int x = el.resolveX(width), y = el.resolveY(height), w = el.scaledWidth(), h = el.scaledHeight();
+        int nx = Math.max(EDGE, Math.min(width - EDGE - w, x)), ny = Math.max(EDGE, Math.min(height - EDGE - h, y));
+        // Only what grew past an edge is moved: a widget at its default spot keeps following it.
+        if (x + w > width || y + h > height) el.moveTo(nx, ny, width, height, centre);
     }
 
     @Override
@@ -1594,7 +1636,7 @@ public class HudEditorScreen extends Screen {
         dragging = null;
         dragBefore = null;
         dragFrom.clear();
-        guideX = guideY = null;
+        guiding = false;
         return super.mouseReleased(click);
     }
 
@@ -1613,7 +1655,7 @@ public class HudEditorScreen extends Screen {
         if (el == null) return false;
         List<HudElementModule> els = selection.contains(el) ? new ArrayList<>(selection) : List.of(el);
         mergedChange("scale", () -> {
-            for (HudElementModule e : els) if (!e.locked.get()) e.scale.set(e.scale.get() + (v > 0 ? 0.05 : -0.05));
+            for (HudElementModule e : els) if (!e.locked.get()) rescale(e, e.scale.get() + (v > 0 ? 0.05 : -0.05));
         });
         return true;
     }
@@ -1684,7 +1726,11 @@ public class HudEditorScreen extends Screen {
                 if (el.locked.get()) continue;
                 boolean keepCentre = dx == 0 && el.x == HudElementModule.CENTER;
                 // From the stored spot (not where the layout pass shows it), so a nudge is exactly the step.
-                el.moveTo(el.resolveX(width) + dx, el.resolveY(height) + dy, width, height, keepCentre);
+                // The edge margin stops a nudge; a widget already inside the margin moves from there, never jumps.
+                int cx = el.resolveX(width), cy = el.resolveY(height), nx = cx + dx, ny = cy + dy;
+                if (dx != 0) nx = Math.max(Math.min(EDGE, cx), Math.min(Math.max(width - EDGE - el.scaledWidth(), cx), nx));
+                if (dy != 0) ny = Math.max(Math.min(EDGE, cy), Math.min(Math.max(height - EDGE - el.scaledHeight(), cy), ny));
+                el.moveTo(nx, ny, width, height, keepCentre);
             }
         });
     }

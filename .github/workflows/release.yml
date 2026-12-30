@@ -66,6 +66,7 @@ jobs:
       - run: node worker/test/social.test.mjs
       - run: node worker/test/cosmetics.test.mjs
       - run: node worker/test/stats.test.mjs
+      - run: node worker/test/skin.test.mjs
 
   site:
     name: Release files intact

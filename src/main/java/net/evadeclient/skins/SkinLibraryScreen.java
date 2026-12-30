@@ -383,7 +383,7 @@ public final class SkinLibraryScreen extends EvadePanelScreen {
             yy += Math.round((1 - a) * 8);
             boolean wearing = s.id().equals(worn);
             try {
-                Surface.card(kit, "skin:" + s.id(), x, yy, x + cardW, yy + cardH, wearing, Motion.decorative(), () -> wear(s));
+                Surface.card(kit, "skin:" + s.id(), x, yy, x + cardW, yy + cardH, wearing, () -> wear(s));
                 boolean over = mouseIn(mx, my, x, yy, x + cardW, yy + cardH);
                 float turn = hover("turn:" + s.id(), over);
                 Paint.rect(ctx, x + 4, yy + 4, x + cardW - 4, yy + 4 + stageH, Tokens.R_SM, Theme.alpha(0xFF000000, 0.25f));
@@ -436,7 +436,6 @@ public final class SkinLibraryScreen extends EvadePanelScreen {
                     });
                 }
             } finally {
-                Surface.endCard(kit);
                 Theme.fade = f;
             }
         }
@@ -447,7 +446,7 @@ public final class SkinLibraryScreen extends EvadePanelScreen {
     /** A cape tile (or "No cape" when {@code c} is null); returns the next x. */
     private int capeTile(GuiGraphics ctx, SkinLibrary.Cape c, int x, int y, int tile, boolean on) {
         String key = c == null ? "cape:none" : "cape:" + c.id();
-        Surface.card(kit, key, x, y, x + tile, y + tile, on, false, () -> { if (!on) cape(c); });
+        Surface.card(kit, key, x, y, x + tile, y + tile, on, () -> { if (!on) cape(c); });
         try {
             if (c == null) {
                 Icons.draw(kit.ctx, "close", x + tile / 2 - 9, y + tile / 2 - 9, 18, Tokens.N600);
@@ -462,7 +461,6 @@ public final class SkinLibraryScreen extends EvadePanelScreen {
             }
             if (key.equals(busy)) Progress.circle(kit, x + tile / 2f, y + tile / 2f, 9, Float.NaN);
         } finally {
-            Surface.endCard(kit);
         }
         String label = c == null ? "No cape" : c.alias();
         kit.textCentredY(ellipsize(label, Role.SMALL, tile + 6), x + (tile - Math.min(tile + 6, width(label, Role.SMALL))) / 2, y + tile + 9, on ? Tokens.N950 : Tokens.N700, Role.SMALL);

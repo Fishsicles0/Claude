@@ -35,8 +35,8 @@ public final class Scrollbar {
         float f = Theme.fade;
         Theme.fade = f * vis;
         try {
-            if (wide > 0.01f) Paint.pill(k.ctx, x - bw - 2, y1, x - 2, y2, Theme.alpha(0xFFFFFFFF, 0.04f * wide));
-            Paint.pill(k.ctx, x - bw - 2, ty, x - 2, ty + th, Theme.alpha(0xFFFFFFFF, 0.18f + 0.14f * Math.max(wide, (st & Kit.PRESSED) != 0 ? 1 : 0)));
+            if (wide > 0.01f) Paint.pill(k.ctx, x - bw - 2, y1, x - 2, y2, Theme.alpha(Tokens.LINE, 0.04f * wide));
+            Paint.pill(k.ctx, x - bw - 2, ty, x - 2, ty + th, Theme.alpha(Tokens.LINE, 0.18f + 0.14f * Math.max(wide, (st & Kit.PRESSED) != 0 ? 1 : 0)));
         } finally {
             Theme.fade = f;
         }

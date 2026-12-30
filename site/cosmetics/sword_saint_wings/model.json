@@ -1,0 +1,461 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  30,
+  36
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "wing_r",
+   "attach": "body",
+   "pivot": [
+    -1.5,
+    2.0,
+    2.5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [],
+   "anim": {
+    "type": "wing",
+    "side": 1,
+    "base": 20,
+    "amp": 6,
+    "speed": 0.7
+   }
+  },
+  {
+   "name": "sword0_r",
+   "attach": "body",
+   "pivot": [
+    -2.7,
+    1.6,
+    3.2
+   ],
+   "rotation": [
+    0,
+    0,
+    -28
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -5.2,
+      -21.0,
+      3.2
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.0
+   }
+  },
+  {
+   "name": "sword1_r",
+   "attach": "body",
+   "pivot": [
+    -2.7,
+    1.6,
+    3.52
+   ],
+   "rotation": [
+    0,
+    0,
+    -54
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -5.2,
+      -21.4,
+      3.52
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      10,
+      0
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.17
+   }
+  },
+  {
+   "name": "sword2_r",
+   "attach": "body",
+   "pivot": [
+    -2.7,
+    1.6,
+    3.8400000000000003
+   ],
+   "rotation": [
+    0,
+    0,
+    -80
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -5.2,
+      -21.6,
+      3.8400000000000003
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      20,
+      0
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.34
+   }
+  },
+  {
+   "name": "sword3_r",
+   "attach": "body",
+   "pivot": [
+    -2.7,
+    1.6,
+    4.16
+   ],
+   "rotation": [
+    0,
+    0,
+    -106
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -5.2,
+      -21.2,
+      4.16
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      0,
+      18
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.51
+   }
+  },
+  {
+   "name": "sword4_r",
+   "attach": "body",
+   "pivot": [
+    -2.7,
+    1.6,
+    4.48
+   ],
+   "rotation": [
+    0,
+    0,
+    -132
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -5.2,
+      -20.6,
+      4.48
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      10,
+      18
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.68
+   }
+  },
+  {
+   "name": "wing_l",
+   "attach": "body",
+   "pivot": [
+    1.5,
+    2.0,
+    2.5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [],
+   "anim": {
+    "type": "wing",
+    "side": -1,
+    "base": 20,
+    "amp": 6,
+    "speed": 0.7
+   }
+  },
+  {
+   "name": "sword0_l",
+   "attach": "body",
+   "pivot": [
+    2.7,
+    1.6,
+    3.2
+   ],
+   "rotation": [
+    0,
+    0,
+    28
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.20000000000000018,
+      -21.0,
+      3.2
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.0,
+    "side": -1
+   }
+  },
+  {
+   "name": "sword1_l",
+   "attach": "body",
+   "pivot": [
+    2.7,
+    1.6,
+    3.52
+   ],
+   "rotation": [
+    0,
+    0,
+    54
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.20000000000000018,
+      -21.4,
+      3.52
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      10,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.17,
+    "side": -1
+   }
+  },
+  {
+   "name": "sword2_l",
+   "attach": "body",
+   "pivot": [
+    2.7,
+    1.6,
+    3.8400000000000003
+   ],
+   "rotation": [
+    0,
+    0,
+    80
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.20000000000000018,
+      -21.6,
+      3.8400000000000003
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      20,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.34,
+    "side": -1
+   }
+  },
+  {
+   "name": "sword3_l",
+   "attach": "body",
+   "pivot": [
+    2.7,
+    1.6,
+    4.16
+   ],
+   "rotation": [
+    0,
+    0,
+    106
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.20000000000000018,
+      -21.2,
+      4.16
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      0,
+      18
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.51,
+    "side": -1
+   }
+  },
+  {
+   "name": "sword4_l",
+   "attach": "body",
+   "pivot": [
+    2.7,
+    1.6,
+    4.48
+   ],
+   "rotation": [
+    0,
+    0,
+    132
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.20000000000000018,
+      -20.6,
+      4.48
+     ],
+     "size": [
+      5,
+      18,
+      0
+     ],
+     "uv": [
+      10,
+      18
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "bob",
+    "amp": 0.45,
+    "speed": 0.45,
+    "phase": 0.68,
+    "side": -1
+   }
+  }
+ ],
+ "scale": 0.75,
+ "scaleOrigin": [
+  0.0,
+  2.0,
+  2.5
+ ]
+}

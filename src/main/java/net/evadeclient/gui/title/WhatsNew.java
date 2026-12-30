@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.9.0", "30 Dec 2026", "Evade 3.9: new menus and HUD, one code for your whole setup, and Minecraft 26.4.1 and 1.8.9.", List.of(
+                    "A new Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list, dark or light",
+                    "One loadout code carries your HUD, mod settings and outfit",
+                    "Target HUD: name, armor and distance of the player you're fighting, off by default",
+                    "Browsing the whole Wardrobe no longer fills the game's memory",
+                    "About 50 fixes across saving, profiles, replays, schematics and chat")),
             new Release("v3.8.6", "12 Dec 2026", "Evade 3.8.6: schematic ghosts near you look like the real blocks, and four new Angel capes.", List.of(
                     "Ghost Style: unbuilt blocks within 20 blocks of you show as the real block, see-through",
                     "The Block Info card says when a block is in a hidden layer",
@@ -29,7 +35,7 @@ public final class WhatsNew {
             new Release("v3.8.3", "10 Dec 2026", "Evade 3.8.3: schematic pastes on servers keep working after you join.", List.of(
                     "Fixed: on servers that allow it, Paste no longer says singleplayer only a few seconds after joining",
                     "Pressing Paste asks the server again if it hasn't answered yet",
-                    "The website shows off Evade Network: play.evadeclient.com")),
+                    "The website shows off Evade Network: play.evadenetwork.com")),
             new Release("v3.8.2", "10 Dec 2026", "Evade 3.8.2: the printer can turn you to place, and schematics paste on servers that allow it.", List.of(
                     "Turn To Place: the printer turns your view to place blocks that need you to face another way",
                     "Paste schematics on servers whose Evade plugin allows you, with undo",

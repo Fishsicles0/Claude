@@ -134,7 +134,7 @@ public final class SettingsFixesTest {
                     for (KeyMapping kb : c.options.keyMappings) {
                         boolean vanilla;
                         try { vanilla = "minecraft".equals(kb.getCategory().id().getNamespace()); } catch (RuntimeException e) { vanilla = true; }
-                        if (vanilla && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getName());
+                        if (vanilla && !net.evadeclient.util.Keybinds.menuOnly(kb) && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getName());
                     }
                 }
             return String.join(", ", out);
@@ -230,10 +230,15 @@ public final class SettingsFixesTest {
         });
         ctx.getInput().setCursorPos(row[0], row[1]); // the row's label, not the slider
         ctx.waitTicks(2);
+        ctx.runOnClient(c -> { // both notches belong to one gesture, however few frames a second this machine draws
+            double now = EvadeMenu.SYSTEM_CLOCK.getAsDouble();
+            EvadeMenu.clock = () -> now;
+        });
         ctx.getInput().scroll(1);
         pointAt(ctx, slider);
         ctx.getInput().scroll(1);
         ctx.waitTicks(2);
+        ctx.runOnClient(c -> EvadeMenu.clock = EvadeMenu.SYSTEM_CLOCK);
         double passed = ctx.computeOnClient(c -> level.getOwn());
         check(passed == 10.0, "Scrolling the settings list doesn't change a slider it passes (" + passed + ")");
 

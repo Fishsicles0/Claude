@@ -43,6 +43,7 @@ final class ServerPaste {
         int id, sx, sy, sz, x, y, z, nextPart;
         long blocks;
         String name;
+        UUID world; // where it was sent from: that's where it goes
         List<String> palette;
         int expectBytes;
         ByteArrayOutputStream data;
@@ -142,6 +143,7 @@ final class ServerPaste {
         if (u.expectBytes <= 0 || u.expectBytes > MAX_BYTES) throw new IllegalArgumentException("stream too big");
         JsonArray pal = o.getAsJsonArray("palette");
         if (pal.size() < 2 || pal.size() > 32767) throw new IllegalArgumentException("bad palette");
+        u.world = p.getWorld().getUID();
         u.palette = new ArrayList<>(pal.size());
         for (JsonElement e : pal) u.palette.add(e.getAsString());
         u.data = new ByteArrayOutputStream(Math.min(u.expectBytes, 1 << 20));
@@ -167,7 +169,17 @@ final class ServerPaste {
         int id = ByteBuffer.wrap(msg, 1, msg.length - 1).getInt();
         if (id != u.id || u.data.size() != u.expectBytes) throw new IllegalArgumentException("the upload was incomplete");
         int volume = u.sx * u.sy * u.sz;
+        if (!p.getWorld().getUID().equals(u.world)) {
+            say(p, "You changed worlds while it was uploading. Paste again here if you want it in this one.", 0, true, false);
+            return;
+        }
         short[] idx = PasteCodec.decode(u.data.toByteArray(), volume, u.palette.size());
+        // The count in the header is only what the client says; the limit applies to what's really in it.
+        u.blocks = countBlocks(idx);
+        if (u.blocks > plugin.config().pasteMaxBlocks) {
+            say(p, String.format("That's too many blocks for this server (%,d; it allows %,d).", u.blocks, plugin.config().pasteMaxBlocks), 0, true, false);
+            return;
+        }
         Job j = new Job();
         j.player = p.getUniqueId();
         j.playerName = p.getName();
@@ -190,6 +202,12 @@ final class ServerPaste {
                     + ") at " + u.x + " " + u.y + " " + u.z + " in " + p.getWorld().getName());
         queue.add(j);
         say(p, queue.size() > 1 || running != null ? "Waiting for another paste to finish..." : "Pasting...", 0.5, false, true);
+    }
+
+    static long countBlocks(short[] idx) {
+        long n = 0;
+        for (short v : idx) if (v != 0) n++;
+        return n;
     }
 
     private void undo(Player p) {
@@ -226,7 +244,17 @@ final class ServerPaste {
         Player p = Bukkit.getPlayer(j.player);
         if (w == null) { running = null; say(p, "That world isn't loaded any more.", 0, true, false); return; }
         long budget = plugin.config().pasteTickMs * 1_000_000L, t0 = System.nanoTime();
-        boolean finished = j.undo ? stepUndo(j, w, t0, budget) : stepPaste(j, w, t0, budget);
+        boolean finished;
+        try {
+            finished = j.undo ? stepUndo(j, w, t0, budget) : stepPaste(j, w, t0, budget);
+        } catch (RuntimeException e) {
+            // One bad paste mustn't hold up everyone else's: stop it, and keep what it changed undoable.
+            running = null;
+            if (!j.undo && j.undoCount > 0) lastPaste.put(j.player, j);
+            plugin.getLogger().log(java.util.logging.Level.WARNING, j.playerName + "'s paste stopped on an error", e);
+            say(p, String.format("The paste stopped on an error. %,d blocks changed; use .schem undo to put them back.", j.changed), 0, true, false);
+            return;
+        }
         long now = System.currentTimeMillis();
         if (!finished) {
             if (now - j.lastNote > 1000) {

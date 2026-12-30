@@ -510,59 +510,6 @@ w3_wings("thunderbird_wings", "Thunderbird Wings",
          (["#fff8a0", "#4a80c8", "#14244e"], "#050a18"), gem=w3_gem("#fffbd0", "#2a58a0", "#fff8a0", 4), frametime=1.2)
 
 
-# ---- Fae Wings: translucent emerald wings dusted with sparkles that twinkle on and off across them
-
-FAE_COLS = ["#0a3a2a", "#127a4a", "#1ab86a", "#4af0a0", "#b0ffd8", "#ffffff"]
-
-
-def fae_cols(a, along, side, ph, cov):
-    # a shimmer of light sweeps out along the wing each loop, the sparkles twinkling under it
-    sweep = np.exp(-(((along - (ph * 1.6 - 0.3)) * 4) ** 2)) * math.sin(math.pi * ph)
-    col = bands(np.clip(0.3 + along * 0.5 + 0.15 * np.sin(a * 8) + sweep * 0.3, 0, 0.999), FAE_COLS[:5], 0.4)
-    h = hash_noise(*along.shape, 571)
-    tw = np.sin(h * 90 + ph * math.tau * 2) > 0.6
-    col[(h > 0.97) & tw, :3] = hexc("#ffffff")[:3]
-    col[(h > 0.95) & (h <= 0.97) & tw, :3] = hexc("#ffe8a0")[:3]
-    return col
-
-
-def fae_glow(a, along, side, ph, cov):
-    h = hash_noise(*along.shape, 571)
-    sweep = np.exp(-(((along - (ph * 1.6 - 0.3)) * 4) ** 2)) * math.sin(math.pi * ph)
-    return np.where((h > 0.95) & (np.sin(h * 90 + ph * math.tau * 2) > 0.6), 1.0, 0.25 + 0.2 * along + 0.45 * sweep)
-
-
-w3_wings("fae_wings", "Fae Wings",
-         "Translucent emerald wings dusted with sparkles that twinkle on and off all over them.",
-         {"line": "#063a22", "cols": fae_cols, "glow": fae_glow, "alpha": 0.72, "shape": "shard", "hi": "#d8fff0",
-          "arm": ["#d8fff0", "#4af0a0", "#127a4a"], "arm_glow": 0.3},
-         (["#d8fff0", "#4af0a0", "#127a4a"], "#063a22"), gem=w3_gem("#ffffff", "#1ab86a", "#b0ffd8"))
-
-
-# ---- Mecha Wings: armoured steel blades, each with a thruster vent at its tip that roars blue in a rolling sequence
-
-MECHA_COLS = ["#2a2e38", "#3e4452", "#5a6274", "#7e889c", "#a8b2c4", "#d8e0ec"]
-
-
-def mecha_cols(a, along, side, ph, cov):
-    col = bands(np.clip(0.35 + (1 - along) * 0.3 + (side > 0) * 0.2, 0, 0.999), MECHA_COLS, 0.3)
-    seam = (np.abs(((along * 5) % 1) - 0.5) > 0.46) & (along < 0.8)
-    col[seam, :3] = hexc("#1a1e26")[:3]
-    fire = 0.5 + 0.5 * np.cos(math.tau * (ph * 2 - a))
-    vent = along > 0.84
-    vc = bands(np.clip(fire * (along - 0.84) / 0.16, 0, 0.999) * np.ones_like(along), ["#1a3a6a", "#2a7aff", "#7ac8ff", "#ffffff"], 0.3)
-    col[vent] = vc[vent]
-    return col
-
-
-w3_wings("mecha_wings", "Mecha Wings",
-         "Armoured steel blade-wings, a thruster vent at every tip roaring blue in a rolling sequence.",
-         {"line": "#0e1016", "cols": mecha_cols, "shape": "blade",
-          "glow": lambda a, al, s, ph, c: np.where(al > 0.84, (0.5 + 0.5 * np.cos(math.tau * (ph * 2 - a))), 0.0),
-          "hi": "#e8eef8", "arm": ["#d8e0ec", "#7e889c", "#3e4452"], "vane": 0.9, "chain": (["#f0f4fa", "#9aa4b8", "#4a5262", "#1e222a"], "#0e1016", None)},
-         (["#d8e0ec", "#7e889c", "#3e4452"], "#0e1016"), gem=w3_gem("#bfe4ff", "#2a7aff", "#7ac8ff", 2), anim=(30, 9, 1.4))
-
-
 # ---- Candy Wings: pink and white stripes swirling round every feather like a sugar twist, sprinkles on the coverts
 
 CANDY_COLS = ["#ff5a9a", "#ffffff", "#ffb0d0", "#7ad8ff"]

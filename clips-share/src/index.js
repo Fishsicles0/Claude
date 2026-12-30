@@ -949,9 +949,17 @@ async function gallery(env, account, url) {
 <script>
 const AUTH='Gallery ${account}.'+new URLSearchParams(location.search).get('t');
 async function api(path,opt){opt=opt||{};opt.headers=Object.assign({Authorization:AUTH},opt.headers||{});const r=await fetch(path,opt);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()}
-function frame(file){return new Promise(res=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);
-v.onloadeddata=()=>{v.currentTime=Math.min(1,v.duration/2)};v.onseeked=()=>{const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*v.videoHeight/v.videoWidth)||270;
-c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res({thumb:b,duration:v.duration,width:v.videoWidth,height:v.videoHeight}),'image/jpeg',0.8)};v.onerror=()=>res({})})}
+// A thumbnail and the video's size, read from the file on the phone. Never holds the upload up: some phones don't load
+// a video until it plays, and some formats can't be shown at all, so after 8 seconds it goes on with what it has.
+function frame(file){return new Promise(res=>{const v=document.createElement('video'),url=URL.createObjectURL(file);let done=false;
+const info=()=>v.videoWidth?{duration:isFinite(v.duration)?v.duration:0,width:v.videoWidth,height:v.videoHeight}:{};
+const end=r=>{if(done)return;done=true;clearTimeout(t);v.removeAttribute('src');v.load();URL.revokeObjectURL(url);res(r)};
+const t=setTimeout(()=>end(info()),8000);
+v.muted=true;v.playsInline=true;v.preload='auto';v.onerror=()=>end({});
+v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(isFinite(v.duration)?v.duration:0)/2)||0.01};
+v.onseeked=()=>{const r=info();try{const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*v.videoHeight/v.videoWidth)||270;
+c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>end(Object.assign({thumb:b},r)),'image/jpeg',0.8)}catch(e){end(r)}};
+v.src=url;v.load()})}
 async function upload(e){e.preventDefault();const f=new FormData(e.target),file=f.get('f'),st=document.getElementById('st'),btn=e.target.querySelector('button');let s=null;btn.disabled=true;
 try{st.textContent='Preparing…';const info=await frame(file);
 s=await api('/api/uploads',{method:'POST',body:JSON.stringify({title:f.get('title')||file.name.replace(/\\.[^.]+$/,''),game:f.get('game'),size:file.size,duration:info.duration||0,width:info.width||0,height:info.height||0})});

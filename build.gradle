@@ -61,6 +61,8 @@ fabricApi {
 // only the per-tick wait for in-flight packets is skipped.
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+    // `-PgameArgs="-Xmx4G -XX:+UseZGC"`: JVM arguments for the game only (memory and collector comparisons)
+    if (project.hasProperty('gameArgs')) vmArgs(project.findProperty('gameArgs').toString().trim().split('\\s+'))
     // `-Pfootage` films gameplay for the Evade Clips screenshots instead of testing (scripts/film-footage.sh)
     // `-PmenuShot` only opens the menu in each theme and screenshots it (quick look at GUI changes)
     if (project.hasProperty('menuShot')) vmArg "-Devade.menushot=true"

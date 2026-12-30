@@ -47,6 +47,10 @@ public class LookInfoHud extends TextHudModule {
     private final List<Integer> kinds = new ArrayList<>();
     private ItemStack icon = ItemStack.EMPTY;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public LookInfoHud() {
         super("Look Info", "The block or mob at your crosshair: name, mod, right tool, break time and light.", 4, 120);
     }

@@ -215,7 +215,20 @@ export async function loadCatalog(env) {
     console.error("cosmetics catalog", e);
   }
   const cat = await parseCatalog(text || "{}");
-  catalogCache = { at: now, cat };
+  if (!cat.items.length && catalogCache && catalogCache.cat.items.length) {
+    // The file couldn't be read this once: keep the last good catalog (try again in 5 s) rather than telling everyone
+    // that nothing exists, which would take off what players wear.
+    catalogCache = { at: now - COS.CATALOG_TTL_MS + 5000, cat: catalogCache.cat };
+    return catalogCache.cat;
+  }
+  if (cat.items.length) catalogCache = { at: now, cat };
+  return cat;
+}
+
+/** The catalog, or a 503 when it can't be read at all: an empty one would look like nobody wears or owns anything. */
+async function readyCatalog(env) {
+  const cat = await loadCatalog(env);
+  if (!cat.items.length) throw new CosError(503, "cosmetics aren't available right now");
   return cat;
 }
 
@@ -378,7 +391,7 @@ async function cosmeticsApi(req, env, url, store, op) {
     if (cache) {
       try { const hit = await cache.match(key); if (hit) return hit; } catch { /* no cache here */ }
     }
-    const cat = await loadCatalog(env);
+    const cat = await readyCatalog(env);
     const got = await call(env, "players", { uuids, ip: await ipKey(req, env), free: freeIds(cat) });
     const players = {};
     for (const [u, eq] of Object.entries(got.players)) {
@@ -393,7 +406,7 @@ async function cosmeticsApi(req, env, url, store, op) {
   if (!["me", "equip", "redeem", "link-code"].includes(op)) return json({ error: "not found" }, 404);
   const uuid = await bearerUuid(req, store);
   if (!uuid) throw new CosError(401, "sign in again");
-  const cat = await loadCatalog(env);
+  const cat = await readyCatalog(env);
   switch (op) {
     case "me": {
       if (req.method !== "GET") throw new CosError(405, "use GET");
@@ -536,7 +549,7 @@ async function webhook(req, env, provider) {
   try { ev = ad.parse(raw); } catch (e) { if (e instanceof CosError) throw e; throw new CosError(400, "bad payload"); }
   if (ev.reply) return json(ev.reply);
   if (ev.ignore) return json({ ok: true, ignored: true });
-  const cat = await loadCatalog(env);
+  const cat = await readyCatalog(env); // a 503 makes the provider send it again
   const uuid = normUuid(ev.uuid);
   const buyer = UUID.test(normUuid(ev.buyer)) ? normUuid(ev.buyer) : null;
   const orderId = String(ev.orderId || "");
@@ -592,7 +605,7 @@ async function adminApi(req, env, op) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ") || !(await sameSecret(auth.slice(7), token))) throw new CosError(401, "bad admin token");
   const a = await readJson(req, 65536);
-  const cat = await loadCatalog(env);
+  const cat = await readyCatalog(env);
   switch (op) {
     case "codes": {
       const items = itemList(a.items, cat, 50);

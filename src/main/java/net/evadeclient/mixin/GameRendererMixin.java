@@ -168,6 +168,7 @@ public abstract class GameRendererMixin {
         boolean world = drawn && !isPanoramicMode();
         net.evadeclient.module.visuals.ColorGrading.afterWorld(world ? resourcePool : null);
         MotionBlur.afterWorld(world ? resourcePool : null);
+        net.evadeclient.hud.SceneLight.afterWorld(world);
     }
 
     // ------------------------------------------------------------------ other modules

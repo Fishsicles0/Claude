@@ -122,6 +122,9 @@ public final class AnimatedTexture {
         }
     }
 
+    /** Main and graphics memory it takes: the strip, the frame on the CPU and its GPU copy. */
+    long bytes() { return 4L * (strip == null ? 0 : strip.length) + 8L * frameW * frameH; }
+
     public boolean animated() { return spec != null; }
     /** Blends between its frames (so a few frames still move smoothly). */
     public boolean blends() { return spec != null && spec.interpolate(); }

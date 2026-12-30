@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * The segmented control (spec 6.6): a sunken pill holding the options, with a raised e3 thumb that glides to the
- * selected one on a smooth spring. Selected: a red thumb with white text, as in 2.9; the others n700. Left / Right move it while focused.
+ * selected one on a smooth spring. Selected: n950 on the thumb; the others n700. Left / Right move it while focused.
  */
 public final class Segmented {
     private Segmented() {}
@@ -52,19 +52,20 @@ public final class Segmented {
             } else {
                 tx = k.anim(id + "#x", selX, Motion.SMOOTH);
             }
-            // 2.9's red thumb (the owner preferred it): the selected segment is a solid accent pill.
+            // A raised neutral thumb: picking a view isn't switching something on, so it takes no accent.
             // With motion it still stretches like a liquid drop between segments while it glides.
             if (mdx != 0 && Paint.gpu())
-                net.evadeclient.render.ui.UiShape.shape(tx, y + 2, tx + tw, y + H - 2).radius((H - 4) / 2f).fill(Tokens.A600)
+                net.evadeclient.render.ui.UiShape.shape(tx, y + 2, tx + tw, y + H - 2).radius((H - 4) / 2f).fill(Tokens.N350)
                         .morph(mdx, 0, Math.max(10f, 1.2f * Math.max(0f, Math.abs(mdx) - tw))).draw(k.ctx);
-            else Paint.rect(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.A600);
+            else Paint.rect(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.N350);
+            Paint.ring(k.ctx, tx + Math.min(0, mdx), y + 2, tx + tw + Math.max(0, mdx), y + H - 2, (H - 4) / 2f, Theme.alpha(Tokens.LINE, 0.10f), 1);
             sx = x + 2;
             for (int i = 0; i < options.size(); i++) {
                 String o = options.get(i);
                 int sw = k.width(o, Role.LABEL) + 20;
                 String sid = id + "#" + i;
                 boolean hot = k.hovered(sid);
-                int col = i == sel ? Tokens.ON_ACCENT : hot ? Tokens.N900 : Tokens.N700;
+                int col = i == sel ? Tokens.N950 : hot ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(o, sx + 10, y + H / 2f, col, Role.LABEL);
                 if (enabled) k.hit(sid, sx, y, sx + sw, y + H, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onPick.accept(o); }, false);
                 sx += sw;

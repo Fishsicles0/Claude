@@ -163,6 +163,7 @@ public final class HudCache {
             e = e * 31 + el.resolveX(sw); e = e * 31 + el.resolveY(sh);
             e = e * 31 + Float.floatToIntBits(el.scale.getFloat());
             e = e * 31 + el.getWidth() * 7919L + el.getHeight();
+            e = e * 31 + el.lightStep();
             e = e * 31 + content(el);
             Long before = elementSigs.put(el, e);
             if (before != null && before != e) lastChanged = el.getName();

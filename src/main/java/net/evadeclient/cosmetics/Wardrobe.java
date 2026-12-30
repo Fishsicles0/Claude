@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -43,6 +44,23 @@ public final class Wardrobe {
     private static volatile boolean refreshing, loaded;
     private static volatile long retryAt;
     private static volatile int retries, pendingSyncs;
+    /** A refresh was asked for while one was running: its answer may be older than your last change, so ask again. */
+    private static boolean refreshAgain;
+    /**
+     * Slots you changed that evadeclient.com hasn't confirmed yet (picked while signed out, or while it couldn't be
+     * reached). A GET /me never puts those back to the old item: they are sent instead. Render thread; kept in
+     * wardrobe.json for the account that made them.
+     */
+    private static final EnumSet<Slot> unsent = EnumSet.noneOf(Slot.class);
+    private static String unsentBy = "";
+
+    private static String account() {
+        var id = Minecraft.getInstance().getUser().getProfileId();
+        return id == null ? "" : id.toString();
+    }
+
+    /** Test hook: the slots still to be sent. */
+    public static Set<Slot> unsentForTest() { return EnumSet.copyOf(unsent); }
 
     private Wardrobe() {}
 
@@ -87,8 +105,8 @@ public final class Wardrobe {
             if (!it.colourable) color = -1;
         }
         equipped = equipped.with(slot, id == null ? null : new Loadout.Worn(id, color));
-        save();
         sync(slot, id, color);
+        save();
         return true;
     }
 
@@ -128,6 +146,21 @@ public final class Wardrobe {
         return true;
     }
 
+    /**
+     * Keeps {@code look} as an outfit: in the slot that already has this name, else the first empty one. Returns
+     * whether there was room.
+     */
+    public static boolean keepOutfit(String name, Loadout look) {
+        String n = name.length() > 24 ? name.substring(0, 24) : name;
+        int at = -1;
+        for (int i = 0; i < OUTFITS; i++) if (outfits[i] != null && outfits[i].name().equals(n)) { at = i; break; }
+        for (int i = 0; i < OUTFITS && at < 0; i++) if (outfits[i] == null) at = i;
+        if (at < 0) return false;
+        outfits[at] = new Outfit(n, look);
+        save();
+        return true;
+    }
+
     public static void saveOutfit(int i, String name) {
         if (i < 0 || i >= OUTFITS) return;
         outfits[i] = new Outfit(name == null || name.isBlank() ? "Outfit " + (i + 1) : name, equipped);
@@ -145,13 +178,25 @@ public final class Wardrobe {
      * Test mode keeps it on this PC.
      */
     private static void sync(Slot slot, String id, int color) {
-        if (testMode || !CosmeticsApi.signedIn() || !CosmeticsEngine.allowed()) return;
+        if (testMode) return;
+        unsent.add(slot);
+        unsentBy = account();
+        if (!CosmeticsApi.signedIn() || !CosmeticsEngine.allowed()) return;
+        Loadout.Worn sent = id == null ? null : new Loadout.Worn(id, color);
         pendingSyncs++;
         CosmeticsApi.equip(slot, id, color).whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             pendingSyncs--;
+            // Confirmed, or refused for good (not "sign in first" or "slow down"): nothing left to send for it.
+            if ((err == null || refused(err)) && java.util.Objects.equals(equipped.get(slot), sent) && unsent.remove(slot)) save();
             if (err != null) Notifications.push("Wardrobe", "Couldn't save on evadeclient.com: " + CosmeticsApi.reason(err), false);
             else if (pendingSyncs == 0) refresh(true);
         }));
+    }
+
+    /** Whether evadeclient.com said no to this item (it would say so every time). */
+    private static boolean refused(Throwable t) {
+        while (t.getCause() != null && !(t instanceof CosmeticsApi.ApiException)) t = t.getCause();
+        return t instanceof CosmeticsApi.ApiException a && a.status >= 400 && a.status < 500 && a.status != 401 && a.status != 408 && a.status != 429;
     }
 
     // ------------------------------------------------------------------ backend
@@ -164,13 +209,17 @@ public final class Wardrobe {
     public static void refresh(boolean force) {
         if (!CosmeticsEngine.allowed()) return;
         long now = System.currentTimeMillis();
-        if (refreshing || (!force && now - lastRefresh < DEDUPE_MS)) return;
+        if (refreshing) { refreshAgain |= force; return; }
+        if (!force && now - lastRefresh < DEDUPE_MS) return;
         refreshing = true;
         lastRefresh = now;
         retryAt = 0;
         if (!CosmeticsApi.signedIn()) status = "Signing in…";
         CosmeticsApi.me().whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             refreshing = false;
+            boolean stale = refreshAgain;
+            refreshAgain = false;
+            if (stale && err == null) { refresh(true); return; }
             if (err != null) {
                 status = CosmeticsApi.reason(err);
                 // The sign-in /me started is still running: ask again shortly, a few times, then wait for the next trigger.
@@ -197,7 +246,17 @@ public final class Wardrobe {
         owned = Set.copyOf(o);
         if (r.has("equipped")) {
             Loadout server = Loadout.fromJson(r.get("equipped"));
-            if (!testMode) equipped = server;
+            if (!testMode) {
+                if (!unsentBy.equals(account())) unsent.clear(); // another account's picks
+                Loadout mine = equipped;
+                for (Slot s : unsent) server = server.with(s, mine.get(s));
+                equipped = server;
+                if (pendingSyncs == 0) for (Slot s : EnumSet.copyOf(unsent)) {
+                    Loadout.Worn w = mine.get(s);
+                    if (w != null && !owns(w.id())) { unsent.remove(s); equipped = equipped.with(s, null); continue; }
+                    sync(s, w == null ? null : w.id(), w == null ? -1 : w.color());
+                }
+            }
         }
         applyLauncherQueue(true);
         status = o.isEmpty() ? "Signed in: nothing owned yet" : "Signed in: " + o.size() + (o.size() == 1 ? " item" : " items") + " owned";
@@ -218,6 +277,13 @@ public final class Wardrobe {
             if (!Files.isRegularFile(f)) return;
             JsonObject o = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
             equipped = Loadout.fromJson(o.get("equipped"));
+            if (o.has("unsent") && o.get("unsent").isJsonArray()) {
+                for (JsonElement e : o.getAsJsonArray("unsent")) {
+                    Slot s = Slot.parse(e.getAsString());
+                    if (s != null) unsent.add(s);
+                }
+                unsentBy = o.has("unsentBy") ? o.get("unsentBy").getAsString() : "";
+            }
             if (o.has("outfits") && o.get("outfits").isJsonArray()) {
                 JsonArray a = o.getAsJsonArray("outfits");
                 for (int i = 0; i < OUTFITS && i < a.size(); i++) {
@@ -291,6 +357,12 @@ public final class Wardrobe {
     private static void save() {
         JsonObject o = new JsonObject();
         o.add("equipped", equipped.toJson());
+        if (!unsent.isEmpty()) {
+            JsonArray u = new JsonArray();
+            for (Slot s : unsent) u.add(s.name());
+            o.add("unsent", u);
+            o.addProperty("unsentBy", unsentBy);
+        }
         JsonArray a = new JsonArray();
         for (Outfit of : outfits) {
             if (of == null) { a.add(JsonNull.INSTANCE); continue; }
@@ -315,6 +387,7 @@ public final class Wardrobe {
     public static void resetForTest() {
         equipped = Loadout.EMPTY;
         takenOff = null;
+        unsent.clear();
         java.util.Arrays.fill(outfits, null);
         save();
     }

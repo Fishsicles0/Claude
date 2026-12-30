@@ -9,7 +9,7 @@ See every component in every state: chat `.kitgallery` (`KitGalleryScreen`).
 |---|---|---|
 | Shape primitive | `render/ui/UiShape` | One quad per shape, drawn per pixel by `evade:core/ui_shape` (SDF rounded rect with per-corner radii, 1-device-px borders, linear / radial / mirrored gradients, specular top rim, inner shade, grain, Gaussian shadows with knockout, additive glows, ring arcs). Every pixel is dithered (±0.5 LSB). Shapes batch: all shapes between two text runs are one draw call. |
 | Fallback | `util/Theme` (texture shapes) | Used automatically when `UiShape.available()` is false: Classic theme, shader failed to compile, the HUD (`UiShape.legacyScope`), or `UiShape.forceFallback(true)` (tests). `Theme.round / stroke / hairline / disc / pill / shadow / fadeLine / knobShadow / toggle` route through `UiShape` by themselves, so unmigrated screens already get exact corners and Gaussian shadows. |
-| Tokens | `util/Tokens` | Neutral ramp `N0..N950` (Obsidian / Midnight / OLED / Classic), accent ramp `A50..A950` (`A400` = accent text, `A600` = brand core), status `OK WARN DANGER INFO`, rarity, elevations `E1..E5, SUNKEN`, radii `R_XS..R_XL`, spacing `S0..S12`, heights `H_SM..H_XL`, `ROW_DENSE/COMFY`, user options (`reduceTransparency`, `highContrast`, `comfortable`, `uiScale`). `Tokens.refresh()` is called by the kit every frame (no-op when nothing changed). |
+| Tokens | `util/Tokens` | Neutral ramp `N0..N950` (Obsidian / Midnight / OLED / Clean Light / Classic; `Tokens.light` is true on paper), `LINE` (hairlines: white on dark, ink on paper; never write 0xFFFFFFFF for one), accent ramp `A50..A950` (`A400` = accent text, `A600` = brand core), status `OK WARN DANGER INFO`, rarity, elevations `E1..E5, SUNKEN`, radii `R_XS..R_XL`, spacing `S0..S12`, heights `H_SM..H_XL`, `ROW_DENSE/COMFY`, user options (`reduceTransparency`, `highContrast`, `comfortable`, `uiScale`). `Tokens.refresh()` is called by the kit every frame (no-op when nothing changed). |
 | Motion | `gui/Motion` | `DUR_*`, `standard(t)` / `exit(t)` / `Bezier`, springs `SNAPPY SMOOTH PLAYFUL`, `level()` (Full / Reduced / Off, from Client Settings › Animations plus the title's Reduce Motion), `decorative()`, `duration(ms)`, `spring(s, target, token, dt)`. |
 | Type | `util/UiFont` | Roles `DISPLAY HEADLINE TITLE STRONG BODY LABEL SMALL TINY CAPS CAPS_SM`, `centredY(role, centreY, smooth)` (optical cap-height centring), `drawTabular / tabularWidth` (tabular digits). Fonts per role per GUI scale 1–8 (`scripts/build-ui-fonts.py`). |
 | Paint | `gui/kit/Paint` | Shader-or-fallback drawing: `rect pill circle ring vgradient hgradient radial fadeLine surface sunken focusRing glow slant dashed scrim beginTilt/endTilt`. |
@@ -71,11 +71,8 @@ Shape-level API (`UiShape.Shape`): `.glass(slot, lip, refraction, specular, inne
   gap between them, and they thin slightly while apart, so the joint necks and the drop snaps round on landing.
 - **Cursor key light.** Every e1–e3 `Paint.surface` drawn during a kit frame has its rim peak at the cursor x and
   brighten as the cursor nears (0.06 → 0.16); on Full glass a faint white sheen follows the cursor across the fill.
-- **Ignite.** `Paint.igniteStart(k, id, row, emberX, emberY)` then `Paint.ignite(k, id)` every frame: a 12° slanted
-  light band crosses the row in 260 ms with 8 embers from the switch (Reduced: a 120 ms rim flash; Off: nothing).
-  Module rows and wearing a cosmetic use it.
-- **Focus ring.** Two-tone: a light n950 ring 2 dpx outside the control, wrapped in a soft red 500 glow. It never
-  looks like an error (solid danger border) or a selection (accent fill).
+- **Focus ring.** Two-tone: the ring in `Tokens.FOCUS_RING` 2 dpx outside the control. The accent means
+  "on", "the main action" or "focused", and nothing else.
 - **Toggle.** The off track is n400 with a light 1 dpx inner border (3:1 against the row) and an "O" glyph; on shows
   a "|" glyph. State is never colour-only.
 
@@ -111,7 +108,8 @@ Rules:
 - **Hit order**: later hits are on top. Popovers register in `end()`, so they cover the page. A modal registers a `barrier` (its scrim) and Tab focus is trapped above the last `…#scrim` barrier.
 - **Pinned states** (screenshots): `kit.force(Kit.HOVER | Kit.FOCUSED)` applies to the next component only.
 - **Glow budget**: at most `Tokens.MAX_GLOWS` (6) glows a frame; `Paint.glow` / `kit.glow()` return silently when spent, or when High Contrast / Reduce Transparency is on. Never in the HUD.
-- **One primary per view.** Red fills only for the primary button; accent text is `Tokens.A400`, never body text.
+- **One accent, four uses.** Switched-on toggles, sliders, the primary button and focus. Selection, hover and decoration are neutral.
+- **Dark scenes.** The main menu and pause menu sit on the game's picture, so they set `Tokens.scene` and stay dark in every theme.
 - **HUD**: don't use the kit in the HUD. `Hud.render` runs inside `UiShape.legacyScope`, so `Theme` stays on its texture path there.
 
 ## Components (all in `gui/kit`)
@@ -122,16 +120,16 @@ Every component supports idle / hover / pressed / keyboard focus ring / disabled
 |---|---|---|
 | Window | `Surface.window(k, x1, y1, x2, y2)` | e1 glass, r12, grain |
 | Window header | `Surface.header(k, id, x1, y1, x2, title, subtitle, onBack, onClose)` → x for right-side actions | 40 tall, HEADLINE or TITLE+subtitle, fading divider |
-| Card | `Surface.card(k, id, x1, y1, x2, y2, selected, tilt, onClick)` … `Surface.endCard(k)` | hover → e3, rim follows the cursor, ≤1.2° tilt (card grids only), selected = accent surface + slanted edge |
-| Section header | `Surface.section(k, title, count, x, y)` → y below | CAPS n700 |
+| Card | `Surface.card(k, id, x1, y1, x2, y2, selected, tilt, onClick)` … `Surface.endCard(k)` | hover → e3, rim follows the cursor, selected = a neutral lift |
+| Section header | `Surface.section(k, title, count, x, y)` → y below | sentence case, n700, semibold |
 | Button | `Button.draw(k, id, x, y, w, Size, Variant, label, icon, [chevron,] enabled, onClick)` → width | `Variant.PRIMARY/SECONDARY/GHOST/DANGER`, `Size.SM/MD/LG/XL` (20/24/28/36); `Button.width(...)` |
 | Icon button | `Button.icon(k, id, x, y, size, icon, tooltip, enabled, onClick)` | ghost square 24/28 |
 | Toggle | `Toggle.draw(k, id, x, y, large, on, enabled, onToggle)` | 36×18 / 28×14, knob spring (liquid stretch), halo glow, O / \| glyphs |
-| Slider | `Slider.draw(k, id, x, y, w, value, min, max, step, valueText, enabled, onChange)` | neutral fill, red knob ring only when hovered/dragged/focused; drag, arrows/Home/End, ticks ≤10 steps, value bubble, tabular value column (40) |
+| Slider | `Slider.draw(k, id, x, y, w, value, min, max, step, valueText, enabled, onChange)` | accent fill; drag, arrows/Home/End, ticks ≤10 steps, value bubble, tabular value column (40) |
 | Dropdown | `Dropdown.draw(k, id, x, y, w, options, selected, enabled, onPick)` | replaces `‹ Hold ›` cyclers; keyboard + type-ahead; wheel cycles the closed trigger |
 | Segmented | `Segmented.draw(k, id, x, y, options, selected, enabled, onPick)` → width | gliding thumb, never red |
-| Tabs | `Tabs.draw(k, id, x, y, maxW, tabs, selected, onPick)` → width | slanted gliding underline; wider than `maxW`: chevrons at both ends, scrolls by whole tabs |
-| Sidebar | `Sidebar.highlight(k, group, x, w)` then `Sidebar.item(k, group, id, x, y, w, icon, label, count, selected, dot, onClick)`; `Sidebar.header(k, text, x, y)` | gliding accent-surface highlight, slanted edge, dot badge |
+| Tabs | `Tabs.draw(k, id, x, y, maxW, tabs, selected, onPick)` → width | gliding neutral underline; wider than `maxW`: chevrons at both ends, scrolls by whole tabs |
+| Sidebar | `Sidebar.highlight(k, group, x, w)` then `Sidebar.item(k, group, id, x, y, w, icon, label, count, selected, dot, onClick)`; `Sidebar.header(k, text, x, y)` | gliding neutral highlight, dot badge |
 | Key chip | `KeyChip.draw(k, id, x, y, Mode, text, tooltip, onClick)` → width | `BOUND / NONE` (dashed) `/ LISTENING` (pulse) `/ CONFLICT` (warn); `KeyChip.label("Ctrl+F")` → "⌃F" |
 | Search / text field | `SearchField.draw(k, id, x, y, w, placeholder, hintChip, icon)` → text | `SearchField.text(k, id)`, `SearchField.set(k, id, s)`; caret, Ctrl+word moves, paste, clear ×; max 360 wide in toolbars |
 | Tooltip | `k.tooltip(id, text, sub, x1, y1, x2, y2)` (while hovered) | above the target, never over it; 450 ms delay; vanilla text tooltips on Evade screens are rerouted here automatically |
@@ -141,6 +139,7 @@ Every component supports idle / hover / pressed / keyboard focus ring / disabled
 | List row | `ListRow.draw(k, id, x, y, w, icon, title, desc, Boolean on, onToggle, onGear, onClick)`; `ListRow.height()` | 32/40 by Density; no red bar/outline (toggle + icon tint carry "on") |
 | Colour picker | `ColorPicker.swatch(k, id, x, y, w, h, argb, onChange)` (opens the popover) or `ColorPicker.popover(...)` inline | SV, hue, alpha, hex, 12 swatches, 8 recents |
 | Progress | `Progress.linear(k, x, y, w, value or NaN, label)`, `Progress.circle(k, cx, cy, r, value or NaN)` | emissive head, indeterminate sweep, tabular % |
+| Ping | `PingBars.draw(ctx, x, mid, state, ping)` | five live bars; light runs along them while pinging (main menu, pause menu, server list) |
 | Badge | `Badge.draw(k, x, y, text, Tone)` → width | `NEUTRAL ACCENT OK WARN DANGER INFO` |
 | Empty state | `EmptyState.draw(k, id, cx, y, icon, title, line, button, onButton)` → height | |
 

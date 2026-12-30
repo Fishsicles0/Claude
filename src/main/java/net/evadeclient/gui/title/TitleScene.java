@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 
 /**
  * The living part of the main menu's backdrop: the game's panorama drawn with a gentle mouse parallax (it keeps the
- * game's own rotation, so other menus pick up where it left off), and soft embers in the accent colour drifting up
+ * game's own rotation, so other menus pick up where it left off), and soft motes of dust drifting up
  * through three depth layers. Everything is computed from the clock (no per-particle state), so it costs a few dozen
  * textured quads a frame and looks the same at any frame rate. With motion reduced it all holds still.
  */
@@ -21,6 +21,9 @@ public final class TitleScene {
     static final int EMBERS_LIGHT = 12;
     /** Most the panorama turns and tilts with the mouse, in degrees. */
     public static final float YAW_RANGE = 3.2f, PITCH_RANGE = 1.8f;
+
+    /** Dust in the light: neutral, so the accent stays on what you can press. */
+    private static final int DUST = 0xFFC9CEDA;
 
     private final Motion.Spring mx = new Motion.Spring(0f), my = new Motion.Spring(0f);
     private long last = System.nanoTime();
@@ -138,12 +141,12 @@ public final class TitleScene {
             float a = alpha * fade * twinkle * (0.20f + 0.22f * layer);
             if (a <= 0.01f) continue;
             int size = Math.max(2, Math.round((2f + 1.5f * layer + 2f * r1) * scale));
-            int color = layer == 2 ? Theme.RED_BRIGHT : Theme.RED;
+            int color = DUST;
             int cx = Math.round(x), cy = Math.round(y);
             // A soft halo and a small hot core (light: one quad).
-            if (!light) TitleArt.glow(ctx, cx, cy, size * 5, size * 5, Theme.alpha(color, a * 0.45f));
-            else TitleArt.glow(ctx, cx, cy, size * 3, size * 3, Theme.alpha(color, a * 0.6f));
-            if (!light) TitleArt.glow(ctx, cx, cy, size, size, Theme.alpha(Theme.lerpColor(color, 0xFFFFFFFF, 0.35f), Math.min(1f, a * 1.6f)));
+            if (!light) TitleArt.glow(ctx, cx, cy, size * 3, size * 3, Theme.alpha(color, a * 0.22f));
+            else TitleArt.glow(ctx, cx, cy, size * 2, size * 2, Theme.alpha(color, a * 0.45f));
+            if (!light) TitleArt.glow(ctx, cx, cy, size, size, Theme.alpha(color, Math.min(1f, a * 0.8f)));
         }
     }
 

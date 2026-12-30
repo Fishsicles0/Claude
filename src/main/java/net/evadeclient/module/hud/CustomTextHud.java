@@ -25,6 +25,10 @@ public class CustomTextHud extends TextHudModule {
     public final int index;
     public final StringSetting text;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public CustomTextHud(int index) {
         super("Custom Text " + index, "Your own text with live values like {fps}, {x} {y} {z}, {time:HH:mm} and colours.",
                 4, 270 + (index - 1) * 16);

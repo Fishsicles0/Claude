@@ -62,6 +62,7 @@ public abstract class BossBarHudMixin {
             target = "Lnet/minecraft/client/gui/components/BossHealthOverlay;drawBar(Lnet/minecraft/client/gui/GuiGraphics;IILnet/minecraft/world/BossEvent;)V"))
     private boolean evade$drawBar(BossHealthOverlay self, GuiGraphics ctx, int x, int y, net.minecraft.world.BossEvent bar) {
         BossBar b = BossBar.active();
+        if (b != null && b.evadeStyle()) { Guard.run(BossBar.class, "bar", () -> b.drawBar(ctx, x, y, bar)); return false; }
         return b == null || !b.mode.is("Text Only");
     }
 
@@ -70,6 +71,7 @@ public abstract class BossBarHudMixin {
             target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private boolean evade$drawName(GuiGraphics ctx, Font tr, Component name, int x, int y, int color) {
         BossBar b = BossBar.active();
+        if (b != null && b.evadeStyle() && !b.mode.is("Bar Only")) { Guard.run(BossBar.class, "name", () -> b.drawName(ctx, name, y)); return false; }
         return b == null || !b.mode.is("Bar Only");
     }
 

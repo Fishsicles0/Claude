@@ -1,6 +1,6 @@
 # Evade Client
 
-A free, server-safe quality-of-life client for **Minecraft Java 1.21.11** (Fabric, Java 21). Evade gives you a
+A free, server-safe quality-of-life client for **Minecraft Java 1.21.11 and 26.3** (Fabric). Evade gives you a
 customisable HUD, visual and camera tweaks, a built-in FPS boost, instant-replay clips and shareable profiles,
 all from one menu. Get it at [evadeclient.com](https://evadeclient.com).
 
@@ -20,7 +20,7 @@ Every server still sets its own rules, so check them before using something like
 
 The easiest way is **Evade Installer** from [evadeclient.com](https://evadeclient.com) (see [Installer](#installer)).
 To install by hand, put the Evade jar and [Fabric API](https://modrinth.com/mod/fabric-api) into `.minecraft/mods`
-and launch Minecraft 1.21.11 with Fabric Loader 0.20.1 or newer.
+and launch Minecraft 1.21.11 (there is a separate jar for 26.3) with Fabric Loader 0.20.1 or newer.
 
 ## Building
 
@@ -277,6 +277,6 @@ site-src/, site/         evadeclient.com pages (built by scripts/build-pages.py)
 
 ## License
 
-Evade Client is released under the [MIT License](LICENSE). The bundled Inter font is under the SIL Open Font
-License ([src/main/resources/LICENSE-Inter-OFL.txt](src/main/resources/LICENSE-Inter-OFL.txt)).
+Evade Client is released under the [MIT License](LICENSE). The bundled Inter and JetBrains Mono fonts are under the SIL Open Font
+License ([Inter](src/main/resources/LICENSE-Inter-OFL.txt), [JetBrains Mono](src/main/resources/LICENSE-JetBrainsMono-OFL.txt)).
 Evade is not affiliated with Mojang or Microsoft.

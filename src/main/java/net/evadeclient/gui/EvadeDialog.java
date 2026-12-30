@@ -153,7 +153,7 @@ public abstract class EvadeDialog extends Screen {
         Motion.Level l = Motion.level();
         if (l == Motion.Level.OFF) return 1f;
         int d = l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK;
-        return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) d);
+        return Motion.standard((System.currentTimeMillis() - openedAt) / (float) d);
     }
 
     /** GUI px per design px this frame, and whether the window is in the compact tier ({@link PanelFit}). */
@@ -227,9 +227,9 @@ public abstract class EvadeDialog extends Screen {
             String head = heading();
             if (head != null && !head.isEmpty())
                 kit.textCentredY(kit.ellipsize(head, Role.HEADLINE, closeX - 8 - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
-            Paint.fadeLine(ctx, px + 10, py + HEAD_H, px + pw - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+            Paint.fadeLine(ctx, px + 10, py + HEAD_H, px + pw - 10, Theme.alpha(Tokens.LINE, 0.06f));
             renderBody(ctx, mx, my);
-            if (!acts.isEmpty()) Paint.fadeLine(ctx, px + 10, py + ph - FOOT_H, px + pw - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+            if (!acts.isEmpty()) Paint.fadeLine(ctx, px + 10, py + ph - FOOT_H, px + pw - 10, Theme.alpha(Tokens.LINE, 0.06f));
             drawActions();
             kit.end();
         } finally {

@@ -15,7 +15,7 @@ public final class EmptyState {
     /** Draws it with its top at y; returns the height used. */
     public static int draw(Kit k, String id, int cx, int y, String icon, String title, String line, String button, Runnable onButton) {
         Paint.circle(k.ctx, cx, y + 36, 72, Tokens.N200);
-        Paint.ring(k.ctx, cx - 36, y, cx + 36, y + 72, 36, net.evadeclient.util.Theme.alpha(0xFFFFFFFF, 0.05f), 1);
+        Paint.ring(k.ctx, cx - 36, y, cx + 36, y + 72, 36, net.evadeclient.util.Theme.alpha(Tokens.LINE, 0.05f), 1);
         Icons.draw(k.ctx, icon, cx - 20, y + 16, 40, Tokens.N600);
         int ty = y + 84;
         k.text(title, cx - k.width(title, Role.TITLE) / 2, ty, Tokens.N900, Role.TITLE);

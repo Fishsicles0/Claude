@@ -18,10 +18,14 @@ public final class Tokens {
 
     // ------------------------------------------------------------------ neutrals (Modern = "Obsidian", hue ~228)
 
-    /** The Obsidian neutral ramp for the Modern theme, darkest first (spec 3.1). */
+    /**
+     * The Obsidian neutral ramp for the Modern theme, darkest first. Three stops carry the brand and match the site:
+     * n100 #06070A is the base (window, page), n200 #0D0F15 cards and panels, n250 #151822 anything you can press
+     * (n300 while it is hovered). The rest are spaced around them.
+     */
     public static final int[] OBSIDIAN = {
-            0xFF040507, 0xFF07080B, 0xFF0B0C10, 0xFF0E1015, 0xFF121419, 0xFF15171D, 0xFF1B1E25, 0xFF20232B,
-            0xFF262A33, 0xFF2E323B, 0xFF444955, 0xFF636976, 0xFF8C919C, 0xFFB4B8C1, 0xFFDADDE3, 0xFFF4F5F7};
+            0xFF020304, 0xFF040507, 0xFF050609, 0xFF06070A, 0xFF090B10, 0xFF0D0F15, 0xFF151822, 0xFF1C202C,
+            0xFF242938, 0xFF2D3344, 0xFF454B5C, 0xFF646A7A, 0xFF868A98, 0xFFA3A6B2, 0xFFDADDE3, 0xFFF4F5F7};
     private static final int[] MIDNIGHT = {
             0xFF03050A, 0xFF060912, 0xFF0A0E19, 0xFF0D1220, 0xFF111726, 0xFF141B2C, 0xFF1A2236, 0xFF1F2840,
             0xFF262F4A, 0xFF2E3854, 0xFF434E6A, 0xFF5F6A86, 0xFF8A93AA, 0xFFB2B9CA, 0xFFD8DCE6, 0xFFF3F5F9};
@@ -34,6 +38,13 @@ public final class Tokens {
     private static final int[] CLASSIC = {
             0xFF000000, 0xFFAFAFAF, 0xFFB8B8B8, 0xFFC6C6C6, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFD2D2D2, 0xFFDADADA,
             0xFFE2E2E2, 0xFF555555, 0xFF7A7A7A, 0xFF555555, 0xFF484848, 0xFF404040, 0xFF363636, 0xFF2E2E2E};
+
+    /** Clean Light: the same roles on paper-white panels (n100 the window, n200 cards, n250 controls, n950 text). */
+    static final int[] LIGHT = {
+            0xFF06070A, 0xFFE4E6EC, 0xFFECEEF2, 0xFFF4F5F7, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE9EBF0, 0xFFE1E4EA,
+            0xFFD6DAE2, 0xFFC0C5D0, 0xFFA0A6B4, 0xFF6B7080, 0xFF5A5F6E, 0xFF4B4F5C, 0xFF23262F, 0xFF0D0F15};
+    /** Whether the light theme is on (menus only: the HUD sits over the game and stays dark-backed). */
+    public static boolean light;
 
     public static int N0, N25, N50, N100, N150, N200, N250, N300, N350, N400, N500, N600, N700, N800, N900, N950;
     public static final int WHITE = 0xFFFFFFFF;
@@ -121,6 +132,8 @@ public final class Tokens {
     public static final int H_SM = 20, H_MD = 24, H_LG = 28, H_XL = 36, ROW_DENSE = 32, ROW_COMFY = 40;
     /** The Evade slant (degrees) used by tab indicators, edge lights and chevrons. */
     public static final float SLANT_DEG = 12f;
+    /** Hairlines, rims and hover lights: white on dark themes, near-black on Clean Light. Use it with an alpha. */
+    public static int LINE = 0xFFFFFFFF;
     /** At most this many glows on screen in menus (0 in the HUD). */
     public static final int MAX_GLOWS = 6;
 
@@ -135,6 +148,12 @@ public final class Tokens {
 
     // ------------------------------------------------------------------ refresh
 
+    /**
+     * True while a screen drawn straight over the world or the panorama is open (main menu, pause menu). Those stay dark
+     * in Clean Light too: near-black text has nothing light to sit on there.
+     */
+    public static boolean scene;
+
     private static String appliedPreset;
     private static int appliedRed, appliedBg, appliedCard, appliedText;
     private static boolean appliedHc, appliedRt, applied;
@@ -144,6 +163,8 @@ public final class Tokens {
         var cs = net.evadeclient.EvadeClient.modules == null ? null
                 : net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
         String preset = cs == null ? "Modern" : cs.theme.get();
+        boolean darkened = scene && "Clean Light".equals(preset);
+        if (darkened) preset = "Modern";
         if (cs != null) {
             reduceTransparency = cs.reduceTransparency.get();
             highContrast = cs.highContrast.get();
@@ -164,24 +185,30 @@ public final class Tokens {
             case "Midnight" -> MIDNIGHT;
             case "OLED" -> OLED;
             case "Classic" -> CLASSIC;
+            case "Clean Light" -> LIGHT;
             default -> OBSIDIAN;
         };
         n = n.clone();
+        light = "Clean Light".equals(preset);
+        LINE = light ? 0xFF06070A : WHITE;
         // Theme Studio colours: the window, card and text the user picked replace their stops.
-        if ((Theme.CARD | 0xFF000000) != n[5] && !"Classic".equals(preset)) {
+        if (!darkened && (Theme.CARD | 0xFF000000) != n[5] && !"Classic".equals(preset)) {
             int card = Theme.CARD | 0xFF000000;
             n[5] = card;
             n[6] = Theme.lerpColor(card, WHITE, 0.04f);
             n[7] = Theme.lerpColor(card, WHITE, 0.07f);
             n[8] = Theme.lerpColor(card, WHITE, 0.10f);
         }
-        if ((Theme.TEXT | 0xFF000000) != n[15]) n[15] = Theme.TEXT | 0xFF000000;
+        if (!darkened && (Theme.TEXT | 0xFF000000) != n[15]) n[15] = Theme.TEXT | 0xFF000000;
         N0 = n[0]; N25 = n[1]; N50 = n[2]; N100 = n[3]; N150 = n[4]; N200 = n[5]; N250 = n[6]; N300 = n[7];
         N350 = n[8]; N400 = n[9]; N500 = n[10]; N600 = n[11]; N700 = n[12]; N800 = n[13]; N900 = n[14]; N950 = n[15];
 
         int[] a = (Theme.RED | 0xFF000000) == RED_RAMP[6] ? RED_RAMP : ramp(Theme.RED | 0xFF000000);
         A50 = a[0]; A100 = a[1]; A200 = a[2]; A300 = a[3]; A400 = a[4]; A500 = a[5]; A600 = a[6]; A700 = a[7];
         A800 = a[8]; A900 = a[9]; A950 = a[10];
+        if (light) { // accent text and icons on white need the deeper stops; washes need the pale ones
+            A300 = a[6]; A400 = a[6]; A500 = a[6]; A900 = a[2]; A950 = a[1];
+        }
         ON_ACCENT = Theme.relLum(A600) > 0.30f ? 0xFF141418 : WHITE;
         ACCENT_SURFACE = Theme.lerpColor(N200, A900, 0.35f);
         ACCENT_EDGE = Theme.alpha(A500, 0.85f);
@@ -194,12 +221,20 @@ public final class Tokens {
         boolean oled = "OLED".equals(preset);
         float hc = highContrast ? 2.2f : 1f;
         float glass = reduceTransparency || "Classic".equals(preset) ? 1f : 0.90f; // Classic containers are solid
-        E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.22f, 0.06f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
-        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.05f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
-        E3 = new Elevation("e3", N250, 0.09f, Math.min(0.22f, 0.08f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);
-        E4 = new Elevation("e4", Theme.alpha(N300, reduceTransparency ? 1f : 0.96f), 0.12f, Math.min(0.22f, 0.09f * hc), 3, 4, 0.45f, 18, 28, 0.50f, 0);
-        E5 = new Elevation("e5", Theme.alpha(N350, reduceTransparency ? 1f : 0.97f), 0.14f, Math.min(0.22f, 0.10f * hc), 4, 6, 0.50f, 32, 48, 0.60f, 0);
-        SUNKEN = new Elevation("sunken", N150, 0, Math.min(0.22f, 0.04f * hc), 0, 0, 0, 0, 0, 0, -0.5f);
+        E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.24f, 0.08f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
+        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.07f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
+        E3 = new Elevation("e3", N250, 0.09f, Math.min(0.24f, 0.09f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);
+        E4 = new Elevation("e4", Theme.alpha(N300, reduceTransparency ? 1f : 0.96f), 0.12f, Math.min(0.26f, 0.12f * hc), 3, 4, 0.45f, 18, 28, 0.50f, 0);
+        E5 = new Elevation("e5", Theme.alpha(N350, reduceTransparency ? 1f : 0.97f), 0.14f, Math.min(0.26f, 0.12f * hc), 4, 6, 0.50f, 32, 48, 0.60f, 0);
+        SUNKEN = new Elevation("sunken", N150, 0, Math.min(0.22f, 0.07f * hc), 0, 0, 0, 0, 0, 0, -0.5f);
+        if (light) { // soft, short shadows and ink hairlines; popovers and dialogs are white paper
+            E1 = new Elevation("e1", N100, 0, 0.10f * hc, 2, 3, 0.10f, 24, 32, 0.30f, 0);
+            E2 = new Elevation("e2", N200, 0, 0.08f * hc, 1, 1.5f, 0.06f, 4, 8, 0.05f, 0);
+            E3 = new Elevation("e3", N250, 0, 0.10f * hc, 1, 1.5f, 0.06f, 6, 10, 0.08f, 0);
+            E4 = new Elevation("e4", N200, 0, 0.12f * hc, 3, 4, 0.10f, 14, 22, 0.18f, 0);
+            E5 = new Elevation("e5", N200, 0, 0.12f * hc, 4, 6, 0.12f, 26, 40, 0.30f, 0);
+            SUNKEN = new Elevation("sunken", N150, 0, 0.12f * hc, 0, 0, 0, 0, 0, 0, 0);
+        }
     }
 
     // ------------------------------------------------------------------ readable text (WCAG 2.x contrast floor)
@@ -227,6 +262,14 @@ public final class Tokens {
         if (hit != null) return hit;
         float need = highContrast ? TEXT_CONTRAST_HIGH : TEXT_CONTRAST;
         int out = c;
+        if (light) {
+            // On paper: text only ever needs deepening, measured on the darkest surface it sits on. Near-white text
+            // is on an accent or a picture, which decides for itself.
+            if (Theme.relLum(c | 0xFF000000) < 0.85f)
+                for (int i = 1; i <= 40 && contrast(out, N300) < need; i++) out = (c & 0xFF000000) | (Theme.lerpColor(c, 0xFF000000, i / 40f) & 0xFFFFFF);
+            READABLE.put(c, out);
+            return out;
+        }
         // Dark text is on a light fill (an accent button, a white chip): its own background decides, leave it.
         if (Theme.relLum(c | 0xFF000000) <= Theme.relLum(N300)) { READABLE.put(c, c); return c; }
         for (int i = 1; i <= 40 && contrast(out, N300) < need; i++) out = (c & 0xFF000000) | (Theme.lerpColor(c, WHITE, i / 40f) & 0xFFFFFF);

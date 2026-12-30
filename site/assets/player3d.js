@@ -1,0 +1,975 @@
+// Evade's 3D player: the catalogue's items, the skinview3d viewer (MIT) and everything that puts capes, wings, hats and
+// effects on it. Shared by the cosmetics page (shop.js) and the wardrobe on the home page (wardrobe.js).
+window.EvadePlayer = (() => {
+"use strict";
+// skinview3d 3.4.2 (MIT, assets/vendor/skinview3d-LICENSE.txt), served from this site with Subresource Integrity,
+// loaded only when a preview is needed.
+const SV_URL = "/assets/vendor/skinview3d-3.4.2.js";
+const SV_SRI = "sha384-IpD3xE/jsAa6T7+6PYhg/3FZ+8dAqrFryxJsRs3pCgIYC9b7rUZZbvSMOI1aoQkb";
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.test$/.test(location.hostname);
+// The catalogue comes from the worker (which reads /cosmetics/catalog.json). A local static server has no worker, so
+// local previews fall back to the files scripts/build-pages.py copies from site-src/cosmetics.
+const CATALOG_URLS = ["/api/cosmetics/catalog", ...(LOCAL ? ["/cosmetics/catalog.json"] : [])];
+const CATS = [
+  ["outfits", "Outfits"], ["capes", "Capes"], ["wings", "Wings"], ["hats", "Hats"], ["masks", "Masks"], ["back", "Back"], ["auras", "Auras"],
+  ["trails", "Trails"], ["pets", "Pets"], ["emotes", "Emotes"], ["killfx", "Kill effects"], ["winfx", "Win effects"],
+  ["skins", "Item skins"],
+  ["partner", "Partner servers"],
+];
+const CAT_LABEL = Object.fromEntries(CATS);
+// Catalogue slot (or category) -> shop category.
+const SLOT_CAT = {
+  OUTFIT: "outfits", OUTFITS: "outfits", CAPE: "capes", CAPES: "capes", WINGS: "wings", WING: "wings", HAT: "hats", HATS: "hats", HEAD: "hats", MASK: "masks",
+  MASKS: "masks", FACE: "masks", BACK: "back", BACKPACK: "back", AURA: "auras", AURAS: "auras", TRAIL: "trails",
+  TRAILS: "trails", PET: "pets", PETS: "pets", EMOTE: "emotes", EMOTES: "emotes", KILL_EFFECT: "killfx", KILLFX: "killfx",
+  KILL_EFFECTS: "killfx", WIN_EFFECT: "winfx", WIN_EFFECTS: "winfx", WINFX: "winfx", ITEM_SKIN: "skins", ITEM_SKINS: "skins", SKIN: "skins", PARTNER: "partner",
+};
+// Three tiers: regular (not animated), special (animated; may not be priced yet), partner (partner-server items).
+// Older names (common, rare, epic, legendary) read as regular. Colours match --r-* in shop.css and Rarity.java.
+const RARITIES = ["regular", "special", "partner"];
+const RARITY_LABEL = { regular: "Regular", special: "Special", partner: "Partner" };
+const RARITY_COLOR = { regular: "#c3c7d1", special: "#ffc23d", partner: "#2edbc0" };
+const BACK_VIEW = new Set(["capes", "wings", "back", "trails"]);
+const HEAD_VIEW = new Set(["hats", "masks"]);
+
+function normItem(raw, i) {
+  if (!raw || typeof raw !== "object" || !raw.id) return null;
+  const id = String(raw.id);
+  const slot = String(raw.slot || raw.category || "").toUpperCase().replace(/[\s-]+/g, "_");
+  const cat = SLOT_CAT[slot] || "back";
+  const priceCents = Number.isSafeInteger(raw.priceCents) && raw.priceCents >= 0 ? raw.priceCents : null;
+  const fileMap = (raw.assets && raw.assets.files) || raw.files || {};
+  const files = fileMap && typeof fileMap === "object" ? Object.keys(fileMap) : [];
+  // Asset files live next to the page at /cosmetics/<id>/ (the API names the production origin; use this one).
+  const base = new URL("/cosmetics/" + encodeURIComponent(id) + "/", location.href).href;
+  const has = f => files.includes(f) ? base + f : null;
+  // the card picture: the 512 px retina thumbnail where there is one (still items), else thumb.png (animated items keep
+  // their strip); cache-busted by the file's hash from the catalogue
+  const hd = raw.thumbHd && typeof raw.thumbHd === "object" && typeof raw.thumbHd.file === "string" && /^[\w.-]+\.png$/.test(raw.thumbHd.file) ? raw.thumbHd : null;
+  const bust = h => typeof h === "string" && /^[0-9a-f]{8,}$/i.test(h) ? "?v=" + h.slice(0, 12) : "";
+  // animated items: their 512 px frame strip (thumbAnim) where there is one, so a phone's card shows it 1:1 instead
+  // of blowing the 168-256 px thumb.png strip up 2-3x
+  const anim = raw.thumbAnim && typeof raw.thumbAnim === "object" && typeof raw.thumbAnim.file === "string" && /^[\w.-]+\.png$/.test(raw.thumbAnim.file) ? raw.thumbAnim : null;
+  const image = anim ? base + anim.file + bust(anim.sha256) : hd ? base + hd.file + bust(hd.sha256) : files.includes("thumb.png") ? base + "thumb.png" + bust(fileMap["thumb.png"]) : null;
+  const rarity = String(raw.rarity || "").toLowerCase();
+  const partner = raw.partner && typeof raw.partner === "object" ? { id: raw.partner.id, name: String(raw.partner.name || raw.partner.id || "Partner") } : null;
+  return {
+    id, name: String(raw.name || id), cat, slot, rarity: partner ? "partner" : RARITIES.includes(rarity) ? rarity : "regular", priceCents,
+    currency: typeof raw.currency === "string" ? raw.currency.toUpperCase() : null, partner,
+    defaultColor: typeof raw.defaultColor === "string" ? raw.defaultColor : null,
+    desc: String(raw.description || ""), partnerHow: String(raw.partnerHow || ""),
+    model: has("model.json"), texture: has("texture.png"), image, details: has("item.json"), glow: has("emissive.png"),
+    fx: raw.fx || null, emote: raw.emote || null, order: Number.isFinite(raw.order) ? raw.order : i,
+    search: [raw.name, CAT_LABEL[cat], slot.replace(/_/g, " "), RARITIES.includes(rarity) ? rarity : "", partner && partner.name, priceCents === 0 ? "free" : ""].join(" ").toLowerCase(),
+  };
+}
+
+// item.json: description, particle effect and emote keyframes (not in the catalogue itself).
+const detailCache = new Map();
+function detailsOf(it) {
+  if (!it.details) return Promise.resolve(it);
+  if (!detailCache.has(it.id)) {
+    detailCache.set(it.id, fetch(it.details).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => {
+      if (d.description && !it.desc) it.desc = String(d.description);
+      if (d.fx && !it.fx) it.fx = d.fx;
+      if (d.emote && !it.emote) it.emote = d.emote;
+      if (d.animation && typeof d.animation === "object") it.animation = d.animation;
+      if (d.physics && typeof d.physics === "object") it.physics = d.physics;
+      return it;
+    }));
+  }
+  return detailCache.get(it.id);
+}
+
+// ---------------------------------------------------------------- 3D (skinview3d)
+let glOk = null;
+function hasWebGL() {
+  if (glOk !== null) return glOk;
+  try {
+    const c = document.createElement("canvas");
+    const gl = window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"));
+    glOk = !!gl;
+    const lose = gl && gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
+  } catch (e) { glOk = false; }
+  return glOk;
+}
+let svPromise = null;
+function loadSV() {
+  if (window.skinview3d) return Promise.resolve(window.skinview3d);
+  return svPromise || (svPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = SV_URL; s.integrity = SV_SRI; s.async = true;
+    s.onload = () => window.skinview3d ? resolve(window.skinview3d) : reject(new Error("skinview3d missing"));
+    s.onerror = () => { svPromise = null; reject(new Error("skinview3d failed to load")); };
+    document.head.appendChild(s);
+  }));
+}
+
+// An original default skin for the preview player (drawn here, 64x64 classic layout).
+let skinCanvas = null;
+function defaultSkin() {
+  if (skinCanvas) return skinCanvas;
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const box = (u, v, w, h, d, col) => { g.fillStyle = col; g.fillRect(u + d, v, w * 2, d); g.fillRect(u, v + d, (w + d) * 2, h); };
+  box(0, 0, 8, 8, 8, "#c99a76");                 // head
+  g.fillStyle = "#2a1c16"; g.fillRect(8, 0, 16, 8); g.fillRect(0, 8, 32, 2); g.fillRect(24, 8, 8, 8); g.fillRect(0, 8, 2, 6); g.fillRect(16, 8, 2, 5); // hair
+  g.fillStyle = "#fff"; g.fillRect(9, 12, 2, 1); g.fillRect(13, 12, 2, 1);   // eyes
+  g.fillStyle = "#1d3b6e"; g.fillRect(10, 12, 1, 1); g.fillRect(13, 12, 1, 1);
+  g.fillStyle = "#a8775a"; g.fillRect(11, 14, 2, 1);                         // mouth shadow
+  box(16, 16, 8, 12, 4, "#17171c");              // body: dark hoodie
+  g.fillStyle = "#e11d2e"; g.fillRect(20, 20, 8, 1); g.fillRect(23, 21, 2, 4); // red trim + zip
+  g.fillStyle = "#24242b"; g.fillRect(20, 28, 8, 4);
+  box(40, 16, 4, 12, 4, "#17171c"); box(32, 48, 4, 12, 4, "#17171c");          // arms
+  g.fillStyle = "#c99a76"; g.fillRect(40, 28, 16, 4); g.fillRect(32, 60, 16, 4); g.fillRect(44, 16, 4, 4); g.fillRect(36, 48, 4, 4);
+  g.fillStyle = "#e11d2e"; g.fillRect(40, 26, 16, 1); g.fillRect(32, 58, 16, 1);
+  box(0, 16, 4, 12, 4, "#2c2f3a"); box(16, 48, 4, 12, 4, "#2c2f3a");          // legs
+  g.fillStyle = "#0d0d10"; g.fillRect(0, 29, 16, 3); g.fillRect(16, 61, 16, 3); g.fillRect(8, 16, 4, 4); g.fillRect(24, 48, 4, 4); // shoes
+  return (skinCanvas = c);
+}
+
+function stageBackground(color, w = 256, h = 256) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.fillStyle = "#09090b"; g.fillRect(0, 0, w, h);
+  const r = g.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .62);
+  r.addColorStop(0, color + "48"); r.addColorStop(1, color + "00");
+  g.fillStyle = r; g.fillRect(0, 0, w, h);
+  const f = g.createRadialGradient(w / 2, h * 1.05, 0, w / 2, h * 1.05, w * .5);
+  f.addColorStop(0, "rgba(255,255,255,.07)"); f.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = f; g.fillRect(0, 0, w, h);
+  return c;
+}
+
+// three.js classes, taken from skinview3d's own objects (the bundle doesn't export three itself).
+function threeOf(viewer) {
+  const m = viewer.playerObject.skin.head.innerLayer;
+  return { Mesh: m.constructor, Box: m.geometry.constructor, Mat: m.material.constructor, Tex: m.material.map.constructor,
+           Group: Object.getPrototypeOf(viewer.playerObject.skin.head.constructor), map: m.material.map };
+}
+
+const loadImage = src => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const jsonCache = new Map();
+const getJson = url => {
+  if (!jsonCache.has(url)) jsonCache.set(url, fetch(url).then(r => r.ok ? r.json() : null).catch(() => null));
+  return jsonCache.get(url);
+};
+
+// ---- models: format "evade-cosmetic-model/1" (see site-src/cosmetics/README.md and scripts/build-cosmetics.py)
+// Entity space is Minecraft's model space: y down, front at -z, each bone attached to a body part and given in that
+// part's coordinates. skinview3d is y up with the front at +z, a half turn about x: each part gets an adapter group
+// turned by PI about x, placed at the part's Minecraft pivot, and the model's own numbers are used unchanged inside it.
+const ATTACH = { // skinview3d part, and where the Minecraft pivot sits inside that part's group
+  head: ["head", [0, 0, 0]], body: ["body", [0, 6, 0]], right_arm: ["rightArm", [0, 0, 0]], left_arm: ["leftArm", [0, 0, 0]],
+  rightArm: ["rightArm", [0, 0, 0]], leftArm: ["leftArm", [0, 0, 0]], root: [null, [0, 8, 0]],
+  right_leg: ["rightLeg", [0, 0, 0]], left_leg: ["leftLeg", [0, 0, 0]],
+};
+
+// One cuboid with Minecraft's box UVs (the same quads and corner UVs as ModelPart.Cuboid).
+function cuboid(T, c, tw, th, mat) {
+  let [x, y, z] = c.origin, [sx, sy, sz] = c.size, inf = c.inflate || 0;
+  let f = x + sx, g = y + sy, h = z + sz;
+  x -= inf; y -= inf; z -= inf; f += inf; g += inf; h += inf;
+  if (c.mirror) [x, f] = [f, x];
+  const v1 = [x, y, z], v2 = [f, y, z], v3 = [f, g, z], v4 = [x, g, z], v5 = [x, y, h], v6 = [f, y, h], v7 = [f, g, h], v8 = [x, g, h];
+  const [u, v] = c.uv || [0, 0];
+  const j = u, k = u + sz, l = u + sz + sx, m = u + sz + sx + sx, n = u + sz + sx + sz, o = u + sz + sx + sz + sx;
+  const p = v, q = v + sz, r = v + sz + sy;
+  const faces = [[[v6, v5, v1, v2], [k, p, l, q]], [[v3, v4, v8, v7], [l, q, m, p]], [[v1, v5, v8, v4], [j, q, k, r]],
+                 [[v2, v1, v4, v3], [k, q, l, r]], [[v6, v2, v3, v7], [l, q, n, r]], [[v5, v6, v7, v8], [n, q, o, r]]];
+  // Per-face UVs (format v2): only the listed faces are drawn, each with its own rectangle, laid like the box-UV face.
+  const FACE = ["up", "down", "west", "north", "east", "south"];
+  const per = c.faces && typeof c.faces === "object" ? c.faces : null;
+  const geo = new T.Box(1, 1, 1); // 24 corners in 6 groups of 4: [top-left, top-right, bottom-left, bottom-right]
+  const pos = geo.attributes.position, uvA = geo.attributes.uv, nor = geo.attributes.normal;
+  faces.forEach(([q4, rect], fi) => {
+    const f = per ? per[FACE[fi]] : null;
+    if (per && !(f && Array.isArray(f.uv) && f.uv.length === 4)) { // not listed: collapse the face away
+      for (let ci = 0; ci < 4; ci++) pos.setXYZ(fi * 4 + ci, 0, 0, 0);
+      return;
+    }
+    const [u1, va, u2, vb] = per ? f.uv : rect;
+    let uvs = [[u2, va], [u1, va], [u1, vb], [u2, vb]];
+    const rot = per ? ((Math.round((f.rotation || 0) / 90) % 4) + 4) % 4 : 0;
+    if (rot) uvs = uvs.map((_, i) => uvs[(i + rot) % 4]);
+    const slot = [1, 0, 2, 3]; // corner order of the quad -> BoxGeometry's corner order
+    const e1 = q4[2].map((a, i) => a - q4[1][i]), e2 = q4[0].map((a, i) => a - q4[1][i]);
+    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    const len = Math.hypot(nx, ny, nz) || 1;
+    for (let ci = 0; ci < 4; ci++) {
+      const at = fi * 4 + slot[ci];
+      pos.setXYZ(at, ...q4[ci]);
+      uvA.setXY(at, uvs[ci][0] / tw, 1 - uvs[ci][1] / th);
+      nor.setXYZ(at, nx / len, ny / len, nz / len);
+    }
+  });
+  pos.needsUpdate = uvA.needsUpdate = nor.needsUpdate = true;
+  geo.computeBoundingSphere();
+  return new T.Mesh(geo, mat);
+}
+
+// Builds every bone of a model onto the viewer's player; returns the added groups and a per-frame animator.
+// Animated textures (item.json "animation"): the PNG is a vertical strip of frames; the GPU texture is a frame-sized
+// canvas redrawn only when the frame (or, with interpolate, the blend step) changes. Same timing as the client.
+function frameClock(an) {
+  const frames = Math.max(1, Math.min(64, an.frames | 0)), ft = Math.max(.5, +an.frametime || 1);
+  let order = Array.isArray(an.order) && an.order.length ? an.order.map(o => typeof o === "object" ? { i: o.index | 0, t: Math.max(.5, +o.time || ft) } : { i: o | 0, t: ft }) : null;
+  if (!order) order = Array.from({ length: frames }, (_, i) => ({ i, t: ft }));
+  order = order.filter(o => o.i >= 0 && o.i < frames);
+  const cycle = order.reduce((a, o) => a + o.t, 0) || 1;
+  return seconds => {
+    let t = (seconds * 20) % cycle, k = 0;
+    while (k < order.length - 1 && t >= order[k].t) { t -= order[k].t; k++; }
+    const cur = order[k], next = order[(k + 1) % order.length];
+    if (!an.interpolate || cur.i === next.i) return [cur.i, cur.i, 0];
+    const steps = Math.max(2, Math.min(16, Math.round(cur.t * 3)));
+    return [cur.i, next.i, Math.min(steps - 1, Math.floor(t / cur.t * steps)) / steps];
+  };
+}
+// Pixel art stays sharp: nearest filtering both ways and no mipmaps (as in the client), never smoothed or smeared.
+const NEAREST = 1003; // THREE.NearestFilter
+const pixelated = t => { t.magFilter = NEAREST; t.minFilter = NEAREST; t.generateMipmaps = false; return t; };
+// The item's texture and glow layer as drawn by the thumbnails (scripts/build-cosmetics.py): where the glow layer has
+// alpha it replaces the lit colour (so the diffuse is darkened there, not added to and blown out to white), and the
+// glow layer is flattened onto black so its see-through texels never glow with whatever colour the PNG kept in them.
+const canvasOf = (img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height) => {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; return c;
+};
+async function layerImages(texSrc, glowSrc) {
+  const [tex, glow] = await Promise.all([texSrc ? loadImage(texSrc).catch(() => null) : null, glowSrc ? loadImage(glowSrc).catch(() => null) : null]);
+  if (!glow) return { tex, glow: null };
+  const w = glow.naturalWidth, h = glow.naturalHeight;
+  const gc = canvasOf(glow), g = gc.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.drawImage(glow, 0, 0);
+  let dc = tex;
+  if (tex && tex.naturalWidth === w && tex.naturalHeight === h) {
+    const mask = canvasOf(glow), m = mask.getContext("2d");
+    m.drawImage(glow, 0, 0); m.globalCompositeOperation = "source-in"; m.fillStyle = "#000"; m.fillRect(0, 0, w, h);
+    dc = canvasOf(tex); const d = dc.getContext("2d");
+    d.drawImage(tex, 0, 0); d.globalCompositeOperation = "source-atop"; d.drawImage(mask, 0, 0);
+  }
+  // an emissive bone shows all of it at full strength: the darkened texture with the glow layer over it
+  const full = () => {
+    if (dc === tex) return tex;
+    const fc = canvasOf(dc), f = fc.getContext("2d");
+    f.drawImage(dc, 0, 0); f.globalCompositeOperation = "lighter"; f.drawImage(gc, 0, 0);
+    return fc;
+  };
+  return { tex: dc, glow: gc, full };
+}
+async function stripTexture(T, img, an, aspect) {
+  if (typeof img === "string") img = await loadImage(img);
+  const frames = an && an.frames > 1 ? an.frames | 0 : 1;
+  if (frames <= 1) { const t = pixelated(new T.Tex(img)); t.needsUpdate = true; return { tex: t, tick: null }; }
+  const w = img.naturalWidth || img.width, fh = Math.round((img.naturalHeight || img.height) / frames) || Math.round(w * aspect);
+  const c = document.createElement("canvas"); c.width = w; c.height = fh;
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  const tex = pixelated(new T.Tex(c));
+  const at = frameClock(an);
+  let shown = "";
+  const tick = sec => {
+    const [a, b, f] = at(sec), key = a + ":" + b + ":" + f;
+    if (key === shown) return;
+    shown = key;
+    g.clearRect(0, 0, w, fh); g.globalAlpha = 1;
+    g.drawImage(img, 0, a * fh, w, fh, 0, 0, w, fh);
+    if (f > 0) { g.globalAlpha = f; g.drawImage(img, 0, b * fh, w, fh, 0, 0, w, fh); g.globalAlpha = 1; }
+    tex.needsUpdate = true;
+  };
+  tick(performance.now() / 1000);
+  return { tex, tick };
+}
+
+async function buildModel(viewer, it, model) {
+  const T = threeOf(viewer);
+  const [tw, th] = Array.isArray(model.texture) ? model.texture : [64, 32];
+  const made = [], anims = [];
+  let tex = null, glow = null;
+  const layers = await layerImages(it.texture, it.glow);
+  if (layers.tex) {
+    try { const s = await stripTexture(T, layers.tex, it.animation, th / tw); tex = s.tex; if (s.tick) anims.push(() => s.tick(performance.now() / 1000)); }
+    catch (e) { tex = null; }
+  }
+  if (layers.glow) {
+    try { const s = await stripTexture(T, layers.glow, it.animation, th / tw); glow = s.tex; if (s.tick) anims.push(() => s.tick(performance.now() / 1000)); }
+    catch (e) { glow = null; }
+  }
+  let full = tex;
+  if (layers.glow && layers.full && (model.bones || []).some(b => b.emissive)) {
+    try { const s = await stripTexture(T, layers.full(), it.animation, th / tw); full = s.tex; if (s.tick) anims.push(() => s.tick(performance.now() / 1000)); }
+    catch (e) { full = tex; }
+  }
+  const texs = viewer._texs || (viewer._texs = []);
+  texs.push(...[tex, glow, full !== tex ? full : null].filter(Boolean));
+  const phys = Object.assign({ stiffness: .5, lift: 1, sway: 1 }, it.physics || {});
+  const motion = viewer._motion || (viewer._motion = { moving: 0 });
+  const adapters = {};
+  const adapter = attach => {
+    if (adapters[attach]) return adapters[attach];
+    const g = new T.Group();
+    if (attach === "item") {
+      // Item space (y up, a 16-unit block), held in the right hand the way Minecraft draws a held item: the arm's own
+      // space, vanilla's hand offset (turn -90 about x and 180 about y, then 1, 2, -10 pixels), then the model's
+      // thirdperson_righthand display transform and the -8 centring. Follows the arm in every animation.
+      const R = d => d * Math.PI / 180;
+      const arm = new T.Group(); arm.rotation.x = Math.PI;
+      viewer.playerObject.skin.rightArm.add(arm);
+      const hand = new T.Group(); hand.rotation.set(-Math.PI / 2, Math.PI, 0, "XYZ"); arm.add(hand);
+      const d = (model.display && model.display.thirdperson_righthand) || {};
+      const [rx, ry, rz] = d.rotation || [0, -90, 55], [tx, ty, tz] = d.translation || [0, 4, .5], sc = d.scale || [.85, .85, .85];
+      const disp = new T.Group();
+      disp.position.set(1 + tx, 2 + ty, -10 + tz); disp.rotation.set(R(rx), R(ry), R(rz), "XYZ"); disp.scale.set(...sc);
+      hand.add(disp);
+      g.position.set(-8, -8, -8); disp.add(g);
+      made.push(arm);
+      return (adapters[attach] = g);
+    } else {
+      const [part, at] = ATTACH[attach] || ATTACH.body;
+      g.position.set(...at); g.rotation.x = Math.PI;
+      (part ? viewer.playerObject.skin[part] : viewer.playerObject).add(g);
+    }
+    made.push(g);
+    if (model.scale && model.scale !== 1) {
+      // model.json "scale" (wings): the whole model shrunk about "scaleOrigin", as the client draws it
+      const o = model.scaleOrigin || [0, 0, 0], k = model.scale;
+      const sg = new T.Group(); sg.position.set(o[0] * (1 - k), o[1] * (1 - k), o[2] * (1 - k)); sg.scale.set(k, k, k);
+      g.add(sg);
+      return (adapters[attach] = sg);
+    }
+    return (adapters[attach] = g);
+  };
+  const tint = it.defaultColor || null;
+  const byName = {};
+  // Shared motion, as the client's CosmeticMotion keeps it per player: walking speed (blocks a tick over 0.28, walk
+  // about .77, run 1), the ripple clock a cape's lower panels wave on, the wing clock, and the bouncy pendulum that
+  // dangling parts hang from. Ticked first each frame, before any bone reads it.
+  const st = { speed: 0, ripple: 0, wingClock: 0, capeX: 0, capeV: 0, dp: 0, dpv: 0, last: 0 };
+  anims.push(t => {
+    const dt = Math.min(.1, Math.max(0, t - st.last)); st.last = t;
+    const hs = motion.moving > 1 ? 1 : motion.moving ? .77 : 0;
+    st.speed += (hs - st.speed) * (1 - Math.exp(-dt * 6));
+    st.ripple += dt * (.45 + 2.4 * st.speed);
+    const dk = 110, dc = 2 * Math.sqrt(dk) * .3, tp = st.speed * 22;
+    for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; st.dpv += (dk * (tp - st.dp) - dc * st.dpv) * h; st.dp += st.dpv * h; }
+  });
+  for (const b of model.bones || []) {
+    const outer = new T.Group(), inner = new T.Group();
+    const piv = b.pivot || [0, 0, 0], rot = (b.rotation || [0, 0, 0]).map(a => a * Math.PI / 180);
+    outer.position.set(...piv); outer.rotation.order = "ZYX"; outer.rotation.set(...rot);
+    inner.position.set(-piv[0], -piv[1], -piv[2]);
+    outer.add(inner);
+    const see = !!(b.alpha < 1 || b.glass || b.emissive);
+    // an emissive bone is unlit (its texture at full strength, as in the thumbnails); a glow layer adds to the lit colour
+    const opts = { map: tex, transparent: see, alphaTest: see ? 1e-3 : .1, side: 2, opacity: b.alpha == null ? 1 : b.alpha, depthWrite: !see };
+    const mat = new T.Mat({ ...opts, color: b.emissive ? "#000000" : b.tint && tint ? tint : "#ffffff",
+      emissive: b.emissive || glow ? "#ffffff" : "#000000", emissiveMap: b.emissive ? full : glow, emissiveIntensity: b.emissive || glow ? 1 : 0 });
+    // what the bloom pass sees of this bone: its glowing texels only (see glowPass)
+    const glowMat = b.emissive || glow ? new T.Mat({ ...opts, color: "#000000", emissive: "#ffffff", emissiveMap: b.emissive ? full : glow }) : null;
+    if (b.tint && tint && b.emissive) glowMat.emissive.set(tint), mat.emissive.set(tint);
+    for (const c of b.cubes || []) { const m = cuboid(T, c, tw, th, mat); if (glowMat) m.userData.glow = glowMat; inner.add(m); }
+    const parent = b.parent && byName[b.parent];
+    if (!parent && b.anim && b.anim.type === "pet") {
+      // like the client: the pet turns about the player's vertical axis with the head, so it stays beside it
+      const orbit = new T.Group(), head = viewer.playerObject.skin.head;
+      adapter(b.attach).add(orbit); orbit.add(outer);
+      anims.push(() => { orbit.rotation.y = -head.rotation.y; });
+    } else (parent ? parent : adapter(b.attach)).add(outer);
+    if (b.name) byName[b.name] = inner;
+    const a = b.anim || {}, base = rot.slice();
+    const R = d => d * Math.PI / 180, TAU = Math.PI * 2, ph = +a.phase || 0;
+    const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const wave = (c, flap) => { const f = c - Math.floor(c); if (!flap) return Math.sin(f * TAU); return f < .38 ? 1 - 2 * smooth(f / .38) : -1 + 2 * smooth((f - .38) / .62); };
+    if (a.type === "cape") {
+      // Hangs from the shoulders like the vanilla cape: turned half round about y, then tipped back about x (x first in
+      // the order, as Minecraft does it) so the hem swings out behind the body, never into it. A spring (item.json
+      // "physics") lifts it when the preview walks or runs and lets it settle with a soft overshoot when still.
+      outer.rotation.order = "XYZ";
+      outer.rotation.set(R(9), Math.PI, 0);
+      const k = 60 + 200 * phys.stiffness, c = 2 * Math.sqrt(k) * .55;
+      let x = 0, v = 0, last = 0;
+      anims.push(t => {
+        const dt = Math.min(.1, Math.max(0, t - last)); last = t;
+        const target = motion.moving * 22 * phys.lift + (motion.moving ? Math.sin(t * 11) * motion.moving * 2.5 * (1.2 - phys.stiffness) : 0);
+        for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; v += (k * (target - x) - c * v) * h; x += v * h; }
+        outer.rotation.x = R(9 + x + 1.5 * Math.sin(t * 1.6) * phys.sway);
+        st.capeX = x; st.capeV = v;
+      });
+    } else if (a.type === "cape_bend") {
+      // a lower panel of a cloth cape (child of the panel above): curls back the harder the cape swings, lags when the
+      // swing changes, and carries a wave running down from the shoulders (CosmeticDraw "cape_bend")
+      anims.push(() => {
+        const k = +a.amp || 0, moving = motion.moving > 0;
+        const sp = moving ? st.speed : .25, clk = moving ? st.ripple : st.last * .55;
+        let bend = st.capeX * .16 - Math.max(-120, Math.min(120, st.capeV)) * .02;
+        bend += Math.sin((clk - ph) * TAU) * (1.1 + 5.5 * Math.min(1.2, sp));
+        outer.rotation.x = base[0] - R(Math.max(-9, Math.min(24, bend * k)));
+      });
+    } else if (a.type === "wing") {
+      let clock = 0, rate = 1, last = 0;
+      anims.push(t => {
+        const dt = Math.min(.1, Math.max(0, t - last)); last = t;
+        rate += ((motion.moving > 1 ? 1.8 : 1) - rate) * (1 - Math.exp(-dt * 5)); clock += dt * rate; st.wingClock = clock;
+        const w = wave(clock * (a.speed || 1) + ph, a.ease === "flap");
+        outer.rotation.y = base[1] + R((a.side || 1) * ((a.base || 0) + (a.amp || 0) * (motion.moving > 1 ? 1.3 : 1) * w));
+        outer.rotation.x = base[0] + R((a.lift || 0) * Math.max(0, w));
+      });
+    } else if (a.type === "wing_tip") anims.push(() => {
+      // an outer wing panel: follows the beat a fraction of a cycle behind, so the wing bends instead of flapping flat
+      const w = wave(st.wingClock * (a.speed || 1) - .12 + ph, a.ease === "flap");
+      outer.rotation.y = base[1] + R((a.side || 1) * ((a.base || 0) + (a.amp || 0) * (motion.moving > 1 ? 1.3 : 1) * w));
+    });
+    else if (a.type === "dangle") anims.push(t => {
+      // hangs from its pivot: swings back as the player walks or runs (a bouncy pendulum), a soft sway otherwise
+      const k = +a.amp || 1;
+      outer.rotation.x = base[0] + R(st.dp * k + Math.sin((t * .5 + ph) * TAU) * 2.5 * k);
+      outer.rotation.z = base[2] + R(Math.sin((t * .37 + ph) * TAU) * 3 * k);
+    });
+    else if (a.type === "pet") anims.push(t => { // bobs up from its seat, hops now and then, sways a little
+      let dy = -(.5 + .5 * Math.sin((t * (a.speed || 1) * .5 + ph) * TAU)) * (a.amp || .5) * 1.4;
+      const cyc = (t + ph * 7) % 7;
+      if (cyc < .5) dy -= Math.sin(cyc / .5 * Math.PI) * 2.5;
+      outer.position.y = piv[1] + dy;
+      outer.rotation.y = base[1] + R(Math.sin(t * .37 * TAU) * 5);
+      outer.rotation.z = base[2] + R(Math.sin(t * .61 * TAU) * 1.5 + (cyc > 3.5 && cyc < 4.6 ? Math.sin((cyc - 3.5) / 1.1 * Math.PI) * 3 : 0));
+    });
+    else if (a.type === "pet_head") anims.push(t => { // glances about, tilts its head now and then
+      const s = Math.sin((t * .19 + ph) * TAU), cyc = (t + 2.3 + ph * 9) % 9;
+      outer.rotation.y = base[1] + R(Math.sign(s) * Math.pow(Math.abs(s), .35) * (a.amp || 14));
+      outer.rotation.x = base[0] + R(Math.sin(t * .43 * TAU) * 5);
+      outer.rotation.z = base[2] + R(cyc < 1.2 ? Math.sin(cyc / 1.2 * Math.PI) * 7 : 0);
+    });
+    else if (a.type === "blink") anims.push(t => { // eyelids, flat (open) but for a quick close, sometimes twice
+      const blink = f => f < 0 || f > .07 ? 0 : Math.sin(f / .07 * Math.PI);
+      const f = t * (a.speed || 1) + ph, k = Math.floor(f);
+      let c = blink(f - k);
+      if (k % 3 === 1) c = Math.max(c, blink(f - k - .1));
+      outer.scale.y = Math.max(.02, c);
+    });
+    else if (a.type === "bob") anims.push(t => { outer.position.y = piv[1] + Math.sin((t * a.speed + ph) * TAU) * (a.amp || .5); });
+    else if (a.type === "sway") anims.push(t => { outer.rotation.z = base[2] + R(a.amp * Math.sin((t * a.speed + ph) * TAU)); });
+    else if (a.type === "spin") anims.push(t => { outer.rotation.y = base[1] + R(a.speed * t + ph * 360); });
+  }
+  return { made, anims };
+}
+
+// Particle effects (item.json "fx": aura, trail, burst, spiral), played as the client spawns them: each particle lives
+// "life" seconds, rises or falls with "gravity", shrinks to "sizeEnd" and fades in and out ("fade"). Glowing kinds
+// (soft, flame, enchant, spark) are camera-facing additive glow sprites, coloured over their life by "colors"; "dust"
+// is small solid flakes in the palette's colours. Counts are steady-state (rate x life) with a floor, so a preview that
+// stands still shows as much as a player who keeps moving. Units: px, the player's space (feet at y -16, front +z).
+let softSprite = null;
+function softGlow() {
+  if (softSprite) return softSprite;
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.22, "rgba(255,255,255,.7)"); r.addColorStop(.55, "rgba(255,255,255,.16)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return (softSprite = c);
+}
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h)); const n = m ? parseInt(m[1], 16) : 0xffffff; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+function buildEffect(viewer, fx) {
+  if (simulated(fx)) return buildSimEffect(viewer, fx);
+  const T = threeOf(viewer);
+  const colors = Array.isArray(fx.colors) && fx.colors.length ? fx.colors : ["#ff3b4c"];
+  const type = String(fx.type || "aura"), kind = String(fx.particle || "soft"), glowy = kind !== "dust";
+  const num = (v, d) => Number.isFinite(+v) && v !== null && v !== undefined ? +v : d;
+  const life = Math.max(.3, num(fx.life, type === "burst" ? 1.2 : 1.3)), size = num(fx.size, .8), sizeEnd = num(fx.sizeEnd, glowy ? .4 : .7);
+  const grav = num(fx.gravity, type === "burst" ? .4 : 0), fade = Math.max(.02, Math.min(.5, num(fx.fade, type === "burst" ? .1 : .25)));
+  const radius = num(fx.radius, type === "spiral" ? .55 : .62) * 16, height = num(fx.height, 2.2) * 16, from = num(fx.from, 0);
+  const n = type === "burst" || type === "spiral" ? Math.round(Math.min(90, Math.max(36, num(fx.count, 48))))
+    : Math.round(Math.min(72, Math.max(28, num(fx.rate, 8) * life * 3)));
+  const period = type === "burst" ? life + .3 : life; // a burst goes off, clears, and goes off again
+  const group = new T.Group(), parts = [], rgb = colors.map(hexRgb);
+  group.userData.fx = true;
+  const geo = new T.Box(1, 1, glowy ? .001 : 1);
+  let glowTex = null;
+  if (glowy) { glowTex = pixelated(new T.Tex(softGlow())); glowTex.magFilter = glowTex.minFilter = 1006; glowTex.needsUpdate = true; } // linear: a smooth glow
+  for (let i = 0; i < n; i++) {
+    const col = colors[i % colors.length];
+    const mat = glowy
+      ? new T.Mat({ map: glowTex, color: "#000000", emissive: "#ffffff", emissiveMap: glowTex, emissiveIntensity: 1.25, transparent: true, depthWrite: false, blending: 2 })
+      : new T.Mat({ color: fx.spark ? "#000000" : col, emissive: col, emissiveIntensity: fx.spark ? 1 : .35, transparent: true, depthWrite: false });
+    const m = new T.Mesh(geo, mat);
+    m.userData.glow = mat; // particles glow in the bloom pass too
+    group.add(m); parts.push({ m, seed: i / n, col: rgb[i % rgb.length] });
+  }
+  viewer.playerObject.add(group);
+  const s0 = glowy ? size * 3.8 : size * 1.6, TAU = Math.PI * 2;
+  const place = (p, i, t) => {
+    // this particle's own clock: spread over the period, with fresh randoms every time it respawns
+    const off = type === "burst" ? hash(i, 9) * .12 : p.seed * period;
+    const ct = t + off, cyc = Math.floor(ct / period), age = ct - cyc * period, k = age / life;
+    const r1 = hash(i, cyc), r2 = hash(i + 31, cyc), r3 = hash(i + 77, cyc);
+    if (k >= 1) { p.m.visible = false; return; }
+    p.m.visible = true;
+    let x = 0, y = 0, z = 0;
+    if (type === "trail") { // left behind at the feet as the player walks on (+z), drifting with gravity
+      x = (r1 - .5) * 7; y = -15.2 + r2 * 2.5 - grav * 26 * age + Math.sin(age * 5 + i) * .6; z = 1 - age * 16 - r3 * 3;
+    } else if (type === "burst") { // out from the body's centre, slowing, then falling with gravity
+      const th = r1 * TAU, ph = Math.acos(2 * r2 - 1), sp = 20 * (.55 + .7 * r3), d = 4 + sp * life * (1 - Math.pow(1 - k, 2.2)) / 2.2 * 2; // from the body's surface out
+      x = Math.sin(ph) * Math.cos(th) * d; y = 2 + Math.cos(ph) * d * .8 - grav * 30 * age * age; z = Math.sin(ph) * Math.sin(th) * d;
+    } else if (type === "spiral" && fx.shape === "orbit") { // a ring circling the body at one height
+      const th = p.seed * TAU + t * 2.2; x = Math.cos(th) * radius * (1 + (r1 - .5) * .2); z = Math.sin(th) * radius;
+      y = -16 + (from || .5) * 32 + Math.sin(t * 3 + p.seed * 9) * 1.5 + (r2 - .5) * 3;
+    } else if (type === "spiral") { // two arms winding up around the player
+      const u = k, th = u * TAU * 1.6 + (i % 2) * Math.PI + t * .6;
+      x = Math.cos(th) * radius * (1 - u * .25); z = Math.sin(th) * radius * (1 - u * .25); y = -16 + u * height + (r1 - .5) * 2;
+    } else { // aura: rising around the player (a flat ring at one height for "ring")
+      const th = r1 * TAU + age * .9, rr = (fx.shape === "ring" ? radius : radius * (.75 + .5 * r2));
+      x = Math.cos(th) * rr; z = Math.sin(th) * rr;
+      y = (fx.shape === "ring" ? -16 + from * 32 : -16 + r3 * 10) + (4 - grav * 26) * age;
+    }
+    p.m.position.set(x, y, z);
+    // fade in and out, shrink, and (glow) colour over life: additive, so a darker colour is a fainter glow
+    let v = Math.max(0, Math.min(1, k / fade, (1 - k) / fade)); v = v * v * (3 - 2 * v);
+    p.m.scale.setScalar(s0 * (1 + (sizeEnd - 1) * k) * (.75 + .5 * r3));
+    if (glowy) {
+      const pos = k * (rgb.length - 1), a = Math.min(rgb.length - 1, Math.floor(pos)), b = Math.min(rgb.length - 1, a + 1), f = pos - a;
+      p.m.material.emissive.setRGB(...rgb[a].map((c, ci) => (c + (rgb[b][ci] - c) * f) / 255 * v));
+    } else { p.m.material.opacity = v; p.m.rotation.set(t * 2 + r1 * 6, t * 1.4 + r2 * 6, 0); }
+  };
+  const q = viewer.camera.quaternion.clone();
+  const update = t => {
+    if (glowy) { group.updateWorldMatrix(true, false); group.getWorldQuaternion(q).invert().multiply(viewer.camera.quaternion); }
+    parts.forEach((p, i) => { place(p, i, t); if (glowy) p.m.quaternion.copy(q); });
+  };
+  update(1.3);
+  // where the effect can reach (player space), so the preview frames all of it
+  const R = radius + 4, top = Math.max(-16 + height, -16 + 10 + (4 - grav * 26) * life);
+  const bounds = type === "trail" ? [[-6, -17, -2 - 15 * life], [6, Math.max(-9, -13 - grav * 26 * life), 3]]
+    : type === "burst" ? [[-20, -14, -20], [20, 20, 20]]
+    : type === "spiral" && fx.shape === "orbit" ? [[-R, -16 + (from || .5) * 32 - 4, -R], [R, -16 + (from || .5) * 32 + 4, R]]
+    : type === "spiral" ? [[-R, -17, -R], [R, -16 + height + 2, R]]
+    : [[-R, -17, -R], [R, fx.shape === "ring" ? -16 + from * 32 + 4 + 4 * life : Math.min(24, top), R]];
+  return { group, update, bounds, dispose() { geo.dispose(); if (glowTex) glowTex.dispose(); } };
+}
+
+// The 3.2 effect kinds (trail and aura "pattern"s; ring, pillar, nova, vortex, rain, shape, lightning, fountain,
+// fireworks, crown, aurora, rings, meteor and orbit kill / win effects) are emitted by a port of the client's
+// CosmeticFx and simulated as Minecraft does it, 20 ticks a second: each particle moves by its velocity, which drag
+// slows and gravity pulls, for its life. Kill and win effects replay after a short pause; a trail is laid along a path
+// the preview walks (+z, 2 blocks a second); an aura runs on the clock. Units here: blocks, feet at 0 (px on screen).
+const SIM_TRAILS = new Set(["helix", "ribbon", "footsteps", "rings", "zigzag", "comet"]);
+const SIM_AURAS = new Set(["orbit", "halo", "helix", "ground"]);
+const SIM_EFFECTS = { ring: 14, pillar: 24, fountain: 24, vortex: 30, rain: 30, shape: 16, lightning: 12, fireworks: 60, aurora: 60,
+  crown: 50, meteor: 50, orbit: 50, rings: 40, nova: 6 };
+function simulated(fx) {
+  const type = String(fx.type || ""), pat = String(fx.pattern || "");
+  return type === "trail" ? SIM_TRAILS.has(pat) : type === "aura" ? SIM_AURAS.has(pat) : SIM_EFFECTS[type] !== undefined;
+}
+function buildSimEffect(viewer, fx) {
+  const T = threeOf(viewer), TAU = Math.PI * 2;
+  const num = (v, d) => Number.isFinite(+v) && v !== null && v !== undefined ? +v : d;
+  const type = String(fx.type || ""), pat = String(fx.pattern || ""), kind = String(fx.particle || "soft");
+  const cols = (Array.isArray(fx.colors) && fx.colors.length ? fx.colors : ["#ffffff"]).slice(0, 8).map(hexRgb);
+  const size = num(fx.size, 1), soft = kind === "soft", glowy = kind !== "dust";
+  const life = Math.max(.2, Math.min(4, num(fx.life, 1.2))), fade = num(fx.fade, .25), sizeEnd = Math.max(0, Math.min(3, num(fx.sizeEnd, .4)));
+  const gravity = Math.max(-2, Math.min(2, num(fx.gravity, -.15))) / 16;
+  const each = !!fx.each, rate = num(fx.rate, 4) / 20, count = num(fx.count, 30);
+  const allowance = Math.min(count, 120);
+  const trail = type === "trail", aura = type === "aura", len = trail || aura ? 0 : SIM_EFFECTS[type];
+  const CAP = 420, live = [];
+  let rnd = Math.random;
+  const seeded = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+  const dim = c => c.map(x => x * 3 / 5);
+  const spawn = (c, sz, x, y, z, vx, vy, vz) => {
+    if (live.length >= CAP) return;
+    const grad = soft ? (cols.length >= 2 && !each ? cols : [c, each ? dim(c) : c]) : [c];
+    const max = soft ? Math.max(4, Math.round(life * 20 * (.85 + rnd() * .3))) : Math.round(10 + rnd() * 14);
+    live.push({ x, y, z, vx, vy, vz, age: 0, max, grad, sz: sz * (soft ? 1 : .8), r: rnd() });
+  };
+  const fib = (i, n) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * 2.399963229728653; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
+  const nova = (k, at, sp) => { k = Math.max(16, k); for (let i = 0; i < k; i++) { const d = fib(i, k); spawn(cols[i % cols.length], size, at[0], at[1], at[2], d[0] * sp, d[1] * sp, d[2] * sp); } };
+  const burst = (n, at) => { for (let i = 0; i < n; i++) spawn(cols[i % cols.length], size, at[0], at[1], at[2], gauss() * .18, rnd() * .25, gauss() * .18); };
+  const bolt = (r) => {
+    let prev = [(r() - .5) * 2, 7, (r() - .5) * 2];
+    for (let s = 1; s <= 9; s++) {
+      const f = s / 9, j = s === 9 ? 0 : .55 * (1 - f * .6), next = [(r() - .5) * j, 7 * (1 - f), (r() - .5) * j];
+      for (let i = 0; i < 6; i++) { const q = i / 6; spawn(cols[i === 0 ? 0 : Math.min(1, cols.length - 1)], size, prev[0] + (next[0] - prev[0]) * q, prev[1] + (next[1] - prev[1]) * q, prev[2] + (next[2] - prev[2]) * q, 0, 0, 0); }
+      prev = next;
+    }
+  };
+  const shapeAt = (shape, n, scale) => {
+    const k = Math.max(24, Math.min(80, n));
+    for (let i = 0; i < k; i++) {
+      const t = i / k; let x, y;
+      if (shape === "star") {
+        const edge = (t * 10) % 1, p0 = Math.floor(t * 10), a0 = p0 * Math.PI / 5 - Math.PI / 2, a1 = (p0 + 1) * Math.PI / 5 - Math.PI / 2;
+        const r0 = p0 % 2 === 0 ? .6 : .25, r1 = p0 % 2 === 0 ? .25 : .6;
+        x = Math.cos(a0) * r0 * (1 - edge) + Math.cos(a1) * r1 * edge; y = -(Math.sin(a0) * r0 * (1 - edge) + Math.sin(a1) * r1 * edge);
+      } else if (shape === "diamond") {
+        const a = t * 4, f = a % 1, q = Math.floor(a), v = [[0, .6], [.42, 0], [0, -.6], [-.42, 0]];
+        x = v[q][0] + (v[(q + 1) % 4][0] - v[q][0]) * f; y = v[q][1] + (v[(q + 1) % 4][1] - v[q][1]) * f;
+      } else if (shape === "swords") {
+        const f = (t * 2) % 1, s = t < .5 ? 1 : -1; x = (f - .5) * 1.1 * s; y = (f - .5) * 1.1; if (Math.abs(f - .82) < .06) x += .12 * s;
+      } else { const a = t * TAU; x = 16 * Math.pow(Math.sin(a), 3) / 17 * .55; y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17 * .55; }
+      x *= scale; y *= scale;
+      spawn(cols[i % cols.length], size, x, 1.3 + y, 0, x * .02, y * .02, 0); // in the player's own plane, facing the camera
+    }
+  };
+  // ---- emitters, one tick each (CosmeticFx.pattern and CosmeticFx.shaped)
+  let carry = 0, walked = 0, effAge = 0, seed = 1;
+  const SPEED = 2 / 20; // a trail's preview walks 2 blocks a second
+  const emitTrail = () => {
+    carry += rate; const n = Math.floor(carry); carry -= n;
+    const before = walked, step = SPEED, after = before + step; walked = after;
+    const px = 0, pz = after, dz = step, fz = 1, sx = -1; // walking +z: forward (0, 1), side (-1, 0) as the client's (-fz, fx)
+    const at = f => [0, pz - dz + dz * f];
+    if (pat === "helix") for (let i = 0; i < Math.max(2, n); i++) {
+      const f = (i + 1) / Math.max(2, n), d = before + step * f, ph = d * TAU / 1.6 + (i % 2) * Math.PI, b = at(f);
+      spawn(cols[i % 2 % cols.length], size, b[0] + sx * Math.cos(ph) * .42, .85 + Math.sin(ph) * .42, b[1] - .35, 0, .004, 0);
+    } else if (pat === "ribbon") { const k = Math.max(2, Math.ceil(step / .08)); for (let i = 0; i < k; i++) {
+      const f = (i + 1) / k, d = before + step * f, b = at(f);
+      spawn(cols[Math.floor(d * 1.5) % cols.length], size, b[0], 1.05 + Math.sin(d * 2.2) * .12, b[1] - .4, 0, 0, 0);
+    } } else if (pat === "footsteps") { for (let s = Math.floor(before / .62) + 1; s * .62 <= after; s++) {
+      const f = (s * .62 - before) / step, side = s % 2 === 0 ? .16 : -.16, b = at(f);
+      for (let j = 0; j < 3; j++) spawn(cols[s % cols.length], size, b[0] + sx * side, .03, b[1] + fz * (j - 1) * .07, 0, 0, 0);
+    } } else if (pat === "rings") { for (let s = Math.floor(before / 1.1) + 1; s * 1.1 <= after; s++) {
+      const b = at((s * 1.1 - before) / step);
+      for (let j = 0; j < 12; j++) { const a = j * TAU / 12; spawn(cols[j % cols.length], size, b[0] + Math.cos(a) * .15, .05, b[1] + Math.sin(a) * .15, Math.cos(a) * .09, 0, Math.sin(a) * .09); }
+    } } else if (pat === "zigzag") { const k = Math.max(2, Math.ceil(step / .07)); for (let i = 0; i < k; i++) {
+      const f = (i + 1) / k, d = before + step * f, z = d / .3, tri = 2 * Math.abs(z - Math.floor(z) - .5) - .5, b = at(f);
+      spawn(cols[Math.floor(rnd() * cols.length)], size, b[0] + sx * tri * .5, .12, b[1], 0, .003, 0);
+    } } else if (pat === "comet") for (let i = 0; i < Math.max(2, n); i++) {
+      const f = rnd(), b = at(f);
+      spawn(cols[i % cols.length], size * (.6 + .6 * f), b[0] + gauss() * .05, .25 + gauss() * .05, b[1] + gauss() * .05, 0, .01, -fz * .03);
+    }
+  };
+  const emitAura = t => {
+    carry += rate; const n = Math.floor(carry); carry -= n;
+    if (pat === "orbit") { if (n > 0) for (let i = 0; i < 3; i++) { const a = t * TAU / 2.4 + i * TAU / 3, h = .9 + Math.sin(t * 1.7 + i * 2) * .25; spawn(cols[i % cols.length], size, Math.cos(a) * .75, h, Math.sin(a) * .75, 0, 0, 0); } }
+    else if (pat === "halo") for (let i = 0; i < Math.max(2, n); i++) { const a = t * 1.4 + rnd() * TAU; spawn(cols[i % cols.length], size, Math.cos(a) * .42, 2.15, Math.sin(a) * .42, 0, .002, 0); }
+    else if (pat === "helix") for (let i = 0; i < Math.max(2, n); i++) { const h = rnd() * 2, a = h * 3.2 - t * 2.4 + (i % 2) * Math.PI; spawn(cols[i % 2 % cols.length], size, Math.cos(a) * .55, h, Math.sin(a) * .55, 0, .012, 0); }
+    else if (pat === "ground") for (let i = 0; i < n; i++) { const a = rnd() * TAU; spawn(cols[Math.floor(rnd() * cols.length)], size, Math.cos(a) * .7, .05, Math.sin(a) * .7, 0, .03, 0); }
+  };
+  const emitEffect = age => {
+    const per = Math.max(1, Math.floor(allowance / Math.max(1, Math.floor(len / 2)))), pick = () => cols[Math.floor(rnd() * cols.length)];
+    if (type === "ring") { if (age === 0 || age === 5) { const k = Math.max(12, Math.floor(allowance / 2)); for (let i = 0; i < k; i++) { const a = i * TAU / k; spawn(cols[i % cols.length], size, Math.cos(a) * .3, .15 + age * .04, Math.sin(a) * .3, Math.cos(a) * .42, 0, Math.sin(a) * .42); } } }
+    else if (type === "pillar") { for (let i = 0; i < per; i++) { const a = rnd() * TAU, rr = rnd() * .28; spawn(pick(), size, Math.cos(a) * rr, rnd() * .4, Math.sin(a) * rr, 0, .32 + rnd() * .2, 0); } if (age === len - 1) nova(allowance, [0, 3.6, 0], .22); }
+    else if (type === "nova") { if (age === 0) nova(allowance, [0, 1, 0], .34); }
+    else if (type === "vortex") { if (age < len - 6) { const t = age / (len - 6); for (let i = 0; i < per; i++) { const a = t * Math.PI * 6 + i * TAU / per, rad = 1.5 * (1 - t) + .15; spawn(cols[i % cols.length], size, Math.cos(a) * rad, .2 + t * 1.4, Math.sin(a) * rad, -Math.sin(a) * .12, .01, Math.cos(a) * .12); } } else if (age === len - 6) nova(allowance, [0, 1.6, 0], .3); }
+    else if (type === "rain") { if (age < len - 8) for (let i = 0; i < per; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * 1.1; spawn(pick(), size, Math.cos(a) * rr, 3.2 + rnd() * .3, Math.sin(a) * rr, 0, -.28, 0); } }
+    else if (type === "shape") { if (age === 0 || age === 7) shapeAt(String(fx.shape || ""), allowance, age === 0 ? 1 : 1.35); }
+    else if (type === "lightning") { if (age === 0 || age === 4) bolt(seeded(seed * 7919 + age)); if (age === 0) burst(Math.floor(allowance / 2), [0, .2, 0]); }
+    else if (type === "fountain") { if (age < len - 8) for (let i = 0; i < per; i++) spawn(pick(), size, 0, .3, 0, gauss() * .07, .42 + rnd() * .16, gauss() * .07); }
+    else if (type === "fireworks") {
+      const shot = Math.floor(age / 12), at = age % 12; if (shot >= 5) return;
+      const sr = seeded(seed * 31 + shot * 31), ox = (sr() - .5) * 5, oz = (sr() - .5) * 5, top = 3.2 + sr() * 2.2;
+      if (at < 6) { const y = .6 + (top - .6) * (at + 1) / 6; for (let i = 0; i < 2; i++) spawn(cols[shot % cols.length], size * .6, ox, y - i * .25, oz, 0, -.02, 0); }
+      else if (at === 6) { const k = Math.max(16, allowance), ca = cols[shot % cols.length], cb = cols[(shot + 1) % cols.length]; for (let i = 0; i < k; i++) { const d = fib(i, k); spawn(i % 3 === 0 ? cb : ca, size, ox, top, oz, d[0] * .28, d[1] * .28, d[2] * .28); } }
+    } else if (type === "crown") {
+      for (let i = 0; i < 12; i++) { const a = age * .12 + i * TAU / 12, h = 2.25 + (i % 2 === 0 ? .18 : 0); spawn(cols[i % cols.length], size, Math.cos(a) * .55, h, Math.sin(a) * .55, 0, .004, 0); }
+      if (age % 3 === 0) for (let i = 0; i < 3; i++) { const a = rnd() * TAU; spawn(pick(), size * .7, Math.cos(a) * .6, 2.3, Math.sin(a) * .6, 0, .08, 0); }
+    } else if (type === "aurora") { for (let i = 0; i < per; i++) {
+      const a = rnd() * TAU, wave = Math.sin(a * 3 + age * .18) * .5, h = 2.4 + wave + rnd() * 1.2, ci = Math.floor((h - 1.9) / 1.8 * cols.length);
+      spawn(cols[Math.max(0, Math.min(cols.length - 1, ci))], size, Math.cos(a) * 2.4, h, Math.sin(a) * 2.4, 0, -.015, 0);
+    } } else if (type === "rings") { if (age % 8 === 0) for (let i = 0; i < 18; i++) { const a = i * TAU / 18; spawn(cols[Math.floor(age / 8) % cols.length], size, Math.cos(a) * .85, .1, Math.sin(a) * .85, 0, .16, 0); } }
+    else if (type === "meteor") { if (age % 6 === 0 && age < len - 8) {
+      const sr = seeded(seed * 131 + age), a = sr() * TAU, rr = 1.8 + sr() * 1.6, land = [Math.cos(a) * rr, .1, Math.sin(a) * rr], from = [land[0] - Math.cos(a) * 2.5, 6.1, land[2] - Math.sin(a) * 2.5];
+      for (let i = 0; i < 14; i++) { const f = i / 13; spawn(cols[i < 4 ? 0 : i % cols.length], size * (.5 + f * .7), from[0] + (land[0] - from[0]) * f, from[1] + (land[1] - from[1]) * f, from[2] + (land[2] - from[2]) * f, 0, 0, 0); }
+      for (let i = 0; i < 10; i++) { const b = i * TAU / 10; spawn(cols[i % cols.length], size * .8, land[0], land[1], land[2], Math.cos(b) * .18, .12, Math.sin(b) * .18); }
+    } } else if (type === "orbit") {
+      const t = age / len;
+      for (let k = 0; k < 3; k++) { const a = t * Math.PI * 6 + k * TAU / 3, h = .2 + t * 2.6; for (let j = 0; j < 2; j++) spawn(cols[k % cols.length], size, Math.cos(a - j * .12) * 1.1, h, Math.sin(a - j * .12) * 1.1, 0, 0, 0); }
+      if (age === len - 1) nova(allowance, [0, 2.9, 0], .25);
+    }
+  };
+  const cycle = len ? len + Math.round(life * 20) + 12 : 0; // an effect, its particles dying away, a short pause
+  let tick = 0;
+  const step = () => {
+    if (trail) emitTrail(); else if (aura) emitAura(tick / 20);
+    else { const age = tick % cycle; if (age === 0) seed++; if (age < len) emitEffect(age); }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const p = live[i];
+      if (++p.age >= p.max) { live.splice(i, 1); continue; }
+      p.x += p.vx; p.y += p.vy; p.z += p.vz;
+      p.vy -= .04 * (soft ? gravity : 0);
+      const drag = soft ? .94 : .96; p.vx *= drag; p.vy *= drag; p.vz *= drag;
+    }
+    tick++;
+  };
+  // ---- drawing: a pool of camera-facing glows (or small flakes for dust)
+  const group = new T.Group(), pool = [];
+  group.userData.fx = true;
+  const geo = new T.Box(1, 1, glowy ? .001 : 1);
+  let glowTex = null;
+  if (glowy) { glowTex = pixelated(new T.Tex(softGlow())); glowTex.magFilter = glowTex.minFilter = 1006; glowTex.needsUpdate = true; }
+  for (let i = 0; i < CAP; i++) {
+    const mat = glowy
+      ? new T.Mat({ map: glowTex, color: "#000000", emissive: "#ffffff", emissiveMap: glowTex, emissiveIntensity: 1.25, transparent: true, depthWrite: false, blending: 2 })
+      : new T.Mat({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: .35, transparent: true, depthWrite: false });
+    const m = new T.Mesh(geo, mat); m.visible = false; m.userData.glow = mat; group.add(m); pool.push(m);
+  }
+  viewer.playerObject.add(group);
+  const q = viewer.camera.quaternion.clone();
+  const draw = () => {
+    if (glowy) { group.updateWorldMatrix(true, false); group.getWorldQuaternion(q).invert().multiply(viewer.camera.quaternion); }
+    const wz = trail ? walked : 0;
+    for (let i = 0; i < CAP; i++) {
+      const m = pool[i], p = live[i];
+      if (!p) { m.visible = false; continue; }
+      const k = p.age / p.max;
+      let v = Math.max(0, Math.min(1, k / Math.max(.02, fade), (1 - k) / Math.max(.02, fade))); v = v * v * (3 - 2 * v);
+      m.visible = true;
+      m.position.set(p.x * 16, p.y * 16 - 16, (p.z - wz) * 16);
+      m.scale.setScalar((glowy ? 3.8 : 1.6) * p.sz * (soft ? 1 + (sizeEnd - 1) * k : 1) * (.8 + .4 * p.r));
+      const g = p.grad, pos = k * (g.length - 1), a = Math.min(g.length - 1, Math.floor(pos)), b = Math.min(g.length - 1, a + 1), f = pos - a;
+      const c = g[a].map((x, ci) => (x + (g[b][ci] - x) * f) / 255);
+      if (glowy) { m.material.emissive.setRGB(c[0] * v, c[1] * v, c[2] * v); m.quaternion.copy(q); }
+      else { m.material.color.setRGB(...c); m.material.emissive.setRGB(...c); m.material.opacity = v; m.rotation.set(p.age * .1 + p.r * 6, p.age * .07, 0); }
+    }
+  };
+  // where the effect reaches (player space, px), from a dry run of a whole cycle, so the preview frames all of it
+  // (the bulk of it: a few stray sparks flung far out would leave the player tiny in the middle)
+  const seen = [[], [], []], dry = cycle || 80;
+  for (let i = 0; i < dry; i++) {
+    step();
+    if (i % 2) for (const p of live) { seen[0].push(p.x * 16); seen[1].push(p.y * 16 - 16); seen[2].push(Math.max(-48, (p.z - (trail ? walked : 0)) * 16)); }
+  }
+  const lo = [-8, -17, -8], hi = [8, 16, 8];
+  seen.forEach((a, j) => {
+    if (a.length < 8) return;
+    a.sort((x, y) => x - y);
+    lo[j] = Math.min(lo[j], a[Math.floor(a.length * .04)] - 3); hi[j] = Math.max(hi[j], a[Math.ceil(a.length * .96) - 1] + 3);
+  });
+  if (!len) { live.length = 0; tick = 0; } else tick = 0, live.length = 0;
+  let simT = 0;
+  const update = t => {
+    const want = Math.floor(t * 20);
+    if (want < simT || want - simT > 200) simT = want - 40; // first frame or a long pause: catch up from a little before
+    while (simT < want) { step(); simT++; }
+    draw();
+  };
+  update(1.3);
+  return { group, update, bounds: [lo, hi], dispose() { geo.dispose(); if (glowTex) glowTex.dispose(); } };
+}
+
+// Emotes: keyframes [time, pitch, yaw, roll] (degrees, Minecraft's axes) per body part, played on a loop.
+function emoteAnimation(sv, emote) {
+  const len = emote.length || 1;
+  return new sv.FunctionAnimation(player => emotePose(player, emote, performance.now() / 1000 % len));
+}
+function emotePose(player, emote, t) { // t: seconds into the emote, 0 to its length
+  const parts = emote.parts || {};
+  const R = d => d * Math.PI / 180;
+  {
+    for (const [part, keys] of Object.entries(parts)) {
+      const o = player.skin[part];
+      if (!o || !keys.length) continue;
+      let i = keys.findIndex(k => k[0] > t);
+      if (i <= 0) i = i === 0 ? 1 : keys.length - 1;
+      const a = keys[i - 1] || keys[0], b = keys[i] || a, f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0;
+      const lerp = n => a[n] + (b[n] - a[n]) * f;
+      o.rotation.set(R(lerp(1)), -R(lerp(2)), -R(lerp(3))); // y and z turn the other way in skinview3d's space
+    }
+    // Whole-body keyframes: "root" turns the model about the hips (12 px above the feet), "offset" moves it (px).
+    const at = keys => {
+      if (!keys || !keys.length) return [0, 0, 0];
+      let i = keys.findIndex(k => k[0] > t);
+      if (i <= 0) i = i === 0 ? 1 : keys.length - 1;
+      const a = keys[i - 1], b = keys[i] || a, f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0;
+      return [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * f);
+    };
+    if (parts.root || parts.offset) {
+      const r = at(parts.root), off = at(parts.offset);
+      player.rotation.set(R(r[0]), -R(r[1]), -R(r[2]));
+      const pivot = player.position.clone().set(0, HIP_Y, 0);
+      const turned = pivot.clone().applyEuler(player.rotation);
+      player.position.set(pivot.x - turned.x + off[0], pivot.y - turned.y - off[1], pivot.z - turned.z + off[2]);
+    }
+  }
+}
+// skinview3d's player: feet at y = -16 in the player's own space, so the hips (top of the legs) are 12 px above that.
+const HIP_Y = -4;
+function resetBody(viewer) { const p = viewer.playerObject; if (p) { p.rotation.set(0, 0, 0); p.position.set(0, 0, 0); } }
+
+const ANIMS = { wave: "WaveAnimation", crouch: "CrouchAnimation", run: "RunningAnimation", fly: "FlyingAnimation", walk: "WalkingAnimation", idle: "IdleAnimation" };
+
+// Put items on a viewer (removing what it wore before). The latest call wins: one that is overtaken while its files load
+// stops, so quick clicking can never leave two hats on.
+const dress = (viewer, it) => wear(viewer, [it]);
+async function wear(viewer, items) {
+  const turn = viewer._turn = (viewer._turn || 0) + 1;
+  await Promise.all(items.map(it => detailsOf(it)));
+  const models = await Promise.all(items.map(it => it.model ? getJson(it.model) : null));
+  if (viewer._turn !== turn) return false;
+  // free the previous item's GPU memory: geometry, materials (with the bloom pass's copies) and every texture it made
+  const skinMap = viewer._evade && viewer._evade.length ? threeOf(viewer).map : null;
+  for (const o of viewer._evade || []) {
+    o.parent && o.parent.remove(o);
+    o.traverse(x => {
+      if (x.geometry) x.geometry.dispose();
+      for (const m of [x.material, x.userData.glow]) {
+        if (!m) continue;
+        if (m.map && m.map !== skinMap) m.map.dispose();
+        if (m.userData.black) m.userData.black.dispose();
+        m.dispose();
+      }
+    });
+  }
+  for (const t of viewer._texs || []) t.dispose();
+  viewer._evade = []; viewer._texs = []; viewer._tick = null; viewer._fxBounds = null;
+  viewer.loadCape(null);
+  viewer._item = items[0] || null;
+  const ticks = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], model = models[i];
+    if (model && model.bones) {
+      const m = await buildModel(viewer, it, model);
+      if (viewer._turn !== turn) { m.made.forEach(o => o.parent && o.parent.remove(o)); return false; }
+      viewer._evade.push(...m.made); ticks.push(...m.anims);
+    }
+    if (it.fx) { const fx = buildEffect(viewer, it.fx); viewer._evade.push(fx.group); ticks.push(fx.update); viewer._fxBounds = fx.bounds; }
+  }
+  viewer._tick = ticks.length ? t => ticks.forEach(f => f(t)) : null;
+  if (viewer._tick) viewer._tick(1.3);
+  return true;
+}
+
+// How each category is shown: turned to the side that shows the item (back or front, a little round so it reads as 3D),
+// and framed on the item together with the body parts that give it scale, with room for its motion. The camera is
+// fitted to the actual shapes (and to where the item's particles go, and an emote's whole move), so every item fills the
+// space above the pose buttons, on a phone or a desktop, whatever its size.
+const ALL_PARTS = ["head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"];
+const VIEWS = {
+  outfits: { turn: .5, parts: ALL_PARTS, margin: 1.12 }, capes: { turn: .34, parts: ["head", "body"], margin: 1.2 }, wings: { turn: .4, parts: ["head", "body"], margin: 1.28 },
+  back: { turn: .6, parts: ["head", "body"], margin: 1.16 }, trails: { turn: 1.25, parts: ALL_PARTS, margin: 1.06 },
+  hats: { turn: .5, parts: ["head"], margin: 1.26 }, masks: { turn: .5, parts: ["head"], margin: 1.22 },
+  auras: { turn: .5, tilt: .62, parts: ["body", "rightLeg", "leftLeg"], margin: 1.08 }, pets: { turn: -.7, parts: [], margin: 1.75 },
+  emotes: { turn: .45, parts: ALL_PARTS, margin: 1.06 }, killfx: { turn: .5, parts: ALL_PARTS, margin: 1.02 },
+  winfx: { turn: .5, parts: ALL_PARTS, margin: 1.04 }, skins: { turn: .75, parts: ["head", "body", "rightArm"], margin: 1.12 },
+};
+function pose(viewer, cat, back) {
+  const wrap = viewer.playerWrapper, cam = viewer.camera, cfg = VIEWS[cat] || { turn: .5, parts: ALL_PARTS, margin: 1.1 };
+  wrap.rotation.set(cfg.tilt || 0, back ? Math.PI - cfg.turn : cfg.turn, 0);
+  wrap.position.set(0, 0, 0);
+  wrap.updateMatrixWorld(true);
+  const V = cam.position.constructor, v = new V(), pts = [];
+  const lo = new V(Infinity, Infinity, Infinity), hi = new V(-Infinity, -Infinity, -Infinity);
+  const add = () => { lo.min(v); hi.max(v); pts.push(v.x, v.y, v.z); };
+  const items = new Set(viewer._evade || []);
+  const walk = (o, skipItems) => {
+    if (!o || !o.visible || o.userData.fx || (skipItems && items.has(o))) return;
+    const pos = o.isMesh && o.geometry && o.geometry.attributes.position;
+    if (pos) for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      if (v.x === 0 && v.y === 0 && v.z === 0) continue; // a face a per-face-UV cube leaves out (collapsed)
+      v.applyMatrix4(o.matrixWorld); add();
+    }
+    o.children.forEach(c => walk(c, skipItems));
+  };
+  const player = viewer.playerObject;
+  const hasModel = [...items].some(o => !o.userData.fx);
+  const collect = () => {
+    player.updateMatrixWorld(true);
+    for (const o of items) walk(o, false);
+    for (const part of cfg.parts) walk(player.skin[part], true);
+    // where the particles go, when they are the item (an aura's own rune circle is framed instead of its sparks, an
+    // emote's move instead of its sparkles)
+    const b = viewer._fxBounds && cat !== "emotes" && (cat !== "auras" || !hasModel) ? viewer._fxBounds : null;
+    if (b) for (let i = 0; i < 8; i++) { v.set(b[i & 1][0], b[i >> 1 & 1][1], b[i >> 2][2]).applyMatrix4(player.matrixWorld); add(); }
+  };
+  const emote = viewer._item && viewer._item.emote;
+  if (emote && emote.parts) { // the whole move: sampled over its length, then back to standing
+    for (let k = 0; k < 24; k++) { emotePose(player, emote, (emote.length || 1) * k / 24); collect(); }
+    try { player.resetJoints(); } catch (e) { /* older skinview3d */ }
+    resetBody(viewer); player.updateMatrixWorld(true);
+  } else collect();
+  if (!(hi.x > lo.x)) { viewer.zoom = .72 * (viewer._fit || 1); return; }
+  const c = lo.clone().add(hi).multiplyScalar(.5);
+  wrap.position.set(-c.x, -c.y, -c.z);
+  // the nearest distance at which every point is inside the frame, in perspective (near parts look bigger)
+  const tan = Math.tan(cam.fov * Math.PI / 360), fit = viewer._fit || 1, m = cfg.margin;
+  const ky = m / (tan * fit), kx = m / (tan * cam.aspect);
+  let d = 10.5;
+  for (let i = 0; i < pts.length; i += 3) {
+    const z = pts[i + 2] - c.z;
+    d = Math.max(d, z + Math.abs(pts[i + 1] - c.y) * ky, z + Math.abs(pts[i] - c.x) * kx);
+  }
+  viewer.zoom = 16.5 / tan / (d - 4.5);
+}
+
+// ---- the preview's look: the same light and glow as the generator's thumbnails (scripts/build-cosmetics.py
+// render_scene), sharp on every screen. skinview3d's own setup is flat light (ambient only) and FXAA, which smears
+// texels; here: a warm key light from the upper left and a cool fill from the right (both fixed to the camera, like
+// the thumbnails), multisampled edges instead of FXAA (texels stay crisp), and a bloom of only the glowing parts.
+const PR_MAX = 3, PX_BUDGET = 5.5e6; // device pixels: the full density of today's phones, capped for huge screens
+const pixelRatioFor = (w, h) => Math.max(1, Math.min(window.devicePixelRatio || 1, PR_MAX, Math.sqrt(PX_BUDGET / Math.max(1, w * h))));
+const FS_VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+const BLUR = { uniforms: { tDiffuse: { value: null }, dir: { value: [0, 0] }, sigma: { value: 3 } }, vertexShader: FS_VERT,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 dir; uniform float sigma; varying vec2 vUv;
+  void main() { vec4 s = vec4(0.0); float n = 0.0;
+    for (int i = -12; i <= 12; i++) { float x = float(i), w = exp(-0.5 * x * x / (sigma * sigma)); s += texture2D(tDiffuse, vUv + dir * x) * w; n += w; }
+    gl_FragColor = s / n; }` };
+const COMPOSE = { uniforms: { tDiffuse: { value: null }, tA: { value: null }, tB: { value: null }, k: { value: 0 } }, vertexShader: FS_VERT,
+  fragmentShader: `uniform sampler2D tDiffuse, tA, tB; uniform float k; varying vec2 vUv;
+  void main() { vec4 c = texture2D(tDiffuse, vUv); vec3 g = (texture2D(tA, vUv).rgb + texture2D(tB, vUv).rgb) * k; gl_FragColor = vec4(c.rgb + g, c.a); }` };
+function enhanceViewer(viewer) {
+  const T = threeOf(viewer), PI = Math.PI, cam = viewer.camera;
+  // light: 0.42 ambient + 0.62 key + 0.22 fill in the thumbnails' units (three's lights here are physical: x PI)
+  viewer.globalLight.intensity = .44 * PI;
+  viewer.cameraLight.intensity = 0;
+  const Light = viewer.cameraLight.constructor; // a point light far away with no falloff: a directional light
+  viewer._lights = [];
+  for (const [rgb, k, dir] of [[[1.04, 1, .95], .62, [-.45, .7, .55]], [[.55, .62, .78], .22, [.6, -.1, .4]]]) {
+    const l = new Light(0xffffff, k * PI, 0, 0), n = Math.hypot(...dir);
+    l.color.setRGB(...rgb); l.position.set(...dir.map(v => v / n * 4000)); cam.add(l); viewer._lights.push(l);
+  }
+  // edges: 4x MSAA on the scene (WebGL2), no FXAA
+  const comp = viewer.composer, r = viewer.renderer, SP = viewer.fxaaPass.constructor, RT = comp.renderTarget1.constructor;
+  if (r.capabilities.isWebGL2) for (const rt of [comp.renderTarget1, comp.renderTarget2]) { rt.samples = 4; rt.dispose(); }
+  // With MSAA a pixel half outside a face reads its texture past the face's edge, which drew the neighbour on the sheet as
+  // a dotted line beside flat parts (sword blades, wings). "centroid" keeps every read inside the face.
+  if (r.capabilities.isWebGL2) {
+    const gl = r.getContext(), src = gl.shaderSource;
+    gl.shaderSource = (sh, code) => src.call(gl, sh, code.startsWith("#version 300 es") ? code.replace(/^(\s*)varying vec2 (v\w*Uv);/gm, "$1centroid varying vec2 $2;") : code);
+  }
+  comp.removePass(viewer.fxaaPass);
+  // bloom: the glowing parts alone (everything else black, so it still hides what is behind it), blurred twice (a tight
+  // and a wide halo, as in the thumbnails) at half and quarter size, then added to the picture
+  const rt = () => new RT(1, 1), A = rt(), B = rt(), C = rt(), D = rt();
+  const blur = new SP(BLUR), compose = new SP(COMPOSE);
+  compose.uniforms.tA.value = A.texture; compose.uniforms.tB.value = D.texture;
+  let H = 1, W = 1;
+  const black = m => m.userData.black || (m.userData.black = new T.Mat({ color: "#000000", map: m.map, alphaTest: Math.max(.1, m.alphaTest || 0), side: m.side }));
+  const pass = (src, dst, dx, dy, px) => { // a Gaussian of px pixels (of dst) along one axis
+    const step = Math.max(1, px / 4);
+    blur.uniforms.dir.value = [dx * step / dst.width, dy * step / dst.height]; blur.uniforms.sigma.value = px / step;
+    blur.render(r, dst, src);
+  };
+  const glowPass = {
+    enabled: true, needsSwap: false, clear: false, renderToScreen: false,
+    setSize(w, h) { W = w; H = h; A.setSize(w >> 1, h >> 1); B.setSize(w >> 1, h >> 1); C.setSize(w >> 2, h >> 2); D.setSize(w >> 2, h >> 2); },
+    render(renderer) {
+      const swapped = [];
+      viewer.scene.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        if (o.userData.glow) { swapped.push([o, o.material]); o.material = o.userData.glow; }
+        else if (o.material.transparent) { swapped.push([o, o.material, o.visible]); o.visible = false; }
+        else { swapped.push([o, o.material]); o.material = black(o.material); }
+      });
+      const lit = swapped.some(([o]) => o.userData.glow && o.visible);
+      compose.uniforms.k.value = lit ? .9 * .55 : 0;
+      if (lit) {
+        const bg = viewer.scene.background; viewer.scene.background = null;
+        renderer.setRenderTarget(A); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(viewer.scene, cam);
+        viewer.scene.background = bg;
+      }
+      for (const [o, m, vis] of swapped) { o.material = m; if (vis !== undefined) o.visible = vis; }
+      if (!lit) return;
+      const s = H * .8 / 128; // the thumbnails' blur radii (2.2 and 7 px of a 128 px picture), at this picture's size
+      pass(A, B, 1, 0, 2.2 * s / 2); pass(B, A, 0, 1, 2.2 * s / 2);
+      pass(A, C, 1, 0, 7 * s / 4); pass(C, D, 0, 1, 7 * s / 4);
+    },
+    dispose() { [A, B, C, D].forEach(t => t.dispose()); },
+  };
+  comp.addPass(glowPass);
+  comp.addPass(compose);
+  viewer._post = glowPass;
+}
+
+return { SV_URL, CATALOG_URLS, LOCAL, CATS, CAT_LABEL, RARITIES, RARITY_LABEL, RARITY_COLOR, BACK_VIEW, HEAD_VIEW, normItem, detailsOf, hasWebGL, loadSV, defaultSkin, stageBackground, threeOf, softGlow, pixelated, dress, wear, pose, emoteAnimation, resetBody, ANIMS, enhanceViewer, pixelRatioFor };
+})();
