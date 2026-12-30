@@ -139,8 +139,11 @@ public class ComboHud extends TextHudModule {
             }
             return;
         }
-        if (!count.is("Registered Hits") || p.sourceCauseId() != self) return;
-        if (!countProjectiles.get() && p.sourceDirectId() != self) return;
+        if (!count.is("Registered Hits")) return;
+        // Servers before 1.19.4 never say who caused a hit; HitConfirm matches those to your own swings.
+        boolean named = p.sourceCauseId() == self;
+        if (!named && net.evadeclient.util.HitConfirm.of(p) == null) return;
+        if (named && !countProjectiles.get() && p.sourceDirectId() != self) return;
         Entity target = mc.level.getEntity(p.entityId());
         if (target instanceof ArmorStand) return;
         if (playersOnly.get() && !(target instanceof Player)) return;

@@ -114,6 +114,8 @@ public class Crosshair extends Module {
             .describe("A small X flashes around the crosshair when the server confirms a hit you landed (melee or projectile)."));
     private final ColorSetting hitMarkerColor = add(new ColorSetting("Hit Marker Color", 0xFFFFFFFF)
             .describe("Colour of the Hit Marker."));
+    private final ColorSetting critMarkerColor = add(new ColorSetting("Crit Marker Color", 0xFFFFB020)
+            .describe("Colour of the Hit Marker when the hit was a critical one."));
     private final NumberSetting hitMarkerTime = add(new NumberSetting("Hit Marker Time", 0.3, 0.1, 1.0, 0.05)
             .describe("Seconds the hit marker stays before fading out."));
 
@@ -234,7 +236,7 @@ public class Crosshair extends Module {
         long since = net.evadeclient.util.HitConfirm.sinceLastHit();
         if (since > life) return;
         float a = 1f - since / (float) life;
-        int c = withOpacity(hitMarkerColor.get(), op * a);
+        int c = withOpacity((net.evadeclient.util.HitConfirm.lastWasCrit() ? critMarkerColor : hitMarkerColor).get(), op * a);
         float x = cx + 0.5f, y = cy + 0.5f, in = 3.5f + 2f * (1 - a), out = in + 4f, w = 0.75f;
         Batch b = new Batch();
         for (int sx = -1; sx <= 1; sx += 2)

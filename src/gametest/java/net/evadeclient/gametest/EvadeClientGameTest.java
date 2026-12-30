@@ -286,6 +286,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("PolishTest")) PolishTest.run(ctx, sp); // the small-details polish pass
             if (want("BestTest")) BestTest.run(ctx, sp); // the "best client in every category" rounds
             if (want("AuditDec30Test")) AuditDec30Test.run(ctx, sp); // loadout codes and the Dec 30 audit's fixes
+            if (want("PvpModsTest")) PvpModsTest.run(ctx, sp); // hit sound, hit direction, jump timing and confirmed hits
             if (want("FuzzTest")) FuzzTest.run(ctx, sp); // nonsense settings and a monkey on every screen
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             if (want("testPhase1")) testPhase1(ctx, sp);

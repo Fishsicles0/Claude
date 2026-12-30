@@ -104,6 +104,7 @@
     "InteractionManagerAccessor",
     "ClientWorldParticlesMixin",
     "LivingEntityOwnPotionParticlesMixin",
+    "LivingEntityJumpMixin",
     "ConnectScreenMixin",
     "DisconnectedScreenAccessor",
     "KeyBindingAccessor",

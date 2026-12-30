@@ -2,6 +2,7 @@ package net.evadeclient.module.visuals;
 
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
+import net.evadeclient.module.hud.ReachHud;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
@@ -13,21 +14,27 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 import java.util.Locale;
 
 /**
  * Numbers that float up from things YOU hit, once the server confirms the hit (it names you as the cause in its
- * damage event). The number is your own swing's damage as your client knows it: your attack damage, the cooldown
- * and a critical hit, before the target's armour, enchantments and effects, which the client can't see. Projectile
+ * damage event). The number is your own swing's damage as your client knows it: your attack damage, the cooldown, a
+ * mace's fall, your weapon's enchantments and a critical hit, before anything that protects the target. Projectile
  * hits, and swings it can't price, get a hit marker instead. It never shows or reads anyone's health, and it stays
  * where the hit happened instead of following the target.
  */
 public class DamageNumbers extends Module {
     public final ModeSetting show = add(new ModeSetting("Show", "Your Damage", "Your Damage", "Hit Marker")
-            .describe("Your Damage: your swing’s damage before armour. Hit Marker: just a mark where each confirmed hit landed."));
+            .describe("Your Damage: your swing’s damage with your weapon’s enchantments, before the target’s armour. Hit Marker: just a mark where each confirmed hit landed."));
     public final NumberSetting duration = add(new NumberSetting("Duration", 1.0, 0.4, 3.0, 0.1)
             .describe("Seconds each number stays up while it floats away."));
     public final NumberSetting size = add(new NumberSetting("Size", 1.0, 0.5, 2.5, 0.1)
@@ -45,13 +52,47 @@ public class DamageNumbers extends Module {
         super("Damage Numbers", "Floating numbers or hit markers on things you hit, once the server confirms the hit.", Category.VISUALS);
     }
 
-    /** The damage your swing at {@code target} deals before its defences, as your client works it out. */
+    /** The damage your swing at {@code target} deals before its defences, as your client works it out (vanilla's rules). */
     public static float swingDamage(net.minecraft.world.entity.player.Player p, Entity target) {
-        float base = (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float base = attackDamage(p);
         float c = p.getAttackStrengthScale(0.5f);
         base *= 0.2f + c * c * 0.8f;
+        ItemStack weapon = p.getWeaponItem();
+        // A mace falling on something: 4 a block at first, then less. Zero for every other item.
+        base += weapon.getItem().getAttackDamageBonus(target, base, p.damageSources().playerAttack(p));
+        float extra = 0;
+        boolean smash = weapon.getItem() instanceof MaceItem && MaceItem.canSmashAttack(p);
+        for (var e : weapon.getEnchantments().entrySet()) {
+            var ench = e.getKey();
+            int level = e.getIntValue();
+            if (ench.is(Enchantments.SHARPNESS)) extra += 0.5f * level + 0.5f;
+            else if (ench.is(Enchantments.SMITE) && target.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.BANE_OF_ARTHROPODS) && target.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.IMPALING) && target.getType().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.DENSITY) && smash) base += 0.5f * level * (float) p.fallDistance;
+        }
         if (critical(p, target, c)) base *= 1.5f;
-        return base;
+        return base + extra * c; // enchantments count after the critical hit, scaled by the cooldown alone
+    }
+
+    /**
+     * Your attack damage with what you hold and wear, Strength and Weakness. The game never sends this attribute to
+     * clients (the client's own copy stays at a bare fist's 1), so it is added up here the way the server does.
+     */
+    private static float attackDamage(net.minecraft.world.entity.player.Player p) {
+        var damage = new AttributeInstance(Attributes.ATTACK_DAMAGE, a -> {});
+        damage.setBaseValue(p.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            p.getItemBySlot(slot).forEachModifier(slot, (attribute, modifier) -> {
+                if (attribute.is(Attributes.ATTACK_DAMAGE)) damage.addOrUpdateTransientModifier(modifier);
+            });
+        }
+        for (var effect : p.getActiveEffects()) {
+            effect.getEffect().value().createModifiers(effect.getAmplifier(), (attribute, modifier) -> {
+                if (attribute.is(Attributes.ATTACK_DAMAGE)) damage.addOrUpdateTransientModifier(modifier);
+            });
+        }
+        return (float) damage.getValue();
     }
 
     /** Vanilla's critical hit rule, from your own state only. */
@@ -60,17 +101,17 @@ public class DamageNumbers extends Module {
                 && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger() && target instanceof LivingEntity && !p.isSprinting();
     }
 
-    @Override
-    public void onAttack(Entity target) {
-        if (mc.player == null) return;
-        float c = mc.player.getAttackStrengthScale(0.5f);
-        HitConfirm.swing(target, swingDamage(mc.player, target), critical(mc.player, target, c));
+    /** You're about to attack {@code target}: remember the swing until the server confirms it. */
+    public static void swing(Entity target) {
+        var p = mc.player;
+        if (p == null || target == null) return;
+        HitConfirm.swing(target, swingDamage(p, target), critical(p, target, p.getAttackStrengthScale(0.5f)), ReachHud.distanceTo(target));
     }
 
-    /** Every module hears this, enabled or not: confirmed hits also drive Crosshair's hit marker. */
+    /** Every module hears this, enabled or not: confirmed hits also drive Crosshair's hit marker and Hit Sound. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (packet instanceof ClientboundDamageEventPacket p) HitConfirm.onDamage(p);
+        if (packet instanceof ClientboundDamageEventPacket p) HitConfirm.of(p);
     }
 
     /** What is drawn for a hit: the number, or the marker. */
