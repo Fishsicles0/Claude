@@ -266,6 +266,8 @@ public final class Notifications {
         // ("Show Overlays In Clips"). Clips shows its own state in the window title meanwhile. Toasts still expire
         // on time above, so none pops up stale once recording stops.
         if (net.evadeclient.module.misc.Clips.hideOverlays()) { forgetHits(); return; }
+        // A replay render films the same frame: the "Render done" of the one before would be in the next video.
+        if (net.evadeclient.replay.ReplayRender.rendering()) { forgetHits(); return; }
         Minecraft mc = Minecraft.getInstance();
         Font tr = mc.font;
         Tokens.refresh();
