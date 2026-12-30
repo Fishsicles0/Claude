@@ -97,6 +97,14 @@ public final class GuiDraw {
         GpuDevice.get().clear(main, false);
     }
 
+    /** A clip area in the coordinates drawing uses right now, like newer versions take it: moved and scaled with the menu. */
+    public static void enableScissor(GuiGraphics ctx, int x0, int y0, int x1, int y1) {
+        var m = ctx.pose().last().pose();
+        int left = Math.round(m.m00() * x0 + m.m30()), top = Math.round(m.m11() * y0 + m.m31());
+        int right = Math.round(m.m00() * x1 + m.m30()), bottom = Math.round(m.m11() * y1 + m.m31());
+        ctx.enableScissor(Math.min(left, right), Math.min(top, bottom), Math.max(left, right), Math.max(top, bottom));
+    }
+
     public static ScreenRectangle scissor(GuiGraphics ctx) { return null; } // the graphics card's own scissor is on
 
     public static void item(GuiGraphics ctx, ItemStack stack, int x, int y) {

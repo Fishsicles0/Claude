@@ -206,3 +206,8 @@ re: ^import net\.minecraft\.network\.protocol\.game\.ServerboundPickItemFromBloc
 
 # ---- pictures over 64 KB: the game reads them on its small stack
 re: \b(?:com\.mojang\.blaze3d\.platform\.)?NativeImage\.read\( => net.evadeclient.older.Pixels.read(
+
+# ---- clip areas follow the menu's own scale from 1.21.2 on, and a changed view counts at once; not here
+re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScissor($1, 
+@PictureInPictureRenderer.java,TeaserFigure.java,WardrobePreview.java re: view\.(identity|popMatrix)\(\); => view.$1(); RenderSystem.applyModelViewMatrix();
+@TeaserFigure.java,WardrobePreview.java re: (view\.rotateAround\(.*\);)$ => $1 RenderSystem.applyModelViewMatrix();
