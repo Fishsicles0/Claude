@@ -95,15 +95,16 @@ launch4j {
     internalName = 'EvadeInstaller'
     jreMinVersion = '17'
     requires64Bit = true
-    // Launch4j caps this at 260 chars. Evade's own copy of Java first (OwnJava makes it on first start, so Evade never
-    // holds the Minecraft Launcher's Java open and blocks its updates), then the Minecraft Launcher's Java 21 runtime
-    // (Store/new and classic installs) to make that copy from, then JAVA_HOME, then every folder on PATH (the Adoptium
-    // installer adds Java to PATH by default but sets neither JAVA_HOME nor the JavaSoft registry keys Launch4j reads).
-    // If none match, Launch4j also searches the registry before showing the message below. This string is 259 chars.
+    // Launch4j caps this at 260 chars, too few for every Java the Minecraft Launcher installs, so the .exe's own start-up
+    // code (tools/exe-java, see its README) puts the ones that exist into EVADE_MC_JAVA first: Java 21 (Minecraft 1.21),
+    // Java 25 (Minecraft 26) or Java 17, from the Store, .minecraft and old .msi installs.
+    // Order: Evade's own copy of Java (OwnJava makes it on first start, so Evade never holds the Minecraft Launcher's Java
+    // open and blocks its updates), then the Minecraft Launcher's to make that copy from, then JAVA_HOME, then every folder
+    // on PATH (the Adoptium installer adds Java to PATH by default but sets neither JAVA_HOME nor the JavaSoft registry keys
+    // Launch4j reads). If none match, Launch4j also searches the registry before showing the message below.
     bundledJrePath = [
         '%LOCALAPPDATA%\\EvadeJava',
-        '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
-        '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
+        '%EVADE_MC_JAVA%',
         '%JAVA_HOME%',
         '%PATH%'
     ].join(';')
@@ -114,6 +115,22 @@ launch4j {
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
     // Launch4j 3.50 shows messagesJreVersionError whenever jreMinVersion is set and appends " 17 (64-bit)" to it, so it ends
     // with "needs Java". Its default reads "This application requires a Java Runtime Environment 17 (64-bit)".
-    messagesJreVersionError = 'Evade Launcher did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Launcher again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java'
-    messagesJreNotFoundError = 'Evade Launcher did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Launcher again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java 17 or newer (64-bit).'
+    messagesJreVersionError = 'Evade Launcher did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 or newer once, close it, then open Evade Launcher again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java'
+    messagesJreNotFoundError = 'Evade Launcher did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 or newer once, close it, then open Evade Launcher again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java 17 or newer (64-bit).'
+}
+
+// Swaps Launch4j's guihead.o for Evade's (the same file plus the Java search in tools/exe-java) before the .exe is linked.
+tasks.named('createExe') {
+    def head = file('tools/exe-java/guihead.o')
+    inputs.file head
+    doFirst {
+        def dir = launch4jBinaryDirectory.get().asFile
+        if (dir.name != '3.50') throw new GradleException("tools/exe-java/guihead.o was made from Launch4j 3.50, not ${dir.name}: rebuild it (see its README)")
+        edu.sc.seis.launch4j.Extract.binaries(launch4jZipTree.get(), config.fileOperations, launch4jBinaryFiles, dir)
+        new File(dir, 'head/guihead.o').bytes = head.bytes
+    }
+    doLast {
+        if (!new String(dest.get().asFile.bytes, 'ISO-8859-1').contains('java-runtime-epsilon'))
+            throw new GradleException('Evade-Installer.exe was built without the Java search in tools/exe-java')
+    }
 }

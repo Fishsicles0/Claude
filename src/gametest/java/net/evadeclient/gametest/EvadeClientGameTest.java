@@ -122,6 +122,17 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
+        if (Boolean.getBoolean("evade.newplayeronly")) { // a new player's first ten minutes only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                NewPlayerTest.run(ctx, sp);
+            }
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
         if (Boolean.getBoolean("evade.bestonly")) { // the "best client in every category" rounds only
             try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
                 sp.getClientWorld().waitForChunksRender();
@@ -285,6 +296,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("TextHotkeysTest")) TextHotkeysTest.run(ctx, sp);
             if (want("SettingsFixesTest")) SettingsFixesTest.run(ctx, sp);
             if (want("PcFixesTest")) PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
+            if (want("NewPlayerTest")) NewPlayerTest.run(ctx, sp); // a new player's first ten minutes
             if (want("AuditTest")) AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
             if (want("PolishTest")) PolishTest.run(ctx, sp); // the small-details polish pass
             if (want("BestTest")) BestTest.run(ctx, sp); // the "best client in every category" rounds

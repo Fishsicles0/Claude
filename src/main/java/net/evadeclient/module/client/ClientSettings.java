@@ -10,6 +10,9 @@ import net.evadeclient.setting.KeySetting;
 public class ClientSettings extends Module {
     public final KeySetting menuKey = add(new KeySetting("Menu Key", InputConstants.KEY_RSHIFT)
             .describe("The key that opens the Evade menu."));
+    public final net.evadeclient.setting.StatusSetting help = add(new net.evadeclient.setting.StatusSetting("Help",
+            () -> "FAQ, Discord, setup", "click: open").onClick(() -> mc.setScreen(new net.evadeclient.gui.HelpScreen(mc.screen)))
+            .describe("Something wrong, or new here? The setup guide again, your keys, FPS Doctor, common questions and our Discord. Also: .support"));
     public final net.evadeclient.setting.ModeSetting guiStyle =
             add(new net.evadeclient.setting.ModeSetting("GUI Style", "Cards", "Cards", "List", "Compact")
                     .describe("How mods are laid out in the Evade menu: cards in two columns, a list, or a compact list."));

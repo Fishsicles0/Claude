@@ -106,6 +106,11 @@ public final class MenuSearch {
         syn("accessibility", "contrast", "color vision", "transparency", "ui scale", "reduce");
         syn("colorblind", "color vision", "colour vision");
         syn("colourblind", "color vision", "colour vision");
+        syn("support", "help");
+        syn("faq", "help");
+        syn("problem", "help", "fps doctor");
+        syn("tutorial", "help");
+        syn("setup", "help");
         syn("text", "font", "custom text");
         syn("font", "smooth font", "text");
     }
