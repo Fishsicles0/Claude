@@ -179,7 +179,7 @@ final class DesignTest {
 
     /**
      * Every panel and dialog in the smallest window the game allows, a small one, a very wide one and a tall one. Pictures
-     * for looking at; -Devade.designlayout=waypoints,setup picks some of them.
+     * for looking at; -Devade.designlayout=waypoints,mod_browser picks some of them.
      */
     private static void layout(ClientGameTestContext ctx) {
         java.util.Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> all = new java.util.LinkedHashMap<>(FuzzTest.screens());
@@ -196,7 +196,7 @@ final class DesignTest {
         all.put("world map", () -> { var c = net.minecraft.client.Minecraft.getInstance(); net.evadeclient.gui.WorldMapScreen.open(null); return c.screen; });
         all.put("emote wheel", () -> { var c = net.minecraft.client.Minecraft.getInstance(); net.evadeclient.cosmetics.EmoteWheelScreen.open(); return c.screen; });
         String only = System.getProperty("evade.designlayout", "");
-        if (!only.isEmpty()) all.keySet().retainAll(List.of(only.split(",")));
+        if (!only.isEmpty()) all.keySet().retainAll(List.of(only.replace('_', ' ').split(",")));
         ctx.runOnClient(c -> {
             EvadeMenu.openAllForTest();
             EvadeClient.modules.get(net.evadeclient.module.visuals.WorldMap.class).setEnabled(true);
