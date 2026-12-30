@@ -35,7 +35,7 @@ vec3 tonemapEvade(vec3 x) {
     h = mix(h, vec3(1.0), 1.0 - exp(-max(l - 0.8, 0.0) * 0.22 - max(over - 1.0, 0.0) * 0.12));
     h = mix(min(h, 1.0), c, 0.35);
     float y = luma(h);
-    h = mix(vec3(y), h, 1.0 + 0.18 * (1.0 - y)); // the curve pales colours a little: give that back
+    h = mix(vec3(y), h, 1.0 + 0.24 * (1.0 - y) * smoothstep(0.03, 0.30, y)); // the curve pales bright colours: give that back
     return saturate(h * 1.03);
 }
 // ACES filmic curve, Narkowicz 2015 fit.
