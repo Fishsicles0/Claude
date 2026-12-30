@@ -40,12 +40,13 @@ public final class PvpPackTest {
         check("0.68".equals(vanillaScale), "Without the pack, swords are vanilla size (" + vanillaScale + ")");
 
         shots(ctx, sp, "vanilla");
-        java.util.List<String> before = ctx.computeOnClient(c -> new java.util.ArrayList<>(c.options.resourcePacks));
+        // The packs in use, not options.txt: on a first start Fabric lists every mod's own built-in pack there until the next save.
+        java.util.List<String> before = ctx.computeOnClient(c -> new java.util.ArrayList<>(c.getResourcePackRepository().getSelectedIds()));
 
         switchTo(ctx, true);
         Object[] on = ctx.computeOnClient(c -> new Object[]{PvpPack.isOn(), c.options.resourcePacks.contains(PvpPack.PROFILE),
                 firstPersonScale(c, "models/item/handheld.json"), firstPersonScale(c, "models/block/block.json"),
-                particleTexture(c, "crit"), c.options.resourcePacks.containsAll(before),
+                particleTexture(c, "crit"), c.getResourcePackRepository().getSelectedIds().containsAll(before),
                 c.getResourceManager().getResource(Identifier.fromNamespaceAndPath("evade", "textures/particle/pvp_clear.png")).isPresent()});
         check((boolean) on[0] && (boolean) on[1], "Performance > PvP Essentials Pack turns the pack on and saves it to options.txt");
         check(Double.parseDouble((String) on[2]) < 0.6, "With the pack, swords and tools are smaller in first person (" + on[2] + ")");
