@@ -2,6 +2,24 @@
  "version": "3.8.10",
  "entries": [
   {
+   "id": "new-website",
+   "title": "New website and cosmetics",
+   "date": "2026-12-30",
+   "dateText": "30 Dec 2026",
+   "summary": "25 new cosmetics, 11 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.",
+   "items": [
+    "25 new cosmetics: Stained Glass Wings, Koi Fins and Sword Saint Fan, a capybara, a snowy owl and a penguin, the Rose Rapier and Chef's Cleaver, hats, masks, bandanas, back items, two auras and three emotes. All free.",
+    "Alchemist, Critters and Campout: three new collections in the cosmetics gallery.",
+    "11 redesigns: Luna Moth, Fae and Mecha Wings, Heart Glasses, Star Halo, Wind-Up Key, Cyber Katana, Void Reaver, Glacier Fang, Dawnbringer and Tidecaller. If you wear one, you already have the new look.",
+    "Try the menu in your browser: the home page has a working copy of the Evade menu and HUD. Switch mods on, move the HUD around and copy your setup as a code you can import in game.",
+    "3D wardrobe: type your username on the home page and try cosmetics on your own skin.",
+    "Download page: it opens on your system, with a Copy button for the SHA-256 checksum, clear steps and an FPS comparison that only shows numbers we measured.",
+    "This changelog: search every release and filter by Added, Improved or Fixed.",
+    "3D previews: no more dotted lines beside swords and wings."
+   ],
+   "url": "https://evadeclient.com/changelog#new-website"
+  },
+  {
    "id": "v3.8.10",
    "title": "Evade 3.8.10",
    "date": "2026-12-21",
@@ -67,20 +85,6 @@
     "Shop: every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.3"
-  },
-  {
-   "id": "v3.8.2",
-   "title": "Evade 3.8.2",
-   "date": "2026-12-10",
-   "dateText": "10 Dec 2026",
-   "summary": "The printer can turn you to place blocks, schematics paste on servers that allow it, and an owner menu for the server plugin. Comes with Evade Server API 1.5.0.",
-   "items": [
-    "Turn To Place: a new printer setting, off by default. When the only blocks left within reach need you to face another way (stairs, logs, pistons...), the printer turns your view there and places them.",
-    "Paste on servers: on a server running the Evade Server API plugin, players it allows (ops by default, permission evade.paste) can paste the schematic they placed, and undo it with .schem undo. The server builds it a slice at a time.",
-    "Server API 1.5.0: server owners get an in-game menu (/evade menu) to switch Evade mods off, limit settings and set per-world rules without editing files.",
-    "Shop: the SMLS Cape's picture is sharp on phones and big screens."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.8.2"
   }
  ]
 }
