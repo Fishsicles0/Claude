@@ -2,6 +2,7 @@
   "name": "evade-network-site",
   "main": "worker.js",
   "compatibility_date": "2025-06-01",
+  "vars": { "VOICE_OPEN": "0" },
   "durable_objects": { "bindings": [ { "name": "VOICE", "class_name": "VoiceRoom" } ] },
   "r2_buckets": [ { "binding": "MEDIA", "bucket_name": "evade-network-media" } ],
   "migrations": [ { "tag": "voice-v1", "new_sqlite_classes": ["VoiceRoom"] } ],

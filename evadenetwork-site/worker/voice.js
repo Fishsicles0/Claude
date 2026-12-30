@@ -4,8 +4,10 @@
 //    the Worker secret VOICE_SERVER_KEY. It sends a one-time link token when a player types /voice, and, only
 //    while someone is in voice, every player's position 4 times a second.
 //  - Each player's browser (evadenetwork.com/voice) opens /api/voice/ws?t=<token>. The room tells it who is
-//    near and passes the WebRTC handshake between browsers. Audio goes browser to browser (peer to peer),
-//    never through Cloudflare, so the free plan easily covers it.
+//    near and passes the WebRTC handshake between browsers. Audio goes ONLY through Cloudflare's relay (TURN),
+//    never browser to browser, and every other network address is taken out of the handshake here.
+//  - Voice is closed unless VOICE_OPEN is "1" (wrangler.jsonc) AND the relay secrets TURN_KEY_ID and
+//    TURN_KEY_TOKEN are set. There is no direct fallback: no relay means no voice.
 //  - One Durable Object ("VoiceRoom", SQLite backed, so it works on the free plan) holds the room. It uses
 //    hibernatable WebSockets, so it costs nothing while nobody talks.
 //   GET /api/voice/status                       -> {server:bool, inVoice:n}
@@ -35,6 +37,7 @@ async function voiceApi(req, env, url) {
     return room.fetch('https://room/server', req);
   }
   if (p === '/api/voice/ws') {
+    if (!voiceOpen(env)) return vjson({ error: 'Voice chat is off for now.' }, 503);
     const o = req.headers.get('Origin');
     if (o && o !== url.origin && !/^https?:\/\/localhost(:\d+)?$/.test(o)) return vjson({ error: 'Wrong site.' }, 403);
     const t = url.searchParams.get('t') || '';
@@ -44,19 +47,58 @@ async function voiceApi(req, env, url) {
   return vjson({ error: 'Not found.' }, 404);
 }
 
+const voiceOpen = env => env.VOICE_OPEN === '1' && !!env.TURN_KEY_ID && !!env.TURN_KEY_TOKEN;
+
+// Relay servers only (turn: / turns:). Returns null when there is no working relay; the caller then refuses.
 async function iceServers(env) {
-  const ice = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
-  // Optional relay for players behind strict networks: set TURN_KEY_ID + TURN_KEY_TOKEN (Cloudflare Realtime TURN,
-  // first 1,000 GB a month free). Without them, voice still works for almost everyone over STUN.
-  if (env.TURN_KEY_ID && env.TURN_KEY_TOKEN) {
-    try {
-      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
-        method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 })
-      });
-      if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers)) return j.iceServers; if (j.iceServers) return [j.iceServers]; }
-    } catch (e) { }
+  if (!voiceOpen(env)) return null;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 })
+    });
+    if (!r.ok) return null;
+    const j = await r.json(); const out = [];
+    for (const s of [].concat(j.iceServers || [])) {
+      // Browsers block port 53, so those entries only cause slow time-outs.
+      const urls = [].concat(s.urls || []).filter(u => /^turns?:/i.test(u) && !/:53(\?|$)/.test(u));
+      if (urls.length && s.username && s.credential) out.push({ urls, username: s.username, credential: s.credential });
+    }
+    return out.length ? out : null;
+  } catch (e) { return null; }
+}
+
+// Handshake cleaning. Only relay candidates pass, and the sender's own address (raddr/rport, c= and o= lines) is blanked.
+function relayCandidate(c) {
+  if (typeof c !== 'string' || c.length > 1000 || /[\r\n]/.test(c)) return null;
+  if (!/^(a=)?candidate:\S+ \d+ \S+ \d+ \S+ \d+ typ relay( |$)/i.test(c)) return null;
+  return c.replace(/ raddr \S+/gi, ' raddr 0.0.0.0').replace(/ rport \S+/gi, ' rport 0');
+}
+function relaySdp(sdp) {
+  const out = [];
+  for (const l of sdp.split(/\r\n|\r|\n/)) {
+    if (!l) continue;
+    if (/^a=candidate:/i.test(l)) { const c = relayCandidate(l); if (c) out.push(c); }
+    else if (/^a=(remote-candidates|rtcp):/i.test(l)) continue;
+    else if (/^c=/i.test(l)) out.push('c=IN IP4 0.0.0.0');
+    else if (/^o=/i.test(l)) out.push(l.replace(/ IN IP[46] \S+\s*$/i, ' IN IP4 0.0.0.0'));
+    else out.push(l);
   }
-  return ice;
+  return out.join('\r\n') + '\r\n';
+}
+function relaySig(d) {
+  if (d.sdp && typeof d.sdp === 'object') {
+    if (!['offer', 'answer'].includes(d.sdp.type) || typeof d.sdp.sdp !== 'string') return null;
+    return { sdp: { type: d.sdp.type, sdp: relaySdp(d.sdp.sdp) } };
+  }
+  if (d.c && typeof d.c === 'object') {
+    const candidate = relayCandidate(d.c.candidate); if (!candidate) return null;
+    const c = { candidate };
+    if (typeof d.c.sdpMid === 'string') c.sdpMid = d.c.sdpMid.slice(0, 16);
+    if (Number.isInteger(d.c.sdpMLineIndex)) c.sdpMLineIndex = d.c.sdpMLineIndex;
+    if (typeof d.c.usernameFragment === 'string') c.usernameFragment = d.c.usernameFragment.slice(0, 256);
+    return { c };
+  }
+  return null;
 }
 
 export class VoiceRoom {
@@ -75,7 +117,7 @@ export class VoiceRoom {
 
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === '/status') return vjson({ server: !!this.server(), inVoice: this.clients().length, range: VOICE_RANGE });
+    if (url.pathname === '/status') return vjson({ open: voiceOpen(this.env), server: !!this.server(), inVoice: this.clients().length, range: VOICE_RANGE });
     if (url.pathname === '/server') {
       for (const old of this.ctx.getWebSockets('server')) { try { old.close(4000, 'replaced'); } catch (e) { } }
       const [a, b] = Object.values(new WebSocketPair());
@@ -90,12 +132,14 @@ export class VoiceRoom {
       const t = url.searchParams.get('t');
       const tok = await this.ctx.storage.get('t:' + t);
       if (!tok || tok.exp < Date.now()) return vjson({ error: 'This voice link has run out. Type /voice in game for a new one.' }, 401);
+      const ice = await iceServers(this.env);
+      if (!ice) return vjson({ error: 'Voice chat is off for now.' }, 503);
       // One browser per player: a new tab takes over from the old one.
       for (const old of this.ctx.getWebSockets(tok.u)) { this.send(old, { t: 'replaced' }); try { old.close(4001, 'Opened somewhere else'); } catch (e) { } }
       const [a, b] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(b, ['c', tok.u]);
       b.serializeAttachment({ u: tok.u, n: tok.n, m: false, d: false });
-      this.send(b, { t: 'hello', me: { u: tok.u, n: tok.n }, range: VOICE_RANGE, link: VOICE_RANGE + VOICE_LINK, server: !!this.server(), ice: await iceServers(this.env), exp: tok.exp });
+      this.send(b, { t: 'hello', me: { u: tok.u, n: tok.n }, range: VOICE_RANGE, link: VOICE_RANGE + VOICE_LINK, server: !!this.server(), ice, exp: tok.exp });
       this.pushUsers();
       return new Response(null, { status: 101, webSocket: a });
     }
@@ -116,11 +160,12 @@ export class VoiceRoom {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     const me = this.info(ws);
     if (me.server) return this.fromServer(m);
-    if (!me.u) return;
+    if (!me.u || !voiceOpen(this.env)) return;
     if (m.t === 'sig' && typeof m.to === 'string' && m.d && typeof m.d === 'object') {
       // Only pass handshakes between players who are actually near each other.
       if (!this.near(me.u, m.to, VOICE_RANGE + VOICE_LINK + 8)) return;
-      for (const peer of this.ctx.getWebSockets(m.to)) if (this.info(peer).u === m.to) this.send(peer, { t: 'sig', from: me.u, d: m.d });
+      const d = relaySig(m.d); if (!d) return;
+      for (const peer of this.ctx.getWebSockets(m.to)) if (this.info(peer).u === m.to) this.send(peer, { t: 'sig', from: me.u, d });
       return;
     }
     if (m.t === 'state') {

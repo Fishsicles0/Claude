@@ -1,6 +1,6 @@
 /* evadenetwork.com/voice: proximity voice chat in the browser.
    The game server tells the room where everyone is; this page talks straight to the browsers of the
-   players near you (WebRTC, peer to peer) and makes closer players louder, in 3D if you like.
+   players near you (WebRTC through a relay only) and makes closer players louder, in 3D if you like.
    Everything that has to keep working while this tab is in the background (mic gate, positions,
    volumes) runs on WebSocket messages and in an AudioWorklet, never on timers. */
 (()=>{
@@ -70,14 +70,6 @@ let ac=null,mic=null,micSrc=null,micGain=null,gate=null,dest=null,master=null,me
 let muted=false,deaf=false,pttDown=false,ingame=false,serverOn=true,closing=false,retries=0;
 const peers=new Map();      // uuid -> peer
 const nearRows=new Map();   // uuid -> latest row from the room
-const WORKLET=`class G extends AudioWorkletProcessor{constructor(){super();this.open=1;this.thr=0;this.on=1;this.hold=0;this.g=0;this.n=0;this.lv=0;
- this.port.onmessage=e=>{const d=e.data;if('thr'in d)this.thr=d.thr;if('on'in d)this.on=d.on}}
- process(i,o){const a=i[0]&&i[0][0],b=o[0]&&o[0][0];if(!a||!b)return true;let s=0;for(let k=0;k<a.length;k++)s+=a[k]*a[k];const r=Math.sqrt(s/a.length);
-  this.lv=Math.max(r,this.lv*.92);const loud=this.thr<=0||r>this.thr;if(loud)this.hold=sampleRate*.35;else this.hold-=a.length;
-  const want=(this.on&&this.hold>0)?1:0;for(let k=0;k<a.length;k++){this.g+=(want-this.g)*.0025;b[k]=a[k]*this.g}
-  for(let c=1;c<o[0].length;c++)o[0][c].set(b);
-  if((this.n+=a.length)>=sampleRate/20){this.n=0;this.port.postMessage({lv:this.lv,open:want})}return true}}
-registerProcessor('ev-gate',G)`;
 
 const gateThr=()=>S.gate<=0?0:Math.pow(10,(-70+S.gate)/20);
 const sending=()=>!muted&&!deaf&&(!S.ptt||pttDown);
@@ -93,7 +85,7 @@ async function openMic(){
 }
 async function startAudio(){
   ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-  await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})));
+  await ac.audioWorklet.addModule('/assets/voice-gate.js');
   micGain=ac.createGain();micGain.gain.value=S.micVol/100;
   gate=new AudioWorkletNode(ac,'ev-gate',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   gate.port.onmessage=e=>{meterLevel=e.data.lv;talkingMe=!!e.data.open&&e.data.lv>Math.max(gateThr(),.006)};
@@ -124,7 +116,7 @@ function connect(){
   };
   w.onclose=e=>{if(ws!==w)return;dropAll();if(closing)return;
     if(!hello&&++retries>=2){fetch('/api/voice/status').then(r=>r.json()).then(s=>{
-        if(s&&s.error)err('Voice chat is not on yet','The server hasn’t switched voice chat on. Check back soon.',false);
+        if(s&&(s.error||s.open===false))err('Voice chat is off for now','Check back soon.',false);
         else{forget();err('This voice link has run out','Type /voice in game to get a new link. Links last 24 hours.',false)}})
       .catch(()=>err('Can’t reach voice chat','Check your internet and try again.'));return}
     setWhere('Reconnecting','warn');setTimeout(connect,Math.min(1000*2**retries,15000))};
@@ -163,9 +155,9 @@ function ensurePeer(u,n,answering){
   if(p&&p.retryAt>Date.now())return p;
   if(p)dropPeer(u,true);
   p={u,n,seen:Date.now(),row:null,pending:[],state:'connecting'};peers.set(u,p);
-  const pc=new RTCPeerConnection({iceServers:ice,bundlePolicy:'max-bundle'});p.pc=pc;
+  const pc=new RTCPeerConnection({iceServers:ice,iceTransportPolicy:'relay',bundlePolicy:'max-bundle'});p.pc=pc;
   pc.addTrack(sendTrack(),dest.stream);
-  pc.onicecandidate=e=>{if(e.candidate)sendWs({t:'sig',to:u,d:{c:e.candidate.toJSON()}})};
+  pc.onicecandidate=e=>{if(e.candidate&&/ typ relay( |$)/.test(e.candidate.candidate))sendWs({t:'sig',to:u,d:{c:e.candidate.toJSON()}})};
   pc.onconnectionstatechange=()=>{p.state=pc.connectionState;if(pc.connectionState==='failed'){p.retryAt=Date.now()+3000;try{pc.close()}catch(e){}}scheduleList()};
   pc.ontrack=e=>attach(p,e.streams[0]||new MediaStream([e.track]));
   if(!answering&&me&&me.u<u)offer(p);   // the lower id calls, the other answers
