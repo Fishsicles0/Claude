@@ -22,11 +22,8 @@ float frameNoise(vec2 pixel, int frame) { return ignAnimated(pixel, frame); }
 float frameNoise(vec2 pixel, int frame) { return ign(pixel); }
 #endif
 // Spreads a colour over the two nearest steps of the packed scene format (6, 6 and 5 bits per power of two), so skies
-// and fog stay smooth.
-vec3 ditherPacked(vec3 c, float noise) {
-    c = max(c, vec3(1e-5));
-    return c * (1.0 + (noise - 0.5) * vec3(1.0, 1.0, 2.0) / 64.0 * exp2(floor(log2(c))) / c);
-}
+// and fog stay smooth. A step is 1/128 to 1/64 of the colour (twice that for blue); the middle of that does for all.
+vec3 ditherPacked(vec3 c, float noise) { return max(c, 0.0) * (1.0 + (noise - 0.5) * vec3(0.0117, 0.0117, 0.0234)); }
 
 float hash12(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);

@@ -443,18 +443,22 @@ final class EvadeShadersTest {
                 return;
             }
             // -Devade.shadershots.bench=N: no pictures; times the listed setups in turn, N times round, in the day scene.
-            // A setup is a profile with changes ("HIGH+!TAA"); "OLD:HIGH" is the pack from .against. The middle value counts.
+            // A setup is a profile with changes ("HIGH+!TAA"); "OLD:HIGH" is the pack from .against, "@/a/pack:HIGH" any other copy. The middle value counts.
             int bench = Integer.getInteger("evade.shadershots.bench", 0);
             if (bench > 0) {
-                Path old = against.isEmpty() ? src : Path.of(against);
-                installPack(ctx, old, "Evade Shaders (before).zip");
-                Map<String, Properties> oldProfiles = profiles(old);
-                Map<String, List<Double>> all = new java.util.LinkedHashMap<>();
+                Map<String, List<Double>> all = new LinkedHashMap<>();
+                Map<String, Map<String, Properties>> others = new LinkedHashMap<>(); // the zip of each other pack, and its profiles
                 go(chosen.getFirst());
                 for (int round = 0; round < bench; round++) for (String setup : profilesWanted.split(",")) {
-                    boolean before = setup.startsWith("OLD:");
-                    String prof = setup.substring(before ? 4 : 0);
-                    apply(ctx, before ? "Evade Shaders (before).zip" : PACK_FILE, options(before ? oldProfiles : profiles, prof));
+                    // "OLD:HIGH", or "@/path/of/a/pack:HIGH" for any other copy
+                    int colon = setup.lastIndexOf(':');
+                    String from = colon < 0 ? "" : setup.startsWith("@") ? setup.substring(1, colon) : against;
+                    String zip = from.isEmpty() ? PACK_FILE : "Evade Shaders (" + Path.of(from).getFileName() + ").zip";
+                    if (!from.isEmpty() && !others.containsKey(zip)) {
+                        installPack(ctx, Path.of(from), zip);
+                        others.put(zip, profiles(Path.of(from)));
+                    }
+                    apply(ctx, zip, options(from.isEmpty() ? profiles : others.get(zip), setup.substring(colon + 1)));
                     ctx.waitTicks(50);
                     all.computeIfAbsent(setup, k -> new ArrayList<>()).add(frameMs());
                     System.out.println("[shadershots] bench " + round + " " + setup + " " + all.get(setup).getLast());
