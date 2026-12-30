@@ -154,6 +154,7 @@
   },
   {
    "id": "voice",
+   "hidden": true,
    "version": "Voice chat",
    "when": "December 2026",
    "mode": "Network",

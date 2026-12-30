@@ -9,7 +9,8 @@ foot = s[s.find('<footer class="foot">'):s.find('</footer>')+9]
 fix = lambda t: re.sub(r'(<a [^>]*?)href="#', r'\1href="/#', t)
 hdr, panel, foot = fix(hdr), fix(panel), fix(foot)
 foot = re.sub(r'<label class="switch">.*?</label>', '', foot, flags=re.S)
-body = (site.parent/'src'/'voice-body.html').read_text()
+VOICE_ON = False   # John, Dec 30: voice is off for now. True brings the full voice page back (see src/parked/README.md)
+body = (site.parent/'src'/('voice-body.html' if VOICE_ON else 'voice-off-body.html')).read_text()
 extra = '''<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
 <symbol id="i-micoff" viewBox="0 0 24 24"><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.7 5M18.5 11a6.5 6.5 0 0 1-.6 2.7M12 17.5V21M8.5 21h7M4 4l16 16"/></symbol>
 <symbol id="i-head" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z"/></symbol>
@@ -48,6 +49,12 @@ out = head + sprite + '\n<a class="skip" href="#voice">Skip to voice chat</a>\n'
 </body>
 </html>
 '''
+if not VOICE_ON:
+    say = 'Voice chat on Evade Network is turned off for now.'
+    out = out.replace('Talk to the players near you on Evade Network, right in your browser. Join play.evadenetwork.com and type /voice.', say).replace('Talk to the players near you. Join play.evadenetwork.com and type /voice.', say)
+    out = out.replace('Proximity Voice Chat | Evade Network', 'Voice Chat | Evade Network').replace('<meta name="theme-color"', '<meta name="robots" content="noindex">\n<meta name="theme-color"', 1)
+    out = out.replace('<script src="/assets/voice.js" defer></script>\n', '').replace('<script src="/assets/soon.js" defer></script>\n', '').replace('/assets/voice.css', '/assets/guide.css')
+    out = out.replace('href="#voice">Skip to voice chat', 'href="#content">Skip to content').replace('<body class="home voice-page">', '<body class="home guide-page">')
 (site/'voice.html').write_text(out); print('voice.html', len(out))
 
 # ---------- 404 page ----------

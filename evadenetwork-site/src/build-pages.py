@@ -6,7 +6,7 @@ src/build-voice.py does the same job for the voice and 404 pages."""
 import re, json, html, pathlib, datetime
 SRC = pathlib.Path(__file__).resolve().parent; SITE = SRC.parent / 'site'
 e = html.escape
-rel = json.loads((SRC/'updates.json').read_text())['releases']
+rel = json.loads((SRC/'updates.json').read_text())['releases']; rel = [r for r in rel if not r.get('hidden')]
 hcf = json.loads((SRC/'hcf-data.json').read_text())
 ICON = lambda n: f'<svg class="ic" aria-hidden="true"><use href="#i-{n}"/></svg>'
 
@@ -98,5 +98,5 @@ ub = f'''<main id="content">
 </div>
 </main>'''
 page('/updates', 'Patch Log: HCF, KitPvP and Network Updates | Evade Network',
-     'Every update to Evade Network, newest first: HCF 2.0 with custom enchants, abilities, the Rift and the Map Pass, plus voice chat and tournaments.',
+     'Every update to Evade Network, newest first: HCF 2.0 with custom enchants, abilities, the Rift and the Map Pass, new KitPvP duel arenas and tournaments.',
      ub, ['guide.css'], [], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')])
