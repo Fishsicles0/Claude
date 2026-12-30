@@ -11,6 +11,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** What the editor's player shows while paused. */
 class VideoPlayerTest {
@@ -19,6 +20,7 @@ class VideoPlayerTest {
     /** A recording's sound can outlast its picture: at the end there is no new frame, so the last one is shown. */
     @Test
     void theEndOfAClipShowsItsLastFrame() throws Exception {
+        assumeTrue(Ffmpeg.available(), "ffmpeg isn't installed");
         Path f = dir.resolve("a.mp4");
         // black, then white from 2 s on; the sound goes on for 1.5 s after the picture
         Ffmpeg.run(List.of("-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=2", "-f", "lavfi", "-i", "color=white:s=320x180:r=30:d=1",
