@@ -144,3 +144,6 @@
 @media (max-width:1019.98px){.cls-4{grid-template-columns:1fr 1fr}}
 .c-swift{--a:#7fd3ff}.c-vital{--a:#ff6a77}.c-leap{--a:#8fe388}
 .g-link{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+
+.g-act .sbtn[data-copy]>span{text-transform:none;letter-spacing:0;font-size:15px}
+@media (max-width:359.98px){.g-act .sbtn[data-copy]{padding-inline:10px}.g-act .sbtn[data-copy]>span{font-size:13px;gap:7px;white-space:nowrap}}
