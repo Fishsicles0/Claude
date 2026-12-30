@@ -19,6 +19,7 @@
     "1.8 combat: Damage Numbers follows 1.8 damage on servers that use it, and Combo Counter and Cooldowns read those servers correctly.",
     "Minecraft 1.21.10, 1.21.8 and 1.21.5: Evade for servers that haven't updated, from the launcher's Versions page.",
     "First start: a shorter setup that asks how you play and how the game should run, and a Help window with answers and a button that copies your details for support.",
+    "Graphics memory: next to the FPS mods, Evade's fonts no longer take up hundreds of megabytes of it.",
     "HUD Editor: its toolbar no longer covers your widgets.",
     "Launcher 2.17.1: it also finds the Java that comes with Minecraft 26, so it starts on PCs that never played an older version."
    ],
