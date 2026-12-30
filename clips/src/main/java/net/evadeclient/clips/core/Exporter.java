@@ -126,7 +126,9 @@ public final class Exporter {
     private static final double PREROLL = 1;
     /** Pieces further apart than this (seconds) are read through separate, fast-seeked inputs. */
     private static final double SEEK_GAP = 15;
-    private static final String LOUDNORM = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000";
+    // Under 3 seconds of pure silence loudnorm answers with not-a-number samples, which fail the whole export:
+    // those become silence again.
+    private static final String LOUDNORM = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aeval=exprs='if(isnan(val(ch))+isinf(val(ch)),0,val(ch))':c=same";
 
     // ------------------------------------------------------------------ output files
 
@@ -708,8 +710,8 @@ public final class Exporter {
             if (!zoomExpr.isEmpty()) fc.append(zoomExpr).append(",");
             fc.append(zoomCrop.isEmpty() ? "null" : zoomCrop).append(",split[fg0][bg0];")
                     .append("[bg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=increase,crop=")
-                    .append(ow).append(":").append(oh).append(",boxblur=20:2,eq=brightness=-0.08[bg];")
-                    .append("[fg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=decrease[fg];")
+                    .append(ow).append(":").append(oh).append(",boxblur=20:2,lutyuv=y=minval+(val-minval)*0.85[bg];")
+                    .append("[fg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=decrease:flags=lanczos[fg];")
                     .append("[bg][fg]overlay=(W-w)/2:(H-h)/2");
         } else {
             Region r = region(w, h, e);
@@ -1255,10 +1257,16 @@ public final class Exporter {
             double[] lens = new double[clips.size()];
             for (int ci = 0; ci < clips.size(); ci++) {
                 Clip c = clips.get(ci);
-                a.addAll(List.of("-i", c.path(root).toString()));
                 EditSpec e = (c.edit != null ? c.edit : EditSpec.whole(c.duration)).fill();
                 boolean audio = c.hasAudio && !e.mute;
                 List<EditSpec.Piece> segs = e.pieces();
+                // Only the stretch the clip's edit uses is read: ten seconds out of an hour's recording used to
+                // mean decoding the whole hour.
+                double lo = segs.stream().mapToDouble(EditSpec.Piece::start).min().orElse(0), hi = segs.stream().mapToDouble(EditSpec.Piece::end).max().orElse(0);
+                double seek = lo > PREROLL + 1 ? lo - PREROLL : 0;
+                if (seek > 0) a.addAll(List.of("-ss", Library.fmt(seek)));
+                if (c.duration > 0 && hi < c.duration - 1) a.addAll(List.of("-t", Library.fmt(hi - seek + 1)));
+                a.addAll(List.of("-i", c.path(root).toString()));
                 int segN = segs.size();
                 double clipLen = e.outputDuration();
                 lens[ci] = clipLen;
@@ -1283,13 +1291,13 @@ public final class Exporter {
                 } else vSrc[0] = "[" + ci + ":v]";
                 for (int k = 0; k < segN; k++) {
                     EditSpec.Piece s = segs.get(k);
-                    fc.append(vSrc[k]).append("trim=start=").append(Library.fmt(s.start())).append(":end=").append(Library.fmt(s.end()))
+                    fc.append(vSrc[k]).append("trim=start=").append(Library.fmt(s.start() - seek)).append(":end=").append(Library.fmt(s.end() - seek))
                             .append(",setpts=(PTS-STARTPTS)/").append(Library.fmt(s.speed()))
                             .append(",scale=").append(W).append(":").append(H).append(":force_original_aspect_ratio=decrease:flags=lanczos")
                             .append(",pad=").append(W).append(":").append(H).append(":(ow-iw)/2:(oh-ih)/2:color=black,fps=").append(fps)
                             .append(pieceTail(s, W, H, fps)).append(",setsar=1,format=yuv420p[v").append(ci).append("_").append(k).append("];");
                     if (audio) {
-                        fc.append(aSrc[k]).append("atrim=start=").append(Library.fmt(s.start())).append(":end=").append(Library.fmt(s.end()))
+                        fc.append(aSrc[k]).append("atrim=start=").append(Library.fmt(s.start() - seek)).append(":end=").append(Library.fmt(s.end() - seek))
                                 .append(",asetpts=PTS-STARTPTS").append(atempo(s.speed())).append(audioTail(s)).append(",volume=").append(Library.fmt(e.volume))
                                 .append(",aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo");
                     } else {

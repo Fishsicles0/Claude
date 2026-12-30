@@ -252,17 +252,15 @@ public final class LibraryPanel extends JPanel {
 
         // Drop files anywhere to import; drag clips out (to Discord, a browser, Explorer...).
         TransferHandler th = new TransferHandler() {
-            @Override public boolean canImport(TransferSupport s) { return s.isDataFlavorSupported(DataFlavor.javaFileListFlavor); }
+            @Override public boolean canImport(TransferSupport s) { return !draggingOut && s.isDataFlavorSupported(DataFlavor.javaFileListFlavor); }
+            @Override protected void exportDone(JComponent c, Transferable t, int action) { draggingOut = false; }
             @Override @SuppressWarnings("unchecked")
             public boolean importData(TransferSupport s) {
                 try {
                     List<File> files = (List<File>) s.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
                     List<Path> paths = new ArrayList<>();
                     for (File f : files) paths.add(f.toPath());
-                    new Thread(() -> {
-                        List<Clip> added = app.library.importFiles(paths, false);
-                        app.notify("Imported " + added.size() + (added.size() == 1 ? " clip" : " clips"), null, false);
-                    }, "import").start();
+                    importPaths(paths);
                     return true;
                 } catch (Exception e) { return false; }
             }
@@ -566,7 +564,7 @@ public final class LibraryPanel extends JPanel {
     }
 
     /** {@code src} scaled to w×h in a few halving steps (smooth, unlike one big bilinear step). */
-    private static BufferedImage scaled(BufferedImage src, int w, int h) {
+    static BufferedImage scaled(BufferedImage src, int w, int h) {
         BufferedImage cur = src;
         int cw = src.getWidth(), ch = src.getHeight();
         do {
@@ -601,10 +599,29 @@ public final class LibraryPanel extends JPanel {
         if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
         List<Path> paths = new ArrayList<>();
         for (File f : fc.getSelectedFiles()) paths.add(f.toPath());
-        new Thread(() -> {
-            List<Clip> added = app.library.importFiles(paths, false);
-            app.notify("Imported " + added.size() + (added.size() == 1 ? " clip" : " clips"), null, false);
-        }, "import").start();
+        importPaths(paths);
+    }
+
+    /** Clips are being dragged out of the library: dropping them back on it does nothing. */
+    private boolean draggingOut;
+
+    /** Copies videos into the library in the background, and says what happened to each kind of file. */
+    private void importPaths(List<Path> paths) {
+        long videos = paths.stream().filter(p -> Library.VIDEO_EXT.contains(Library.ext(p))).count();
+        if (videos == 0) {
+            app.notify(paths.size() == 1 ? "That isn't a video file" : "Those aren't video files", "Drop videos here, such as MP4, MOV, MKV or WebM", true);
+            return;
+        }
+        Thread t = new Thread(() -> {
+            int added = app.library.importFiles(paths, false).size();
+            long failed = videos - added, other = paths.size() - videos;
+            String why = failed > 0 ? failed + (failed == 1 ? " video" : " videos") + " couldn't be read"
+                    : other > 0 ? other + (other == 1 ? " file that isn't a video was" : " files that aren't videos were") + " left out" : null;
+            if (added == 0) app.notify("Nothing was imported", why, true);
+            else app.notify("Imported " + added + (added == 1 ? " clip" : " clips"), why, failed > 0);
+        }, "import");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void rename(Clip c) {
@@ -1060,6 +1077,8 @@ public final class LibraryPanel extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setToolTipText("");
             MouseAdapter ma = new MouseAdapter() {
+                /** A click on one of several selected clips: it's picked alone when the button comes up, unless they were dragged. */
+                private boolean pickAlone;
                 @Override public void mouseEntered(MouseEvent e) { hover = true; animate(); }
                 @Override public void mouseExited(MouseEvent e) { hover = false; scrub = -1; animate(); }
                 @Override public void mouseMoved(MouseEvent e) {
@@ -1069,6 +1088,7 @@ public final class LibraryPanel extends JPanel {
                 }
                 @Override public void mousePressed(MouseEvent e) {
                     grid.requestFocusInWindow();
+                    pickAlone = false;
                     if (e.isPopupTrigger()) { showMenu(e, clip); return; }
                     if (SwingUtilities.isLeftMouseButton(e)) {
                         if (starHit(e.getX(), e.getY())) {
@@ -1091,6 +1111,8 @@ public final class LibraryPanel extends JPanel {
                         } else if (e.isShiftDown() && !selected.isEmpty()) {
                             int a = anchor >= 0 && anchor < shown.size() ? anchor : indexOf(selected.iterator().next());
                             for (int i = Math.min(a, here); i <= Math.max(a, here); i++) if (i >= 0) selected.add(shown.get(i).id);
+                        } else if (selected.contains(clip.id) && selected.size() > 1 && e.getClickCount() == 1) {
+                            pickAlone = true;
                         } else if (!selected.contains(clip.id) || e.getClickCount() == 1) {
                             selected.clear();
                             selected.add(clip.id);
@@ -1101,8 +1123,19 @@ public final class LibraryPanel extends JPanel {
                         if (e.getClickCount() == 2) app.openEditor.accept(clip);
                     }
                 }
-                @Override public void mouseReleased(MouseEvent e) { if (e.isPopupTrigger()) showMenu(e, clip); }
+                @Override public void mouseReleased(MouseEvent e) {
+                    if (e.isPopupTrigger()) { showMenu(e, clip); return; }
+                    if (!pickAlone) return;
+                    pickAlone = false;
+                    selected.clear();
+                    selected.add(clip.id);
+                    anchor = lead = shown.indexOf(clip);
+                    grid.repaint();
+                }
                 @Override public void mouseDragged(MouseEvent e) {
+                    if (!SwingUtilities.isLeftMouseButton(e)) return;
+                    pickAlone = false;
+                    draggingOut = true;
                     if (!selected.contains(clip.id)) { selected.clear(); selected.add(clip.id); }
                     getTransferHandler().exportAsDrag(LibraryPanel.this, e, TransferHandler.COPY);
                 }
