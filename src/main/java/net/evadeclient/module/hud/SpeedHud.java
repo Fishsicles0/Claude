@@ -81,7 +81,7 @@ public class SpeedHud extends TextHudModule {
     private float graphScale = MIN_SCALE;
     private int stillTicks;
     /** What moved last tick (you or your vehicle), the world, and the Measure the samples were taken with. */
-    private Entity lastMover;
+    private final net.evadeclient.util.Held<Entity> lastMover = new net.evadeclient.util.Held<>();
     private WeakReference<ClientLevel> lastWorld = new WeakReference<>(null);
     private String lastMeasure = "";
     private boolean drawingPreview;
@@ -101,7 +101,7 @@ public class SpeedHud extends TextHudModule {
         maxSinceClear = 0;
         graphScale = MIN_SCALE;
         stillTicks = 0;
-        lastMover = null; // the first tick after a clear only notes what moves
+        lastMover.set(null); // the first tick after a clear only notes what moves
         lastWorld = new WeakReference<>(mc.level);
         lastMeasure = measure.get();
     }
@@ -116,9 +116,9 @@ public class SpeedHud extends TextHudModule {
         if (mc.isPaused()) return;
 
         Entity e = p.getRootVehicle();
-        if (e != lastMover) {
+        if (e != lastMover.get()) {
             // Mounting, dismounting or respawning moves you without travelling: skip this tick's step.
-            lastMover = e;
+            lastMover.set(e);
             record();
             return;
         }

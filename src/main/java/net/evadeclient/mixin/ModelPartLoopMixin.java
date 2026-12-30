@@ -22,7 +22,8 @@ import java.util.NoSuchElementException;
  * cubes and one over its children instead. The arrays are rebuilt if a list changes size, and a part already being
  * walked (or any other thread) gets the normal iterator.
  */
-@Mixin(ModelPart.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = ModelPart.class, priority = 500)
 public abstract class ModelPartLoopMixin {
     @Shadow @Final private List<ModelPart.Cube> cubes;
     @Shadow @Final private Map<String, ModelPart> children;

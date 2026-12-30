@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * camera, then throws it away; in a busy fight or near fire that was about nine tenths of everything the render
  * thread allocates. One reused rotation per thread does the same job (it is reset each time and never kept).
  */
-@Mixin(SingleQuadParticle.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = SingleQuadParticle.class, priority = 500)
 public abstract class ParticleQuatMixin {
     @Unique private static final ThreadLocal<Quaternionf> EVADE$SCRATCH = ThreadLocal.withInitial(Quaternionf::new);
 

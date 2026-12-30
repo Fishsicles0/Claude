@@ -28,7 +28,7 @@ public final class Cooldowns {
     /** {@link #activeCached()}'s result, the tick it was read on and the player it belongs to. */
     private static Map<Identifier, Cooldown> cached = Map.of();
     private static long cachedTick = Long.MIN_VALUE;
-    private static LocalPlayer cachedPlayer;
+    private static final net.evadeclient.util.Held<LocalPlayer> cachedPlayer = new net.evadeclient.util.Held<>();
 
     private Cooldowns() {}
 
@@ -55,14 +55,14 @@ public final class Cooldowns {
     public static Map<Identifier, Cooldown> activeCached() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
-            cachedPlayer = null;
+            cachedPlayer.set(null);
             cached = Map.of();
             return cached;
         }
-        if (cachedTick != EvadeClient.ticks || cachedPlayer != player) {
+        if (cachedTick != EvadeClient.ticks || cachedPlayer.get() != player) {
             cached = Collections.unmodifiableMap(active());
             cachedTick = EvadeClient.ticks;
-            cachedPlayer = player;
+            cachedPlayer.set(player);
         }
         return cached;
     }

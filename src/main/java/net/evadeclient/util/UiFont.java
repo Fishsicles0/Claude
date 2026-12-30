@@ -181,6 +181,17 @@ public final class UiFont {
         return c;
     }
 
+    private static final Held<net.minecraft.locale.Language> LAID_OUT_IN = new Held<>();
+
+    /** Every tick: after a resource pack or language change, drops all text laid out before it (menus and widgets). */
+    public static void tick() {
+        var now = net.minecraft.locale.Language.getInstance();
+        if (LAID_OUT_IN.get() == now) return;
+        LAID_OUT_IN.set(now);
+        LAID_OUT.clear();
+        for (var m : net.evadeclient.EvadeClient.modules.hudElements()) m.forgetText();
+    }
+
     /** The style {@link #draw} uses for {@code r} under {@code ctx}'s current matrix. */
     public static Style drawStyle(GuiGraphics ctx, Role r) {
         int q = drawQ(ctx);

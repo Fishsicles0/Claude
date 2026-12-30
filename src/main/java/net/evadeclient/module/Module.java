@@ -88,6 +88,12 @@ public abstract class Module {
     /** Called when the module turns off, only if {@link #onEnable} ran for this enable. */
     protected void onDisable() {}
 
+    /**
+     * Called for EVERY module (enabled or not) once you have left the world, on the next client tick. Let go of
+     * players, entities and anything else that would keep the old world in memory (see {@link net.evadeclient.util.Held}).
+     */
+    protected void onWorldLeft() {}
+
     /** Optional suffix shown in the HUD array list, e.g. a mode name. */
     public String getSuffix() { return null; }
 

@@ -146,7 +146,10 @@ public final class MapStore {
             if (world != null) leave(false, !blocked());
             return;
         }
-        if (mc.level != world) enter(mc.level);
+        if (mc.level != world) {
+            if (!connected()) return; // disconnecting: the world is about to go, don't start mapping it again
+            enter(mc.level);
+        }
         boolean saved = persist;
         persist = mapping && WorldMap.saveToDisk() && exploredAllowed();
         if (persist && !saved) adoptDisk();
@@ -157,6 +160,16 @@ public final class MapStore {
         enforceMemory();
         statNanos += System.nanoTime() - start;
         statTicks++;
+    }
+
+    private static boolean connected() {
+        var c = mc.getConnection();
+        return c != null && c.getConnection().isConnected();
+    }
+
+    /** You left the world: save and forget it, so neither the map nor the world stays in memory at the title screen. */
+    public static void worldLeft() {
+        if (world != null || !regions.isEmpty()) leave(false, !blocked());
     }
 
     /** A new world or dimension: save the old one, then start on this one with every chunk already loaded queued. */

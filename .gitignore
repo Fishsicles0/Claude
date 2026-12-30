@@ -12,3 +12,4 @@ libs/test-mods/
 __pycache__/
 libJNativeHook-*
 versions/*/libs/test-mods/
+libs/prod-mods/
