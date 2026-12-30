@@ -831,6 +831,25 @@ final class DesignTest {
             ctx.waitTicks(20);
             shot(ctx, "editor-light");
             ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+            // The dock and its one-time tip keep clear of the widget that sits above the hotbar.
+            ctx.runOnClient(c -> {
+                var info = EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class);
+                info.resetPosition();
+                info.setEnabled(true);
+            });
+            for (int[] z : new int[][]{{1920, 1080, 2}, {1920, 1080, 3}, {1280, 720, 2}, {2560, 1440, 2}, {3840, 2160, 4}, {854, 480, 1}}) {
+                size(ctx, z[0], z[1], z[2]);
+                ctx.getInput().setCursorPos(z[0] / 2.0, z[1] / 2.0);
+                ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
+                ctx.waitTicks(20);
+                ctx.runOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).showHintForTest());
+                ctx.waitTicks(5);
+                String at = z[0] + "x" + z[1] + " at GUI scale " + z[2];
+                float cover = ctx.computeOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).dockCoverForTest());
+                shot(ctx, "editor-dock-" + z[0] + "x" + z[1] + "-gui" + z[2]);
+                check(cover == 0, "HUD editor: the toolbar and its tip cover no widget, " + at + " (" + cover + ")");
+            }
+            size(ctx, 1920, 1080, 2);
         } finally {
             ctx.setScreen(() -> null);
             ctx.runOnClient(c -> { net.evadeclient.hud.HudLayout.restore(before); was.forEach(Module::setEnabled); });

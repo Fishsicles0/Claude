@@ -644,7 +644,13 @@ public class HudEditorScreen extends Screen {
 
     /** How much of the widgets and the dock a chip at (x, y) w x h (GUI px) would cover (0 = clear). */
     private float chipCover(float x, float y, float w, float h, int hudW, int hudH) {
-        float kk = k, sum = ovl(x, y, w, h, dockX1, dockY1, dockX2, dockY2) * 4; // covering the dock is worst
+        return ovl(x, y, w, h, dockX1, dockY1, dockX2, dockY2) * 4 // covering the dock is worst
+                + widgetCover(x, y, w, h, hudW, hudH);
+    }
+
+    /** How much of the widgets a box at (x, y) w x h (GUI px) would cover (0 = clear). */
+    private float widgetCover(float x, float y, float w, float h, int hudW, int hudH) {
+        float kk = k, sum = 0;
         for (HudElementModule o : EvadeClient.modules.hudElements()) {
             if (!o.isEnabled()) continue;
             float ox1 = gx(o, hudW) * kk - 2, oy1 = gy(o, hudH) * kk - 2;
@@ -715,6 +721,31 @@ public class HudEditorScreen extends Screen {
         return BTN;
     }
 
+    /** The dock's spot: just above the hotbar, or the nearest spot (never over the crosshair) where it covers no widget. */
+    private int dockHome(int w) {
+        int sw = this.width, sh = this.height, home = Math.max(sh / 2, sh - 74 - DOCK_H);
+        int hudW = Math.round(sw / k), hudH = Math.round(sh / k);
+        int best = home;
+        float least = Float.MAX_VALUE;
+        for (int y = home; y >= Math.min(home, sh / 2 + 12); y -= 2) {
+            float c = widgetCover((sw - w) / 2f, y - 2, w, DOCK_H + 4, hudW, hudH);
+            if (c < least) { least = c; best = y; }
+            if (c == 0) return y;
+        }
+        // No room up there on a small window: over the hotbar.
+        for (int y = home + 2; y <= sh - DOCK_H - 6; y += 2) {
+            float c = widgetCover((sw - w) / 2f, y - 2, w, DOCK_H + 4, hudW, hudH);
+            if (c < least) { least = c; best = y; }
+            if (c == 0) break;
+        }
+        return best;
+    }
+
+    /** Test hook: how much of the widgets the dock and its hint covered last frame (GUI px squared). */
+    public float dockCoverForTest() { return dockCover; }
+    private float dockCover;
+    public void showHintForTest() { showHint = true; openedAt = System.currentTimeMillis(); }
+
     private void drawDock(GuiGraphics ctx, int mx, int my) {
         List<DockItem> items = dockItems();
         int doneW = net.evadeclient.gui.kit.Button.width(kit, "Done", net.evadeclient.gui.kit.Button.Size.MD, null, false);
@@ -722,14 +753,14 @@ public class HudEditorScreen extends Screen {
         for (DockItem d : items) w += itemWidth(d) + 2;
         w += 6;
         int sw = this.width, sh = this.height;
-        // Above the hotbar, hearts and action-bar text; at the top while the widget under the mouse is down there.
-        int bottomY = sh - 74 - DOCK_H;
-        int y = Math.max(sh / 2, bottomY);
+        // Above the hotbar, hearts and action-bar text, clear of the widgets; at the top while the widget under the
+        // mouse is down there.
+        int y = dockHome(w), home = Math.max(sh / 2, sh - 74 - DOCK_H);
         HudElementModule over = hoveredEl;
         if (over != null) {
             int hudH = Math.round(sh / k);
             float ob = (gy(over, hudH) + over.scaledHeight()) * k;
-            if (ob > y - 6) y = 10;
+            if (y == home && ob > y - 6) y = 10;
         }
         float wa = kit.anim("dock#w", w, Motion.SMOOTH);
         float ya = kit.anim("dock#y", y, Motion.SMOOTH);
@@ -780,6 +811,7 @@ public class HudEditorScreen extends Screen {
         }
         // A one-time hint for the shortcuts, fading after a few seconds.
         long age = System.currentTimeMillis() - openedAt;
+        dockCover = widgetCover(x1 + 2, y1 + 2, x2 - x1 - 4, DOCK_H - 4, Math.round(sw / k), Math.round(sh / k));
         if (showHint && age < 7000 && pop == Pop.NONE) {
             float a = age < 5500 ? 1f : 1f - (age - 5500) / 1500f;
             float fd = Theme.fade;
@@ -787,6 +819,10 @@ public class HudEditorScreen extends Screen {
             String hint = "Press ? for every shortcut";
             int hw = kit.width(hint, Role.SMALL) + 18;
             int hx = (sw - hw) / 2, hy = y1 < sh / 2 ? y2 + 6 : y1 - 22;
+            // Above the dock, or under it (over the hotbar) when a widget is up there.
+            int hudW = Math.round(sw / k), hudH = Math.round(sh / k);
+            if (y1 >= sh / 2 && widgetCover(hx, hy, hw, 16, hudW, hudH) > widgetCover(hx, y2 + 6, hw, 16, hudW, hudH)) hy = y2 + 6;
+            dockCover += widgetCover(hx + 2, hy + 2, hw - 4, 12, hudW, hudH);
             net.evadeclient.gui.kit.Paint.pill(ctx, hx, hy, hx + hw, hy + 16, Theme.alpha(Tokens.N300, 0.92f));
             kit.textCentredY(hint, hx + 9, hy + 8, Tokens.N900, Role.SMALL);
             Theme.fade = fd;
