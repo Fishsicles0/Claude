@@ -121,6 +121,18 @@ final class CosmeticSystemTest {
             check(ctx.computeOnClient(c -> CosmeticsPerf.takeDrawn()) > 0, "Cosmetics: finish " + f.label + " draws");
             ctx.takeScreenshot("finish-" + f.name().toLowerCase());
         }
+        //#if MC26
+        //$$ // Improved Transparency draws see-through things in passes of its own: glass still has to show, and not throw.
+        //$$ boolean improvedWas = ctx.computeOnClient(c -> { boolean was = c.options.improvedTransparency().get(); c.options.improvedTransparency().set(true); return was; });
+        //$$ ctx.runOnClient(c -> PlayerCosmetics.putForTest(bot, Loadout.EMPTY.with(Slot.OUTFIT, new Loadout.Worn("dragon_knight", -1, CosmeticFinish.GLASS))
+        //$$         .with(Slot.WINGS, new Loadout.Worn("mecha_wings", -1, CosmeticFinish.GLASS))));
+        //$$ ctx.waitTicks(20);
+        //$$ ctx.runOnClient(c -> CosmeticsPerf.takeDrawn());
+        //$$ ctx.waitTicks(5);
+        //$$ check(ctx.computeOnClient(c -> CosmeticsPerf.takeDrawn()) > 0, "Cosmetics: glass draws with Improved Transparency on");
+        //$$ ctx.takeScreenshot("finish-glass-improved");
+        //$$ ctx.runOnClient(c -> c.options.improvedTransparency().set(improvedWas));
+        //#endif
 
         // ---- real time: events apply only for players near you, only for real emotes, and end when the player moves
         ctx.runOnClient(c -> {

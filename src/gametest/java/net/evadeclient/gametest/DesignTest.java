@@ -66,6 +66,7 @@ final class DesignTest {
         if (part("knob")) knob(ctx);
         if (part("studio")) studio(ctx);
         if (part("small")) small(ctx);
+        if (part("layout")) layout(ctx);
         if (part("accent")) accent(ctx);
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
@@ -107,7 +108,7 @@ final class DesignTest {
             ctx.waitTicks(20);
             shot(ctx, "studio-day");
             press(ctx, "tint:5");
-            // Finishes need a shader Minecraft 26 can't run yet: there the row is dimmed and the cape keeps its own.
+            // Finishes are off with a shader pack on: the row is dimmed and the cape keeps its own.
             boolean finishes = net.evadeclient.cosmetics.CosmeticFinish.available();
             if (finishes) press(ctx, "finish:METAL");
             var worn = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
@@ -175,6 +176,57 @@ final class DesignTest {
             ctx.setScreen(() -> null);
             ctx.runOnClient(c -> { net.evadeclient.cosmetics.Wardrobe.setTestMode(false); net.evadeclient.cosmetics.Wardrobe.resetForTest(); });
         }
+    }
+
+    /**
+     * Every panel and dialog in the smallest window the game allows, a small one, a very wide one and a tall one. Pictures
+     * for looking at; -Devade.designlayout=waypoints,mod_browser picks some of them.
+     */
+    private static void layout(ClientGameTestContext ctx) {
+        java.util.Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> all = new java.util.LinkedHashMap<>(FuzzTest.screens());
+        all.remove("chat");
+        all.put("account", () -> new net.evadeclient.gui.AccountScreen(null, () -> net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.client.Minecraft.getInstance().getUser().getProfileId())));
+        all.put("safe start", () -> new net.evadeclient.gui.SafeStartScreen(null));
+        all.put("hypixel key", () -> new net.evadeclient.gui.HypixelKeyScreen(null, "", k -> {}));
+        all.put("benchmark", () -> new net.evadeclient.gui.BenchmarkResultScreen(null, new net.evadeclient.util.BenchmarkScene.Result(143.6, 92.4, 61.0, 1436, 10, "Mesa llvmpipe", "Test CPU", "Balanced", "1920x1080", 12, "100%", "2.9.2")));
+        all.put("item picker", () -> new net.evadeclient.gui.ItemPickerScreen(null, EvadeClient.modules.get(net.evadeclient.module.visuals.ItemHighlight.class).itemsSetting()));
+        all.put("player cards", () -> { var c = net.minecraft.client.Minecraft.getInstance(); net.evadeclient.gui.PlayerCardScreen.openList(null); return c.screen; });
+        all.put("setup tune", () -> { var w = new net.evadeclient.gui.SetupWizardScreen(null); w.nextForTest(); return w; });
+        all.put("setup tips", () -> { var w = new net.evadeclient.gui.SetupWizardScreen(null); w.nextForTest(); w.nextForTest(); return w; });
+        all.put("mod page", () -> EvadeMenu.open(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
+        all.put("world map", () -> { var c = net.minecraft.client.Minecraft.getInstance(); net.evadeclient.gui.WorldMapScreen.open(null); return c.screen; });
+        all.put("emote wheel", () -> { var c = net.minecraft.client.Minecraft.getInstance(); net.evadeclient.cosmetics.EmoteWheelScreen.open(); return c.screen; });
+        String only = System.getProperty("evade.designlayout", "");
+        if (!only.isEmpty()) all.keySet().retainAll(List.of(only.replace('_', ' ').split(",")));
+        ctx.runOnClient(c -> {
+            EvadeMenu.openAllForTest();
+            EvadeClient.modules.get(net.evadeclient.module.visuals.WorldMap.class).setEnabled(true);
+            var w = EvadeClient.modules.get(net.evadeclient.module.visuals.Waypoints.class);
+            w.setEnabled(true);
+            for (String n : new String[]{"Home base", "Diamond mine under the old village", "Village"})
+                if (w.allInWorld().stream().noneMatch(pt -> pt.name().equals(n))) w.addAt(n, null, c.player.blockPosition().offset(n.length() * 37, 0, -n.length() * 11));
+        });
+        List<String> failed = new ArrayList<>();
+        for (int[] z : new int[][]{{640, 480, 2}, {854, 480, 2}, {1280, 720, 2}, {2560, 1080, 2}, {900, 1400, 2}}) {
+            size(ctx, z[0], z[1], z[2]);
+            ctx.getInput().setCursorPos(3, 3);
+            for (var e : all.entrySet()) {
+                try {
+                    ctx.runOnClient(c -> { var s = e.getValue().get(); if (c.screen != s) c.setScreen(s); });
+                    ctx.waitTicks(12);
+                    shot(ctx, "layout-" + z[0] + "x" + z[1] + "-" + e.getKey().replace(' ', '-'));
+                } catch (Throwable t) {
+                    failed.add(e.getKey() + " at " + z[0] + "x" + z[1] + ": " + t);
+                }
+                ctx.setScreen(() -> null);
+            }
+        }
+        check(failed.isEmpty(), "Layout: every panel opens at every window size " + failed);
+        size(ctx, 1920, 1080, 2);
+        ctx.runOnClient(c -> {
+            var w = EvadeClient.modules.get(net.evadeclient.module.visuals.Waypoints.class);
+            for (var pt : List.copyOf(w.allInWorld())) w.remove(pt.name());
+        });
     }
 
     /** Every menu page in a very small window, in English and in the two languages with the longest words. */
@@ -315,6 +367,17 @@ final class DesignTest {
             ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
             ctx.waitTicks(20);
             shot(ctx, "pause-" + s[0] + "x" + s[1]);
+            String over = ctx.computeOnClient(c -> {
+                var l = net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen).stream().filter(b -> b.getWidth() > 1 && !b.getMessage().getString().isBlank()).toList();
+                StringBuilder o = new StringBuilder();
+                for (var a : l) {
+                    if (a.getX() < 0 || a.getY() < 0 || a.getX() + a.getWidth() > c.screen.width || a.getY() + a.getHeight() > c.screen.height) o.append(a.getMessage().getString()).append(" is off the screen; ");
+                    for (var b : l) if (l.indexOf(a) < l.indexOf(b) && a.getX() < b.getX() + b.getWidth() && b.getX() < a.getX() + a.getWidth() && a.getY() < b.getY() + b.getHeight() && b.getY() < a.getY() + a.getHeight())
+                        o.append(a.getMessage().getString()).append(" lies on ").append(b.getMessage().getString()).append("; ");
+                }
+                return o.toString();
+            });
+            check(over.isEmpty(), "Pause menu: no button lies on another at " + s[0] + "x" + s[1] + " (" + over + ")");
         }
         size(ctx, 1920, 1080, 2);
         ctx.runOnClient(c -> {

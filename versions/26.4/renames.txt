@@ -110,3 +110,5 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @TooltipMessageAccessor.java re: Component evade\$message\(\); => java.util.List<Component> evade\$message();
 @WorkSkipTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(p\.getX\(\) >> 2, p\.getY\(\) >> 2, p\.getZ\(\) >> 2\) => level.getBiome(p)
 @FuzzTest.java re: new KeyEvent\(KEYS => net.evadeclient.gametest.TestKeys.event(KEYS
+@CosmeticLayers.java re: RenderSetup\.builder\( => RenderSetup.nonOitBuilder(
+@CosmeticLayers.java re: getCompiledPipelineNullable\(pipeline\(finish\)\) => getCompiledPipelineNullable(pipeline(finish), net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH.subpass(0))

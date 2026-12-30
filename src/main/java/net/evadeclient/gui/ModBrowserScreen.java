@@ -534,7 +534,7 @@ public class ModBrowserScreen extends Screen {
         var win = minecraft.getWindow();
         double gs = Math.max(1, win.getGuiScale());
         double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
-        double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
+        double k = Math.min(gs, PanelFit.step(fit));
         vs = (float) (k / gs);
         menuPx = k;
     }
@@ -551,11 +551,13 @@ public class ModBrowserScreen extends Screen {
         var m = ctx.pose();
         m.pushMatrix();
         m.scale(vs, vs);
+        UiFont.designG = fontG();
         try {
             mouseX = (int) Math.floor(mx / vs);
             mouseY = (int) Math.floor(my / vs);
             renderWindow(ctx);
         } finally {
+            UiFont.designG = 0;
             m.popMatrix();
             width = realW;
             height = realH;
@@ -750,8 +752,8 @@ public class ModBrowserScreen extends Screen {
             if (hero && y - si + HERO_H > y) renderHero(ctx, hits.get(0), x, y - si, w);
             if (hero) {
                 // 12 above, 4 below, on the rows' content edge (the icon's left).
-                text(ctx, "RESULTS", // the sort dropdown says the order; a "Most popular" heading contradicted "Relevance"
-                         x + 10, y + HERO_H + 12 - si, Tokens.N700, Role.CAPS);
+                UiFont.caps(ctx, font, "RESULTS", // the sort dropdown says the order; a "Most popular" heading contradicted "Relevance"
+                         x + 10, y + HERO_H + 12 - si, Tokens.N700, Role.CAPS, 0, smooth);
             }
             for (int i = first; i < hits.size(); i++) {
                 int ry = y + top0 + (i - first) * (ROW + GAP) - si;
@@ -809,7 +811,7 @@ public class ModBrowserScreen extends Screen {
         iconMask = 0;
         int tx = x + 108;
         // The eyebrow: neutral caps only; the tab underline above already carries the page's red (CRITIQUE5).
-        text(ctx, "FEATURED", tx, y + 17, Tokens.N700, Role.CAPS);
+        UiFont.caps(ctx, font, "FEATURED", tx, y + 17, Tokens.N700, Role.CAPS, 0, smooth);
         text(ctx, ellipsize(Role.TITLE, hit.title(), w - 240), tx, y + 29, Tokens.N950, Role.TITLE);
         int my = y + 47, mx2 = tx;
         String by = ellipsize(Role.LABEL, "by " + hit.author(), 180);
@@ -1430,8 +1432,8 @@ public class ModBrowserScreen extends Screen {
             // Rounded corners: a ring in the surface colour masks the square texture to r = 17% of its size.
             if (iconMask != 0 && net.evadeclient.gui.kit.Paint.gpu()) {
                 float r = Math.max(4, size * 0.17f);
-                int p = (int) Math.ceil(r * 0.42f) + 1; // wide enough to reach the square's own corners
-                net.evadeclient.render.ui.UiShape.shape(x - p, y - p, x + size + p, y + size + p).radius(r + p).borderGui(iconMask | 0xFF000000, p + 0.5f).draw(ctx);
+                int out = Math.max(4, (int) Math.ceil(r * 0.45f)); // wide enough to reach the square's own corners
+                net.evadeclient.render.ui.UiShape.shape(x - out, y - out, x + size + out, y + size + out).radius(r + out).borderGui(iconMask | 0xFF000000, out + 0.5f).draw(ctx);
                 net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + size, y + size, r, Theme.alpha(Tokens.LINE, 0.08f), 1);
             }
             return;
@@ -1697,7 +1699,7 @@ public class ModBrowserScreen extends Screen {
 
     // ---- text (the menu's UiFont roles) ------------------------------------
 
-    private int fontG() { return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.round(menuPx))); }
+    private int fontG() { return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01))); }
 
     private Role shown(Role r) {
         if (menuPx >= 1.99) return r;
@@ -1705,23 +1707,14 @@ public class ModBrowserScreen extends Screen {
         return r == Role.TINY ? Role.SMALL : r == Role.CAPS_SM ? Role.CAPS : r;
     }
 
-    private Component smoothText(String s, Role r) {
-        return Component.literal(s).setStyle(UiFont.style(shown(r), fontG()));
-    }
-
     private void text(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
         if (s == null || s.isEmpty()) return;
-        if (!smooth) {
-            UiFont.draw(ctx, font, s, x, y, color, shown(r), false);
-            return;
-        }
-        int c = Theme.fa(color);
-        if (c >>> 24 != 0) ctx.drawString(font, smoothText(s, r), x, y, c, false);
+        UiFont.draw(ctx, font, s, x, y, color, shown(r), smooth); // at the atlas for this scale (UiFont.designG)
     }
 
     private int width(Role r, String s) {
         if (s == null || s.isEmpty()) return 0;
-        return smooth ? font.width(smoothText(s, r)) : UiFont.width(font, s, shown(r), false);
+        return UiFont.width(font, s, shown(r), smooth);
     }
 
     private void centered(GuiGraphics ctx, String s, int x1, int x2, int y, int color, Role r) {

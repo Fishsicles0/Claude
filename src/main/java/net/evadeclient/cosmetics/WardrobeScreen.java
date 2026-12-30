@@ -525,8 +525,7 @@ public final class WardrobeScreen extends Screen {
 
     /** Why finishes can't show right now, or null when they can. */
     private static String finishesOff() {
-        if (CosmeticFinish.available()) return null;
-        return net.evadeclient.render.ui.Glass.irisPack() ? "Finishes don’t show with a shader pack on" : "Finishes don’t show on this Minecraft version yet";
+        return CosmeticFinish.available() ? null : "Finishes don’t show with a shader pack on";
     }
 
     /** Gives what you wear in {@code s} a finish. */

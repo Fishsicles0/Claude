@@ -116,12 +116,20 @@ public class TitleButton extends AbstractButton implements TitleTip {
     private void followSource() {
         active = source.active;
         visible = source.visible;
-        if (!getMessage().equals(source.getMessage())) {
+        int n = count == null ? 0 : count.getAsInt();
+        if (n != counted || !getMessage().equals(source.getMessage())) {
+            counted = n;
             setMessage(source.getMessage());
-            label = plain(source.getMessage());
+            label = plain(source.getMessage()) + (n > 0 ? " (" + n + ")" : "");
             shownFor = -1;
         }
     }
+
+    private java.util.function.IntSupplier count;
+    private int counted;
+
+    /** A number after the label while it isn't 0, such as friend requests waiting for an answer. */
+    public TitleButton count(java.util.function.IntSupplier count) { this.count = count; return this; }
 
     /** The label without a leading symbol ("● Start recording"): the icon beside it says that already. */
     private static String plain(Component c) {

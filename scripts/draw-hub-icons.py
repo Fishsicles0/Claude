@@ -27,9 +27,25 @@ def icon(fn):
 
 
 def line(d, *pts, w=W):
-    d.line(list(pts), fill=WHITE, width=w, joint="curve")
-    cap(d, *pts[0], w)
-    cap(d, *pts[-1], w)
+    """A stroke through pts. Every point gets a dot, so ends and corners are round and no joint shows a notch."""
+    d.line(list(pts), fill=WHITE, width=w)
+    for p in pts:
+        cap(d, *p, w)
+
+
+def loop(d, *pts, w=W):
+    """A closed stroke."""
+    line(d, *pts, pts[0], w=w)
+
+
+def bezier(p0, p1, p2, p3, n=48):
+    """Points along a cubic curve, for line() and loop()."""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a, b, c, e = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+        out.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
+    return out
 
 
 def circle(d, cx, cy, r, w=W, fill=False):
@@ -44,14 +60,16 @@ def box(d, x1, y1, x2, y2, r=10, w=W):
 
 
 def arc(d, cx, cy, r, a1, a2, w=W):
-    d.arc((cx - r, cy - r, cx + r, cy + r), a1, a2, fill=WHITE, width=w)
+    """An arc whose stroke is centred on r (Pillow draws it inside the box), so its round ends sit on the stroke."""
+    o = r + w / 2
+    d.arc((cx - o, cy - o, cx + o, cy + o), a1, a2, fill=WHITE, width=w)
     for a in (a1, a2):
         t = math.radians(a)
         cap(d, cx + r * math.cos(t), cy + r * math.sin(t), w)
 
 
 def wave(d, y, x1=14, x2=82, amp=5, w=W):
-    pts = [(x, y + amp * math.sin((x - x1) / (x2 - x1) * math.tau * 1.5)) for x in range(x1, x2 + 1, 2)]
+    pts = [(x, y + amp * math.sin((x - x1) / (x2 - x1) * math.tau * 1.5)) for x in range(x1, x2 + 1)]
     line(d, *pts, w=w)
 
 
@@ -73,9 +91,9 @@ def fog_off():
 @icon
 def eye_off():
     im, d = canvas()
-    pts = [(48 + 40 * math.cos(math.radians(a)), 48 + 24 * math.sin(math.radians(a))) for a in range(0, 361, 8)]
-    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
-    circle(d, 48, 48, 11)
+    pts = [(48 + 40 * math.cos(math.radians(a)), 48 + 24 * math.sin(math.radians(a))) for a in range(0, 361, 2)]
+    loop(d, *pts)
+    circle(d, 48, 48, 10, fill=True)
     slash(d)
     save(im, "eye_off")
 
@@ -94,11 +112,11 @@ def sun():
 def droplet():
     im, d = canvas()
     pts = [(48, 10)]
-    for a in range(-30, 211, 6):
+    for a in range(-30, 211, 2):
         t = math.radians(a)
         pts.append((48 + 26 * math.cos(t), 60 + 26 * math.sin(t)))
     pts.append((48, 10))
-    d.line(pts, fill=WHITE, width=W, joint="curve")
+    line(d, *pts)
     arc(d, 48, 60, 14, 100, 160, w=W - 2)
     save(im, "droplet")
 
@@ -122,10 +140,10 @@ def sparkles():
 def orbit():
     im, d = canvas()
     box(d, 24, 36, 72, 70, r=8)
-    circle(d, 48, 53, 10)
+    circle(d, 48, 53, 6, fill=True)
     line(d, (38, 36), (42, 28), (54, 28), (58, 36))
     arc(d, 48, 50, 42, 200, 330)
-    d.polygon([(80, 22), (90, 38), (72, 40)], fill=WHITE)
+    line(d, (85, 13), (84.4, 29), (68, 28))
     save(im, "orbit")
 
 
@@ -174,8 +192,8 @@ def grid():
     im, d = canvas()
     box(d, 12, 12, 84, 84, r=8)
     for v in (36, 60):
-        line(d, (v, 14), (v, 82))
-        line(d, (14, v), (82, v))
+        line(d, (v, 16), (v, 80))
+        line(d, (16, v), (80, v))
     save(im, "grid")
 
 
@@ -193,12 +211,12 @@ def hash():
 def heart():
     im, d = canvas()
     pts = []
-    for a in range(0, 361, 4):
+    for a in range(0, 361, 2):
         t = math.radians(a)
         x = 16 * math.sin(t) ** 3
         y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
         pts.append((48 + x * 2.3, 46 + y * 2.3))
-    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
+    loop(d, *pts)
     save(im, "heart")
 
 
@@ -245,7 +263,7 @@ def layers():
     for i, y in enumerate((30, 48, 66)):
         pts = [(48, y - 16), (84, y), (48, y + 16), (12, y), (48, y - 16)]
         if i == 0:
-            d.line(pts, fill=WHITE, width=W, joint="curve")
+            line(d, *pts)
         else:
             line(d, (12, y), (48, y + 16), (84, y))
     save(im, "layers")
@@ -267,7 +285,7 @@ def potion():
     line(d, (42, 16), (42, 34))
     line(d, (54, 16), (54, 34))
     circle(d, 48, 60, 24)
-    wave(d, 62, 28, 68, amp=3, w=W - 2)
+    wave(d, 62, 30, 66, amp=3, w=W - 2)
     save(im, "potion")
 
 
@@ -275,8 +293,8 @@ def potion():
 def tnt():
     im, d = canvas()
     box(d, 16, 30, 80, 82, r=6)
-    line(d, (16, 48), (80, 48))
-    line(d, (16, 64), (80, 64))
+    line(d, (20, 48), (76, 48))
+    line(d, (20, 64), (76, 64))
     line(d, (48, 30), (52, 18), (62, 12))
     star4(d, 70, 10, 8)
     save(im, "tnt")
@@ -285,15 +303,10 @@ def tnt():
 @icon
 def shield():
     im, d = canvas()
-    pts = [(48, 10), (80, 22), (80, 46)]
-    for a in range(0, 91, 6):
-        t = math.radians(a)
-        pts.append((80 - 32 * math.sin(t), 46 + 38 * (1 - math.cos(t))))
-    for a in range(90, -1, -6):
-        t = math.radians(a)
-        pts.append((16 + 32 * (1 - math.sin(t)), 46 + 38 * (1 - math.cos(t))))
-    pts += [(16, 22), (48, 10)]
-    d.line(pts, fill=WHITE, width=W, joint="curve")
+    right = bezier((80, 46), (80, 66), (66, 79), (48, 86))
+    left = [(96 - x, y) for x, y in reversed(right)]
+    pts = [(48, 10), (80, 22), *right, *left, (16, 22), (48, 10)]
+    line(d, *pts)
     save(im, "shield")
 
 
@@ -330,9 +343,9 @@ def lock():
 @icon
 def speaker():
     im, d = canvas()
-    d.polygon([(14, 38), (28, 38), (46, 20), (46, 76), (28, 58), (14, 58)], outline=WHITE, width=W)
-    arc(d, 48, 48, 18, -45, 45)
-    arc(d, 48, 48, 32, -45, 45)
+    loop(d, (14, 38), (26, 38), (42, 24), (42, 72), (26, 58), (14, 58))
+    arc(d, 42, 48, 20, -40, 40)
+    arc(d, 42, 48, 36, -40, 40)
     save(im, "speaker")
 
 
@@ -355,10 +368,12 @@ def sprint():
 @icon
 def cloud():
     im, d = canvas()
-    arc(d, 34, 56, 18, 90, 270)
-    arc(d, 52, 44, 22, 190, 330)
-    arc(d, 68, 58, 16, 270, 450)
-    line(d, (34, 74), (68, 74))
+    # the outline of three puffs on a flat base: the whole shape, then the same shape smaller cut out of it
+    for grow, colour in ((W / 2, WHITE), (-W / 2, nav.CLEAR)):
+        for cx, cy, r in ((30, 58, 18), (50, 44, 22), (69, 60, 16)):
+            k = r + grow
+            d.ellipse((cx - k, cy - k, cx + k, cy + k), fill=colour)
+        d.rounded_rectangle((30, 50, 69, 76 + grow), fill=colour)
     save(im, "cloud")
 
 
@@ -394,8 +409,8 @@ def face():
 def tabs():
     im, d = canvas()
     box(d, 12, 30, 84, 82, r=8)
-    line(d, (14, 30), (14, 18), (38, 18), (42, 30))
-    line(d, (46, 18), (64, 18), (68, 30))
+    line(d, (16, 38), (16, 18), (36, 18), (42, 32))
+    line(d, (52, 18), (66, 18), (72, 32))
     save(im, "tabs")
 
 
@@ -403,8 +418,8 @@ def tabs():
 def film():
     im, d = canvas()
     box(d, 12, 20, 84, 76, r=8)
-    line(d, (30, 22), (30, 74))
-    line(d, (66, 22), (66, 74))
+    line(d, (30, 24), (30, 72))
+    line(d, (66, 24), (66, 72))
     d.polygon([(42, 36), (58, 48), (42, 60)], fill=WHITE)
     save(im, "film")
 
@@ -427,7 +442,7 @@ def badge():
         t = math.radians(i * 30 - 90)
         r = 38 if i % 2 == 0 else 30
         pts.append((48 + r * math.cos(t), 48 + r * math.sin(t)))
-    d.line(pts, fill=WHITE, width=W, joint="curve")
+    line(d, *pts)
     line(d, (36, 48), (45, 57), (61, 39))
     save(im, "badge")
 
@@ -477,11 +492,10 @@ def trophy():
     arc(d, 48, 30, 20, 0, 180)
     line(d, (28, 14), (28, 30))
     line(d, (68, 14), (68, 30))
-    arc(d, 24, 30, 10, 90, 270, w=W - 2)
-    arc(d, 72, 30, 10, -90, 90, w=W - 2)
-    line(d, (48, 50), (48, 68))
+    arc(d, 26, 30, 10, 90, 270, w=W - 2)
+    arc(d, 70, 30, 10, -90, 90, w=W - 2)
+    line(d, (48, 50), (48, 82))
     line(d, (32, 82), (64, 82))
-    line(d, (38, 68), (58, 68), (58, 82))
     save(im, "trophy")
 
 
@@ -497,7 +511,7 @@ def coin():
 @icon
 def play():
     im, d = canvas()
-    d.polygon([(28, 14), (82, 48), (28, 82)], outline=WHITE, width=W)
+    loop(d, (30, 18), (78, 48), (30, 78))
     save(im, "play")
 
 
@@ -505,8 +519,8 @@ def play():
 def mouse():
     im, d = canvas()
     d.rounded_rectangle((24, 10, 72, 86), radius=24, outline=WHITE, width=W)
-    line(d, (48, 12), (48, 38))
-    line(d, (26, 38), (70, 38))
+    line(d, (48, 14), (48, 38))
+    line(d, (28, 38), (68, 38))
     save(im, "mouse")
 
 
@@ -525,8 +539,8 @@ def stopwatch():
 def compass():
     im, d = canvas()
     circle(d, 48, 48, 36)
-    d.polygon([(48, 20), (58, 48), (48, 76), (38, 48)], outline=WHITE, width=W - 2)
-    d.polygon([(48, 22), (56, 48), (40, 48)], fill=WHITE)
+    loop(d, (48, 25), (56, 48), (48, 71), (40, 48), w=W - 3)
+    d.polygon([(48, 25), (56, 48), (40, 48)], fill=WHITE)
     save(im, "compass")
 
 
@@ -573,23 +587,23 @@ def chip():
 def apple():
     im, d = canvas()
     pts = []
-    for a in range(0, 361, 6):
+    for a in range(0, 361, 3):
         t = math.radians(a)
         r = 30 + 4 * math.cos(2 * t)
-        pts.append((48 + r * math.cos(t), 56 + r * 0.95 * math.sin(t) - (6 if 240 < a < 300 else 0)))
-    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
-    line(d, (48, 26), (52, 12))
-    line(d, (54, 18), (68, 14))
+        pts.append((48 + r * math.cos(t), 56 + r * 0.95 * math.sin(t) + 8 * math.exp(-((a - 270) / 24) ** 2)))
+    loop(d, *pts)
+    line(d, (48, 36), (51, 14))
+    line(d, (56, 20), (68, 14))
     save(im, "apple")
 
 
 @icon
 def ruler():
     im, d = canvas()
-    d.polygon([(10, 64), (64, 10), (86, 32), (32, 86)], outline=WHITE, width=W)
-    for i, n in enumerate((26, 38, 50, 62)):
-        k = 10 if i % 2 else 16
-        line(d, (n - 8 + 4, 64 - n + 26 + 4 - 18), (n - 8 + 4 + k * 0.7, 64 - n + 26 + 4 - 18 + k * 0.7), w=W - 3)
+    loop(d, (14, 64), (64, 14), (82, 32), (32, 82))
+    for i in range(4):
+        x, y, k = 24 + i * 10, 54 - i * 10, 10 if i % 2 else 6
+        line(d, (x, y), (x + k, y + k), w=W - 3)
     save(im, "ruler")
 
 
@@ -632,7 +646,7 @@ def watermark():
 def cube():
     im, d = canvas()
     pts = [(48, 12), (82, 30), (82, 66), (48, 84), (14, 66), (14, 30), (48, 12)]
-    d.line(pts, fill=WHITE, width=W, joint="curve")
+    line(d, *pts)
     line(d, (14, 30), (48, 48), (82, 30))
     line(d, (48, 48), (48, 84))
     save(im, "cube")
@@ -669,8 +683,8 @@ def table():
     im, d = canvas()
     box(d, 12, 16, 84, 80, r=8)
     d.rounded_rectangle((14, 18, 82, 34), radius=6, fill=WHITE)
-    line(d, (14, 56), (82, 56))
-    line(d, (40, 34), (40, 78))
+    line(d, (16, 56), (80, 56))
+    line(d, (40, 34), (40, 76))
     save(im, "table")
 
 
@@ -707,8 +721,9 @@ def link():
 @icon
 def palette():
     im, d = canvas()
-    arc(d, 48, 48, 36, 40, 330)
-    circle(d, 70, 64, 9)
+    # a round board with a bite out of its lower right for the thumb
+    arc(d, 48, 48, 36, 80, 370)
+    line(d, *bezier((83.45, 54.25), (80, 70), (60, 52), (54, 66)), *bezier((54, 66), (50, 75), (60, 80), (54.25, 83.45)))
     for cx, cy in ((32, 34), (50, 26), (66, 36), (30, 54)):
         circle(d, cx, cy, 5, fill=True)
     save(im, "palette")
@@ -725,8 +740,8 @@ def dots():
 @icon
 def rewind():
     im, d = canvas()
-    d.polygon([(46, 26), (46, 70), (14, 48)], outline=WHITE, width=W)
-    d.polygon([(82, 26), (82, 70), (50, 48)], outline=WHITE, width=W)
+    loop(d, (42, 30), (42, 66), (16, 48))
+    loop(d, (80, 30), (80, 66), (54, 48))
     save(im, "rewind")
 
 
@@ -757,7 +772,7 @@ def bell():
 def chest():
     im, d = canvas()
     box(d, 14, 24, 82, 76, r=8)
-    line(d, (14, 44), (82, 44))
+    line(d, (18, 44), (78, 44))
     d.rounded_rectangle((40, 38, 56, 54), radius=3, outline=WHITE, width=W - 2)
     save(im, "chest")
 
@@ -766,7 +781,7 @@ def chest():
 def calendar():
     im, d = canvas()
     box(d, 14, 20, 82, 82, r=10)
-    line(d, (14, 38), (82, 38))
+    line(d, (18, 38), (78, 38))
     line(d, (32, 12), (32, 26))
     line(d, (64, 12), (64, 26))
     for cx, cy in ((32, 54), (48, 54), (64, 54), (32, 68), (48, 68)):
@@ -781,9 +796,8 @@ def clapper():
     box(d, 14, 40, 82, 82, r=8)
     # the open clapstick, hinged at the top left, with its two stripes
     line(d, (16, 32), (78, 18))
-    line(d, (34, 28), (40, 40))
-    line(d, (56, 23), (62, 36))
-    line(d, (14, 40), (82, 40))
+    line(d, (34, 28), (39, 40))
+    line(d, (56, 23), (62, 40))
     save(im, "clapper")
 
 

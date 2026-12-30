@@ -104,15 +104,21 @@ public final class PauseMenu {
             Map.entry("HUD Editor", new String[]{"12", "hud"}), Map.entry("Wardrobe", new String[]{"13", "wardrobe"}), Map.entry("Switch Server", new String[]{"14", "server"}),
             Map.entry("gui.advancements", new String[]{"15", "hub:trophy"}), Map.entry("gui.stats", new String[]{"15", "hub:bars"}),
             Map.entry("menu.shareToLan", new String[]{"16", "hub:broadcast"}), Map.entry("menu.playerReporting", new String[]{"16", "hub:shield"}),
+            // The game's small picture buttons on Minecraft 26 get a name and a place in the column too.
+            Map.entry("gui.friends.open", new String[]{"17", "friends"}), Map.entry("menu.other_players", new String[]{"17", "hub:person"}),
+            Map.entry("options.worldOptions.button", new String[]{"39", "hub:cube"}),
             Map.entry("menu.server_links", new String[]{"18", "hub:link"}), Map.entry("menu.feedback", new String[]{"18", "hub:chat"}),
             Map.entry("menu.returnToMenu", new String[]{"90", "power"}), Map.entry("menu.disconnect", new String[]{"90", "power"}),
             Map.entry("menu.sendFeedback", new String[]{"95", ""}), Map.entry("menu.reportBugs", new String[]{"96", ""}));
 
     private record Item(AbstractButton button, int order, String icon) {}
 
+    private static String key(AbstractWidget b) {
+        return b.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : b.getMessage().getString();
+    }
+
     private static Item classify(AbstractButton b) {
-        String key = b.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : b.getMessage().getString();
-        String[] known = KNOWN.get(key);
+        String[] known = KNOWN.get(key(b));
         if (known != null) return new Item(b, Integer.parseInt(known[0]), known[1]);
         String label = b.getMessage().getString();
         if (label.contains("riend")) return new Item(b, 17, "friends");
@@ -130,7 +136,7 @@ public final class PauseMenu {
         List<AbstractWidget> others = new ArrayList<>();
         for (AbstractWidget b : List.copyOf(widgets)) {
             // Picture buttons and anything that isn't a plain labelled button stay as their mod made them.
-            if (b instanceof AbstractButton a && !(b instanceof TitleButton) && !b.getMessage().getString().isBlank() && b.getWidth() >= 40) items.add(classify(a));
+            if (b instanceof AbstractButton a && !(b instanceof TitleButton) && !b.getMessage().getString().isBlank() && (b.getWidth() >= 40 || KNOWN.containsKey(key(b)))) items.add(classify(a));
             else if (!(b instanceof StringWidget)) others.add(b);
         }
         items.sort(Comparator.comparingInt(Item::order));
@@ -175,8 +181,38 @@ public final class PauseMenu {
             put(widgets, i, Style.LINK, lx, y, lw, 10);
             lx += lw + 14;
         }
+        clear(others, x, Math.max(6, (h - total) / 2), x + colW, Math.max(6, (h - total) / 2) + total, w);
         widgets.addAll(others);
         widgets.add(new Tip(List.copyOf(widgets), w, h)); // last, so it draws over the buttons
+    }
+
+    /** Another mod's picture buttons that would lie on the column move beside it, together, so their own layout stays. */
+    private static void clear(List<AbstractWidget> others, int left, int top, int right, int bottom, int w) {
+        List<AbstractWidget> hit = new ArrayList<>();
+        int min = Integer.MAX_VALUE, max = 0;
+        for (AbstractWidget o : others) {
+            if (o.getX() >= right + 4 || o.getX() + o.getWidth() <= left - 4 || o.getY() >= bottom + 4 || o.getY() + o.getHeight() <= top - 4) continue;
+            hit.add(o);
+        }
+        // Whatever stands in the same row goes with them.
+        for (AbstractWidget o : others) if (!hit.contains(o) && hit.stream().anyMatch(i -> i.getY() == o.getY() && Math.abs(i.getX() - o.getX()) < 120)) hit.add(o);
+        for (AbstractWidget o : hit) {
+            min = Math.min(min, o.getX());
+            max = Math.max(max, o.getX() + o.getWidth());
+        }
+        int to = right + 10;
+        if (hit.isEmpty() || to + max - min > w - 4) return; // no room beside it: they stay where their mod put them
+        for (AbstractWidget o : hit) o.setX(o.getX() - min + to);
+    }
+
+    /** Friend requests waiting for an answer, which the game shows on its own Friends button (Minecraft 26 and later). */
+    private static int friendRequests() {
+        //#if MC26
+        //$$ var social = Minecraft.getInstance().getPlayerSocialManager();
+        //$$ return social.isFriendListEnabled() ? social.getIncomingRequests().size() : 0;
+        //#else
+        return 0;
+        //#endif
     }
 
     private static TitleButton put(List<AbstractWidget> widgets, Item i, Style style, int x, int y, int w, int h) {
@@ -186,6 +222,7 @@ public final class PauseMenu {
         b.setWidth(w);
         b.setHeight(h);
         if (h < 22) b.role(Role.LABEL);
+        if (key(i.button).equals("gui.friends.open")) b.count(PauseMenu::friendRequests);
         Tooltip t = ((WidgetTooltipAccessor) i.button).evade$tooltip().get();
         if (t != null) b.tip(((TooltipMessageAccessor) t).evade$message());
         widgets.add(b);
