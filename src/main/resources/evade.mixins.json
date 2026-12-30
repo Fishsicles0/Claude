@@ -183,7 +183,8 @@
     "GuiRendererGlassMixin",
     "GlassGuiDrawAccessor",
     "GlassGameRendererAccessor",
-    "MenuScreensServerUiMixin"
+    "MenuScreensServerUiMixin",
+    "FontPagesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

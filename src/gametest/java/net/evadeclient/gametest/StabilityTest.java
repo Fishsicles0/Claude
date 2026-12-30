@@ -118,7 +118,7 @@ public final class StabilityTest {
     }
 
     private static void rejoin(ClientGameTestContext ctx) {
-        try (var server = ctx.worldBuilder().createServer()) {
+        try (var server = ctx.worldBuilder().createServer(patient())) {
             Snap first = null;
             for (int i = 1; i <= ROUNDS; i++) {
                 try (var conn = server.connect()) {
@@ -166,7 +166,7 @@ public final class StabilityTest {
 
     private static void reconfigure(ClientGameTestContext ctx) {
         WORLDS.clear();
-        try (var server = ctx.worldBuilder().createServer(); var conn = server.connect()) {
+        try (var server = ctx.worldBuilder().createServer(patient()); var conn = server.connect()) {
             conn.getClientWorld().waitForChunksRender();
             Snap first = null;
             for (int i = 1; i <= ROUNDS; i++) {
@@ -235,6 +235,7 @@ public final class StabilityTest {
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             Snap first = null;
+            if (Boolean.getBoolean("evade.stability.textures")) snap(ctx, "before the first reload");
             int n = Math.max(6, ROUNDS * 2 / 3);
             for (int i = 1; i <= n; i++) {
                 var done = ctx.computeOnClient(c -> c.reloadResourcePacks());
@@ -245,9 +246,13 @@ public final class StabilityTest {
                 ctx.waitTicks(10);
                 ctx.runOnClient(c -> c.setScreen(null));
                 if (i == 3) first = snap(ctx, "after 3 reloads");
+                else if (Boolean.getBoolean("evade.stability.textures")) snap(ctx, "after reload " + i);
             }
             if (System.getProperty("evade.stability.dump") != null) dump(Path.of(System.getProperty("evade.stability.dump"), "reloads.hprof"));
             grown(first, settled(ctx, first, "after " + n + " reloads", n - 3), n - 3, "reloading resource packs " + n + " times");
+            // ImmediatelyFast's big font pages: only for fonts really in use, not all 300 of Evade's (FontPages).
+            int big = ctx.computeOnClient(c -> { int k = 0; for (var t : sizes().entrySet()) if (t.getKey().equals("2048x2048") || t.getKey().equals("1024x1024")) k += (int) t.getValue()[0]; return k; });
+            check(big < 80, "Stability: Evade's fonts don't each take a big page (" + big + " pictures of 1024 x 1024 or 2048 x 2048)");
             ctx.takeScreenshot("evade-stability-after-reloads");
         }
         ctx.waitTicks(10);
@@ -401,7 +406,7 @@ public final class StabilityTest {
         List<String> bad = new ArrayList<>();
         Set<String> before = failed(ctx);
         int n = 0;
-        try (var server = ctx.worldBuilder().createServer()) {
+        try (var server = ctx.worldBuilder().createServer(patient())) {
             Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> screens = new LinkedHashMap<>(FuzzTest.screens());
             screens.put("no screen", () -> null);
             screens.put("inventory", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
@@ -499,7 +504,32 @@ public final class StabilityTest {
         check(alive <= vanilla, "Stability: " + what + " lets go of the old world (" + alive + " of " + WORLDS.size() + " still in memory" + (alive > 0 ? ": rounds " + which : "") + ")");
     }
 
+    /** The server waits while a snapshot is taken; on a busy machine its watchdog would take that for a hang. */
+    private static java.util.Properties patient() {
+        var p = new java.util.Properties();
+        p.setProperty("max-tick-time", "-1");
+        return p;
+    }
+
     private record Snap(long heapKb, int textures, int buffers, int framebuffers, int programs, int threads, Map<String, long[]> classes, List<String> threadNames) {}
+
+    /** Which pictures are on the graphics card: by "width x height" how many and their bytes (at 4 a pixel). -Devade.stability.textures=true logs them. */
+    private static Map<String, long[]> sizes() {
+        Map<String, long[]> by = new LinkedHashMap<>();
+        int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        while (GL11.glGetError() != 0) { }
+        for (int id = 1; id < 60_000; id++) {
+            if (!GL11.glIsTexture(id)) continue;
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+            boolean flat = GL11.glGetError() == 0;
+            int w = flat ? GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) : 0, h = flat ? GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) : 0;
+            long[] v = by.computeIfAbsent(w + "x" + h, k -> new long[2]);
+            v[0]++;
+            v[1] += 4L * w * h;
+        }
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound);
+        return by;
+    }
 
     private static Snap snap(ClientGameTestContext ctx, String when) {
         gc();
@@ -519,6 +549,8 @@ public final class StabilityTest {
         Snap s = new Snap(heap, gl[0], gl[1], gl[2], gl[3], names.size(), classes, names);
         EvadeClient.LOG.info("[stability] {}: heap {} MB, {} textures, {} buffers, {} framebuffers, {} programs, {} threads",
                 when, heap / 1024, s.textures, s.buffers, s.framebuffers, s.programs, s.threads);
+        if (Boolean.getBoolean("evade.stability.textures")) EvadeClient.LOG.info("[stability] {}: textures by size {}", when, ctx.computeOnClient(c -> sizes()).entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(25).map(e -> e.getKey() + "x" + e.getValue()[0] + "=" + e.getValue()[1] / 1048576 + "MB").toList());
         return s;
     }
 
