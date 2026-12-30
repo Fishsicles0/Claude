@@ -195,7 +195,7 @@ CATEGORIES = [
     {"key": "staffcat", "name": "🛡️ Staff", "perms": STAFF_ONLY, "channels": [
         {"key": "staff-chat", "emoji": "🛡️", "name": "staff-chat", "topic": "Staff only: Staff, Developer, Admin, Owner."},
         {"key": "reports", "emoji": "🚨", "name": "reports",
-         "topic": "In-game /report and /helpop land here with the player's realm and location."},
+         "topic": "In-game /report, /helpop and /appeal land here with the player's realm and location."},
         {"key": "server-alerts", "emoji": "📈", "name": "server-alerts",
          "topic": "Server started / stopping, lag (TPS) warnings and backup notices."},
         # DiscordSRV's "staff" game channel (EvadeHCF reports, anti-cheat alerts). Read-only for people, so nothing
@@ -404,10 +404,11 @@ POSTS = {
         "**Tickets**\n"
         "• Press **Claim** before you answer, so two people don't reply at once.\n"
         "• **Close** saves a transcript to #ticket-transcripts and sends the member a copy.\n"
+        "• Reports about staff and staff applications only reach Admins and the Owner.\n"
         "• Never take reports or appeals in DMs. If you gave the punishment, let someone else read the appeal.\n\n"
         "**Punishments**\n"
         "• In game, use `/punish <player>`: it picks the right step and keeps the history.\n"
-        "• On Discord: warn, then time out, then kick. Bans are for Admins.\n"
+        "• On Discord: `/warn` first, then time out, then kick. Bans are for Admins. `/warnings` shows what someone already got.\n"
         "• The anti-cheat only raises alerts. Watch the player before you act.\n\n"
         "**AutoMod**\n"
         "• It blocks slurs, spam, scams, invites and other servers' addresses. Each one is in #automod-log.\n"
@@ -416,12 +417,14 @@ POSTS = {
         "• Someone suddenly posts scam links? Time them out for a day and delete the messages. Don't ban: the owner usually gets the account back.\n"
         "• Lots of new accounts at once? An Admin can pause invites in Server Settings > Safety Setup.\n\n"
         "**Bot commands**\n"
-        "`/ticket-add` `/ticket-remove` `/close` · `/giveaway start` · `/poll` · `/changelog` · `/say`\n\n"
+        "`/warn` `/warnings` · `/ticket-add` `/ticket-remove` `/close` · `/giveaway start` · `/poll` · `/changelog` · `/say`\n\n"
         "**Your account**\n"
         "• Turn on two-factor authentication.\n"
         "• Never run a file, scan a QR code or log in through a link someone sends you, staff included."))],
-    "reports": [_p("🚨 Reports", "Every in-game `/report` and `/helpop` lands here with the player's realm and "
-                   "coordinates, and pings @Staff. React ✅ when you've handled one so nobody doubles up.")],
+    "reports": [_p("🚨 Reports", "Every in-game `/report`, `/helpop` and `/appeal` lands here with the player's realm and "
+                   "coordinates, and pings @Staff.\n\nPress **I'm on it** before you start, so nobody doubles up, then **Done** or "
+                   "**Nothing to do**. The player gets a short message in game, but never what you decided.\n\n"
+                   "If you gave the punishment, let someone else read the appeal.")],
     "server-alerts": [_p("📈 Server Alerts", "The server posts here when it starts or stops, when TPS drops below 15 "
                          "(and when it recovers), and when a backup finishes.")],
     "java": [_p("➡️ Joining on Java", (
