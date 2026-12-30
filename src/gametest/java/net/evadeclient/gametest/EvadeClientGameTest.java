@@ -3615,7 +3615,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String[] style = ctx.computeOnClient(c -> {
             String probed = HudElementModule.STYLE_PROBE.get("FPS");
             HudElementModule.STYLE_PROBE = null;
-            setMode(fpsMod, "Background Style", "Evade");
+            setMode(fpsMod, "Background Style", "Obsidian");
             fpsMod.setEnabled(fpsWas);
             return new String[]{String.valueOf(probed), net.evadeclient.util.Theme.hudStyle};
         });
