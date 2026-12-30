@@ -28,7 +28,7 @@ final class GameVersions {
     }
 
     static final Version LATEST = new Version("26.4.1", "26.x", "NEWEST",
-            "The newest Minecraft, with all of Evade",
+            "The newest Minecraft",
             "Evade on the newest Minecraft: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.4.1.",
             25, "Dec 2026", true);
     static final Version V26_3 = new Version("26.3", "26.x", "RECENT",
@@ -36,17 +36,30 @@ final class GameVersions {
             "All of Evade on Minecraft 26.3: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.3.",
             25, "Sep 2026", true);
     static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "STABLE",
-            "The version Evade has run on longest",
+            "What most players use",
             "Evade on Minecraft 1.21.11, the version most of its players are on: every module, the HUD editor, cosmetics, Clips and replays.",
             21, "Dec 2025", true);
 
+    static final Version V1_21_10 = new Version("1.21.10", "1.21", "OLDER",
+            "For 1.21.9 and 1.21.10",
+            "All of Evade on Minecraft 1.21.10: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Oct 2025", true);
+    static final Version V1_21_8 = new Version("1.21.8", "1.21", "OLDER",
+            "For 1.21.6 to 1.21.8",
+            "All of Evade on Minecraft 1.21.8: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Jul 2025", true);
+    static final Version V1_21_5 = new Version("1.21.5", "1.21", "OLDER",
+            "For 1.21.5 servers",
+            "All of Evade on Minecraft 1.21.5: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Mar 2025", true);
+
     static final Version LEGACY = new Version("1.8.9", "1.8", "CLASSIC PVP",
-            "Classic PvP, with a lighter Evade",
+            "Classic PvP, lighter Evade",
             "A smaller Evade made for Minecraft 1.8.9: the Evade menu, the HUD and its editor, and the core PvP mods. It needs no other mods, and keeps its settings apart from newer versions.",
             8, "Dec 2015", false);
 
     /** Every version, newest first. */
-    static final List<Version> ALL = List.of(LATEST, V26_3, CLASSIC, LEGACY);
+    static final List<Version> ALL = List.of(LATEST, V26_3, CLASSIC, V1_21_10, V1_21_8, V1_21_5, LEGACY);
 
     /** What a new instance (and every instance made before versions existed) is on. */
     static final Version DEFAULT = CLASSIC;
