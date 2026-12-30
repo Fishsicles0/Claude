@@ -12,7 +12,7 @@
     "Alchemist, Critters and Campout: three new collections in the cosmetics gallery.",
     "11 redesigns: Luna Moth, Fae and Mecha Wings, Heart Glasses, Star Halo, Wind-Up Key, Cyber Katana, Void Reaver, Glacier Fang, Dawnbringer and Tidecaller. If you wear one, you already have the new look.",
     "Try the menu in your browser: the home page has a working copy of the Evade menu and HUD. Switch mods on, move the HUD around and copy your setup as a code you can import in game.",
-    "New look: evadeclient.com now matches evadenetwork.com, with big in-game photos from our server on the home page and behind every page title.",
+    "New look: evadeclient.com is redesigned in black and red, with big in-game photos on the home page and behind every page title.",
     "3D wardrobe: type your username on the home page and try cosmetics on your own skin.",
     "Download page: it opens on your system, with a Copy button for the SHA-256 checksum, clear steps and an FPS comparison that only shows numbers we measured.",
     "This changelog: search every release and filter by Added, Improved or Fixed.",
@@ -25,12 +25,11 @@
    "title": "Evade 3.8.10",
    "date": "2026-12-21",
    "dateText": "21 Dec 2026",
-   "summary": "Craft a whole inventory with one button, plus a new free cloak. This covers 3.8.7 to 3.8.10 and Evade Launcher 2.16.2.",
+   "summary": "Craft a whole inventory with one button. This covers 3.8.7 to 3.8.10 and Evade Launcher 2.16.2.",
    "items": [
     "Faster Craft: a new mod that puts a Craft All button above crafting tables and your inventory. It repeats the recipe until you run out of ingredients or room, at a speed you set from 2 to 20 clicks a second.",
     "Craft Item: pick an item in Faster Craft's settings and Craft All makes it on any crafting table, without laying out the recipe first.",
     "Drop When Full: when your inventory is full, Faster Craft keeps going and drops the rest at your feet. It's on by default and you can switch it off.",
-    "Evade Network Cloak: a free animated cloak from our own server, play.evadenetwork.com.",
     "Launcher 2.16.2: we now count how often the launcher is opened and how many players are on each day, as plain totals with no names or IDs. The privacy page lists exactly what is counted."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.10"
@@ -79,10 +78,9 @@
    "title": "Evade 3.8.3",
    "date": "2026-12-10",
    "dateText": "10 Dec 2026",
-   "summary": "A fix for pasting schematics on servers, the Evade Network on the website, and sharp shop pictures for every animated cosmetic.",
+   "summary": "A fix for pasting schematics on servers, and sharp shop pictures for every animated cosmetic.",
    "items": [
     "Paste on servers, fixed: on a server whose Evade plugin allows you to paste, Evade forgot the server's answer a few seconds after you joined and said paste works in singleplayer only. It now keeps it for as long as you're connected, and pressing Paste asks the server again if it hasn't answered yet.",
-    "Evade Network: the home page and the Servers page show off our own server, play.evadenetwork.com: wither and cannon raiding, a plot for every member, raid tools and the help island, for Minecraft 1.7 to 26.3.",
     "Shop: every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.3"

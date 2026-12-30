@@ -7,7 +7,7 @@ count always match the release (version.json, mods.json). Needs Playwright for P
     python3 scripts/build-og-image.py --mods   # only the mod pages' cards (after mods are added or renamed)
 
 Each mod page (/mods/<slug>) shares its own card: the mod's name, group, description and settings count over a
-photo from Evade Network. They are JPEGs (about 60 KB each; a PNG would be ten times that), written only when the text
+in-game photo. They are JPEGs (about 60 KB each; a PNG would be ten times that), written only when the text
 or picture behind them changed (og-mods/index.json keeps a hash per card), and cards for removed mods are deleted.
 """
 import base64

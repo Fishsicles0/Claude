@@ -826,7 +826,7 @@ def software_ld(ver: dict, url: str = SITE + "/") -> str:
         "softwareVersion": ver["version"], "datePublished": ver["date"], "url": url,
         "downloadUrl": SITE + "/download", "image": SITE + "/assets/og.png",
         "description": f"A free, server-safe Fabric client for Minecraft {mc_list(ver)} Java Edition.",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "isAccessibleForFree": True,
     }
     return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
 
@@ -887,8 +887,9 @@ SHOP_CATS = {"CAPE": "Capes", "WINGS": "Wings", "HAT": "Hats", "MASK": "Masks", 
 
 
 def public_items(catalog: pathlib.Path) -> list:
-    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)."""
-    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive")]
+    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)
+    and partner servers' ones (off the site since Dec 30 2026, see site-src/parked; the game still has them)."""
+    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive") and not i.get("partner")]
 
 
 def cosmetic_thumb(it: dict, root: pathlib.Path) -> tuple[str, int] | None:
@@ -1127,8 +1128,6 @@ def main() -> None:
     (OUT / "changelog.xml").write_text(changelog_rss(news_json(ver, limit=20)))
     tokens |= {"{{MODS_KEY}}": keys["mods_key"]}
     tokens |= home_tokens(mods)
-    # The Evade Network showcase (home page and Servers page)
-    tokens |= {"{{NETWORK}}": (ROOT / "site-src" / "network-band.html").read_text().strip()}
     # The shop pages load their own stylesheet and script; cosmetics from site-src/cosmetics are served at /cosmetics/.
     tokens |= {"{{SHOP_KEY}}": hashlib.sha256(b"".join(
         (OUT / "assets" / f).read_bytes() for f in ("shop.css", "player3d.js", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}

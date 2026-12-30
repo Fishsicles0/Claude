@@ -39,8 +39,8 @@ async function loadCatalogFrom() {
       if (!r.ok) continue;
       const data = await r.json();
       shareCatalog(data);
-      // exclusive items (granted by hand to single accounts) are never listed or opened in the store
-      const items = (Array.isArray(data.items) ? data.items : []).filter(r => !(r && r.exclusive)).map(normItem).filter(Boolean);
+      // exclusive items (granted by hand to single accounts) and partner servers' items (site-src/parked) are never listed or opened in the store
+      const items = (Array.isArray(data.items) ? data.items : []).filter(r => !(r && (r.exclusive || r.partner))).map(normItem).filter(Boolean);
       if (!items.length) continue;
       return { items };
     } catch (e) { /* try the next */ }
