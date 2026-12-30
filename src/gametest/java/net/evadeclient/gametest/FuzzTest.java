@@ -248,8 +248,16 @@ final class FuzzTest {
             }
             case 6, 7 -> s.mouseScrolled(x, y, 0, (r.nextInt(3) - 1) * (r.nextInt(5) + 1));
             case 8 -> s.keyPressed(new KeyEvent(KEYS[r.nextInt(KEYS.length)], 0, r.nextInt(4) == 0 ? InputConstants.MOD_CONTROL : r.nextInt(6) == 0 ? InputConstants.MOD_SHIFT : 0));
-            default -> { for (int cp : TEXTS[r.nextInt(TEXTS.length)].codePoints().limit(20).toArray()) s.charTyped(new CharacterEvent(cp, 0)); }
+            default -> { for (int cp : TEXTS[r.nextInt(TEXTS.length)].codePoints().limit(20).toArray()) s.charTyped(typed(cp)); }
         }
         return "";
+    }
+
+    private static CharacterEvent typed(int codepoint) {
+        //#if MC26
+        //$$ return new CharacterEvent(codepoint);
+        //#else
+        return new CharacterEvent(codepoint, 0);
+        //#endif
     }
 }
