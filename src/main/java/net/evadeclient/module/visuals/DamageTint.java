@@ -29,7 +29,7 @@ public class DamageTint extends Module {
     public int lastAlphaForTest() { return lastAlpha; }
 
     /** Side bands are drawn in this many steps; each step is a solid band, so the fade has no gaps. */
-    private static final int STEPS = 12;
+    private static final int STEPS = 48;
 
     public DamageTint() {
         super("Damage Tint", "A red screen vignette when your health gets low.", Category.VISUALS);
@@ -62,15 +62,15 @@ public class DamageTint extends Module {
         // top and bottom: vertical gradients across the full width
         ctx.fillGradient(0, 0, w, by, edge, clear);
         ctx.fillGradient(0, h - by, w, h, clear, edge);
-        // left and right: contiguous bands stepping down in alpha towards the centre
+        // left and right over the full height, so the corners blend into the top and bottom instead of stopping at a line
         for (int i = 0; i < STEPS; i++) {
             int a = (int) (maxA * (1f - i / (float) STEPS));
             if (a <= 0) continue;
             int col = (a << 24) | rgb;
             int x0 = i * bx / STEPS, x1 = (i + 1) * bx / STEPS;
             if (x1 <= x0) continue;
-            ctx.fill(x0, by, x1, h - by, col);
-            ctx.fill(w - x1, by, w - x0, h - by, col);
+            ctx.fill(x0, 0, x1, h, col);
+            ctx.fill(w - x1, 0, w - x0, h, col);
         }
     }
 }

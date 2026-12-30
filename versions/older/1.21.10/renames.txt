@@ -126,3 +126,17 @@ re: ^import .*\.AttackRange; => ""
 @Keybinds.java re: if \(kb == o\.keyDebugOverlay \|\| kb == o\.keyDebugModifier\) return false; => // no debug controls in the list
 @Keybinds.java re: for \(KeyMapping d : o\.debugKeys\) if \(d == kb\) return true; => // (only another mod's, by its name)
 @Keybinds.java re: && x\.getCategory\(\) == KeyMapping\.Category\.DEBUG .* return false; => && needsF3(x) && needsF3(y) && x.isDefault() && y.isDefault()) return false;
+
+# ---- game rules in commands had other names before 1.21.11
+re: gamerule advance_time => gamerule doDaylightCycle
+re: gamerule advance_weather => gamerule doWeatherCycle
+re: gamerule command_block_output => gamerule commandBlockOutput
+re: gamerule log_admin_commands => gamerule logAdminCommands
+re: gamerule reduced_debug_info => gamerule reducedDebugInfo
+re: gamerule send_command_feedback => gamerule sendCommandFeedback
+re: gamerule spawn_mobs => gamerule doMobSpawning
+re: gamerule tnt_explodes => gamerule tntExplodes
+
+# ---- spears came with 1.21.11
+@CosmeticsTest.java re: , \{"iron_spear", "spear"\} => ""
+@SettingLayout.java re: Low-End PC Mode, Sharper Distant Textures, => Low-End PC Mode,
