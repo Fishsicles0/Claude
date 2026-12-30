@@ -15,8 +15,11 @@ layout(location = 0) out vec4 outSky;
 void main() {
 #if SKY_MODEL == 1
     if (!isOverworld()) { outSky = vec4(0.0); return; }
+    // The sun moves slowly: each frame works out a quarter of the rows and keeps the rest from the frames before.
+    vec4 kept = texelFetch(colortex6, ivec2(gl_FragCoord.xy), 0);
+    if (((int(gl_FragCoord.y) >> 3) + frameCounter & 3) != 0 && kept.a > 0.5) { outSky = kept; return; }
     vec2 g = saturate((gl_FragCoord.xy - 0.5) / (SKY_TABLE - 1.0));
-    float round_ = g.x * PI, up = g.y * g.y * 0.5 * PI;
+    float round_ = 2.0 * asin(g.x), up = asin(g.y * g.y); // see skyTable
     vec3 sun = sunDirWorld();
     // A low sun: the warm band along the horizon reaches higher up the sky and its colours carry further (the eye
     // sees a sunset as bigger and more colourful than the bare numbers do).

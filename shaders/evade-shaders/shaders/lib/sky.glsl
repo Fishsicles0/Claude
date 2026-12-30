@@ -51,8 +51,9 @@ vec3 weatherTint(vec3 c) {
 uniform sampler2D colortex6; // the sky table filled by prepare.fsh
 const vec2 SKY_TABLE = vec2(192.0, 96.0);
 
+// cosRound: 1 towards the sun, -1 away from it. up: the height of the direction, dir.y. (prepare.fsh reverses this.)
 vec3 skyTable(float cosRound, float up) {
-    vec2 g = vec2(acos(clamp(cosRound, -1.0, 1.0)) / PI, sqrt(max(up, 0.0) / (0.5 * PI)));
+    vec2 g = sqrt(clamp(vec2(0.5 - 0.5 * cosRound, up), 0.0, 1.0));
     return textureLod(colortex6, (g * (SKY_TABLE - 1.0) + 0.5) / SKY_TABLE, 0.0).rgb;
 }
 #endif
@@ -64,7 +65,7 @@ vec3 skyAtmosphere(vec3 dir) {
     float round = dot(normalize(dir.xz + vec2(1e-5)), normalize(sunDir.xz + vec2(1e-5)));
     // Below the horizon: a dim, hazy ground colour, where the sun's glow spreads out instead of running down in a stripe.
     round *= 1.0 - 0.55 * smoothstep(0.02, -0.22, dir.y);
-    vec3 sky = skyTable(round, asin(clamp(dir.y, 0.0, 1.0)));
+    vec3 sky = skyTable(round, dir.y);
     return sky * mix(vec3(1.0), vec3(0.42, 0.43, 0.46), smoothstep(0.0, -0.30, dir.y));
 #else
     vec3 top = toLinear(skyColor);
@@ -82,7 +83,7 @@ vec3 skyHaze(vec3 dir) {
 #if SKY_MODEL == 1
     vec3 sunDir = sunDirWorld();
     float c = dot(normalize(dir.xz + vec2(1e-5)), normalize(sunDir.xz + vec2(1e-5)));
-    return skyTable(c * 0.88, max(asin(clamp(dir.y, 0.0, 1.0)), 0.10));
+    return skyTable(c * 0.88, max(dir.y, 0.10));
 #else
     return skyAtmosphere(normalize(vec3(dir.x, max(dir.y, 0.08), dir.z)));
 #endif
