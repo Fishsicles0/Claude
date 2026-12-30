@@ -139,8 +139,8 @@ const Wall: React.FC = () => {
       <div style={{position: 'absolute', width: W, height: H, transformOrigin: tall ? '0 50%' : '50% 0', transform: `scale(${zoom})`}}>
         {ARENAS.map((a, i) => <div key={a} style={{position: 'absolute', overflow: 'hidden', left: (i % cols) * (w + g), top: Math.floor(i / cols) * (h + g), width: w, height: h}}><Shot name={a} speed={0.5} scale={s} x={(w - vw) / 2} y={(h - vh) / 2} /></div>)}
       </div>
-      <AbsoluteFill style={{background: `rgba(9,9,11,${.62 * Math.min(1, k)})`, alignItems: 'center', justifyContent: 'center'}}>
-        <Display size={tall ? 210 : 300} weight={860} style={{textAlign: 'center'}}><Slam at={beat(2)} from={1.2}>Ten arenas.</Slam></Display>
+      <AbsoluteFill style={{background: `rgba(9,9,11,${.46 * Math.min(1, k)})`, alignItems: 'center', justifyContent: 'center'}}>
+        <Display size={tall ? 184 : 300} weight={860} style={{textAlign: 'center'}}><Slam at={beat(2)} from={1.2}>Ten arenas.</Slam></Display>
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -150,7 +150,7 @@ const KitTitle: React.FC = () => {
   const tall = useTall();
   return (
     <AbsoluteFill>
-      <Shot name="island" /><AbsoluteFill style={{background: 'rgba(9,9,11,.34)'}} />
+      <Shot name="island" /><AbsoluteFill style={{background: 'rgba(9,9,11,.24)'}} />
       <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}><Display size={tall ? 200 : 330} weight={860} style={{textAlign: 'center', lineHeight: .9}}><Slam at={0} from={1.2}>Where will</Slam><br /><Slam at={beat(1)} from={1.2}>you fight?</Slam></Display></AbsoluteFill>
     </AbsoluteFill>
   );
