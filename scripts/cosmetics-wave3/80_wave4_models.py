@@ -67,11 +67,6 @@ def circuit_glow(a, along, side, ph, cov):
     return trace * 0.15 + (trace & pulse) * 0.85
 
 
-w3_wings("circuit_wings", "Circuit Wings",
-         "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
-         {"line": "#050608", "cols": circuit_cols, "glow": circuit_glow, "shape": "blade",
-          "arm": ["#5a5e68", "#2a2e38", "#14161c"], "arm_glow": 0.1},
-         (["#5a5e68", "#2a2e38", "#14161c"], "#050608"), gem=w3_gem("#ccffd0", "#1a8a3a", "#7aff8a", beats=4))
 
 
 # ---- Venom Wings: translucent green shards, slime glowing in their veins and dripping off the edges
@@ -85,12 +80,6 @@ def venom_cols(a, along, side, ph, cov):
     return col
 
 
-w3_wings("venom_wings", "Venom Wings",
-         "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
-         {"line": "#0a240a", "cols": venom_cols, "alpha": 0.8, "shape": "shard", "hi": "#ecffb0",
-          "glow": lambda a, al, s, ph, c: 0.25 + 0.6 * (np.abs(np.sin(s * 6 + al * 4)) < 0.12) * (np.sin(al * 14 - ph * math.tau * 3) > 0.6),
-          "arm": ["#ecffb0", "#7aff3a", "#1a5a1a"], "arm_glow": 0.4, "chain": (["#c8ffa0", "#4a5a40", "#1e2618", "#0a0e08"], "#000000", None)},
-         (["#ecffb0", "#7aff3a", "#1a5a1a"], "#0a240a"), gem=w3_gem("#ecffb0", "#3ab42a", "#7aff3a"))
 
 
 # ---- Rose Gold Wings: polished rose-gold feathers, a bright shine sweeping across them
@@ -199,9 +188,6 @@ def tiara():
         Cube((-2.5, -9.6, -4.7), (5, 1, 1), silver)])]
 
 
-w3_head_item("crystal_tiara", "Crystal Tiara", "HAT",
-             "A silver tiara set with three violet crystals, glints of light chasing across them.",
-             tiara(), view=dict(HEAD_VIEW, yaw=18))
 
 
 # ---- Sprout: a little seedling growing out of your head, its two leaves swaying, a dewdrop sparkling
@@ -435,8 +421,6 @@ def crystal_cluster():
     return out
 
 
-w3_back_item("crystal_cluster", "Crystal Cluster", "Three crystals of ice, amethyst and jade float behind your back, bobbing and glinting.",
-             crystal_cluster(), frametime=1.5)
 
 
 # ---- Boombox: a chunky boombox slung on your back, speakers thumping and EQ bars bouncing
@@ -667,18 +651,6 @@ def shadowflame_style(t, u, ph, face, cv):
     return col, np.clip(v - 0.35, 0, 1) * 1.4
 
 
-w3_sword("sakura_blade", "Sakura Blade", "A pale pink blade with cherry-blossom petals drifting up through it.", sakura_style,
-         ["#ffffff", "#ffd0e0", "#c88aa8"], ["#3a1a2a", "#2a0e1a", "#1a080e"], "#ff8ab8")
-w3_sword("matrix_blade", "Code Blade", "A black blade with green code raining down it, column after column.", matrix_style,
-         ["#3a3e48", "#22242c", "#14161c"], ["#1a2a1e", "#0e1a12", "#080e0a"], "#7aff8a", frametime=1)
-w3_sword("heartbeat_blade", "Heartbeat Blade", "A dark blade with a red heartbeat line racing up it from hilt to tip.",
-         heartbeat_style, ["#c8c8d0", "#8a8a98", "#4a4a58"], ["#3a0e14", "#2a080c", "#1a0406"], "#ff4a6a")
-w3_sword("amethyst_blade", "Amethyst Blade", "A faceted violet crystal blade, light pulsing up through its core.", amethyst_style,
-         ["#e8e8f0", "#a8a8c0", "#6a6a88"], ["#2a1a4a", "#1a0e30", "#0e0620"], "#e0c0ff")
-w3_sword("aurora_blade", "Aurora Blade", "A blade full of northern lights, green, teal and violet rolling through it.", aurora_style,
-         ["#d8fff0", "#7ad8c0", "#3a8a7a"], ["#14243a", "#0e1828", "#080e1a"], "#9aff8a")
-w3_sword("shadowflame_blade", "Shadowflame Blade", "A blade of black and violet fire, flames licking up it from the hilt.",
-         shadowflame_style, ["#5a4a7a", "#3a2a5a", "#1a1030"], ["#1a1024", "#0e0818", "#08040e"], "#c8a8ff")
 
 
 # ======================================== pets

@@ -1,6 +1,6 @@
 # Evade Client
 
-> A free Minecraft: Java Edition client for 26.3 and 1.21.11. It is a Fabric mod with its own launcher for Windows, macOS and Linux: 128 mods, 379 cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
+> A free Minecraft: Java Edition client for 26.3 and 1.21.11. It is a Fabric mod with its own launcher for Windows, macOS and Linux: 128 mods, 385 cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
 
 - Evade Client is not a cheat client. It has no aim help, extra reach, movement tricks or x-ray, and it is not related to the Roblox game Evade.
 - Freelook switches itself off on servers that forbid it. Server owners can switch off any Evade mod with the Evade Server API plugin. Each server sets its own rules.

@@ -1,0 +1,15 @@
+{
+ "id": "dreamcatcher",
+ "name": "Dreamcatcher",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A violet hoop with a starlit web on your back, good dreams caught in it as drops of light and long feathers swaying below.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2.5,
+  "interpolate": true
+ }
+}
