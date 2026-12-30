@@ -125,3 +125,8 @@ re: new (?:net\.minecraft\.client\.gui\.)?GuiGraphics\(c, new (?:net\.minecraft\
 @GraphicsUpgradesTest.java re: (Object\[\] max = .*)c\.options\.cloudRange\(\)\.get\(\) => $18
 @GraphicsUpgradesTest.java re: (Object\[\] (?:q|before) = .*)c\.options\.cloudRange\(\)\.get\(\) => $164
 @GraphicsUpgradesTest.java re: c\.options\.cloudRange\(\)\.set\(.*\); => ""
+
+# ---- Motion Blur keeps the last frame itself (net.evadeclient.older.BlurTargets)
+@MotionBlur.java re: LevelTargetBundle\.MAIN_TARGETS => net.evadeclient.older.BlurTargets.IDS
+@MotionBlur.java re: PostChain\.TargetBundle\.of\(PostChain\.MAIN_TARGET_ID, graph\.importExternal\("main", fb\)\) => new net.evadeclient.older.BlurTargets(graph, fb)
+@MotionBlur.java re: protected void onDisable\(\) \{ => protected void onDisable() { net.evadeclient.older.BlurTargets.release();

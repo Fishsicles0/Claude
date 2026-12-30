@@ -111,15 +111,27 @@ public final class GuiDraw {
     /** The game takes an alpha of 0 to 3 as "no alpha given" and draws solid text. */
     private static boolean seen(int color) { return (color & 0xFC000000) != 0; }
 
-    public static void text(GuiGraphics ctx, Font font, String text, int x, int y, int color) { if (seen(color)) ctx.drawString(font, text, x, y, color); }
-    public static void text(GuiGraphics ctx, Font font, String text, int x, int y, int color, boolean shadow) { if (seen(color)) ctx.drawString(font, text, x, y, color, shadow); }
-    public static void textCentered(GuiGraphics ctx, Font font, String text, int x, int y, int color) { if (seen(color)) ctx.drawCenteredString(font, text, x, y, color); }
-    public static void text(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color) { if (seen(color)) ctx.drawString(font, text, x, y, color); }
-    public static void text(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color, boolean shadow) { if (seen(color)) ctx.drawString(font, text, x, y, color, shadow); }
-    public static void textCentered(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color) { if (seen(color)) ctx.drawCenteredString(font, text, x, y, color); }
-    public static void text(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) { if (seen(color)) ctx.drawString(font, text, x, y, color); }
-    public static void text(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color, boolean shadow) { if (seen(color)) ctx.drawString(font, text, x, y, color, shadow); }
-    public static void textCentered(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) { if (seen(color)) ctx.drawCenteredString(font, text, x, y, color); }
+    /**
+     * Text inside a scaled menu can start exactly between two device pixels, where it is chance which pixel of a letter
+     * is shown and thin strokes get lost. A fiftieth of a pixel to the side settles it.
+     */
+    private static void nudged(GuiGraphics ctx, Runnable draw) {
+        var m = ctx.pose().last().pose();
+        float x = m.m30(), y = m.m31(), by = 0.02f / (float) Minecraft.getInstance().getWindow().getGuiScale();
+        m.m30(x - by).m31(y - by);
+        draw.run();
+        m.m30(x).m31(y);
+    }
+
+    public static void text(GuiGraphics ctx, Font font, String text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color)); }
+    public static void text(GuiGraphics ctx, Font font, String text, int x, int y, int color, boolean shadow) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color, shadow)); }
+    public static void textCentered(GuiGraphics ctx, Font font, String text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawCenteredString(font, text, x, y, color)); }
+    public static void text(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color)); }
+    public static void text(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color, boolean shadow) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color, shadow)); }
+    public static void textCentered(GuiGraphics ctx, Font font, net.minecraft.network.chat.Component text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawCenteredString(font, text, x, y, color)); }
+    public static void text(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color)); }
+    public static void text(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color, boolean shadow) { if (seen(color)) nudged(ctx, () -> ctx.drawString(font, text, x, y, color, shadow)); }
+    public static void textCentered(GuiGraphics ctx, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) { if (seen(color)) nudged(ctx, () -> ctx.drawCenteredString(font, text, x, y, color)); }
 
     /** One textured quad at screen coordinates, whatever the context's matrix is. */
     public static void quad(GuiGraphics ctx, RenderPipeline p, GpuTexture t, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1) {
