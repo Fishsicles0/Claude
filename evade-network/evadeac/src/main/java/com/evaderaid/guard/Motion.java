@@ -175,7 +175,7 @@ final class Motion implements org.bukkit.event.Listener  {
         if (!p.isChunkSent(key)) return true;
         Map<Long, Long> m = newChunks.get(p.getUniqueId());
         Long at = m == null ? null : m.get(key);
-        return at != null && System.currentTimeMillis() - at < d.pingMax + 500;
+        return at != null && System.currentTimeMillis() - at < d.pingMax + 2000;
     }
 
     void quit(UUID id) {
@@ -201,12 +201,12 @@ final class Motion implements org.bukkit.event.Listener  {
     }
 
     /**
-     * Versions whose movement was compared with the real game, on a good and a bad connection: 1.8.9 (3.3.0), 1.9.4, 1.10.2, 1.11,
+     * Versions whose movement was compared with the real game, on a good and a bad connection: 1.7.10 (3.4.2), 1.8.9 (3.3.0), 1.9.4, 1.10.2, 1.11,
      * 1.14.4, 1.15.2, 1.17.1 (3.4.1), 1.13.2 (3.4.2), 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones
-     * between them share those rules. 1.7 was not, so it isn't judged.
+     * between them share those rules.
      */
     private static boolean provenVersion(ClientVersion cv) {
-        return cv != null && cv.isNewerThanOrEquals(ClientVersion.V_1_8);
+        return cv != null && cv.isNewerThanOrEquals(ClientVersion.V_1_7_10);
     }
 
     private static int kindOf(ClientVersion cv) {
@@ -453,7 +453,8 @@ final class Motion implements org.bukkit.event.Listener  {
                 // without the speed bonus. Only a real change puts it right.
                 if (on != s.sprint) {
                     s.sprintChangedAgo = 0;
-                    if (settled(s, d)) s.sprintUnsure = false;
+                    if (System.currentTimeMillis() - s.bodyAt > d.pingMax + 500) s.sprintUnsure = false; // the server's word may still be on its way
+                    else s.sprintUnsure = true;
                 }
                 s.sprint = on;
             }

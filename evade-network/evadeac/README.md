@@ -60,9 +60,9 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 - A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
-- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8 to 1.21.1, checked with fifteen real games from 1.8.9 to 1.21.1. 1.7 still gets the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8. On 1.9 to 1.21.1 it is exact (0.05 extra) only while the attacker keeps moving. Hits on mobs are only judged on 1.21.11.
+- Players on 1.7 to 1.21.1 come in through ViaVersion (with ViaBackwards and ViaRewind) and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.7.6 to 1.21.1, checked with sixteen real games from 1.7.10 to 1.21.1. 1.7.2 to 1.7.5 still get the older, looser movement checks. Reach allows 0.12 blocks extra on 1.7 and 1.8. On 1.9 to 1.21.1 it is exact (0.05 extra) only while the attacker keeps moving. Hits on mobs are only judged on 1.21.11.
 - A fake ping that delays every answer by the same time looks like real lag until the player is teleported (a pearl, a warp, a respawn). It is caught at the second teleport within 10 minutes, and only on the same Minecraft version as the server.
-- 1.8 to 1.16.5 clients know no blocks below height 0 or above 255. Movement isn't judged there.
+- 1.7 to 1.16.5 clients know no blocks below height 0 or above 255. Movement isn't judged there.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
 
 ## How it was tested
@@ -133,6 +133,17 @@ New in 3.4.1 (`johns-tests/realclient-3.4.1/`), with real 1.9.4, 1.10.2, 1.11, 1
 | Fair ping that jumps between 20, 300, 600 and 900 ms, with 58 teleports | no alerts |
 | Both ping answers delayed by 600 ms, a teleport every 5 seconds | caught in 10 of 10 rounds. Without teleports it is not caught |
 | 1.21.11: all fair, movement and combat tests again | 47 of 47 fair tests quiet, 141 of 142 cheats caught, three of them only when repeated. A kill aura that locks onto mobs was caught in 3 of 6 rounds |
+
+New in 3.4.2 (`johns-tests/realclient-3.4.2/`), with real 1.7.10 to 1.15.2 and 1.21.11 clients:
+
+| Test | Result |
+| --- | --- |
+| Fair play on 1.7.10 and 1.13.2, about 3 minutes each on bad internet | no alerts |
+| Glide, fly, speed 1.05 and air speed 1.1 on both | caught |
+| 18 world changes and deaths on each of nine versions from 1.7.10 to 1.15.2, on a line that jumps between 20 and 400 ms | no alerts |
+| Glide and speed 1.05 on the same nine versions after that | caught |
+| 1.21.11: the fair, movement and combat tests again | 47 of 47 fair tests quiet, 67 of 68 cheats caught. The missed one is a fake ping without teleports |
+| 1.21.11: a kill aura that locks onto mobs | caught in every round (3.4.1: 3 of 6) |
 
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 

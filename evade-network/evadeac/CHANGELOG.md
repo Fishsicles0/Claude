@@ -2,16 +2,17 @@
 
 ## EvadeAC 3.4.2
 
-Fixes for false alerts on players with Minecraft 1.8 to 1.15 after a world change or death, and a sharper check for kill auras that lock onto mobs. No settings to change; everything stays alert only.
+Fixes for false alerts on players with Minecraft 1.7 to 1.15 after a world change or death, and a sharper check for kill auras that lock onto mobs. No settings to change; everything stays alert only.
 
 ### Fixed
-- **False "Motion", and possibly "Omni Sprint" and "Invalid Sprint", after a world change or death (1.8 to 1.15).** Those games make a new player there who neither sprints nor sneaks, and don't tell the server. On 1.9 and 1.10 the new player could also sprint without the sprint speed. EvadeAC now allows both ways until the player really starts or stops sprinting. Speed, glide and fly cheats right after a world change are still caught.
+- **False "Motion", and possibly "Omni Sprint" and "Invalid Sprint", after a world change or death (1.7 to 1.15).** Those games make a new player there who neither sprints nor sneaks, and don't tell the server. On 1.9 and 1.10 the new player could also sprint without the sprint speed. EvadeAC now allows both ways until the player really starts or stops sprinting. Speed, glide and fly cheats right after a world change are still caught.
 - **False "Gravity" in a chunk that hasn't arrived yet.** The game falls slowly there until the chunk comes in.
 - **False "Gravity" under a low ceiling.** Before 1.14 a sneaking player is taller than the server thinks and bumps their head sooner.
+- **A pause when a fight starts.** Every 10 minutes EvadeAC read up to 400 old players' names from disk for its invisible watcher, while the game waited: usually 60 to 105 ms, once 546 ms. It now does that in the background.
 
 ### New
 - **Kill auras that lock onto mobs.** The aim lock check now follows mobs as well as players. Such an aura was caught in 3 of 6 rounds before, and in 3 of 3 now.
-- **Movement prediction for 1.13.** Checked with a real 1.13.2 game. Only 1.7 is left on the older, looser checks. `checks.motion.all-versions: true` judges it as well.
+- **Movement prediction for 1.7.10 and 1.13.** Checked with real 1.7.10 and 1.13.2 games. Every version from 1.7.6 up is judged exactly now. Only 1.7.2 to 1.7.5 are left on the older, looser checks; `checks.motion.all-versions: true` judges them as well.
 
 ## EvadeAC 3.4.1
 

@@ -83,6 +83,7 @@ final class Ghost extends PacketListenerAbstract {
 
     static Ghost register(EvadeGuard g) {
         Ghost gh = new Ghost(g);
+        gh.loadNames();
         PacketEvents.getAPI().getEventManager().registerListener(gh);
         Bukkit.getScheduler().runTaskTimer(g, gh::tick, 1L, 1L);
         return gh;
@@ -181,24 +182,14 @@ final class Ghost extends PacketListenerAbstract {
     // ---------------------------------------------------------------- spawn / move / remove
 
     /** A name that looks like a real player but isn't online (so nothing clashes in their tab list). */
-    private String[] nameCache = new String[0];
+    private volatile String[] nameCache = new String[0];
     private long nameCacheAt;
 
     private String fakeName() {
         List<String> pool = new ArrayList<>();
-        // 1.6.0: Bukkit.getOfflinePlayers() builds an array of every player who ever joined; on a big server that is a
-        // lag spike each time a fight starts. Sample it once every 10 minutes instead.
-        long nowMs = System.currentTimeMillis();
-        if (nowMs - nameCacheAt > 600_000L || nameCache.length == 0) {
-            nameCacheAt = nowMs;
-            OfflinePlayer[] all = Bukkit.getOfflinePlayers();
-            List<String> pick = new ArrayList<>();
-            for (int i = 0; i < Math.min(all.length, 400); i++) {
-                String n = all[ThreadLocalRandom.current().nextInt(all.length)].getName();
-                if (n != null && VALID.matcher(n).matches()) pick.add(n);
-            }
-            nameCache = pick.toArray(new String[0]);
-        }
+        // Bukkit.getOfflinePlayers() lists every player who ever joined, and getName() of an offline player reads their .dat
+        // file: up to 400 files. Sample them at start and every 10 minutes, off the main thread; made-up names fill the gap until then.
+        if (System.currentTimeMillis() - nameCacheAt > 600_000L) loadNames();
         String[] off = nameCache;
         for (int i = 0; i < Math.min(off.length, 400); i++) {
             String n = off[ThreadLocalRandom.current().nextInt(off.length)];
@@ -207,6 +198,21 @@ final class Ghost extends PacketListenerAbstract {
         }
         if (!pool.isEmpty()) return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
         return madeUp();
+    }
+
+    private void loadNames() {
+        nameCacheAt = System.currentTimeMillis();
+        Bukkit.getScheduler().runTaskAsynchronously(g, () -> nameCache = sampleNames());
+    }
+
+    private static String[] sampleNames() {
+        OfflinePlayer[] all = Bukkit.getOfflinePlayers();
+        List<String> pick = new ArrayList<>();
+        for (int i = 0; i < Math.min(all.length, 400); i++) {
+            String n = all[ThreadLocalRandom.current().nextInt(all.length)].getName();
+            if (n != null && VALID.matcher(n).matches()) pick.add(n);
+        }
+        return pick.toArray(new String[0]);
     }
 
     private static String madeUp() {
