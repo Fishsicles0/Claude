@@ -61,12 +61,13 @@ final class GapModsTest {
         ctx.runOnClient(c -> { c.setScreen(null); c.options.setCameraType(CameraType.FIRST_PERSON); });
         sp.getServer().runCommand("gamerule send_command_feedback false");
         sp.getServer().runCommand("gamerule show_advancement_messages false");
-        dynamicLights(ctx, sp);
-        tooltips(ctx, sp);
-        hotbar(ctx, sp);
-        afk(ctx, sp);
-        spawners(ctx, sp);
-        animations(ctx, sp);
+        String part = System.getProperty("evade.gap", ""); // -Devade.gap=body: only that part
+        if (part.isEmpty() || part.equals("lights")) dynamicLights(ctx, sp);
+        if (part.isEmpty() || part.equals("items")) { tooltips(ctx, sp); hotbar(ctx, sp); }
+        if (part.isEmpty() || part.equals("afk")) { afk(ctx, sp); spawners(ctx, sp); }
+        if (part.isEmpty() || part.equals("poses")) animations(ctx, sp);
+        if (part.isEmpty() || part.equals("body")) body(ctx, sp);
+        if (part.isEmpty() || part.equals("panorama")) panorama(ctx, sp);
         sp.getServer().runCommand("time set day");
         sp.getServer().runCommand("clear @a");
         sp.getServer().runCommand("gamemode creative @a");
@@ -335,5 +336,95 @@ final class GapModsTest {
         s.runCommand("kill @e[type=!player]");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(x -> x.contains("Player Animations"))), "Player Animations: no movement fails");
         on(ctx, PlayerAnimations.class, false);
+    }
+
+    // ------------------------------------------------------------------ first-person body
+
+    private static void body(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("clear @a");
+        s.runCommand("tp @a 30.5 -60 31.5 0 75");
+        ctx.runOnClient(c -> { c.options.setCameraType(CameraType.FIRST_PERSON); });
+        ctx.waitFor(c -> c.player.getXRot() > 70, 60);
+        ctx.waitTicks(10);
+        double grass = brightness(ctx.takeScreenshot("body-off"));
+        on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, true);
+        ctx.waitTicks(5);
+        double skin = brightness(ctx.takeScreenshot("body-skin"));
+        check(Math.abs(grass - skin) > 5, String.format(Locale.ROOT, "First-Person Body: looking down shows you (brightness %.1f, %.1f without)", skin, grass));
+        for (String p : new String[]{"head helmet", "chest chestplate", "legs leggings", "feet boots"})
+            s.runCommand("item replace entity @a armor." + p.split(" ")[0] + " with diamond_" + p.split(" ")[1]);
+        s.runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("body-armour");
+        ctx.getInput().holdKey(o -> o.keyShift);
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("body-sneaking");
+        ctx.getInput().releaseKey(o -> o.keyShift);
+        s.runCommand("tp @a 30.5 -60 31.5 0 0");
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("body-ahead");
+        ctx.runOnClient(c -> c.setScreen(new InventoryScreen(c.player)));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("body-inventory");
+        ctx.runOnClient(c -> { c.setScreen(null); c.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("body-third-person");
+        ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+        s.runCommand("summon horse 30.5 -60 31.5 {Tame:1b,NoAI:1b,Silent:1b,equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}");
+        ctx.waitTicks(5);
+        s.runCommand("ride @p mount @e[type=horse,limit=1]");
+        s.runCommand("rotate @p 0 55");
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("body-horse");
+        s.runCommand("ride @p dismount");
+        s.runCommand("kill @e[type=!player]");
+        on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, false);
+        check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(x -> x.contains("First-Person Body"))), "First-Person Body: standing, sneaking, riding and the inventory work");
+    }
+
+    // ------------------------------------------------------------------ your own panorama
+
+    private static void panorama(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("gamemode creative @a");
+        s.runCommand("tp @a 30.5 -60 31.5 0 0");
+        String[] walls = {"27 -60 41 33 -55 41 blue", "20 -60 28 20 -55 34 yellow", "27 -60 21 33 -55 21 red", "41 -60 28 41 -55 34 lime"};
+        for (String w : walls) s.runCommand("fill " + w + "_concrete");
+        on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, true);
+        ctx.waitTicks(20);
+        var title = net.evadeclient.module.misc.TitleScreenModule.class;
+        ctx.runOnClient(c -> { c.player.setXRot(20); c.player.setYRot(0); mod(title).background.set("Panorama"); c.setScreen(new net.evadeclient.gui.EvadeTitleScreen()); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("panorama-game");
+        long before = net.evadeclient.gui.title.OwnPanorama.takenAt();
+        ctx.runOnClient(c -> mod(title).takePanorama.clickAction().run());
+        ctx.waitFor(c -> mod(title).background.is("My Panorama") && net.evadeclient.gui.title.OwnPanorama.takenAt() > before, 800);
+        check(ctx.computeOnClient(c -> Math.abs(c.player.getXRot() - 20) < 0.1 && !c.options.hideGui && c.getMainRenderTarget().width == c.getWindow().getWidth()),
+                "My Panorama: your view and the window are as they were after taking one");
+        ctx.takeScreenshot("panorama-taken");
+        Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade/panorama");
+        try {
+            BufferedImage front = ImageIO.read(dir.resolve("panorama_0.png").toFile());
+            int mid = front.getRGB(front.getWidth() / 2, front.getHeight() * 45 / 100);
+            check(front.getWidth() == net.evadeclient.gui.title.OwnPanorama.SIZE && front.getHeight() == front.getWidth(), "My Panorama: pictures are " + front.getWidth() + " px square");
+            check((mid & 255) > (mid >> 16 & 255) * 2, "My Panorama: the first picture looks the way you faced (" + Integer.toHexString(mid) + ")");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        ctx.runOnClient(c -> c.setScreen(new net.evadeclient.gui.EvadeTitleScreen()));
+        ctx.waitTicks(30);
+        for (int turn = 0; turn < 360; turn += 90) {
+            float t = turn;
+            ctx.runOnClient(c -> { if (c.gameRenderer.getPanorama() instanceof net.evadeclient.mixin.RotatingCubeMapAccessor a) a.evade$setTurn(t); });
+            ctx.waitTicks(1);
+            ctx.takeScreenshot("panorama-mine-" + turn);
+        }
+        ctx.runOnClient(c -> mod(title).background.set("Panorama"));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("panorama-back");
+        ctx.runOnClient(c -> c.setScreen(null));
+        on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, false);
+        for (String w : walls) s.runCommand("fill " + w.substring(0, w.lastIndexOf(' ')) + " air");
     }
 }

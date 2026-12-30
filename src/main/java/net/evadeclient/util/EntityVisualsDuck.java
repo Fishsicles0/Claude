@@ -18,4 +18,8 @@ public interface EntityVisualsDuck {
     /** What a player is doing (Player Animations), or null. */
     Object evade$pose();
     void evade$setPose(Object pose);
+
+    /** First-Person Body: this is you, seen from your own eyes, so no head or arms. */
+    boolean evade$bodyOnly();
+    void evade$setBodyOnly(boolean only);
 }

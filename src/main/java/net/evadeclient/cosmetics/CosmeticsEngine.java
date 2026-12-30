@@ -152,6 +152,7 @@ public final class CosmeticsEngine {
         d.alpha = alpha;
         d.self = self;
         d.hidden = 0;
+        d.bodyOnly = false;
         d.lod = self ? CosmeticLod.FULL : CosmeticLod.of(d.lod, dist, wearers());
         if (d.lod != CosmeticLod.FROZEN) d.time = s.ageInTicks / 20f;
         if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);

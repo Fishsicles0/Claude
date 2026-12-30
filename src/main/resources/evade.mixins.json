@@ -183,6 +183,8 @@
     "ReplayPovSkinMixin",
     "CosmeticsPlayerRendererMixin",
     "PlayerAnimationsMixin",
+    "FirstPersonBodyMixin",
+    "OwnPanoramaMixin",
     "CosmeticsEmotePoseMixin",
     "CosmeticsHeldItemMixin",
     "CosmeticsHeldItemFeatureMixin",

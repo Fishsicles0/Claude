@@ -69,6 +69,9 @@ public final class SettingLayout {
         mod("Player Animations", """
                 Movements: Eating & Drinking, Holding Maps, Rowing, Climbing
                 """);
+        mod("First-Person Body", """
+                Place: Distance Behind
+                """);
         mod("AFK Timer", """
                 Counting: Start After (s), Show What Happened
                 Alerts: Damage Alert, Welcome Back, Disconnect Time
@@ -264,7 +267,7 @@ public final class SettingLayout {
                 """);
         mod("Title Screen", """
                 Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version, Evade Pause Menu
-                Background: Background, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
+                Background: Background, Take My Panorama, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
                 Accessibility: Reduce Motion
                 """);
         mod("Sound Tweaks", """

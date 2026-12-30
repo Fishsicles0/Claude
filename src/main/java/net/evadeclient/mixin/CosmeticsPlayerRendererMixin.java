@@ -15,9 +15,16 @@ public abstract class CosmeticsPlayerRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
     private void evade$cosmetics(Avatar entity, AvatarRenderState state, float tickDelta, CallbackInfo ci) {
+        ((net.evadeclient.util.EntityVisualsDuck) state).evade$setBodyOnly(false);
         net.evadeclient.module.visuals.PlayerAnimations.extract(entity, state, tickDelta);
         CosmeticsEngine.extract(entity, state);
         // after Cosmetics: layers a worn outfit turned off stay off
         net.evadeclient.module.visuals.SkinLayers3D.extract(entity, state);
+    }
+
+    /** First-Person Body stands a little behind the camera. */
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getRenderOffset(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"))
+    private net.minecraft.world.phys.Vec3 evade$behindCamera(net.minecraft.world.phys.Vec3 offset, AvatarRenderState state) {
+        return net.evadeclient.module.visuals.FirstPersonBody.offset(state, offset);
     }
 }

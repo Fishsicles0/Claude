@@ -66,6 +66,7 @@ public class ModuleManager {
         register(new Nametags());
         register(new OldAnimations());
         register(new PlayerAnimations());
+        register(new FirstPersonBody());
         register(new ItemPhysics());
         register(new ShinyPots());
         register(new EnchantGlint());

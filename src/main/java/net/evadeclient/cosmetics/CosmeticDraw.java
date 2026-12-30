@@ -79,16 +79,16 @@ public final class CosmeticDraw {
 
     /** Everything {@code d} shows on {@code model} (posed for this frame). */
     public static void player(RenderData d, PlayerModel model, AvatarRenderState s, PoseStack m, Sink sink, int light) {
-        if (d.capeElytra) CapeElytra.draw(d, s, m, sink, light);
+        if (d.capeElytra && !d.bodyOnly) CapeElytra.draw(d, s, m, sink, light);
         for (Slot slot : BODY_SLOTS) {
-            if (!d.shows(slot)) continue;
+            if (!d.shows(slot) || d.bodyOnly && slot != Slot.OUTFIT) continue;
             Loadout.Worn worn = d.loadout.get(slot);
             CosmeticItem item = CosmeticsCatalog.get(worn.id());
             if (item == null || item.slot != slot) continue;
             model(d, model, s, m, sink, light, item, slot, item.colorFor(worn), worn.finish());
         }
         // an emote's prop (a kitten to pat): the emote's own model, shown only while it plays
-        if (d.emote != null && d.emote.item().hasModel()) model(d, model, s, m, sink, light, d.emote.item(), Slot.EMOTE, -1, CosmeticFinish.STANDARD);
+        if (d.emote != null && !d.bodyOnly && d.emote.item().hasModel()) model(d, model, s, m, sink, light, d.emote.item(), Slot.EMOTE, -1, CosmeticFinish.STANDARD);
     }
 
     private static void model(RenderData d, PlayerModel model, AvatarRenderState s, PoseStack m, Sink sink, int light,
@@ -110,9 +110,10 @@ public final class CosmeticDraw {
             if (b.part() == null) continue;
             int a = Math.round(255 * Math.max(0, Math.min(1, d.alpha * b.alpha)));
             if (a <= 3) continue;
-            m.pushPose();
             CosmeticModel.Bone root = b;
             while (root.parent != null) root = root.parent;
+            if (d.bodyOnly && (root.attach == CosmeticModel.Attach.HEAD || root.attach == CosmeticModel.Attach.RIGHT_ARM || root.attach == CosmeticModel.Attach.LEFT_ARM)) continue;
+            m.pushPose();
             attach(model, root.attach, m);
             if (outward && root.attach == CosmeticModel.Attach.BODY) m.translate(0f, -0.053125f, 0.06875f);
             if (cm.scale != 1f) {
