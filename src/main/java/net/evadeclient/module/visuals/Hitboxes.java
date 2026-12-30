@@ -50,29 +50,43 @@ public class Hitboxes extends Module {
     @Override
     protected void onEnable() {
         turnedViewOn = false;
+        //#if MC1218
+        //$$ if (!showWithMod.get() || viewOn()) return;
+        //$$ mc.getEntityRenderDispatcher().setRenderHitBoxes(true);
+        //$$ turnedViewOn = true;
+        //#else
         if (!showWithMod.get() || mc.debugEntries == null) return;
         var id = net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES;
         if (!mc.debugEntries.isCurrentlyEnabled(id)) {
             mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON);
             turnedViewOn = true;
         }
+        //#endif
     }
 
     @Override
     protected void onDisable() {
         // Only undo our own switch: F3+B pressed in between leaves the player's choice alone.
+        //#if MC1218
+        //$$ if (turnedViewOn) mc.getEntityRenderDispatcher().setRenderHitBoxes(false);
+        //#else
         if (turnedViewOn && mc.debugEntries != null) {
             var id = net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES;
             if (mc.debugEntries.isCurrentlyEnabled(id))
                 mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.NEVER);
         }
+        //#endif
         turnedViewOn = false;
     }
 
     /** Whether the game is drawing hitboxes right now (F3+B or this module). */
     public static boolean viewOn() {
         var mc = net.minecraft.client.Minecraft.getInstance();
+        //#if MC1218
+        //$$ return mc.getEntityRenderDispatcher() != null && mc.getEntityRenderDispatcher().shouldRenderHitBoxes();
+        //#else
         return mc.debugEntries != null && mc.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES);
+        //#endif
     }
 
     public static Hitboxes active() {
