@@ -390,7 +390,7 @@ POSTS = {
         _p("⚔️ How HCF works", (
             "Make a team, claim land, build a base and raid everyone else's.\n\n"
             "**Your first 10 minutes**\n"
-            "**1.** `/starterkit` for free tools and food, `/reclaim` for a free pack.\n"
+            "**1.** You get a starter kit when you arrive. Type `/reclaim` for a free pack on top.\n"
             "**2.** `/f create <name>`, or find a team in #faction-recruitment. `/lff` tells team leaders you're looking.\n"
             "**3.** Walk out along one of the four roads and claim past the warzone with `/f claim`.\n"
             "**4.** `/f sethome`, then build. New players can't be hurt for their first hour, or until `/pvp enable`.\n\n"
