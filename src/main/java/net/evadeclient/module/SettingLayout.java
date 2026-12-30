@@ -436,7 +436,7 @@ public final class SettingLayout {
                 Manage: Waypoint Manager, Default Color, Random Colors
                 Deaths: Death Points, Keep Deaths<Death Points, Death Message<Death Points, Clear Death On Arrival<Death Points, Death Color<Death Points, Expire After
                 Labels: Label, Show Coordinates, Y Difference, Label Scale, Details On Look, Look Angle<Details On Look
-                In the world: Outline Box, Fill Opacity, Line Width, Beams, Beam Style<Beams, Beam Height<Beams, Other Dimension, Hide Within, Max Distance, Arrival Distance
+                In the world: Outline Box, Fill Opacity, Line Width, Beams, Beam Style<Beams, Beam Height<Beams, Other Dimension, Hide Within, Max Distance, Arrival Distance, Server Waypoints
                 Off screen: Off-Screen Arrows, Arrow Radius, Direction HUD Markers
                 """);
         mod("World Map", """

@@ -102,8 +102,8 @@ public class Waypoints extends Module {
     /**
      * A point as drawn this tick: its own position, or for a point from the other dimension (Overworld and Nether
      * only) the matching position here, with {@code converted} set. {@code distance} is from your feet;
-     * {@code target} marks the point set with {@code .wp target}. {@code server} marks a point a server added through
-     * the Evade Server API (never saved; {@code beam} off means it asked for no beam). Sorted far to near, so near
+     * {@code target} marks the point set with {@code .wp target}. {@code server} marks a point a server added (Evade
+     * Server API or Apollo; never saved; {@code beam} off means it asked for no beam). Sorted far to near, so near
      * labels end up on top.
      */
     public record Shown(Point point, int x, int y, int z, boolean converted, int color, double distance, boolean target,
@@ -211,6 +211,8 @@ public class Waypoints extends Module {
             .describe("Hide points closer than this many blocks (your target always shows). 0 shows them all."));
     private final NumberSetting maxDistance = add(new NumberSetting("Max Distance", 0, 0, 10000, 100)
             .describe("Hide points further away than this many blocks (your target always shows). 0 shows them at any distance."));
+    private final BooleanSetting serverWaypoints = add(new BooleanSetting("Server Waypoints", true)
+            .describe("Show the waypoints servers send to players on other clients. Those servers may then count you as one of those players."));
     // -- navigation
     private final ModeSetting offScreenArrows = add(new ModeSetting("Off-Screen Arrows", "Target", "Off", "Target", "All")
             .describe("Arrows around the crosshair pointing to points that are off screen: your target only, or all of them."));
@@ -523,6 +525,12 @@ public class Waypoints extends Module {
     public static int deathColor() {
         Waypoints w = instance;
         return (w == null ? DEATH_COLOR : w.deathColor.get()) | 0xFF000000;
+    }
+
+    /** Whether to ask servers for the waypoints they send to other clients (see {@link net.evadeclient.api.ApolloWaypoints}). */
+    public static boolean wantsOtherServerWaypoints() {
+        Waypoints w = instance;
+        return w != null && w.isEnabled() && w.serverWaypoints.get();
     }
 
     /** Whether the Direction HUD should mark these points (Direction HUD Markers). */
