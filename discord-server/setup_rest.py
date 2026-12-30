@@ -258,12 +258,17 @@ class Setup:
             (f"{short}: spam", 3, {}, [block, *notify], staff),
             (f"{short}: mention raids", 5, {"mention_total_limit": 5, "mention_raid_protection_enabled": True},
              [block, *notify, timeout], staff),
-            (f"{short}: scams and grabbers", 1, {"keyword_filter": layout.SCAM_KEYWORDS},
+            (f"{short}: scams and grabbers", 1, {"keyword_filter": layout.SCAM_KEYWORDS,
+                                                 "regex_patterns": getattr(layout, "SCAM_REGEX", [])},
              [block, *notify, timeout], staff),
-            (f"{short}: invite links", 1, {"regex_patterns": layout.INVITE_REGEX}, [block, *notify], staff),
+            (f"{short}: invite links", 1, {"regex_patterns": layout.INVITE_REGEX,
+                                           "allow_list": getattr(layout, "INVITE_ALLOW", [])}, [block, *notify], staff),
             (f"{short}: impersonation and scam profiles", 6, {"keyword_filter": layout.PROFILE_KEYWORDS},
              [{"type": 4, "metadata": {}}, *notify], staff),
         ]
+        if getattr(layout, "RISKY_REGEX", None):
+            rules.append((f"{short}: risky links", 1, {"regex_patterns": layout.RISKY_REGEX,
+                                                       "allow_list": getattr(layout, "RISKY_ALLOW", [])}, [block, *notify], staff))
         try:
             existing = {r["name"]: r for r in self.api("GET", f"/guilds/{self.gid}/auto-moderation/rules")}
         except RuntimeError as e:
@@ -330,7 +335,8 @@ class Setup:
             return f"https://discord.com/channels/{self.gid}/{self.channels[target[1:]]['id']}"
         return target
 
-    def posts(self):
+    def posts(self, only=None):
+        """All posts, or just the channels in ``only``."""
         try:
             if not layout.CLIENT.get("site"):
                 raise LookupError("no website for this server")
@@ -342,6 +348,8 @@ class Setup:
             self.warn(f"couldn't read the website, using the static posts in the layout: {e}")
             all_posts = layout.POSTS
         for key, specs in all_posts.items():
+            if only is not None and key not in only:
+                continue
             ch = self.channels.get(key)
             if not ch or ch["type"] not in (TEXT, NEWS):
                 continue

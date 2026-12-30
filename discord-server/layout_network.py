@@ -36,7 +36,7 @@ SECURITY = {
     "max_open_tickets": 1,
     "ticket_cooldown": 300,
     "members_can_invite": True,      # let players invite friends to the network's Discord
-    "verification_level": "low",     # verified email, no waiting
+    "verification_level": "medium",  # the Discord account must be 5 minutes old; stops throwaway raid accounts
     "verify_mode": "none",           # no Verify step
 }
 
@@ -63,7 +63,7 @@ ROLES = [
     {"key": "media", "name": "Media", "color": 0xF783AC, "hoist": True},
     {"key": "bot", "name": "Bot", "color": 0x95A5A6, "hoist": True,
      "perms": ["view_channel", "send_messages", "embed_links", "attach_files", "read_message_history",
-               "add_reactions", "use_external_emojis", "manage_webhooks"]},
+               "add_reactions", "use_external_emojis"]},
     {"key": "member", "name": "Player", "color": 0x99AAB5, "perms": _BASE},
     # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
     {"key": "game-chat", "name": "Game Chat", "color": 0xC92A2A},
@@ -150,7 +150,8 @@ CATEGORIES = [
         {"key": "bug-reports", "type": "forum", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
          "tags": ["Hub", "HCF", "Kit PvP", "Duels", "Discord", "Fixed"], "renamed_tags": {"Practice": "Duels"},
          "topic": ("One bug per post. Tag the realm.\n\n**IGN:**\n**What happened:**\n**How to make it happen again:**\n"
-                   "Add a screenshot or clip. Using a bug instead of reporting it breaks the rules.")},
+                   "Add a screenshot or clip. Dupes and exploits go in a private ticket instead (#create-ticket), so nobody copies them. "
+                   "Using a bug instead of reporting it breaks the rules.")},
         {"key": "suggestions", "type": "forum", "emoji": "💡", "name": "suggestions", "slowmode": 60, "reaction": "👍",
          "tags": ["Hub", "HCF", "Kit PvP", "Duels", "Discord", "Accepted", "Denied"], "renamed_tags": {"Practice": "Duels"},
          "topic": ("One idea per post, tagged with the realm. Search first so it's not a repeat.\n"
@@ -201,6 +202,8 @@ CATEGORIES = [
         # typed here is relayed into game chat.
         {"key": "anticheat", "emoji": "🛰️", "name": "staff-alerts", "perms": STAFF_RO,
          "topic": "Reports and anti-cheat alerts from the server (DiscordSRV channel \"staff\"). Read-only."},
+        {"key": "automod-log", "emoji": "🧹", "name": "automod-log", "perms": STAFF_RO,
+         "topic": "Every message AutoMod blocked: who, where and which rule. No pings. Read-only."},
         {"key": "ticket-transcripts", "emoji": "📁", "name": "ticket-transcripts", "perms": STAFF_RO,
          "topic": "A transcript of every closed ticket."},
     ]},
@@ -270,7 +273,7 @@ ONBOARDING = {
 COMMUNITY = True  # forums, news channels, onboarding, welcome screen
 NO_BOT = True   # no always-on bot here: DiscordSRV does the game chat, AutoMod the moderation
 AFK_CHANNEL = "afk"
-AUTOMOD_ALERT_CHANNEL = None  # AutoMod just blocks; nobody needs to watch alerts
+AUTOMOD_ALERT_CHANNEL = "automod-log"  # staff can see what was blocked and undo a mistake
 LOCKDOWN_CATEGORIES = ["community", "gamechat", "hcf", "kitpvp"]
 
 TICKET_TYPES = [{"key": "support", "label": "Support", "emoji": "🆘", "staff": TICKET_STAFF}]
@@ -279,13 +282,41 @@ HELP_LINES = []
 LEGAL_PAGES = False
 LEGAL_NOTE = ""
 
+# AutoMod never bans. Scams and mention raids: message blocked + 10 minute timeout. Everything else: blocked only.
+# Limits: 10 patterns of 260 characters per rule, Rust regex (no lookahead, and no big {0,300} counts: Discord says the pattern is too big). tests/test_automod.py runs every pattern
+# against scams it must catch and normal chat it must leave alone; add a line there when you change one.
 SCAM_KEYWORDS = [
     "*free nitro*", "*nitro for free*", "*discord.gift*", "*steamcommunity.ru*", "*grabify*",
-    "*iplogger*", "*free minecraft account*", "*alt generator*", "*free rank*", "*rank generator*",
-    "*token grabber*",
+    "*iplogger*", "*iplis.ru*", "*2no.co*", "*yip.su*", "*02ip.ru*", "*blasze.tk*",
+    "*free minecraft account*", "*alt generator*", "*free rank*", "*rank generator*", "*token grabber*",
 ]
-PROFILE_KEYWORDS = ["*evade staff*", "*evade admin*", "*discord staff*", "*free nitro*"]
-INVITE_REGEX = [r"(discord\.gg|discord(app)?\.com/invite|dsc\.gg)/\S+"]
+_TLD = r"\.(com|gg|gift|gifts|ru|org|net|info|app|xyz|click|site|online|top|link|shop|pro|club)\b"
+SCAM_REGEX = [
+    # Look-alike Discord and Steam addresses
+    r"(?i)\b(dlscord|dlsc[o0]rd|d1sc[o0]rd|discrod|disocrd|discorcl|dicsord|diskord|discorb|disc0rd|discord-?(gift|nitro|promo|event|free|claim)s?)[a-z0-9-]*" + _TLD,
+    r"(?i)\b(stearn|steamcomm?un?n?lt|steamcomnun|steamcomunn?it|steamncommun|sleamcommun|steamcommunnit|steamconmunit)[a-z0-9-]*" + _TLD,
+    # A link that shows one address and opens another
+    r"(?i)\[\s*(https?://|www\.|steamcommunity\.|discord\.)[^\]]*\]\(\s*<?https?://",
+    r"(?i)\bclaim\s+(your\s+)?(free\s+)?(discord\s+)?nitro\b",
+    # Hacked accounts posting a link to everyone
+    r"(?i)@(everyone|here)\b[\s\S]*https?://",
+    r"(?i)\b(mr\s?beast|elon\s?musk)\b[\s\S]*\b(casino|crypto|btc|bitcoin)\b",
+]
+# Blocked without a timeout, because an honest player could post one.
+RISKY_REGEX = [
+    r"(?i)https?://\S+\.(exe|scr|bat|cmd|msi|vbs|ps1|jar)\b",                                          # straight to a program
+    r"(?i)\b(bit\.ly|tinyurl\.com|shorturl\.at|is\.gd|cutt\.ly|rb\.gy|goo\.su|rebrand\.ly|adf\.ly|linkvertise\.com)/\S+",  # hidden address
+    r"(?i)\b(try|test|play|check)\s+(out\s+)?(my|our)\s+(new\s+|indie\s+|first\s+)*game\b",            # how account stealers are spread
+]
+RISKY_ALLOW = ["*evadeclient.com*", "*evadenetwork.com*", "*modrinth.com*"]
+PROFILE_KEYWORDS = ["*evade staff*", "*evade admin*", "*evade owner*", "*evade support*", "*evade network*", "*discord staff*",
+                    "*discord support*", "*modmail*", "*free nitro*", "*discord.gg/*"]
+INVITE_REGEX = [
+    r"(?i)(discord\s?\.\s?gg|discord(app)?\.com/invite|dsc\.gg|invite\.gg|discord\.me)\s?/\s?\S+",
+    r"(?i)\b(play|mc|join|hub|pvp)\.[a-z0-9-]+\.(net|com|org|gg|club|fun|xyz|me|us|eu|lol|pro)\b",      # other servers' addresses (rule 3)
+]
+# Our own invites and addresses. Evade Network: KPJ3TwpQdm, awtakx6Bhy. Evade Client: BxXAv6kvtw.
+INVITE_ALLOW = ["*discord.gg/kpj3twpqdm*", "*discord.gg/awtakx6bhy*", "*discord.gg/bxxav6kvtw*", "*evadenetwork.com*", "*evadeclient.com*"]
 
 
 IMG = ("https://raw.githubusercontent.com/fishsicles0/claude/cd42250f2dc25dba08f7b9a7cdff1b9137b0d7ab"
@@ -334,7 +365,17 @@ POSTS = {
         "**7. Follow Discord's Terms of Service.**\n\n"
         "**On HCF:** teams of 5 at most, no teaming with other teams, and no logging out to dodge a fight. More in #hcf-info.\n\n"
         "**Seen a cheater?** `/report <name> <why>` in game, or a ticket in #create-ticket with a clip.\n"
-        "**Punished unfairly?** `/appeal` in game or an appeal ticket. Someone who wasn't involved reads it."), image="rules")],
+        "**Punished unfairly?** `/appeal` in game or an appeal ticket. Someone who wasn't involved reads it."), image="rules"),
+        _p("🔒 Keep your account safe", (
+            "• **Staff never DM you first** or ask for your password, email or a login code. The only messages you get from us are from "
+            "the Evade Network bot, like the copy of a closed ticket.\n"
+            "• **Real staff have the Staff, Admin or Owner role here.** Click their name to check.\n"
+            "• **Free Nitro, free ranks, \"test my game\" and QR codes** are how accounts get stolen. If a friend sends one, "
+            "their account may be hacked.\n"
+            "• **Never run a mod or program** a stranger sends you.\n"
+            "• **Turn on two-factor authentication** on Discord and on your Microsoft account.\n\n"
+            "**Clicked something bad?** Change your Discord password, which signs everyone else out. Then open a ticket in #create-ticket.\n"
+            "**Message blocked by mistake?** Tell us in a ticket too."))],
     "announcements": [_p("📢 Announcements", "Network news and big updates. Want a ping? " + ROLES_HINT)],
     "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here, automatically after each server update. "
                       "Follow this channel to get updates in your own server.")],
@@ -368,6 +409,12 @@ POSTS = {
         "• In game, use `/punish <player>`: it picks the right step and keeps the history.\n"
         "• On Discord: warn, then time out, then kick. Bans are for Admins.\n"
         "• The anti-cheat only raises alerts. Watch the player before you act.\n\n"
+        "**AutoMod**\n"
+        "• It blocks slurs, spam, scams, invites and other servers' addresses. Each one is in #automod-log.\n"
+        "• Scams and mention raids also get a 10 minute timeout. It never bans. If it got one wrong, right-click the member and remove the timeout.\n\n"
+        "**Hacked account or raid**\n"
+        "• Someone suddenly posts scam links? Time them out for a day and delete the messages. Don't ban: the owner usually gets the account back.\n"
+        "• Lots of new accounts at once? An Admin can pause invites in Server Settings > Safety Setup.\n\n"
         "**Bot commands**\n"
         "`/ticket-add` `/ticket-remove` `/close` · `/giveaway start` · `/poll` · `/changelog` · `/say`\n\n"
         "**Your account**\n"
