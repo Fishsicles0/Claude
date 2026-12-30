@@ -110,6 +110,6 @@ public class StreamerMode extends Module {
         int x = ctx.guiWidth() - w - 3, y = 3;
         Theme.pill(ctx, x, y, x + w, y + 11, Theme.alpha(0xFF000000, 0.55f));
         Theme.disc(ctx, x + 4, y + 3, 5, Theme.RED);
-        UiFont.draw(ctx, mc.font, label, x + 11, y + 3, Theme.TEXT, UiFont.Role.TINY, smooth);
+        UiFont.draw(ctx, mc.font, label, x + 11, y + 3, Theme.HUD_TEXT, UiFont.Role.TINY, smooth);
     }
 }

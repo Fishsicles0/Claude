@@ -58,6 +58,9 @@ public class PickupFeedHud extends HudElementModule {
 
     private final List<Entry> entries = new ArrayList<>();
 
+    @Override
+    protected int extraPad() { return 2; }
+
     public PickupFeedHud() {
         super("Pickup Feed", "Lists what you just picked up, like \"+12 Oak Log\", then fades it out.", -1, -200);
     }
@@ -173,8 +176,8 @@ public class PickupFeedHud extends HudElementModule {
             int cut = full.indexOf(' ');
             String count = cut > 0 ? full.substring(0, cut) : full;
             Component cc = styled(count), rest = styled(cut > 0 ? full.substring(cut) : "");
-            ctx.drawString(font, cc, tx, y + 4, Theme.alpha(countColor.get(), a), shadow.get());
-            ctx.drawString(font, rest, tx + font.width(cc), y + 4, Theme.alpha(color.get(), a), shadow.get());
+            net.evadeclient.hud.HudDraw.text(ctx, font, cc, tx, y + 4, Theme.alpha(countColor.get(), a), shadow.get());
+            net.evadeclient.hud.HudDraw.text(ctx, font, rest, tx + font.width(cc), y + 4, Theme.alpha(color.get(), a), shadow.get());
         }
     }
 }

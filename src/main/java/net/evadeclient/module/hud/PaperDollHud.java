@@ -32,6 +32,9 @@ public class PaperDollHud extends HudElementModule {
     public final ModeSetting pose = add(new ModeSetting("Pose", "Live", "Live", "Standing")
             .describe("Live copies what you’re doing (walking, sneaking, swinging). Standing keeps the model still and upright."));
 
+    @Override
+    protected int extraPad() { return 2; }
+
     public PaperDollHud() {
         super("Paper Doll", "Your own player model on the HUD, facing you, fixed or spinning.", -1, 330);
     }

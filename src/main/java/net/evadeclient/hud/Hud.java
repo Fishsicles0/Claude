@@ -89,6 +89,7 @@ public final class Hud {
             HudStacks.apply(sw, sh, false);
             // Shared column widths, the safe margin and push-apart (render-only offsets, cleared below).
             HudFlow.apply(EvadeClient.modules.hudElements(), sw, sh);
+            for (HudElementModule el : EvadeClient.modules.hudElements()) if (el.isEnabled() && el.shouldShow()) el.followLight(sw, sh);
             // HUD Refresh: widgets that don't move every frame come from the HUD cache's texture (see HudCache),
             // drawn under the ones that do.
             if (HudCache.active()) {

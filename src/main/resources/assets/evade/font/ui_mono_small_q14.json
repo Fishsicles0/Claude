@@ -1,0 +1,5 @@
+{"providers":[
+ {"type":"space","advances":{" ":4.285714,"\u00a0":4.285714}},
+ {"type":"ttf","file":"evade:jetbrains-mono-medium.ttf","size":7.142857,"oversample":3.5,"shift":[0.0,-1.142857]},
+ {"type":"reference","id":"minecraft:default"}
+]}

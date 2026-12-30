@@ -83,6 +83,8 @@ public class FpsHud extends TextHudModule {
             case "144" -> Integer.toString(fps);
             default -> fps + " FPS";
         });
+        // Compact: the frame rate alone.
+        if (compact.get()) return new ArrayList<>(List.of(line.toString()));
         if (showLow.get()) line.append(" · 1% ").append(Math.round(low));
         if (showFrameTime.get()) line.append(" · ").append(String.format(Locale.ROOT, "%.1f ms", frameMs));
         if (!showCap.is("Off")) line.append(" · ").append(cap());

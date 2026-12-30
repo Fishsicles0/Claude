@@ -343,7 +343,7 @@ public class Zoom extends Module {
         try {
             Theme.round(ctx, x, y, x + w, y + h, Theme.HUD_BG, Theme.R_HUD);
             Theme.fill(ctx, x + 2, y, x + w - 2, y + 1, Theme.RED | 0xFF000000);
-            UiFont.draw(ctx, tr, text, x + (w - tw) / 2, y + 3, Theme.TEXT, UiFont.Role.STRONG, smooth);
+            UiFont.draw(ctx, tr, text, x + (w - tw) / 2, y + 3, Theme.HUD_TEXT, UiFont.Role.STRONG, smooth);
         } finally {
             Theme.fade = was;
         }

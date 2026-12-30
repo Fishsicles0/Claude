@@ -35,7 +35,7 @@ import java.util.Locale;
  * never works a player's health out by itself.
  */
 public class TargetHud extends HudElementModule {
-    private static final int FACE = 24, PAD = 5, SAMPLE_ARMOR = 4;
+    private static final int FACE = 22, PAD = 4;
     /** Vanilla draws the score under a name up to this far away. */
     private static final double SCORE_RANGE_SQ = 100;
     /** How long a player may be out of sight before the card goes: short, so passing a fence post doesn't flicker. */
@@ -55,8 +55,11 @@ public class TargetHud extends HudElementModule {
     private int hiddenFor;
 
     public TargetHud() {
-        super("Target HUD", "The player you're fighting: name, distance and armor, only while you can see them.", 4, 160);
+        super("Target HUD", "The player you're fighting: name, distance and armor, only while you can see them.", CENTER, -96);
     }
+
+    @Override
+    protected int extraPad() { return 1; }
 
     /** The player on the card right now, or null. */
     public Player target() { return target; }
@@ -133,36 +136,38 @@ public class TargetHud extends HudElementModule {
             empty = true;
             return;
         }
-        boolean sample = t == mc.player, smooth = smoothFont.get();
-        Component name = trimmed(sample ? HudDraw.styled("Player", smooth) : withFont(name(t), smooth));
-        String distance = !showDistance.get() ? null
-                : String.format(Locale.ROOT, "%.1f blocks", sample ? 3.0 : mc.player.distanceTo(t));
-        Component health = !showHealth.get() ? null : sample ? null : serverHealth(t);
-        int lines = 1 + (distance == null ? 0 : 1) + (health == null ? 0 : 1);
-        int textW = mc.font.width(name);
-        if (distance != null) textW = Math.max(textW, HudDraw.width(distance, smooth));
-        Component healthText = health == null ? null : trimmed(withFont(health, smooth));
-        if (healthText != null) textW = Math.max(textW, mc.font.width(healthText));
-
-        int head = Math.max(FACE, lines * 11 - 2);
-        width = Math.max(PAD * 2 + FACE + 6 + textW, showArmor.get() ? PAD * 2 + SAMPLE_ARMOR * 18 - 2 : 0);
-        width = Math.max(width, 96); // steady while names and distances change
-        height = PAD * 2 + head + (showArmor.get() ? 20 : 0);
+        boolean sample = t == mc.player, smooth = smoothFont.get(), small = compact.get();
+        Component name = trimmed(sample ? styled("Player") : withFont(name(t), smooth));
+        String distance = !showDistance.get() ? null : String.format(Locale.ROOT, "%.1f m", sample ? 3.0 : mc.player.distanceTo(t));
+        Component health = !showHealth.get() || sample ? null : serverHealth(t);
+        if (health != null) health = trimmed(withFont(health, smooth));
+        boolean gear = showArmor.get() && !small;
+        int face = small ? 12 : FACE;
+        int distW = distance == null ? 0 : mc.font.width(styledNum(distance)) + 8;
+        // One line (name, distance) or two (health under them); compact puts the health where the distance was.
+        int textW = Math.max(small ? 60 : 84, mc.font.width(name) + distW); // steady while names and distances change
+        if (health != null) textW = Math.max(textW, mc.font.width(health));
+        if (gear) textW = Math.max(textW, 4 * 17);
+        int lines = health == null ? 1 : 2, head = Math.max(face, lines * 11 - 2);
+        width = PAD + face + 6 + textW + PAD;
+        height = PAD + head + (gear ? 20 : 0) + PAD;
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
 
-        PlayerFaceRenderer.draw(ctx, t.getSkin(), left + PAD, top + PAD + (head - FACE) / 2, FACE);
-        int tx = left + PAD + FACE + 6, ty = top + PAD + (head - (lines * 11 - 2)) / 2;
-        HudDraw.shadowed(ctx, mc.font, name, tx, ty, 0xFFFFFFFF);
-        if (distance != null) HudDraw.shadowed(ctx, mc.font, HudDraw.styled(distance, smooth), tx, ty += 11, Tokens.N800);
-        if (healthText != null) HudDraw.shadowed(ctx, mc.font, healthText, tx, ty + 11, 0xFFFFFFFF);
-
-        if (showArmor.get()) {
-            int x = left + PAD, y = top + PAD + head + 4;
+        PlayerFaceRenderer.draw(ctx, t.getSkin(), left + PAD, top + PAD + (head - face) / 2, face);
+        int tx = left + PAD + face + 6, right = left + width - PAD, ty = top + PAD + (head - (lines * 11 - 2)) / 2;
+        HudDraw.shadowed(ctx, mc.font, name, tx, ty, Theme.HUD_TEXT);
+        if (distance != null) {
+            Component d = styledNum(distance);
+            HudDraw.shadowed(ctx, mc.font, d, right - mc.font.width(d), ty, Tokens.OBSIDIAN[13]);
+        }
+        if (health != null) HudDraw.shadowed(ctx, mc.font, health, tx, ty + 11, Theme.HUD_TEXT);
+        if (gear) {
+            int x = tx, y = top + PAD + head + 3;
             for (EquipmentSlot slot : HudDraw.ARMOR_TOP_DOWN) {
                 ItemStack s = t.getItemBySlot(slot);
-                if (s.isEmpty()) Theme.round(ctx, x + 3, y + 3, x + 13, y + 13, 0x30FFFFFF, Theme.R_XS);
+                if (s.isEmpty()) Theme.round(ctx, x + 3, y + 3, x + 13, y + 13, Theme.alpha(0xFFFFFFFF, 0.10f), 2);
                 else ctx.renderItem(s, x, y);
-                x += 18;
+                x += 17;
             }
         }
     }

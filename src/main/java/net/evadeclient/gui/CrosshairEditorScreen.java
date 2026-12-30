@@ -166,7 +166,7 @@ public class CrosshairEditorScreen extends Screen {
     private float fade() {
         Motion.Level l = Motion.level();
         if (l == Motion.Level.OFF) return 1f;
-        return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
+        return Motion.standard((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
     }
 
     @Override
@@ -191,7 +191,7 @@ public class CrosshairEditorScreen extends Screen {
             String status = off ? "Crosshair is off" : n + (n == 1 ? " pixel" : " pixels");
             var tone = off ? net.evadeclient.gui.kit.Badge.Tone.WARN : net.evadeclient.gui.kit.Badge.Tone.NEUTRAL;
             net.evadeclient.gui.kit.Badge.draw(kit, closeX - 8 - net.evadeclient.gui.kit.Badge.width(kit, status), Math.round(tcy - 7), status, tone);
-            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, wy + TITLE_H, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, wy + TITLE_H, wx + ww - 10, Theme.alpha(Tokens.LINE, 0.06f));
 
             renderGrid(ctx, mouseX, mouseY);
             renderColumn(ctx, mouseX, mouseY, sm);
@@ -247,8 +247,8 @@ public class CrosshairEditorScreen extends Screen {
         int color = crosshair.color();
         net.evadeclient.gui.kit.Paint.vgradient(ctx, colX, py, colX + half, py + ph, Tokens.R_SM, 0xFF9CC1EA, SKY);
         net.evadeclient.gui.kit.Paint.vgradient(ctx, colX + COL_W - half, py, colX + COL_W, py + ph, Tokens.R_SM, 0xFF26282F, CAVE);
-        net.evadeclient.gui.kit.Paint.ring(ctx, colX, py, colX + half, py + ph, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
-        net.evadeclient.gui.kit.Paint.ring(ctx, colX + COL_W - half, py, colX + COL_W, py + ph, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        net.evadeclient.gui.kit.Paint.ring(ctx, colX, py, colX + half, py + ph, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.08f), 1);
+        net.evadeclient.gui.kit.Paint.ring(ctx, colX + COL_W - half, py, colX + COL_W, py + ph, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.08f), 1);
         shape.draw(ctx, colX + half / 2, py + ph / 2, color);
         shape.draw(ctx, colX + COL_W - half + half / 2, py + ph / 2, color);
 
@@ -288,7 +288,7 @@ public class CrosshairEditorScreen extends Screen {
 
     private void renderFooter(GuiGraphics ctx, int mx, int my, boolean sm) {
         int fy = footTop();
-        net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, fy, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+        net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, fy, wx + ww - 10, Theme.alpha(Tokens.LINE, 0.06f));
         int left = wx + PAD, limit = Integer.MAX_VALUE;
         for (Button b : buttons) {
             switch (b.id()) {

@@ -87,12 +87,45 @@ public abstract class TextHudModule extends HudElementModule {
     /** Draws in the {@link #lineGap} room after line {@code index}: element left, the gap's top, element width. */
     protected void drawGap(GuiGraphics ctx, int index, int left, int y, int width) {}
 
+    /**
+     * Whether the lines are readings ("144 FPS", "Ping: 42 ms"): with the smooth font their numbers are set in JetBrains
+     * Mono at full strength and the words around them step back. Widgets that show names, titles or your own text
+     * return false and keep one plain style.
+     */
+    protected boolean readout() { return true; }
+
+    /** The one line a Compact widget shows for a single {@code line}: its value without the label in front. */
+    protected String compactLine(String line) {
+        int at = labelEnd(line);
+        return at > 0 ? line.substring(at) : line;
+    }
+
+    /** Each line's trail as a Text, kept while its string and font stay the same. */
+    private String[] trailText = new String[4];
+    private Component[] trails = new Component[4];
+    private net.minecraft.network.chat.Style trailStyle;
+
     private Component trail(List<Component> lines, int i) {
         if (align() >= 0) return null;
         String t = lineTrail(i);
         if (t == null || t.isEmpty()) return null;
-        return Component.literal(t).setStyle(lines.get(i).getStyle().withColor((net.minecraft.network.chat.TextColor) null));
+        var style = smoothFont.get() ? monoStyle() : net.minecraft.network.chat.Style.EMPTY;
+        if (style != trailStyle) { trailStyle = style; java.util.Arrays.fill(trailText, null); }
+        if (i >= trails.length) {
+            trailText = java.util.Arrays.copyOf(trailText, i + 4);
+            trails = java.util.Arrays.copyOf(trails, i + 4);
+        }
+        if (!t.equals(trailText[i])) { trailText[i] = t; trails[i] = Component.literal(t).setStyle(style); }
+        return trails[i];
     }
+
+    /** Padding beside and above the text, HUD units (10 and 8 pixels at 1080p; tighter with Compact). */
+    protected final int padX() { return (compact.get() ? 4 : 5) + (barShown() ? 2 : 0); }
+
+    protected final int padY() { return compact.get() ? 2 : 4; }
+
+    /** Lines sit 10 apart and end with 2 empty units, which count towards the bottom padding. */
+    private int boxH(int lines) { return lines * 10 + 2 * padY() - 2; }
 
     private int gaps(int n) {
         int g = 0;
@@ -137,7 +170,7 @@ public abstract class TextHudModule extends HudElementModule {
     private int[] cachedWidths;
     private int cachedLead;
     private long cachedTick = -1;
-    /** Raster the cached lines were built with: 0 = the vanilla font, 1..6 = the smooth font's raster. */
+    /** Raster the cached lines were built with: 0 = the vanilla font, else the smooth font's raster in quarters. */
     private int cachedFont = -1;
     /** What the cached lines were built from (a copy of this tick's text) and with which text settings. */
     private List<?> cachedSource;
@@ -169,7 +202,7 @@ public abstract class TextHudModule extends HudElementModule {
     @Override
     public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         long tick = net.evadeclient.EvadeClient.ticks;
-        int fontKey = smoothFont.get() ? smoothRaster(ctx) : 0;
+        int fontKey = smoothFont.get() ? smoothQuarters(ctx) : 0;
         if (preview) {
             List<Component> styled = styledLines(true);
             List<Component> lines = build(styled, styled == null ? lines(true) : null, fontKey);
@@ -181,7 +214,8 @@ public abstract class TextHudModule extends HudElementModule {
         if (NO_CACHE || cachedLines == null || cachedTick != tick || cachedFont != fontKey) {
             readText();
             List<?> source = tickStyled != null ? tickStyled : tickRaw;
-            int settings = (brackets.get() ? 1 : 0) | (splitColors.get() ? 2 : 0) | (valueColor.get() & 0xFFFFFF) << 2;
+            int settings = 31 * (31 * (color.get() | 0xFF000000) + (valueColor.get() & 0xFFFFFF))
+                    + ((brackets.get() ? 1 : 0) | (splitColors.get() ? 2 : 0) | (compact.get() ? 4 : 0) | (chroma.get() ? 8 : 0));
             if (NO_CACHE || cachedLines == null || cachedFont != fontKey || settings != cachedSettings
                     || source == null || !source.equals(cachedSource)) {
                 cachedLines = build(tickStyled, tickRaw, fontKey);
@@ -196,10 +230,12 @@ public abstract class TextHudModule extends HudElementModule {
         draw(ctx, left, top, cachedLines, cachedWidths, cachedLead);
     }
 
-    /** The lines as drawn: Brackets, Label/Value Colors and the smooth font applied to {@code styled} or {@code raw}. */
+    /** The lines as drawn: Compact, Brackets, Label/Value Colors and the smooth font applied to {@code styled} or {@code raw}. */
     private List<Component> build(List<Component> styled, List<String> raw, int fontKey) {
         boolean smooth = fontKey > 0, br = brackets.get();
-        net.minecraft.network.chat.Style font = smooth ? UiFont.style(UiFont.Role.BODY, fontKey) : null;
+        net.minecraft.network.chat.Style font = smooth ? UiFont.styleQ(UiFont.Role.BODY, fontKey) : null;
+        // Chroma colours letter by letter in one font, so it keeps the plain line.
+        net.minecraft.network.chat.Style mono = smooth && readout() && !chroma.get() ? UiFont.monoQ(UiFont.Role.BODY, fontKey) : null;
         List<Component> lines;
         if (styled != null) {
             lines = new java.util.ArrayList<>(styled.size());
@@ -208,23 +244,36 @@ public abstract class TextHudModule extends HudElementModule {
                 MutableComponent t = Component.empty();
                 if (smooth) t.setStyle(font);
                 if (br) t.append(Component.literal("["));
-                t.append(s);
+                if (mono == null) t.append(s);
+                else s.visit((st, str) -> {
+                    numbers(t, str, st, mono, 0);
+                    return java.util.Optional.empty();
+                }, net.minecraft.network.chat.Style.EMPTY);
                 if (br) t.append(Component.literal("]"));
                 lines.add(t);
             }
         } else {
             if (raw == null) raw = List.of();
             lines = new java.util.ArrayList<>(raw.size());
-            boolean split = splitColors.get();
+            boolean split = splitColors.get(), small = compact.get() && raw.size() == 1;
             int vc = valueColor.get() & 0xFFFFFF;
-            for (String r : raw) {
+            int quiet = Theme.lerpColor(0xFF000000 | color.get(), 0xFF6F7480, 0.55f) & 0xFFFFFF;
+            for (String line : raw) {
+                String r = small ? compactLine(line) : line;
                 int at = split ? labelEnd(r) : -1;
                 MutableComponent t;
                 if (at > 0) {
                     // "Label: " in the line's colour, the value in Value Color.
                     t = Component.literal(br ? "[" + r.substring(0, at) : r.substring(0, at));
-                    t.append(Component.literal(r.substring(at)).withColor(vc));
+                    var value = net.minecraft.network.chat.Style.EMPTY.withColor(vc);
+                    if (mono == null) t.append(Component.literal(r.substring(at)).setStyle(value));
+                    else numbers(t, r.substring(at), value, mono, 0);
                     if (br) t.append(Component.literal("]"));
+                } else if (mono != null && hasDigit(r)) {
+                    t = Component.empty();
+                    if (br) t.append(Component.literal("[").withColor(quiet));
+                    numbers(t, r, net.minecraft.network.chat.Style.EMPTY, mono, quiet);
+                    if (br) t.append(Component.literal("]").withColor(quiet));
                 } else {
                     t = Component.literal(br ? "[" + r + "]" : r);
                 }
@@ -233,6 +282,50 @@ public abstract class TextHudModule extends HudElementModule {
             }
         }
         return lines;
+    }
+
+    /**
+     * Appends {@code s} to {@code to} in runs: numbers in {@code mono}, everything between them in {@code style}, tinted
+     * {@code quiet} when that isn't 0.
+     */
+    private static void numbers(MutableComponent to, String s, net.minecraft.network.chat.Style style,
+                                net.minecraft.network.chat.Style mono, int quiet) {
+        int n = s.length(), i = 0;
+        while (i < n) {
+            int j = i;
+            boolean num = numberAt(s, i);
+            if (num) {
+                while (j < n && inNumber(s, j)) j++;
+                if (j < n && s.charAt(j) == ' ') j++; // the space after it is a full cell too, so units don't crowd it
+            }
+            else do j++; while (j < n && !numberAt(s, j));
+            var part = num ? style.withFont(mono.getFont()) : quiet != 0 ? style.withColor(quiet) : style;
+            // A bar between two numbers ("12 | 9") is spaced like them, evenly on both sides.
+            if (!num && s.substring(i, j).equals("| ")) part = part.withFont(mono.getFont());
+            to.append(Component.literal(s.substring(i, j)).setStyle(part));
+            i = j;
+        }
+    }
+
+    /** Whether a number starts at {@code i}: a digit (or a sign or point before one) that isn't inside a word like "F3". */
+    private static boolean numberAt(String s, int i) {
+        if (i > 0 && Character.isLetterOrDigit(s.charAt(i - 1))) return false;
+        char c = s.charAt(i);
+        if (Character.isDigit(c)) return true;
+        return (c == '-' || c == '+' || c == '.') && i + 1 < s.length() && Character.isDigit(s.charAt(i + 1));
+    }
+
+    private static boolean inNumber(String s, int i) {
+        char c = s.charAt(i);
+        if (Character.isDigit(c) || c == '%') return true;
+        if ((c == '-' || c == '+') && numberAt(s, i)) return true;
+        return (c == '.' || c == ':' || c == ',' || c == '/') && i + 1 < s.length() && Character.isDigit(s.charAt(i + 1))
+                && i > 0 && Character.isDigit(s.charAt(i - 1));
+    }
+
+    private static boolean hasDigit(String s) {
+        for (int i = 0; i < s.length(); i++) if (numberAt(s, i)) return true;
+        return false;
     }
 
     private int[] widths(List<Component> lines) {
@@ -250,10 +343,10 @@ public abstract class TextHudModule extends HudElementModule {
             w = Math.max(w, widths[i] + Math.max(0, lineIndent(i)) + (t == null ? 0 : mc.font.width(t) + 10));
         }
         int lead = lines.isEmpty() ? 0 : Math.max(0, leadingWidth());
-        width = lines.isEmpty() ? 40 : Math.max(Math.max(40, w + 8 + lead), minWidth());
+        width = lines.isEmpty() ? 40 : Math.max(w + 2 * padX() + lead, Math.max(compact.get() ? 0 : 40, minWidth()));
         naturalWidth = width;
         width = Math.max(width, layoutMinWidth); // a column of chips shares one width (HudFlow)
-        height = lines.isEmpty() ? 13 : Math.max(lines.size() * 10 + 4 + Math.max(0, extraHeight()) + gaps(lines.size()), minHeight());
+        height = lines.isEmpty() ? 13 : Math.max(boxH(lines.size()) + Math.max(0, extraHeight()) + gaps(lines.size()), minHeight());
         return lead;
     }
 
@@ -275,10 +368,11 @@ public abstract class TextHudModule extends HudElementModule {
             if (joinUp > 0 || joinDown > 0 || joinColumn > 0) net.evadeclient.hud.HudDraw.joinedPanel(ctx, left, top, width, height, scale.getFloat(), joinUp, joinDown, joinColumn);
             else Theme.hudBox(ctx, left, top, width, height);
         }
-        drawLeading(ctx, left + 3, top + 2, height - 4);
+        int px5 = padX(), py = padY();
+        drawLeading(ctx, left + px5 - 1, top + 2, height - 4);
         int extra = Math.max(0, extraHeight());
-        int textH = lines.size() * 10 + 4 + extra + gaps(lines.size());
-        int y = top + 3 + Math.max(0, (height - textH) / 2);
+        int textH = boxH(lines.size()) + extra + gaps(lines.size());
+        int y = top + py + Math.max(0, (height - textH) / 2);
         int c = color.get();
         int align = align();
         boolean sh = shadow.get(), rainbow = chroma.get();
@@ -289,32 +383,32 @@ public abstract class TextHudModule extends HudElementModule {
         float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
         for (int i = 0; i < lines.size(); i++) {
             int indent = align < 0 ? Math.max(0, lineIndent(i)) : 0;
-            if (indent > 0) drawLineIcon(ctx, i, left + lead + 4, y);
-            int x = align < 0 ? left + lead + 4 + indent
-                    : align > 0 ? left + width - 4 - widths[i]
+            if (indent > 0) drawLineIcon(ctx, i, left + lead + px5, y);
+            int x = align < 0 ? left + lead + px5 + indent
+                    : align > 0 ? left + width - px5 - widths[i]
                     : left + lead + (width - lead - widths[i]) / 2;
             if (soft && !rainbow) {
                 var mm = ctx.pose();
                 mm.pushMatrix();
                 mm.translate(px, px);
-                ctx.drawString(tr, Component.literal(lines.get(i).getString()).setStyle(lines.get(i).getStyle().withColor((net.minecraft.network.chat.TextColor) null)), x, y,
+                net.evadeclient.hud.HudDraw.text(ctx, tr, shade(lines.get(i)), x, y,
                         Theme.alpha(0xFF000000, 0.35f * ((lineColor(i, c) >>> 24) / 255f)), false);
                 mm.popMatrix();
             }
             if (rainbow) drawChroma(ctx, tr, lines.get(i), x, y, sh);
-            else ctx.drawString(tr, lines.get(i), x, y, lineColor(i, c), sh);
+            else net.evadeclient.hud.HudDraw.text(ctx, tr, lines.get(i), x, y, lineColor(i, c), sh);
             Component t = trail(lines, i);
             if (t != null) {
                 int tc = trailColor(i, c, valueColor.get() | 0xFF000000);
-                int tx = left + width - 4 - tr.width(t);
+                int tx = left + width - px5 - tr.width(t);
                 if (soft) {
                     var mm = ctx.pose();
                     mm.pushMatrix();
                     mm.translate(px, px);
-                    ctx.drawString(tr, t, tx, y, Theme.alpha(0xFF000000, 0.35f * ((tc >>> 24) / 255f)), false);
+                    net.evadeclient.hud.HudDraw.text(ctx, tr, t, tx, y, Theme.alpha(0xFF000000, 0.35f * ((tc >>> 24) / 255f)), false);
                     mm.popMatrix();
                 }
-                ctx.drawString(tr, t, tx, y, tc, sh);
+                net.evadeclient.hud.HudDraw.text(ctx, tr, t, tx, y, tc, sh);
             }
             y += 10;
             int gap = Math.max(0, lineGap(i));
@@ -329,26 +423,58 @@ public abstract class TextHudModule extends HudElementModule {
      * plain line it stands in for instead of spreading by up to a pixel per letter.
      */
     protected void drawChroma(GuiGraphics ctx, net.minecraft.client.gui.Font tr, Component line, int x, int y, boolean sh) {
-        String str = line.getString();
-        var style = line.getStyle();
-        var handler = tr.getSplitter();
+        Letters l = letters.get(line);
+        if (l == null) {
+            if (letters.size() >= 64) letters.clear();
+            letters.put(line, l = new Letters(tr, line));
+        }
         var m = ctx.pose();
         double t = (System.currentTimeMillis() % 4000L) / 4000.0;
-        float pen = 0;
-        for (int i = 0, n = 0; i < str.length(); n++) {
-            int cp = str.codePointAt(i);
-            i += Character.charCount(cp);
-            var ch = Component.literal(new String(Character.toChars(cp))).setStyle(style);
-            float hue = (float) ((t - (x + pen + n * 6) / 400.0) % 1.0 + 1.0) % 1.0f;
+        for (int n = 0; n < l.glyphs.length; n++) {
+            float hue = (float) ((t - (x + l.pens[n] + n * 6) / 400.0) % 1.0 + 1.0) % 1.0f;
             int rgb = java.awt.Color.HSBtoRGB(hue, 0.65f, 1f);
             m.pushMatrix();
             try {
-                m.translate(pen, 0);
-                ctx.drawString(tr, ch, x, y, 0xFF000000 | rgb, sh);
+                m.translate(l.pens[n], 0);
+                net.evadeclient.hud.HudDraw.text(ctx, tr, l.glyphs[n], x, y, 0xFF000000 | rgb, sh);
             } finally {
                 m.popMatrix();
             }
-            pen += handler.stringWidth(ch);
         }
+    }
+
+    /** A line taken apart for Chroma: one Text per letter and where each starts, made once per line, not per frame. */
+    private static final class Letters {
+        final Component[] glyphs;
+        final float[] pens;
+
+        Letters(net.minecraft.client.gui.Font tr, Component line) {
+            int[] cps = line.getString().codePoints().toArray();
+            glyphs = new Component[cps.length];
+            pens = new float[cps.length];
+            float pen = 0;
+            for (int i = 0; i < cps.length; i++) {
+                glyphs[i] = Component.literal(Character.toString(cps[i])).setStyle(line.getStyle());
+                pens[i] = pen;
+                pen += tr.getSplitter().stringWidth(glyphs[i]);
+            }
+        }
+    }
+
+    private final java.util.IdentityHashMap<Component, Letters> letters = new java.util.IdentityHashMap<>();
+    private final java.util.IdentityHashMap<Component, Component> shades = new java.util.IdentityHashMap<>();
+
+    /** {@code line} without its colours, for the soft shadow under it (made once per line). */
+    private Component shade(Component line) {
+        Component c = shades.get(line);
+        if (c != null) return c;
+        if (shades.size() >= 64) shades.clear();
+        MutableComponent t = Component.empty();
+        line.visit((st, str) -> {
+            t.append(Component.literal(str).setStyle(st.withColor((net.minecraft.network.chat.TextColor) null)));
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        shades.put(line, t);
+        return t;
     }
 }

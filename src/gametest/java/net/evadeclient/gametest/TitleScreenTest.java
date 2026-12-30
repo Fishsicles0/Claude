@@ -543,7 +543,7 @@ public final class TitleScreenTest {
         int r1 = ctx.computeOnClient(c -> net.evadeclient.gui.title.TeaserFigure.renders());
         if (light) check(r1 == r0, "Title Screen: the still Wardrobe figure isn't re-rendered every frame (" + (r1 - r0) + " renders in 20 ticks)");
         StringBuilder lightProfile = new StringBuilder();
-        String[] names = {"panorama", "veils", "embers", "vignette", "glows", "cards", "preview"};
+        String[] names = {"panorama", "veils", "embers", "vignette", "cards", "preview"};
         for (int i = 0; i < names.length; i++) {
             int bit = 1 << i;
             ctx.runOnClient(c -> EvadeTitleScreen.skipLayersForTest = bit);

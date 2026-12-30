@@ -93,6 +93,13 @@ public class PackDisplayHud extends TextHudModule {
     private long rowTick = -1;
     private int rowFont = -1;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
+    @Override
+    protected int extraPad() { return 1; }
+
     public PackDisplayHud() { super("Pack Display", "Shows your active resource pack.", 4, 216); }
 
     // ---- pack list ---------------------------------------------------------------------------------------
@@ -342,7 +349,7 @@ public class PackDisplayHud extends TextHudModule {
     }
 
     private void buildRows(Font tr, int fontKey, boolean preview) {
-        Style font = fontKey > 0 ? UiFont.style(UiFont.Role.BODY, fontKey) : null;
+        Style font = fontKey > 0 ? UiFont.styleQ(UiFont.Role.BODY, fontKey) : null;
         List<Pack> v = visible();
         List<Row> out = new ArrayList<>();
         if (v.isEmpty()) {
@@ -377,7 +384,7 @@ public class PackDisplayHud extends TextHudModule {
     private void renderRows(GuiGraphics ctx, int left, int top, boolean preview) {
         Font tr = mc.font;
         long tick = EvadeClient.ticks;
-        int fontKey = smoothFont.get() ? smoothRaster(ctx) : 0;
+        int fontKey = smoothFont.get() ? smoothQuarters(ctx) : 0;
         if (preview || NO_CACHE || rows == null || rowTick != tick || rowFont != fontKey) {
             buildRows(tr, fontKey, preview);
             rowTick = preview ? -1 : tick;
@@ -422,7 +429,7 @@ public class PackDisplayHud extends TextHudModule {
                 : align > 0 ? left + width - 4 - w
                 : left + lead + (width - lead - w) / 2;
         if (rainbow) drawChroma(ctx, tr, t, tx, y, sh);
-        else ctx.drawString(tr, t, tx, y, c, sh);
+        else net.evadeclient.hud.HudDraw.text(ctx, tr, t, tx, y, c, sh);
     }
 
     // ---- config ------------------------------------------------------------------------------------------
