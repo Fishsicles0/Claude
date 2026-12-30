@@ -140,6 +140,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.MinimapHud());
         register(new TotemCounterHud());
         register(new net.evadeclient.module.hud.MountHud());
+        register(new net.evadeclient.module.hud.TargetHud());
         register(new net.evadeclient.module.hud.PickupFeedHud());
         register(new net.evadeclient.module.hud.HotbarKeys());
         register(new net.evadeclient.module.hud.HeightLimitHud());
