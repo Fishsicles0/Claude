@@ -221,7 +221,7 @@ final class DesignTest {
     }
 
     static double[] centre(ClientGameTestContext ctx, String id) {
-        return ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest(id));
+        return ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m ? m.controlCentreForTest(id) : null); // menu closed: a failed check, not a crash
     }
 
     /** Click a control where it was really drawn. */

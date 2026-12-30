@@ -3734,7 +3734,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.setCursorPos(800, 280);
             in.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             for (int i = 0; i < 16; i++) frame.run();
-            in.setCursorPos(504, 88); // Back
+            point(ctx, "back");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 16; i++) frame.run();
@@ -3745,7 +3745,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 12; i++) frame.run();
-            in.setCursorPos(1724, 264);
+            point(ctx, "half#0"); // Settings; the page opens on whichever half was used last
+            in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            for (int i = 0; i < 12; i++) frame.run();
+            String key = "key:Client Settings/Menu Key";
+            in.setCursorPos(560, 640); // over the rows' labels, so the wheel scrolls the list
+            for (int n = 0; n < 60 && !SettingsFixesTest.inList(ctx, key); n++) {
+                in.scroll(-1);
+                for (int i = 0; i < 4; i++) frame.run();
+            }
+            point(ctx, key);
             for (int i = 0; i < 6; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 30; i++) frame.run(); // listening: the border breathes, the dots count
