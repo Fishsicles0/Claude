@@ -69,6 +69,7 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
         vmArg "-Devade.footage=true"
         vmArg "-Devade.footage.dir=${layout.buildDirectory.dir('footage').get().asFile.absolutePath}"
         vmArg "-Devade.footage.only=${project.findProperty('footage') ?: ''}"
+        programArgs "--username", "Evade"
     }
 }
 

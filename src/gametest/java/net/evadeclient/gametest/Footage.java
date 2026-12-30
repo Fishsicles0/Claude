@@ -56,12 +56,12 @@ final class Footage {
 
     // ------------------------------------------------------------------ helpers
 
-    private void cmd(String c) {
+    void cmd(String c) {
         try { sp.getServer().runCommand(c); } catch (Throwable t) { System.out.println("[footage] command failed: " + c + " (" + t.getMessage() + ")"); }
     }
 
     /** A flat, open spot in the plains nearest (x, z): no trees overhead, no water, no terrain edits needed. */
-    private BlockPos spot(int x0, int z0) {
+    BlockPos spot(int x0, int z0) {
         BlockPos p = sp.getServer().computeOnServer(server -> {
             var w = server.overworld();
             var found = w.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS)
@@ -91,7 +91,7 @@ final class Footage {
         return p;
     }
 
-    private void player(BlockPos p, float yaw, String time) {
+    void player(BlockPos p, float yaw, String time) {
         cmd("kill @e[type=!player]");
         cmd("time set " + time);
         cmd(String.format("tp @p %d.5 %d %d.5 %.1f 5", p.getX(), p.getY(), p.getZ(), yaw));
@@ -125,7 +125,7 @@ final class Footage {
     }
 
     /** A player-shaped opponent. */
-    private void foe(double x, double y, double z, String name, String skin, String armor, boolean totem) {
+    void foe(double x, double y, double z, String name, String skin, String armor, boolean totem) {
         String eq = String.format("head:{id:\"%1$s_helmet\",count:1},chest:{id:\"%1$s_chestplate\",count:1},legs:{id:\"%1$s_leggings\",count:1},feet:{id:\"%1$s_boots\",count:1},mainhand:{id:\"%2$s_sword\",count:1}",
                 armor, armor.equals("netherite") ? "netherite" : "diamond");
         if (totem) eq += ",offhand:{id:\"totem_of_undying\",count:1}";
@@ -135,16 +135,16 @@ final class Footage {
 
     /** Opponents face you and walk towards you until they're in sword range. */
     private int chaseTick;
-    private boolean foesHit = true;
+    boolean foesHit = true;
 
-    private void chase(double speed) {
+    void chase(double speed) {
         if (++chaseTick % 17 == 0 && foesHit) cmd("execute as @e[tag=foe,sort=nearest,limit=1] at @s if entity @p[distance=..3.3] run damage @p 3 minecraft:mob_attack by @s");
         cmd("execute as @e[tag=foe] at @s run rotate @s facing entity @p eyes");
         if (speed > 0) cmd("execute as @e[tag=foe] at @s if entity @p[distance=3.1..] facing entity @p feet run tp @s ^ ^ ^" + speed);
         else if (foesHit) cmd("execute as @e[tag=foe] at @s if entity @p[distance=..2.2] facing entity @p feet run tp @s ^ ^ ^-0.08");
     }
 
-    private static void release(Minecraft c) {
+    static void release(Minecraft c) {
         c.options.keyUp.setDown(false);
         c.options.keyDown.setDown(false);
         c.options.keyLeft.setDown(false);
@@ -153,13 +153,13 @@ final class Footage {
         c.options.keySprint.setDown(false);
     }
 
-    private static List<LivingEntity> foes(Minecraft c) {
+    static List<LivingEntity> foes(Minecraft c) {
         return c.level.getEntitiesOfClass(LivingEntity.class, c.player.getBoundingBox().inflate(40),
                 e -> e.getType() == EntityType.MANNEQUIN && e.isAlive() && e.getHealth() > 0);
     }
 
     /** Turns the camera towards a point, at most {@code step} degrees per tick (like a mouse flick). */
-    private static float aim(Minecraft c, Vec3 at, float step) {
+    static float aim(Minecraft c, Vec3 at, float step) {
         Vec3 eye = c.player.getEyePosition();
         Vec3 d = at.subtract(eye);
         float yaw = (float) (Mth.atan2(d.z, d.x) * 180 / Math.PI) - 90f;
@@ -172,7 +172,7 @@ final class Footage {
     }
 
     /** One tick of fighting the nearest opponent: chase, strafe, jump for crits and swing when the sword is charged. */
-    private void fight(Minecraft c, int t) {
+    void fight(Minecraft c, int t) {
         var all = foes(c);
         if (all.isEmpty()) { release(c); return; }
         LivingEntity f = all.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c.player))).get();
@@ -264,6 +264,8 @@ final class Footage {
         ctx.waitTicks(20);
         System.out.println("[footage] window " + ctx.computeOnClient(c -> c.getWindow().getWidth() + "x" + c.getWindow().getHeight()));
         String only = System.getProperty("evade.footage.only", "");
+
+        if (only.contains("ad_")) { new FootageAds(this, ctx, sp, root).run(only); return; } // ad videos (FootageAds)
 
         if (only.isEmpty() || only.contains("clutch")) clutch();
         if (only.isEmpty() || only.contains("crystal")) crystal();

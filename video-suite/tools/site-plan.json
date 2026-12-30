@@ -1,0 +1,7 @@
+[{"frames":60},
+ {"frames":70,"to":"#simStage","off":-90},{"frames":14},
+ {"frames":41,"tap":"#simBody .mc-t@1"},{"frames":42,"tap":"#simBody .mc-t@4"},{"frames":28,"tap":"#simBody .mc-t@5"},
+ {"frames":78,"to":"#wdGrid","off":-240},{"frames":10},
+ {"frames":32,"tap":"#wdTabs [data-cat]@1"},{"frames":28,"tap":"#wdGrid [data-id=\"stained_glass_wings\"]"},
+ {"frames":54,"to":"#wdStage","off":-84},{"frames":110},
+ {"frames":100,"tap":"[data-env]@2"},{"frames":90,"tap":"#wdGrid [data-id=\"mecha_wings\"]"},{"frames":110,"tap":"[data-env]@3"}]

@@ -29,6 +29,7 @@ public final class ExampleEvadeAddon implements EvadeAddon {
 
     @Override
     public void register(AddonRegistry registry) {
+        if (Boolean.getBoolean("evade.footage")) return; // films show only what a player has
         registered++;
         greeter = new Greeter();
         registry.module(greeter);

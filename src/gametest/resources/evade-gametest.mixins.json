@@ -6,7 +6,10 @@
   "client": [
     "TestScreenshotCloseMixin",
     "FootageClockMixin",
-    "FootageMotionMixin"
+    "FootageMotionMixin",
+    "FootageSkinMixin",
+    "FootageTimeMixin",
+    "FootageUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 0

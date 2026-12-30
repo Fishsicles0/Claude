@@ -1,0 +1,514 @@
+[
+[
+"Zoom",
+"Controls"
+],
+[
+"Freelook",
+"Controls"
+],
+[
+"World Map",
+"Visuals"
+],
+[
+"Replay",
+"Misc"
+],
+[
+"Clips",
+"Misc"
+],
+[
+"Keystrokes",
+"HUD"
+],
+[
+"Cooldowns",
+"HUD"
+],
+[
+"Crosshair",
+"Controls"
+],
+[
+"Waypoints",
+"Visuals"
+],
+[
+"Performance",
+"Controls"
+],
+[
+"Action Bar",
+"HUD"
+],
+[
+"Armor HUD",
+"HUD"
+],
+[
+"BedWars Helper",
+"HUD"
+],
+[
+"Clock",
+"HUD"
+],
+[
+"Combo Counter",
+"HUD"
+],
+[
+"Connection Watch",
+"HUD"
+],
+[
+"Coordinates",
+"HUD"
+],
+[
+"CPS",
+"HUD"
+],
+[
+"Custom Text",
+"HUD"
+],
+[
+"Day Counter",
+"HUD"
+],
+[
+"Direction HUD",
+"HUD"
+],
+[
+"FPS",
+"HUD"
+],
+[
+"Frame Profiler",
+"HUD"
+],
+[
+"Frame Time Graph",
+"HUD"
+],
+[
+"Height Limit",
+"HUD"
+],
+[
+"Hotbar Keys",
+"HUD"
+],
+[
+"Inventory Viewer",
+"HUD"
+],
+[
+"Item Counter",
+"HUD"
+],
+[
+"Look Info",
+"HUD"
+],
+[
+"Memory",
+"HUD"
+],
+[
+"Minimap",
+"HUD"
+],
+[
+"Module List",
+"HUD"
+],
+[
+"Mount HUD",
+"HUD"
+],
+[
+"Network",
+"HUD"
+],
+[
+"Now Playing",
+"HUD"
+],
+[
+"Pack Display",
+"HUD"
+],
+[
+"Paper Doll",
+"HUD"
+],
+[
+"Pickup Feed",
+"HUD"
+],
+[
+"Ping",
+"HUD"
+],
+[
+"Ping Graph",
+"HUD"
+],
+[
+"Playtime",
+"HUD"
+],
+[
+"Potion Effects",
+"HUD"
+],
+[
+"Printer HUD",
+"HUD"
+],
+[
+"Reach Display",
+"HUD"
+],
+[
+"Saturation",
+"HUD"
+],
+[
+"Schematic Block Info",
+"HUD"
+],
+[
+"Schematic Materials",
+"HUD"
+],
+[
+"Server Address",
+"HUD"
+],
+[
+"Server TPS",
+"HUD"
+],
+[
+"Speed",
+"HUD"
+],
+[
+"Stopwatch",
+"HUD"
+],
+[
+"Subtitles",
+"HUD"
+],
+[
+"Tech Info",
+"HUD"
+],
+[
+"Titles",
+"HUD"
+],
+[
+"Totem Counter",
+"HUD"
+],
+[
+"Watermark",
+"HUD"
+],
+[
+"1.7 Animations",
+"Visuals"
+],
+[
+"3D Skin Layers",
+"Visuals"
+],
+[
+"Better Tooltips",
+"Visuals"
+],
+[
+"Boss Bar",
+"Visuals"
+],
+[
+"Camera Distance",
+"Visuals"
+],
+[
+"Chunk Borders",
+"Visuals"
+],
+[
+"Clear Water",
+"Visuals"
+],
+[
+"Color Grading",
+"Visuals"
+],
+[
+"Cosmetics",
+"Visuals"
+],
+[
+"Damage Numbers",
+"Visuals"
+],
+[
+"Damage Tint",
+"Visuals"
+],
+[
+"Enchant Glint",
+"Visuals"
+],
+[
+"Fullbright",
+"Visuals"
+],
+[
+"Hit Colour",
+"Visuals"
+],
+[
+"Hitboxes",
+"Visuals"
+],
+[
+"Inventory Blur",
+"Visuals"
+],
+[
+"Item Highlight",
+"Visuals"
+],
+[
+"Item Physics",
+"Visuals"
+],
+[
+"Item View",
+"Visuals"
+],
+[
+"Light Overlay",
+"Visuals"
+],
+[
+"Menu Blur",
+"Visuals"
+],
+[
+"Motion Blur",
+"Visuals"
+],
+[
+"Nametags",
+"Visuals"
+],
+[
+"Nick Hider",
+"Visuals"
+],
+[
+"No Fog",
+"Visuals"
+],
+[
+"No Render",
+"Visuals"
+],
+[
+"Pack Tweaks",
+"Visuals"
+],
+[
+"Particles",
+"Visuals"
+],
+[
+"Scoreboard",
+"Visuals"
+],
+[
+"Shiny Pots",
+"Visuals"
+],
+[
+"Tab Tweaks",
+"Visuals"
+],
+[
+"Tech Overlays",
+"Visuals"
+],
+[
+"TNT Timer",
+"Visuals"
+],
+[
+"Block Outline",
+"Controls"
+],
+[
+"Break Guard",
+"Controls"
+],
+[
+"Faster Craft",
+"Controls"
+],
+[
+"FOV Changer",
+"Controls"
+],
+[
+"HUD Toggle",
+"Controls"
+],
+[
+"Inventory Search",
+"Controls"
+],
+[
+"No Hurt Cam",
+"Controls"
+],
+[
+"Placement Lock",
+"Controls"
+],
+[
+"Snaplook",
+"Controls"
+],
+[
+"Sound Tweaks",
+"Controls"
+],
+[
+"Time Changer",
+"Controls"
+],
+[
+"Toggle Sprint",
+"Controls"
+],
+[
+"Weather Changer",
+"Controls"
+],
+[
+"Auto GG",
+"Server-facing"
+],
+[
+"Auto Reconnect",
+"Server-facing"
+],
+[
+"Auto Tip",
+"Server-facing"
+],
+[
+"Quick Play",
+"Server-facing"
+],
+[
+"Text Hotkeys",
+"Server-facing"
+],
+[
+"Better Chat",
+"Misc"
+],
+[
+"Chat Heads",
+"Misc"
+],
+[
+"Chat Tabs",
+"Misc"
+],
+[
+"Discord Status",
+"Misc"
+],
+[
+"Emoji",
+"Misc"
+],
+[
+"Evade Icons",
+"Misc"
+],
+[
+"Friends",
+"Misc"
+],
+[
+"Hypixel Stats",
+"Misc"
+],
+[
+"Notifier",
+"Misc"
+],
+[
+"Pack Organiser",
+"Misc"
+],
+[
+"Party Ping",
+"Misc"
+],
+[
+"Protection",
+"Misc"
+],
+[
+"Quick Toggles",
+"Misc"
+],
+[
+"Request Popups",
+"Misc"
+],
+[
+"Schematics",
+"Misc"
+],
+[
+"Screenshot Tools",
+"Misc"
+],
+[
+"Smooth Chat",
+"Misc"
+],
+[
+"Streamer Mode",
+"Misc"
+],
+[
+"Title Screen",
+"Misc"
+],
+[
+"Voice Chat",
+"Misc"
+],
+[
+"WorldEdit Selection",
+"Misc"
+]
+]

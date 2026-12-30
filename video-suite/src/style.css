@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-ink: #09090B;
+  --color-paper: #FAFAFA;
+}
+* { -webkit-font-smoothing: antialiased; }
