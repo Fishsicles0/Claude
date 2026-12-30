@@ -182,7 +182,8 @@
     "CosmeticsHeldItemFeatureMixin",
     "GuiRendererGlassMixin",
     "GlassGuiDrawAccessor",
-    "GlassGameRendererAccessor"
+    "GlassGameRendererAccessor",
+    "MenuScreensServerUiMixin"
   ],
   "injectors": {
     "defaultRequire": 1

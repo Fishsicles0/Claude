@@ -96,6 +96,7 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.ServerRules.register();
         // Servers can show waypoints, cooldowns, titles and more to Evade players (evade:api), and learn Evade is there (evade:hello).
         net.evadeclient.api.ServerApi.register();
+        net.evadeclient.serverui.ServerUi.register();
         // WorldEdit Selection: WorldEdit's own worldedit:cui channel.
         net.evadeclient.module.misc.WorldEditSelection.register();
         // Mod Browser: finish removals and updates left over from the last session.
