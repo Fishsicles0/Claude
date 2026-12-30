@@ -29,6 +29,7 @@ hdr = fix(s[s.find('<header class="hdr"'):s.find('</header>')+9])
 panel = fix(s[s.find('<div class="panel" id="panel"'):s.find('<main id="content">')])
 foot = fix(re.sub(r'<label class="switch">.*?</label>', '', s[s.find('<footer class="foot">'):s.find('</footer>')+9], flags=re.S))
 def page(path, title, desc, body, css, js, ld, image='og.jpg', preload=''):
+    if image == 'og.jpg' and (SITE/'assets'/f'og-{path[1:]}.jpg').exists(): image = f'og-{path[1:]}.jpg'   # src/og/build.js
     url = 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">')
     out = f'''<!doctype html>
 <html lang="en">
