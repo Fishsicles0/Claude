@@ -213,6 +213,16 @@ public final class CosmeticsTest {
             }
             if (slot == Slot.AURA) check(spawned > 0, "Cosmetics: aura " + id + " spawns a few motes (" + spawned + ")" + (spawned > 0 ? "" : ctx.computeOnClient(c -> " sneaking=" + c.player.isShiftKeyDown() + " invisible=" + c.player.isInvisible() + " combat=" + net.evadeclient.util.Combat.active() + " showMine=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).showMine.get() + " enabled=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).isEnabled() + " worn=" + Wardrobe.renderLoadout().get(Slot.AURA) + " equipped=" + Wardrobe.equipped().get(Slot.AURA) + " owns=" + Wardrobe.owns(id) + " item=" + (CosmeticsCatalog.get(id) == null ? "null" : CosmeticsCatalog.get(id).bundled + "/" + (CosmeticsCatalog.get(id).fx() != null)) + " spawnedTotal=" + net.evadeclient.cosmetics.CosmeticFx.takeSpawned())));
             ctx.takeScreenshot("cosmetic-" + id);
+            if (id.equals("victory_spiral")) { // spawned isn't seen: the glow must show around you, in front of the grass
+                int[] px = GuiKitTest.grabPixels(ctx);
+                int bright = 0;
+                for (int y = px[1] * 11 / 20; y < px[1] * 17 / 20; y++)
+                    for (int x = px[0] * 7 / 20; x < px[0] * 13 / 20; x++) {
+                        int p = px[2 + y * px[0] + x];
+                        if ((p >> 16 & 255) > 200 && (p >> 8 & 255) > 170) bright++;
+                    }
+                check(bright > 150, "Cosmetics: Evade's glowing particles can be seen (" + bright + " bright pixels)");
+            }
             if (slot == Slot.EMOTE) ctx.runOnClient(c -> Emotes.stop());
             if (slot == Slot.ITEM_SKIN) {
                 ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));

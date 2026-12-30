@@ -473,7 +473,7 @@ public final class GuiKitTest {
     }
 
     /** The framebuffer's pixels ({@code [w, h, argb...]}), waiting for the GPU copy. */
-    private static int[] grabPixels(ClientGameTestContext ctx) {
+    static int[] grabPixels(ClientGameTestContext ctx) {
         java.util.concurrent.atomic.AtomicReference<int[]> ref = new java.util.concurrent.atomic.AtomicReference<>();
         ctx.runOnClient(c -> KitCheckScreens.grab(ref));
         for (int i = 0; i < 40 && ref.get() == null; i++) ctx.waitTicks(1);
