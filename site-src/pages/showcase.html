@@ -39,7 +39,7 @@ nav: showcase
     <figure class="card rv" data-full="/assets/theme-oled.webp" data-caption="OLED theme with the Purple accent"><img src="/assets/theme-oled.webp" alt="OLED theme, purple accent" loading="lazy" width="1920" height="1080"><figcaption><b>OLED</b> &middot; true black for OLED screens, shown with Purple.</figcaption></figure>
     <figure class="card rv d1" data-full="/assets/theme-classic.webp" data-caption="Classic theme with the Green accent"><img src="/assets/theme-classic.webp" alt="Classic theme, green accent" loading="lazy" width="1920" height="1080"><figcaption><b>Classic</b> &middot; square corners and vanilla grey, shown with Green.</figcaption></figure>
   </div>
-  <p class="accents rv">Accent colours: <i style="background:#E11D2E"></i>Red <i style="background:#2F7BFF"></i>Blue <i style="background:#8B5CF6"></i>Purple <i style="background:#EC4899"></i>Pink <i style="background:#F97316"></i>Orange <i style="background:#EAB308"></i>Gold <i style="background:#22C55E"></i>Green <i style="background:#06B6D4"></i>Cyan</p>
+  <p class="accents rv">Accent colours: <span><i style="background:#E11D2E"></i>Red</span> <span><i style="background:#2F7BFF"></i>Blue</span> <span><i style="background:#8B5CF6"></i>Purple</span> <span><i style="background:#EC4899"></i>Pink</span> <span><i style="background:#F97316"></i>Orange</span> <span><i style="background:#EAB308"></i>Gold</span> <span><i style="background:#22C55E"></i>Green</span> <span><i style="background:#06B6D4"></i>Cyan</span></p>
 
   <div class="sec-head rv" style="margin-top:72px">
     <h2 style="font-size:clamp(28px,3.6vw,40px)">Click through it.</h2>
@@ -61,11 +61,12 @@ nav: showcase
 
   <div class="sec-head rv" style="margin-top:80px">
     <h2 style="font-size:clamp(28px,3.6vw,40px)">All {{HUD_COUNT}} HUD elements</h2>
-    <p>Every element you can place on screen, each with its own scale, background and colours. Drag, snap and resize them in the HUD editor. Click one for its settings.</p>
+    <p>Every element you can place on screen, each with its own scale, background and colours. Drag, snap and resize them in the HUD editor. Here are twelve of them; open one for its settings.</p>
   </div>
   <div class="hud-grid rv">
     {{HUD_LIST}}
   </div>
+  <p class="hud-all"><a class="btn btn-ghost" href="/features#hud">See all {{HUD_COUNT}} HUD elements</a></p>
 </section>
 
 <div class="lightbox" id="lightbox" aria-hidden="true"><figure><img alt="" hidden><figcaption></figcaption></figure></div>

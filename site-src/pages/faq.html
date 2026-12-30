@@ -4,7 +4,7 @@ nav: faq
 ---
 <header class="page-hero wrap">
   <h1 class="rv d1">Questions, answered.</h1>
-  <p class="rv d2">Whether it is allowed on servers, installing, updating and using it with other mods.</p>
+  <p class="rv d2">Can you use it on your server, how do you install or update it, and does it work with your other mods?</p>
 </header>
 
 <section class="wrap page-body">
@@ -56,6 +56,7 @@ nav: faq
 
       <div class="faq-group rv" id="installing">
         <h2>Installing &amp; updating</h2>
+        <p class="note">Stuck right now? <a href="/guides/install-help">Install help</a> goes through each message you might see.</p>
         <details id="windows"><summary>Windows says "Windows protected your PC"</summary><p>That appears for new apps that aren't code-signed yet: the Evade Launcher isn't signed, so Windows can't show a publisher. Only run a copy you downloaded from <b>evadeclient.com</b>, and check it first: in a terminal, <span class="mono">certutil -hashfile Evade-Installer.exe SHA256</span> must print the SHA-256 listed on the <a href="/download#verify">download page</a>. Then click <b>More info</b>, then <b>Run anyway</b>. What the launcher changes on your PC is listed under <a href="#install-safe">Is it safe to install?</a></p></details>
         <details id="mac"><summary>The Mac or Linux installer won't open</summary><p>The <span class="mono">.jar</span> launcher opens with Java 17 or newer, but Minecraft {{MC}} itself needs Java 21, so install Java 21 from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a>, then double-click the jar, or run <span class="mono">java -jar EvadeInstaller.jar</span>.</p></details>
         <details id="java"><summary>"I have Java 17 but it won't open"</summary><p>Your computer probably has an older Java too (often Java 8), and that one is set to open <span class="mono">.jar</span> files. The Evade Launcher and Evade Clips now tell you when that happens. Install Java 21 (recommended: Java 17 opens the launcher, but Minecraft {{MC}} needs 21) from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a> (it becomes the default), or right-click the file and choose <b>Open with</b> your newer Java. On Windows, the <span class="mono">.exe</span> downloads avoid this: they find the Java the Minecraft Launcher installs. If the <span class="mono">.exe</span> still says it needs Java, play Minecraft {{MC}} once in the Minecraft Launcher (that installs its Java 21), close it and open Evade again.</p></details>

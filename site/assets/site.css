@@ -305,7 +305,7 @@ main > section.page-body { margin-top: 56px; }
 .doc-sec p + p, .doc-sec p + ul, .doc-sec ul + p, .doc-sec p + ol, .doc-sec .table + p, .doc-sec p + .table { margin-top: 14px; }
 .doc-sec ul, .doc-sec ol { padding-left: 20px; display: grid; gap: 8px; }
 .doc-sec b { color: var(--text); font-weight: 600; }
-.doc-sec pre.code { margin-top: 14px; max-width: min(720px, 100%); padding: 14px 16px; overflow-x: auto; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 4px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre; }
+.doc-sec pre.code { margin-top: 14px; max-width: 100%; padding: 14px 16px; overflow-x: auto; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 4px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre; }
 .doc-sec pre.code + p, .doc-sec p + pre.code { margin-top: 14px; }
 .doc-sec a { color: var(--red-2); }
 /* Links inside running text are underlined, not only coloured, so they can be told apart without seeing red. */
@@ -544,7 +544,7 @@ html:not(.js) .mod { cursor: default; }
 .trio figure, .quad figure { margin: 0; overflow: hidden; cursor: zoom-in; }
 .trio img, .quad img { display: block; width: 100%; height: auto; }
 .accents { margin-top: 18px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.accents i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: -8px; vertical-align: -1px; }
+.accents i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
 @media (max-width: 860px) { .clips-row, .trio, .quad { grid-template-columns: 1fr; } }
 .foot-bottom a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
@@ -877,7 +877,7 @@ summary { font-weight: 560; min-height: 60px; }
 summary::after { background-color: var(--elev-2); }
 details.hl > summary::after { border-color: var(--stroke-2); background-color: var(--elev-3); }
 .toast { background: var(--elev-2); border-color: var(--stroke-2); border-radius: 4px; box-shadow: var(--shadow); }
-.toast b { color: var(--text); }
+.toast b { color: var(--text); } .toast { width: max-content; } .toast a { text-decoration: underline; text-underline-offset: 3px; }
 .band { margin-top: clamp(88px, 11vw, 152px); text-align: left; border-radius: var(--r-lg); background: var(--elev); border-color: var(--stroke); padding: clamp(32px, 6vw, 72px); }
 .band p { margin-left: 0; } .band .cta { justify-content: flex-start; }
 .ticks li::before { filter: grayscale(1) brightness(1.6); }
@@ -964,12 +964,14 @@ nav.top.scrolled, nav.top.open { background: rgba(11, 7, 8, .94); }
   background: linear-gradient(180deg, rgba(11, 7, 8, .5), transparent 22%, transparent 55%, var(--bg) 98%), linear-gradient(90deg, rgba(11, 7, 8, .86), rgba(11, 7, 8, .72) 45%, rgba(11, 7, 8, .12) 82%), var(--shot, url(stage-agora-1920.webp)) 50% 38% / cover no-repeat; }
 [data-page="shop"] .page-hero::before, [data-page="showcase"] .page-hero::before { --shot: url(stage-end-1920.webp); }
 [data-page="download"] .page-hero::before, [data-page="servers"] .page-hero::before { --shot: url(stage-nether-1920.webp); }
+:is([data-page="clips"], [data-page="docs"], [data-page="faq"], [data-page="guides"]) .page-hero::before { --shot: url(stage-gate-1920.webp); }
 /* Phones: the whole subject, sharp, in a band above the words. It has faded out before the text starts. */
 @media (max-width: 760px) {
   .page-hero.wrap { padding-top: 200px; }
   .page-hero::before { height: calc(var(--nav-h) + 250px); background: linear-gradient(180deg, rgba(11, 7, 8, .55), transparent 28%, transparent 48%, rgba(11, 7, 8, .82) 80%, var(--bg)), var(--shot, url(stage-agora-phone.webp)) 50% 0 / cover no-repeat; }
   [data-page="shop"] .page-hero::before, [data-page="showcase"] .page-hero::before { --shot: url(stage-end-phone.webp); background-position: 0 0, 50% 40%; }
   [data-page="download"] .page-hero::before, [data-page="servers"] .page-hero::before { --shot: url(stage-nether-phone.webp); background-position: 0 0, 50% 30%; }
+  :is([data-page="clips"], [data-page="docs"], [data-page="faq"], [data-page="guides"]) .page-hero::before { --shot: url(stage-gate-phone.webp); }
 }
 .page-hero p { color: #ded2d4; }
 .foot-cols .foot-h { font: italic 900 15px var(--display); letter-spacing: 0; color: var(--text); }
@@ -983,3 +985,44 @@ html.locked { scroll-behavior: auto; }
 html.locked body { position: fixed; left: 0; right: 0; top: var(--at, 0); width: 100%; }
 html.locked nav.top { position: fixed; top: 0; left: 0; right: 0; }
 html.locked main { padding-top: var(--nav-h); }
+
+/* Phones: the mod list starts with 20 compact rows, and the sideways cards are as tall as their own text. */
+.all-mods { display: none; }
+@media (max-width: 760px) {
+  .mod { padding: 16px 18px; } .mod .mod-foot { padding-top: 8px; }
+  .grid.short .mod:nth-child(n + 21) { display: none; } .grid.short ~ .all-mods { display: flex; width: 100%; margin-top: 16px; }
+  .steps.feats { align-items: start; grid-auto-columns: 86%; }
+  .foot-bottom { padding-top: 24px; padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+}
+.hud-all { margin-top: 20px; } .accents span { white-space: nowrap; }
+@media (max-width: 760px) { .hud-all .btn { display: flex; } }
+
+/* Steps: the number sits in a circle beside the heading, like on /download. */
+.steps:not(.feats) .step { position: relative; padding-left: 68px; }
+.steps:not(.feats) .step::before { position: absolute; left: 22px; top: 22px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--elev-3); color: var(--text); font: 600 14px var(--mono); }
+.steps .step h3 { margin-top: 0; } .steps:not(.feats) .step h3 { min-height: 28px; display: flex; align-items: center; }
+/* Discord: four cards, two by two */
+.dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dc { padding: 28px; } .dc h2 { font-size: clamp(22px, 2.4vw, 28px); margin-bottom: 14px; }
+.dc ul { padding-left: 20px; display: grid; gap: 10px; } .dc :is(li, p) { color: var(--muted); } .dc p + p { margin-top: 12px; } .dc b { color: var(--text); font-weight: 600; } .dc a { color: var(--text); }
+@media (max-width: 760px) { .dc-grid { grid-template-columns: minmax(0, 1fr); } .dc { padding: 22px; } }
+.lshots { margin-top: 40px; }
+.gallery img { aspect-ratio: 16 / 9; object-fit: cover; object-position: top; }
+.dl-more > p + p { padding-top: 10px; } .dl-more > p { max-width: 80ch; color: var(--muted); } .dl-more > p b { color: var(--text); }
+/* Phones: the privacy table says what each cell is. */
+@media (max-width: 760px) {
+  .settable.conn td, .settable.conn td:nth-of-type(3) { flex: 1 0 100%; border: 0; border-radius: 0; padding: 0; }
+  .settable.conn td:nth-of-type(1)::before { content: "Sends: "; } .settable.conn td:nth-of-type(2)::before { content: "To: "; } .settable.conn td:nth-of-type(3)::before { content: "When: "; }
+}
+/* Phones: Docs and Privacy fold into a list of sections (site.js), so you open the one you came for. */
+.fold-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; cursor: pointer; }
+.fold-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.fold-btn::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.fold-btn[aria-expanded="true"]::after { transform: rotate(-135deg); }
+.folds .doc-sec { border-bottom: 1px solid var(--stroke); } .folds .doc-sec + .doc-sec { margin-top: 0; }
+.folds .doc-sec > h2 { margin: 0; font-size: 21px; } .folds .fold { padding: 4px 0 28px; }
+.folds .fold[hidden] { padding: 0; }
+/* Folded from the first paint, so nothing jumps when site.js adds the buttons. */
+@media (max-width: 760px) {
+  html.js :is([data-page="docs"], [data-page="privacy"]) .faq-layout > .doc:not(.folds) { & .doc-sec { border-bottom: 1px solid var(--stroke); margin-top: 0; } & .doc-sec > h2 { margin: 0; font-size: 21px; min-height: 60px; display: flex; align-items: center; } & .doc-sec > :not(h2) { display: none; } }
+}
