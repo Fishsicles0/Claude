@@ -159,6 +159,25 @@ class CaptureRestartTest {
         assertTrue(engine.bufferedSeconds() >= 6, "buffer after the restart: " + engine.bufferedSeconds());
     }
 
+    /** Looking for new videos during a recording added the file being written as a clip of its own. */
+    @Test
+    void aScanDuringARecordingLeavesItAlone() throws Exception {
+        engine.start();
+        fill(2);
+        engine.startRecording(null);
+        Thread.sleep(3500);
+        engine.pauseRecording();
+        lib.rescan();
+        assertEquals(0, lib.all().size(), "clips while paused");
+        engine.resumeRecording();
+        Thread.sleep(2500);
+        lib.rescan();
+        assertEquals(0, lib.all().size(), "clips while recording");
+        assertNotNull(engine.stopRecording());
+        lib.rescan();
+        assertEquals(1, lib.all().size(), "clips afterwards");
+    }
+
     /** Saving a long recording on a nearly full drive used to fill it to the last byte. */
     @Test
     void anMp4IsOnlyWrittenWhenItFits() {

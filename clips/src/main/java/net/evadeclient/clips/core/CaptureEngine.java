@@ -1269,6 +1269,7 @@ public final class CaptureEngine {
                 Files.write(recordingTs, new byte[0]); // nothing usable in it
             } catch (IOException e) {
                 recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+                library.hold(recordingTs);
                 Files.createFile(recordingTs);
             }
             recordNextIndex = recordStartIndex;
@@ -1306,6 +1307,7 @@ public final class CaptureEngine {
         partRun = null;
         partFormat = null;
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+        library.hold(recordingTs);
         Files.createFile(recordingTs);
         double wrote = -1;
         try { if (size(dead) > 0) wrote = Ffmpeg.probe(dead).duration(); } catch (IOException | RuntimeException ignored) {}
@@ -1837,6 +1839,7 @@ public final class CaptureEngine {
                 Path dir = library.folder(Clip.Kind.RECORDING);
                 Files.createDirectories(dir);
                 recordingTs = Library.unique(dir, Library.stampName(recordingGame, "ts"));
+                library.hold(recordingTs);
                 parts.clear();
                 recordingPaused = false;
                 pausedTotalMs = 0;
@@ -1945,6 +1948,7 @@ public final class CaptureEngine {
     private void newPart() throws IOException {
         parts.add(new Part(recordingTs, partStartWall, partFormat));
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+        library.hold(recordingTs);
         Files.createFile(recordingTs);
         partRun = null;
         partFormat = null;
@@ -2000,6 +2004,12 @@ public final class CaptureEngine {
      * that fail, each part is saved and the newest is returned.
      */
     public Clip stopRecording() throws IOException {
+        List<Finished> written = new ArrayList<>();
+        try { return stopRecording(written); }
+        finally { for (Finished f : written) library.release(f.ts()); }
+    }
+
+    private Clip stopRecording(List<Finished> written) throws IOException {
         List<Finished> files;
         String game;
         synchronized (recordOps) {
@@ -2022,6 +2032,7 @@ public final class CaptureEngine {
                         appendToRecording();
                     }
                     files = finishedFiles();
+                    written.addAll(files);
                     game = recordingGame;
                     recording = false;
                     recordingPaused = false;

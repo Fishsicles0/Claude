@@ -119,4 +119,25 @@ class EditSpecTest {
         assertEquals(0, e.camOffset, E);
         assertNull(e.music, "music without a file is dropped");
     }
+
+    /** A slow-mo ramp near a cut or the clip's edge was only half applied: a sudden jump in speed. */
+    @Test
+    void aRampIsWholeWhereverItIsPut() {
+        for (int len = 5; len <= 60; len++) for (int at = 0; at < len; at++) for (double before : new double[] {0.1, 0.35, 1}) for (double after : new double[] {0.1, 0.7}) {
+            double d = len / 10.0, t = at / 10.0;
+            EditSpec e = EditSpec.whole(d);
+            String what = "at " + t + " of " + d + ", " + before + " before and " + after + " after";
+            if (!e.rampAround(t, 0.25, before, after)) { assertEquals(1, e.segments.size(), what); continue; }
+            assertTrue(e.segments.stream().anyMatch(s -> s.speed == 0.25 && !s.ramped()), "no slow part " + what);
+            double end = 0;
+            for (int i = 0; i < e.segments.size(); i++) {
+                EditSpec.Segment s = e.segments.get(i);
+                assertEquals(end, s.start, 1e-9, "gap " + what);
+                assertTrue(s.length() > 0.0999, "part of " + s.length() + " s " + what);
+                if (i > 0) assertEquals(e.segments.get(i - 1).speedAt(s.start), s.speed, 1e-6, "speed jumps at " + s.start + " " + what);
+                end = s.end;
+            }
+            assertEquals(d, end, 1e-9);
+        }
+    }
 }

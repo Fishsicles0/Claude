@@ -1180,6 +1180,7 @@ public final class EditorPanel extends JPanel {
     public void resume() {
         if (clip == null || player.isOpen()) return;
         Clip c = clip;
+        showMeta(); // it may have been renamed or tagged in the library meanwhile
         // the closed player still knows where it was
         double t = Math.max(0, Math.min(c.duration, player.time()));
         player.open(c.path(app.library.root()), c.duration, c.fps, c.hasAudio, c.width, c.height);
@@ -1219,9 +1220,11 @@ public final class EditorPanel extends JPanel {
         Thread t = new Thread(() -> {
             try {
                 if (!Files.exists(wav)) {
+                    Path tmp = wav.resolveSibling(c.id + "-wave-" + w + ".tmp.png");
                     Files.createDirectories(wav.getParent());
                     Ffmpeg.run(List.of("-i", file.toString(), "-filter_complex",
-                            "aformat=channel_layouts=mono,compand=gain=4,showwavespic=s=" + w + "x120:colors=0xE11D2E", "-frames:v", "1", wav.toString()));
+                            "aformat=channel_layouts=mono,compand=gain=4,showwavespic=s=" + w + "x120:colors=0xE11D2E", "-frames:v", "1", tmp.toString()));
+                    Files.move(tmp, wav, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
                 BufferedImage img = ImageIO.read(wav.toFile());
                 SwingUtilities.invokeLater(() -> { if (clip == c) timeline.setWave(img); });
@@ -1305,10 +1308,7 @@ public final class EditorPanel extends JPanel {
     }
 
     private void fillControls() {
-        titleField.setText(clip.title);
-        gameField.setText(clip.game == null ? "" : clip.game);
-        tagsField.setText(String.join(", ", clip.tags));
-        favBtn.setSelected(clip.favorite);
+        showMeta();
         JToggleButton ab = aspectBtns.get(edit.aspect);
         if (ab != null) ab.setSelected(true);
         fitMode.setSelectedIndex(Math.max(0, java.util.Arrays.asList(FITS).indexOf(edit.fitMode)));
@@ -1390,16 +1390,37 @@ public final class EditorPanel extends JPanel {
 
     private void commitMeta() {
         if (clip == null) return;
-        String t = titleField.getText().trim();
-        String g = gameField.getText().trim();
-        List<String> tags = new java.util.ArrayList<>();
-        for (String s : tagsField.getText().split(",")) if (!s.isBlank() && !tags.contains(s.trim())) tags.add(s.trim());
-        boolean changed = !t.equals(clip.title) || !g.equals(clip.game == null ? "" : clip.game) || !tags.equals(clip.tags);
-        if (!changed) return;
-        if (!t.isEmpty()) clip.title = t;
-        clip.game = g;
-        clip.tags = tags;
+        String title = titleField.getText(), game = gameField.getText(), typed = tagsField.getText();
+        boolean newTitle = !title.equals(shownTitle) && !title.isBlank(), newGame = !game.equals(shownGame), newTags = !typed.equals(shownTags);
+        if (!newTitle && !newGame && !newTags) return;
+        if (newTitle) clip.title = title.trim();
+        if (newGame) clip.game = game.trim();
+        if (newTags) {
+            List<String> tags = new java.util.ArrayList<>();
+            for (String x : typed.split(",")) if (!x.isBlank() && !tags.contains(x.trim())) tags.add(x.trim());
+            clip.tags = tags;
+        }
+        shownTitle = title;
+        shownGame = game;
+        shownTags = typed;
         app.library.update(clip);
+    }
+
+    /**
+     * What was last put in (or saved from) the Title, Game and Tags boxes. Only a box that says something else was
+     * typed in: the clip itself can change meanwhile (renamed or tagged in the library, highlights found), and saving
+     * every box would put the old text back.
+     */
+    private String shownTitle = "", shownGame = "", shownTags = "";
+
+    private void showMeta() {
+        titleField.setText(clip.title);
+        gameField.setText(clip.game == null ? "" : clip.game);
+        tagsField.setText(String.join(", ", clip.tags));
+        favBtn.setSelected(clip.favorite);
+        shownTitle = titleField.getText();
+        shownGame = gameField.getText();
+        shownTags = tagsField.getText();
     }
 
     // ------------------------------------------------------------------ editing
@@ -2787,10 +2808,11 @@ public final class EditorPanel extends JPanel {
                     EditSpec.Mask m = selectedMask();
                     if (m == null || click) return;
                     // masks are placed on the export's frame: convert from the source to the export area
-                    double rx = (Math.min(a.x, b.x) - area.getX()) / area.getWidth(), ry = (Math.min(a.y, b.y) - area.getY()) / area.getHeight();
-                    double rw = Math.abs(a.x - b.x) / area.getWidth(), rh = Math.abs(a.y - b.y) / area.getHeight();
+                    // (each edge on its own, so a box dragged from outside the picture ends where the drag did)
+                    double rx = Exporter.clamp01((Math.min(a.x, b.x) - area.getX()) / area.getWidth()), ry = Exporter.clamp01((Math.min(a.y, b.y) - area.getY()) / area.getHeight());
+                    double rw = Exporter.clamp01((Math.max(a.x, b.x) - area.getX()) / area.getWidth()) - rx, rh = Exporter.clamp01((Math.max(a.y, b.y) - area.getY()) / area.getHeight()) - ry;
                     snapshot();
-                    m.x = Exporter.clamp01(rx); m.y = Exporter.clamp01(ry); m.w = Math.max(0.02, Math.min(1 - m.x, rw)); m.h = Math.max(0.02, Math.min(1 - m.y, rh));
+                    m.w = Math.max(0.02, rw); m.h = Math.max(0.02, rh); m.x = Math.min(rx, 1 - m.w); m.y = Math.min(ry, 1 - m.h);
                     edited();
                 }
                 case ZOOM -> {
