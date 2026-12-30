@@ -175,6 +175,8 @@ public final class FeaturesV25Test {
         check((boolean) conv[4] && (int) conv[5] >= 60, "Emoji: " + conv[5] + " emoji, each no longer than its code, so a message never grows");
 
         // Live conversion in the chat box, the picker, and Smooth Chat's Keep Open After Sending.
+        // A resource reload that is still running makes the open screen again when it ends, with an empty box.
+        ctx.waitFor(c -> c.getOverlay() == null, 20 * 60);
         String live = ctx.computeOnClient(c -> {
             SmoothChat s = EvadeClient.modules.get(SmoothChat.class);
             s.setEnabled(true);
