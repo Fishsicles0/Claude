@@ -41,6 +41,9 @@ Any other video: put its name where it says `Trailer`.
 | `ShortClips` | Evade Clips | 1080 x 1920 | 22.2 s |
 | `ShortCosmetics` | New cosmetics | 1080 x 1920 | 18.5 s |
 | `ShortSite` | The website | 1080 x 1920 | 18.5 s |
+| `ShortLauncher` | The launcher | 1080 x 1920 | 18.5 s |
+| `NetHcf`, `NetHcfTall` | Evade Network, HCF 2.0 | wide, vertical | 25.8 s |
+| `NetKitpvp`, `NetKitpvpTall` | Evade Network, KitPvP | wide, vertical | 20.3 s |
 
 ## Change the brand
 

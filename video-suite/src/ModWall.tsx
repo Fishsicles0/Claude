@@ -35,7 +35,7 @@ const Tile: React.FC<{i: number; frame: number}> = ({i, frame}) => {
 /** All 128 switches on one wall; the camera starts on one and pulls out until you can see every one. */
 const Wall: React.FC = () => {
   const frame = useCurrentFrame();
-  const k = Math.min(1, Math.max(0, (frame - beat(3)) / (beat(START + WAVE) - beat(3))));
+  const k = Math.min(1, Math.max(0, frame / beat(START + WAVE)));
   const e = k * k * (3 - 2 * k);
   const s = Math.exp(mix(e, Math.log(2.1), Math.log(1920 / (FW * 1.06))));
   const on = mods.reduce((n, _, i) => n + (frame >= flip(i) ? 1 : 0), 0);
@@ -46,6 +46,8 @@ const Wall: React.FC = () => {
       <div style={{position: 'absolute', left: 960, top: 540, transform: `rotateX(${mix(e, 24, 0)}deg) rotateZ(${mix(e, -7, 0)}deg) scale(${s}) translate(${-cx}px, ${-cy}px)`, transformOrigin: '0 0', width: FW, height: FH}}>
         {mods.map((_, i) => <Tile key={i} i={i} frame={frame} />)}
       </div>
+      {frame < beat(START) ? <><AbsoluteFill style={{background: 'rgba(9,9,11,.62)'}} />
+        <div style={{position: 'absolute', left: 90, bottom: 84}}><Display size={300} weight={860} style={{lineHeight: 0.92}}>{frame < beat(3) ? <Slam key="a" at={2} from={1.14}>Every mod<br />is free.</Slam> : <Slam key="b" at={beat(3)} from={1.14}>So turn<br />them all on.</Slam>}</Display></div></> : null}
       <AbsoluteFill style={{background: `rgba(9,9,11,${0.8 * count})`}} />
       <div style={{position: 'absolute', left: 0, right: 0, top: 300, textAlign: 'center', opacity: Math.min(1, count), transform: `scale(${mix(count, 1.2, 1)})`}}><Display size={420} weight={840} style={{fontVariantNumeric: 'tabular-nums', letterSpacing: '-.065em'}}>{on} on.</Display></div>
     </AbsoluteFill>
@@ -86,7 +88,7 @@ const features: [string, string, string, number, [number, number]?][] = [
   ['zoom.mp4', 'Zoom', 'Hold a key. Scroll for more.', 20],
   ['duel4k.mp4', 'Keystrokes', 'Every key and click, live.', 120, [3400, 1700]],
   ['hud4k.mp4', 'HUD Editor', 'Drag anything anywhere.', 20, [2900, 1300]],
-  ['crystal4k.mp4', 'Cooldowns', 'Timers for pearls, gapples and more.', 60, [1920, 300]],
+  ['crystal4k.mp4', 'Cooldowns', 'Attack, pearl and gapple timers.', 167, [1920, 300]],
 ];
 export const MOD_WALL = F0 + features.length * 4 + 8;
 export const ModWall: React.FC = () => (

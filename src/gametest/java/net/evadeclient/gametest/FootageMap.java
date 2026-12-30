@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 /**
  * Camera flights through a saved world (a copy of a server map), for the Evade Network videos.
  * -Devade.footage.world=/folder/of/a/save
- * -Devade.footage.sites="name|dimension|x,y,z|radius from,to|height from,to|angle from,to|ticks|time;..."
+ * -Devade.footage.sites="name|dimension|x,y,z|radius from,to|height from,to|angle from,to or auto,sweep|ticks|time|nv;..."
  * The camera circles x,y,z and always looks at it. Angle 0 is south of the point, 90 is west.
  */
 final class FootageMap {
@@ -76,11 +76,29 @@ final class FootageMap {
             }
     }
 
+    /** How much of the way from the point out to the camera is open air (1 = all of it, with a little room behind). */
+    private static double open(Minecraft c, double[] p, double rad, double up, double deg) {
+        double ang = Math.toRadians(deg), dx = -Math.sin(ang) * rad, dz = Math.cos(ang) * rad, len = Math.sqrt(rad * rad + up * up) + 3;
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        double full = 1, stop = 1;
+        // three lines side by side, so a post right beside the picture counts too; the first blocks round the point don't
+        for (double side : new double[]{-2, 0, 2}) for (double d = 8; d < len; d += 0.5) {
+            double k = d / (len - 3), sx = Math.cos(ang) * side * k, sz = Math.sin(ang) * side * k;
+            pos.set(Mth.floor(p[0] + dx * k + sx), Mth.floor(p[1] + 2 + (up - 2) * k), Mth.floor(p[2] + dz * k + sz));
+            if (!c.level.getBlockState(pos).isAir()) { stop = Math.min(stop, (d - 3) / (len - 3)); break; }
+        }
+        return Math.min(full, stop);
+    }
+
     private void fly(String[] a) throws Exception {
         double[] p = java.util.Arrays.stream(a[2].split(",")).mapToDouble(Double::parseDouble).toArray();
-        double[] r = pair(a[3]), h = pair(a[4]), g = pair(a[5]);
+        double[] r = pair(a[3]), h = pair(a[4]);
+        boolean auto = a[5].startsWith("auto");
+        double[] g = auto ? new double[]{0, Double.parseDouble(a[5].substring(5))} : pair(a[5]);
         int ticks = Integer.parseInt(a[6]);
         cmd("time set " + a[7]);
+        // under a huge build the ground is pitch black without a brightness mod: "nv" films it the way players see it with one
+        cmd(a.length > 8 && a[8].equals("nv") ? "effect give @a night_vision infinite 0 true" : "effect clear @a");
         BiConsumer<Minecraft, Float> put = (c, k) -> {
             double ang = Math.toRadians(Mth.lerp(k, g[0], g[1])), rad = Mth.lerp(k, r[0], r[1]), up = Mth.lerp(k, h[0], h[1]);
             double x = p[0] - Math.sin(ang) * rad, y = p[1] + up, z = p[2] + Math.cos(ang) * rad;
@@ -98,6 +116,22 @@ final class FootageMap {
             ctx.waitTick();
             int n = ctx.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
             still = n == last ? still + 1 : 0; last = n;
+        }
+        if (auto) { // "auto,40": the 40 degree sweep with the most open air between the camera and the point
+            double sweep = g[1];
+            double[] best = ctx.computeOnClient(c -> {
+                double[] b = {0, -1, 1};
+                for (int t = 0; t < 72; t++) {
+                    double from = t * 5, to = from + (t % 2 == 0 ? sweep : -sweep), open = 1;
+                    for (int k = 0; k <= 8; k++) open = Math.min(open, open(c, p, Mth.lerp(k / 8f, r[0], r[1]), Mth.lerp(k / 8f, h[0], h[1]), Mth.lerp(k / 8.0, from, to)));
+                    if (open > b[1] + 1e-6) { b[0] = from; b[1] = open; b[2] = to; }
+                }
+                return b;
+            });
+            double pull = Math.max(0.35, Math.min(1, best[1]));
+            g[0] = best[0]; g[1] = best[2];
+            r[0] *= pull; r[1] *= pull; h[0] *= pull; h[1] *= pull;
+            System.out.println("[ads] " + a[0] + " camera " + java.util.Arrays.toString(g) + " open " + best[1]);
         }
         ctx.runOnClient(c -> put.accept(c, 0f));
         ctx.waitTicks(80);
