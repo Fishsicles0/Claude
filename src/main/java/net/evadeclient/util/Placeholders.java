@@ -486,7 +486,7 @@ public final class Placeholders {
             if (entry.isLan()) return "LAN World";
             // Streamer Mode: the name from your server list, never the address.
             if (net.evadeclient.module.misc.StreamerMode.hidesServerAddress())
-                return entry.name == null || entry.name.isBlank() ? "Multiplayer" : entry.name.strip();
+                return net.evadeclient.module.misc.StreamerMode.serverName(entry, "Multiplayer");
             String a = entry.ip == null ? "" : entry.ip.strip();
             if (a.endsWith(":25565")) a = a.substring(0, a.length() - 6);
             return a.isEmpty() ? "Multiplayer" : a;

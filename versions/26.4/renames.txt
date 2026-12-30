@@ -103,5 +103,9 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @AmbientScan.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(x >> 2, y >> 2, z >> 2\) => level.getBiome(x, y, z)
 @TitleButton.java re: \bvisible = source\.visible; => setVisible(source.isVisible());
 @FasterCraft.java re: m\.button\.visible = m\.isEnabled\(\); => m.button.setVisible(m.isEnabled());
+@PauseMenu.java re: \b(b|w)\.visible\b => $1.isVisible()
+@PauseMenu.java re: b\.tip\(\(\(TooltipMessageAccessor\) t\)\.evade\$message\(\)\); => { var said = ((TooltipMessageAccessor) t).evade\$message(); if (!said.isEmpty()) b.tip(said.get(0)); }
+@TooltipMessageAccessor.java re: "message" => "messages"
+@TooltipMessageAccessor.java re: Component evade\$message\(\); => java.util.List<Component> evade\$message();
 @WorkSkipTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(p\.getX\(\) >> 2, p\.getY\(\) >> 2, p\.getZ\(\) >> 2\) => level.getBiome(p)
 @FuzzTest.java re: new KeyEvent\(KEYS => net.evadeclient.gametest.TestKeys.event(KEYS
