@@ -130,7 +130,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
-        if (!Boolean.getBoolean("evade.fpsonly")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
+        if (!Boolean.getBoolean("evade.fpsonly") && System.getProperty("evade.suites") == null) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
 
         // Switched on before any world exists: the enable hooks must wait for the world (checked once in it).
         boolean[] beforeWorld = ctx.computeOnClient(c -> {
@@ -178,6 +178,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 return;
             }
             if (Boolean.getBoolean("evade.schemonly")) { SchematicsTest.run(ctx, sp); return; } // only Schematics (with shots)
+            // JAVA_TOOL_OPTIONS=-Devade.suites=PetsTest,CosmeticsTest,rest: only these classes ("rest": the checks after BestTest),
+            // so a long run can be split over several games or picked up where it stopped.
+            if (System.getProperty("evade.suites") != null) {
+                for (String name : System.getProperty("evade.suites").split(",")) suite(name, ctx, sp);
+                return;
+            }
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
             testCore(ctx, sp);
@@ -239,29 +245,50 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
             PolishTest.run(ctx, sp); // the small-details polish pass
             BestTest.run(ctx, sp); // the "best client in every category" rounds
-            ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
-            testPhase1(ctx, sp);
-            testFrameTime(ctx);
-            testClips(ctx, sp);
-            testVoice(ctx);
-            testMiscModules(ctx);
-            testChatAndAlerts(ctx, sp);
-            testHud(ctx, sp);
-            testArmorAndCooldowns(ctx, sp);
-            testModuleList(ctx);
-            testHudLayout(ctx);
-            testMenu(ctx, sp);
-            testProfiles(ctx);
-            testIcons(ctx, sp);
-            testCustomization(ctx);
-            testConfigRobustness(ctx);
-
-            List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
-            check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
+            rest(ctx, sp);
         }
         PcFixesTest.afterWorld(ctx);
         ReplayTest.run(ctx);
         SchematicsTest.serverPasteMultiplayer(ctx);
+    }
+
+    private void suite(String name, ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        EvadeClient.LOG.info("[gametest] SUITE {}", name);
+        if (name.equals("rest")) { rest(ctx, sp); return; }
+        try {
+            var m = Class.forName(EvadeClientGameTest.class.getPackageName() + "." + name).getDeclaredMethod("run", ClientGameTestContext.class, TestSingleplayerContext.class);
+            m.setAccessible(true);
+            m.invoke(null, ctx, sp);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(name, e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("No suite " + name, e);
+        }
+    }
+
+    /** What the full run checks after the suite classes. */
+    private void rest(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
+        testPhase1(ctx, sp);
+        testFrameTime(ctx);
+        testClips(ctx, sp);
+        testVoice(ctx);
+        testMiscModules(ctx);
+        testChatAndAlerts(ctx, sp);
+        testHud(ctx, sp);
+        testArmorAndCooldowns(ctx, sp);
+        testModuleList(ctx);
+        testHudLayout(ctx);
+        testMenu(ctx, sp);
+        testProfiles(ctx);
+        testIcons(ctx, sp);
+        testCustomization(ctx);
+        testConfigRobustness(ctx);
+
+        List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
+        check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
     }
 
     // ---- helpers (test thread only) -------------------------------------------------------------------

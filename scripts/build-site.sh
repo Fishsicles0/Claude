@@ -10,19 +10,25 @@ JAR="build/libs/evade-client-${VERSION}.jar"
 EXE="installer/build/launch4j/Evade-Installer.exe"
 IJAR="installer/build/libs/EvadeInstaller.jar"
 mkdir -p site/downloads
-# Old versioned jars go (never the 26.3 build, which the same pattern matches).
-for f in site/downloads/evade-client-[0-9]*.jar; do case "$f" in *-26.3-latest.jar) ;; *) rm -f "$f" ;; esac; done
+# Old versioned jars go (never the other Minecraft versions' "-latest" builds, which the same pattern matches).
+for f in site/downloads/evade-client-[0-9]*.jar; do case "$f" in *-latest.jar) ;; *) rm -f "$f" ;; esac; done
 rm -f site/downloads/Evade-Texture-Pack.zip
-# Evade for Minecraft 26.3: its own Gradle build (versions/26.3) made from the same sources, which needs Java 25.
-# Set JDK25 to a Java 25 home; without one the site keeps the 26.3 build it already has.
+# Evade for Minecraft 26.x: Gradle builds of their own (versions/<minecraft>) made from the same sources, which need
+# Java 25. 26.4 starts from 26.3's remapped sources, so 26.3 goes first. Set JDK25 to a Java 25 home; without one the
+# site keeps the builds it already has.
 JDK25="${JDK25:-}"
 if [ -z "$JDK25" ] && [ -x /opt/jdk25/jdk-25.0.5.1+2/bin/java ]; then JDK25=/opt/jdk25/jdk-25.0.5.1+2; fi
 if [ -n "$JDK25" ]; then
   (cd versions/26.3 && ./remap.sh >/dev/null && JAVA_HOME="$JDK25" ./gradlew build --no-daemon -q -I init-mirror.gradle)
   cp "versions/26.3/build/libs/evade-client-${VERSION}+mc26.3.jar" site/downloads/evade-client-26.3-latest.jar
+  (cd versions/26.4 && JAVA_HOME="$JDK25" ./gradlew build --no-daemon -q -I init-mirror.gradle)
+  cp "versions/26.4/build/libs/evade-client-${VERSION}+mc26.4.1.jar" site/downloads/evade-client-26.4.1-latest.jar
 else
-  echo "JDK25 not set: keeping site/downloads/evade-client-26.3-latest.jar as it is"
+  echo "JDK25 not set: keeping the Minecraft 26.x builds in site/downloads as they are"
 fi
+# Evade for Minecraft 1.8.9: a smaller client with its own sources (versions/1.8.9).
+(cd versions/1.8.9 && ./gradlew build --no-daemon -q)
+cp "versions/1.8.9/build/libs/evade-client-1.8.9-${VERSION}.jar" site/downloads/evade-client-1.8.9-latest.jar
 cp "$JAR" site/downloads/evade-client-latest.jar
 cp "$JAR" "site/downloads/evade-client-${VERSION}.jar"
 cp "$EXE" site/downloads/Evade-Installer.exe
@@ -65,12 +71,16 @@ fi
 if ./gradlew :server-plugin:build --no-daemon -q; then
   cp "$(ls -t server-plugin/build/libs/EvadeServerAPI-*.jar | head -1)" site/downloads/EvadeServerAPI.jar
 fi
+# The builds for other Minecraft versions, newest first. "lite": the smaller client, which the pages describe apart.
 VERSIONS_JSON=""
-J26=site/downloads/evade-client-26.3-latest.jar
-if [ -f "$J26" ]; then
-  V26=$(unzip -p "$J26" fabric.mod.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'].split('+')[0])")
-  VERSIONS_JSON=$(printf '\n  "versions": {\n    "26.3": { "version": "%s", "file": "downloads/evade-client-26.3-latest.jar", "size": "%s", "sha256": "%s" }\n  },' "$V26" "$(kb "$J26")" "$(sha "$J26")")
-fi
+for V in 26.4.1 26.3 1.8.9; do
+  J=site/downloads/evade-client-$V-latest.jar
+  [ -f "$J" ] || continue
+  JV=$(unzip -p "$J" fabric.mod.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'].split('+')[0])")
+  LITE=""; [ "$V" = 1.8.9 ] && LITE=' "lite": true,'
+  VERSIONS_JSON="${VERSIONS_JSON:+$VERSIONS_JSON,}"$(printf '\n    "%s": { "version": "%s",%s "file": "downloads/evade-client-%s-latest.jar", "size": "%s", "sha256": "%s" }' "$V" "$JV" "$LITE" "$V" "$(kb "$J")" "$(sha "$J")")
+done
+[ -n "$VERSIONS_JSON" ] && VERSIONS_JSON=$(printf '\n  "versions": {%s\n  },' "$VERSIONS_JSON")
 SERVER_API_JSON=""
 if [ -f site/downloads/EvadeServerAPI.jar ]; then
   SERVER_API_JSON=$(printf '\n  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "%s", "sha256": "%s" },' "$(kb site/downloads/EvadeServerAPI.jar)" "$(sha site/downloads/EvadeServerAPI.jar)")

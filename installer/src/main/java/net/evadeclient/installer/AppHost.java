@@ -36,18 +36,24 @@ final class AppHost {
         String playId = InstanceShortcut.playArg(args);
         if (playId != null) InstanceShortcut.request(playId);
         Settings cs = Settings.load();
-        // Already running (this program, or an old one without the lock): bring it forward and stop here.
-        // Another Evade Launcher (this program) already runs: show it and stop here. Only the old separate app is
-        // ever closed; a running launcher is never mistaken for it.
-        if (otherLauncherRunning(cs.controlPort) && ClipsApp.alreadyRunning(cs.controlPort, minimized)) { System.exit(0); return; }
-        Path legacy = legacyRunningApp();
-        if (legacy == null && ClipsApp.alreadyRunning(cs.controlPort, minimized)) { System.exit(0); return; }
+        // Quick start: when the single-instance lock is free and the old separate app isn't on this PC, nothing else is
+        // running, so there is nobody to ask. The questions below go to a local port, and on Windows each one that nobody
+        // answers can wait up to 0.7 s; they used to be asked four times on every start.
+        boolean updated = args.contains(SelfUpdate.UPDATED);
+        boolean alone = !updated && legacyFile() == null && lock(1);
+        Path legacy = null;
+        if (!alone) {
+            // Another Evade Launcher (this program) already runs: show it and stop here. Only the old separate app is
+            // ever closed; a running launcher is never mistaken for it.
+            if (otherLauncherRunning(cs.controlPort) && ClipsApp.alreadyRunning(cs.controlPort, minimized)) { System.exit(0); return; }
+            legacy = legacyRunningApp();
+            if (legacy == null && ClipsApp.alreadyRunning(cs.controlPort, minimized)) { System.exit(0); return; }
+        }
 
         // A just-updated copy puts itself in place of the old file; a normal start clears earlier update temp folders.
         // Updating itself is never silent: LauncherApp asks the player once the window is open (SelfUpdate.check).
         SelfUpdate.finishUpdate(args);
 
-        boolean updated = args.contains(SelfUpdate.UPDATED);
         boolean locked = lock(updated ? 40 : 1);
         if (!locked) {
             legacy = legacyRunningApp();
@@ -58,6 +64,7 @@ final class AppHost {
                 return;
             }
         }
+        StartTrace.mark("single-instance checks done");
         String note = null;
         hostArgs = args;
         if (legacy != null) {
@@ -68,14 +75,19 @@ final class AppHost {
                 note = "The old Evade Clips app is still running.";
         }
 
-        App app = note == null ? startClips(cs) : null;
-        App clips = app;
+        // The window comes first and Clips joins it a moment later. Only a start that is about Clips (the tray start
+        // with Minecraft, or opening straight on the Clips page) waits for it.
+        boolean clipsLater = note == null && !minimized && !clipsFirst;
+        App clips = note == null && !clipsLater ? startClips(cs) : null;
+        StartTrace.mark("clips core ready (or put off)");
         String clipsNote = note;
         LauncherApp[] launcher = new LauncherApp[1];
         SwingUtilities.invokeAndWait(() -> {
             Theme.install();
+            StartTrace.mark("look and feel ready");
             if (clips != null) clips.toast = new Toast();
-            launcher[0] = new LauncherApp(clips, clipsNote, clipsNote != null);
+            launcher[0] = new LauncherApp(clips, clipsNote, clipsNote != null, clipsLater);
+            StartTrace.mark("launcher view built");
             launcher[0].closeAfterQuickPlay = playId != null;
             launcher[0].installTray();
             if (clips != null) clips.showWindow = launcher[0]::showWindow;
@@ -86,6 +98,23 @@ final class AppHost {
         if (clips != null) {
             ClipsApp.watchShowRequests(clips);
             new Thread(clips::start, "clips-startup").start();
+        } else if (clipsLater) {
+            Thread late = new Thread(() -> {
+                launcher[0].awaitFirstPaint(1500);
+                App app = null;
+                try {
+                    app = startClips(cs);
+                } catch (RuntimeException | Error e) {
+                    System.err.println("Evade Clips didn't start: " + e);
+                }
+                App a = app;
+                SwingUtilities.invokeLater(() -> launcher[0].clipsStarted(a));
+                if (a != null) {
+                    ClipsApp.watchShowRequests(a);
+                    a.start();
+                }
+            }, "clips-startup");
+            late.start();
         }
         Thread migrate = new Thread(() -> {
             Path self = homePath(args);
@@ -93,6 +122,7 @@ final class AppHost {
             // Old versions go, so only this one runs: update copies left in the temp folder, and the old separate
             // Evade Clips app (a copy of it starting at login would record instead of the built-in Clips).
             deleteOldUpdateCopies();
+            FastStart.prepare();
             if (legacyAppInstalled() && launcher[0] != null) SwingUtilities.invokeLater(launcher[0]::cleanUpOldVersions);
         }, "clips-shortcuts");
         migrate.setDaemon(true);
@@ -218,6 +248,11 @@ final class AppHost {
         int port = Settings.load().controlPort;
         if (otherLauncherRunning(port)) return null;
         if (clipsStatus(port) == null && lockFree()) return null;
+        return legacyFile();
+    }
+
+    /** The old separate app's file, when Clips' location.json still names one that exists (running or not). */
+    private static Path legacyFile() {
         var loc = InstallerCore.readJsonObject(InstallerCore.clipsDataDir().resolve("location.json"));
         for (String k : new String[]{"exe", "jar"}) {
             String v = InstallerCore.str(loc, k);
