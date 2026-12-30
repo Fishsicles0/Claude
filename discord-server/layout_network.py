@@ -122,7 +122,7 @@ CATEGORIES = [
         {"key": "java", "emoji": "☕", "name": "java",
          "topic": "play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
         {"key": "link", "emoji": "🔗", "name": "link-your-account",
-         "topic": "Link your Minecraft account: type /discord link in game, then DM the code to the Evade Network bot."},
+         "topic": "Link your Minecraft account: type /discord link in game, then type /link and the code here on Discord."},
     ]},
     {"key": "info", "name": "📌 Important", "dynamic": True, "perms": PUBLIC_RO, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
@@ -132,7 +132,7 @@ CATEGORIES = [
         {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadenetwork.com"},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
-        {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadenetwork.com"},
+        {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "What's on now, what's next and who won. Ping: @Events · play.evadenetwork.com"},
         {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadenetwork.com"},
         {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadenetwork.com"},
         {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadenetwork.com"},
@@ -161,7 +161,7 @@ CATEGORIES = [
         {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadenetwork.com"},
         {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, raid and KOTH clips, montages. · play.evadenetwork.com"},
         {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands",
-         "topic": "Try /status, /online and /player <name> with the Evade Network bot. · play.evadenetwork.com"},
+         "topic": "Try /status, /online, /leaderboard and /player <name> with the Evade Network bot. · play.evadenetwork.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
         {"key": "hcf-announcements", "type": "news", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
@@ -178,7 +178,7 @@ CATEGORIES = [
         {"key": "kitpvp-info", "emoji": "📜", "name": "kitpvp-info", "perms": PUBLIC_RO,
          "topic": "Kits, killstreaks, duels, events and updates. Ping: @Kit PvP Pings · play.evadenetwork.com"},
         {"key": "kitpvp-general", "emoji": "💬", "name": "kitpvp-general", "slowmode": 2, "topic": "Talk Kit PvP and duels. · play.evadenetwork.com"},
-        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1 or 2v2? Duels are in Kit PvP: /duels · play.evadenetwork.com"},
+        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1 or 2v2? Type /lfg here. In game: /duels · play.evadenetwork.com"},
     ]},
     {"key": "voice", "name": "🔊 Voice", "perms": PUBLIC, "channels": [
         {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
@@ -262,6 +262,7 @@ ONBOARDING = {
         {"title": "What do you want to be pinged for?", "options": [
             {"title": "Announcements", "description": "Big network news", "emoji": "📢", "roles": ["ping-announce"]},
             {"title": "Events", "description": "Tournaments, KOTHs and events", "emoji": "🎉", "roles": ["ping-events"]},
+            {"title": "Duels", "description": "Someone wants a 1v1 or 2v2", "emoji": "⚔️", "roles": ["ping-practice"]},
             {"title": "Giveaways", "description": "Never miss a giveaway", "emoji": "🎁", "roles": ["ping-giveaways"]},
         ]},
     ],
@@ -337,7 +338,10 @@ POSTS = {
     "announcements": [_p("📢 Announcements", "Network news and big updates. Want a ping? " + ROLES_HINT)],
     "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here, automatically after each server update. "
                       "Follow this channel to get updates in your own server.")],
-    "events": [_p("🎉 Events", "Tournaments, KOTHs, giveaways and special events. Want a ping? " + ROLES_HINT, image="events")],
+    "events": [_p("🎉 Events", (
+        "The board below shows what's on now, what's next and who won last. The bigger events get their own post, "
+        "which turns into the result when it's over. Best wins also go in #showcase.\n\n"
+        "In game, `/events` leads you to each one. Want a ping? " + ROLES_HINT), image="events")],
     "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Press **🎉 Enter** on one to join, press it again to leave. "
                       "Winners are drawn at random when time's up and announced here; claim your prize with a ticket in #create-ticket.\n\n"
                       "Want a ping for new ones? " + ROLES_HINT + "\nNobody will ever DM you first about a prize.")],
@@ -346,12 +350,13 @@ POSTS = {
         "If you can't connect, check here first, then ask in #support."), image="status")],
     "link": [_p("🔗 Link your Minecraft account", (
         "**1.** Join `" + IP + "` and type `/discord link`.\n"
-        "**2.** You get a 4-digit code. **DM that code to the Evade Network bot** here on Discord.\n"
+        "**2.** You get a 4-digit code. Type `/link` and the code in any channel here. Only you see the answer.\n"
         "**3.** Done. You get the **Linked** role, and your in-game rank follows you here.\n\n"
         "Unlink any time with `/discord unlink` in game. The code only proves the account is yours: "
         "nobody will ever ask for your password or email.\n\n"
         "**Bot commands** (best in #bot-commands)\n"
-        "`/status` network status and TPS · `/online` who's on, by realm · `/player <name>` someone's stats"))],
+        "`/status` network status and TPS · `/online` who's on, by realm · `/player <name>` someone's stats\n"
+        "`/leaderboard` the best on HCF, Kit PvP and duels · `/lfg` find a duel, a 2v2 partner or an HCF team"))],
     "milestones": [_p("🎖️ Milestones", "The server posts here by itself: new players joining for the first time, "
                       "playtime ranks reached, and votes. Say congrats in #general!")],
     "staff-chat": [_p("🛡️ Staff guide", (
@@ -391,7 +396,7 @@ POSTS = {
             "Make a team, claim land, build a base and raid everyone else's.\n\n"
             "**Your first 10 minutes**\n"
             "**1.** You get a starter kit when you arrive. Type `/reclaim` for a free pack on top.\n"
-            "**2.** `/f create <name>`, or find a team in #faction-recruitment. `/lff` tells team leaders you're looking.\n"
+            "**2.** `/f create <name>`, or find a team in #faction-recruitment. `/lff` in game or `/lfg` here tells teams you're looking.\n"
             "**3.** Walk out along one of the four roads and claim past the warzone with `/f claim`.\n"
             "**4.** `/f sethome`, then build. New players can't be hurt for their first hour, or until `/pvp enable`.\n\n"
             "Stuck? `/guide` opens the full help menu."), fields=[
@@ -430,7 +435,10 @@ POSTS = {
         ("Keys", "Vote with `/vote` for a free Common Key per site.", False),
         ("Pings", ROLES_HINT, False),
     ], image="kitpvp")],
-    "duels": [_p("⚔️ Find a Duel", "Looking for someone to fight?\n\n```\nIGN:\nKit: (NoDebuff, Sumo, BuildUHC...)\nRegion / ping:\n```")],
+    "duels": [_p("⚔️ Find a Duel", (
+        "Looking for someone to fight? Type `/lfg`, pick a duel or 2v2, and add your kit and region if you like. "
+        "It shows here and in game, others press **I'm in**, and it closes after an hour.\n\n"
+        "Want a ping when someone's looking? " + ROLES_HINT))],
     "support": [_p("🆘 Support", (
         "Need help? Post here with:\n• Your **IGN**\n• Which **realm** (Hub, HCF or Kit PvP)\n"
         "• What happened, with a screenshot if you can\n\n"
@@ -447,8 +455,8 @@ POSTS = {
         ("Is the server down?", "Check #server-status. Restarts and downtime are posted there. The **Online** counter at the top of the channel list shows how many are playing.", False),
         ("How do I vote, and what do I get?", "Type `/vote` in game. Each site gives you a free Kit PvP Common Key, once a day.", False),
         ("I died on HCF and can't join", "That's a deathban. It lasts 5 minutes, or 10 if you die again within half an hour.", False),
-        ("How do I link my Minecraft account?", "Type `/discord link` in game, then DM the 4-digit code to the "
-         "**Evade Network** bot. You get the **Linked** role and your rank shows here.", False),
+        ("How do I link my Minecraft account?", "Type `/discord link` in game, then type `/link` and the 4-digit code here. "
+         "You get the **Linked** role and your rank shows here.", False),
         ("How do I talk to staff privately?", "Open a ticket in #create-ticket. Only you and staff see it. "
          "Linked players can also type `/ticket <message>` in game.", False),
         ("I found a bug / have an idea", "Make a post in #bug-reports or #suggestions and tag the realm.", False),
