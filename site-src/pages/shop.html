@@ -4,22 +4,12 @@ nav: shop
 ---
 <link rel="stylesheet" href="/assets/shop.css?v={{SHOP_KEY}}">
 <header class="page-hero wrap shop-hero shop-hero-tight">
-  <div class="eyebrow rv">Evade Cosmetics</div>
-  <h1 class="rv d1">All of it. <span class="red">Free.</span></h1>
+  <h1 class="rv d1">All of it. Free.</h1>
   <p class="rv d2">Animated wings, capes, hats, pets, auras, emotes and more, each one previewed in 3D, and every one free for every Evade player. Cosmetics only: nothing here changes how the game plays.</p>
 </header>
 <section class="wrap store-front pre" id="storeFront" aria-label="Featured cosmetics">{{STORE_FIRST}}</section>
 
 <section class="wrap page-body shop shop-free" id="shop" aria-label="Cosmetics">
-  <div class="shop-banner rv" id="shopBanner" data-state="soon" role="status">
-    <span class="shop-banner-dot" aria-hidden="true"></span>
-    <div class="shop-banner-txt">
-      <b id="shopBannerTitle">Every cosmetic is free</b>
-      <span id="shopBannerText">No purchase and no account link. In Evade, open the Wardrobe and wear anything here.</span>
-    </div>
-    <a class="btn btn-ghost btn-sm" href="/download" id="shopBannerCta">Get Evade</a>
-  </div>
-
   <div class="shop-layout">
     <div class="shop-main">
       <div class="toolbar shop-toolbar">
@@ -42,7 +32,6 @@ nav: shop
       <div class="shop-cats" id="shopCats" role="tablist" aria-label="Categories"></div>
       <p class="shop-count" id="shopCount" aria-live="polite"></p>
       <button class="link-inline shop-ids-clear" id="shopIdsClear" type="button" hidden></button>
-      <p class="shop-note" id="shopNote" hidden><b>Everything here is free.</b> Every Evade player can wear any item, animated ones too: open the Wardrobe in Evade and pick one. No account link and no purchase.</p>
       <div class="shop-grid" id="shopGrid">{{SHOP_GRID}}</div>
       <noscript><p class="shop-count">3D previews and search need JavaScript; every item is listed above.</p></noscript>
       <div class="shop-empty" id="shopEmpty" hidden>
@@ -50,50 +39,11 @@ nav: shop
         <p id="shopEmptyText">No cosmetics match. Try another category or clear the search.</p>
       </div>
     </div>
-
-    <aside class="shop-side" id="shopSide" aria-label="Your cart" hidden>
-      <div class="card shop-panel" id="linkPanel">
-        <div class="shop-panel-head"><h3>Your Minecraft account</h3><span class="shop-chip" id="linkState">Not linked</span></div>
-        <p class="shop-small" id="linkHelp">In Evade, open <b>Wardrobe</b> &rarr; <b>Link the shop</b> and type the 6-character code here. Items go to that account.</p>
-        <form class="link-form" id="linkForm" autocomplete="off" novalidate>
-          <label class="sr-only" for="linkCode">Link code</label>
-          <input id="linkCode" class="code-input" inputmode="text" maxlength="6" placeholder="ABC123" autocapitalize="characters" spellcheck="false" aria-describedby="linkMsg">
-          <button class="btn btn-ghost btn-sm" type="submit" id="linkBtn">Link</button>
-        </form>
-        <p class="shop-msg" id="linkMsg" role="status"></p>
-        <div class="owned" id="owned" hidden>
-          <h4>You own</h4>
-          <div class="owned-list" id="ownedList"></div>
-        </div>
-      </div>
-
-      <div class="card shop-panel cart" id="cartPanel">
-        <div class="shop-panel-head"><h3>Cart</h3><span class="shop-chip" id="cartCount">0 items</span></div>
-        <ul class="cart-list" id="cartList"></ul>
-        <p class="shop-small cart-empty" id="cartEmpty">Your cart is empty. Open an item to preview it and add it.</p>
-        <label class="gift-toggle"><input type="checkbox" id="giftToggle"> <span>This is a gift</span></label>
-        <div class="gift-field" id="giftField" hidden>
-          <label class="sr-only" for="giftTo">Your friend's link code</label>
-          <input id="giftTo" class="code-input" maxlength="6" placeholder="FRIEND" autocapitalize="characters" autocomplete="off" spellcheck="false">
-          <p class="shop-small">Ask your friend for the code from <b>Wardrobe &rarr; Link the shop</b> in their game.</p>
-        </div>
-        <div class="cart-total"><span>Total</span><b id="cartTotal">&mdash;</b></div>
-        <button class="btn btn-red checkout" id="checkoutBtn" type="button" disabled>Checkout opens soon</button>
-        <p class="shop-msg" id="checkoutMsg" role="status"></p>
-        <p class="shop-fine">Digital, cosmetic-only items. The Terms of Sale will be published here before checkout opens.</p>
-      </div>
-    </aside>
   </div>
-
-  <button class="cart-fab" id="cartFab" type="button" aria-controls="shopSide" aria-expanded="false" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
-    <span>Cart</span><b id="cartFabCount">0</b>
-  </button>
 </section>
 
 <section class="wrap shop-how" aria-labelledby="howTitle">
-  <div class="sec-head center rv">
-    <div class="eyebrow">How it works</div>
+  <div class="sec-head rv">
     <h2 id="howTitle">Three steps, nothing to pay.</h2>
     <p>No purchase, no account link and never a password. Everything is already yours.</p>
   </div>
@@ -107,7 +57,6 @@ nav: shop
 <section class="wrap shop-partners" id="partners" aria-labelledby="partnersTitle">
   <div class="partner-band rv">
     <div class="partner-copy">
-      <div class="eyebrow">Partner servers</div>
       <h2 id="partnersTitle">Cosmetics with your server's name on them.</h2>
       <p>Partner servers get their own branded cosmetics in Evade: a cape in the server's colours, a hat for a season, a badge for a tournament. Each partner decides how players get them.</p>
       <ul class="partner-points">
@@ -126,7 +75,7 @@ nav: shop
             <code id="partner-ip">play.evadenetwork.com</code>
             <button class="net-cpy" type="button" data-copy="#partner-ip">Copy</button>
           </div>
-          <a class="partner-srv-link" href="https://evadenetwork.com" rel="noopener">evadenetwork.com &rarr;</a>
+          <a class="partner-srv-link" href="https://evadenetwork.com" rel="noopener">evadenetwork.com</a>
         </div>
       </div>
       <div class="cta">
@@ -142,8 +91,7 @@ nav: shop
 </section>
 
 <section class="wrap shop-faq" aria-labelledby="shopFaqTitle">
-  <div class="sec-head rv"><div class="eyebrow">Good to know</div><h2 id="shopFaqTitle">Questions</h2></div>
-  <div class="doc rv">
+  <div class="sec-head rv">  <div class="doc rv">
     <details><summary>Do cosmetics give an advantage?</summary><p>No. Every item is visual only. Nothing changes your hitbox, reach, speed or anything else about how the game plays.</p></details>
     <details><summary>Is everything really free?</summary><p>Yes. Every cosmetic, animated ones included, is free for every Evade player. Open the <b>Wardrobe</b> in Evade and wear any of them; you don't need to link anything or buy anything. Partner-server items are the only exception: each partner server decides how its players earn them.</p></details>
     <details><summary>Who can see my cosmetics?</summary><p>Other players who use Evade Client. Players without Evade see your normal skin, so servers and other clients are unaffected. What you wear is public: anyone who asks evadeclient.com about your Minecraft UUID can see which cosmetics you have on (never your name, e-mail or anything else). See the <a href="/privacy#cosmetics">privacy policy</a>.</p></details>
@@ -181,14 +129,11 @@ nav: shop
       <h2 id="itemName"></h2>
       <p class="item-desc" id="itemDesc"></p>
       <p class="item-partner" id="itemPartner" hidden></p>
-      <p class="item-note" id="itemNote" hidden></p>
-      <div class="item-buy">
-        <b class="item-price" id="itemPrice"></b>
-        <button class="btn btn-red" type="button" id="itemAdd">Add to cart</button>
-      </div>
+      <p class="item-note gift"><b>Free for everyone.</b> Open the <b>Wardrobe</b> in Evade and put it on.</p>
       <p class="shop-fine">Cosmetic only. No gameplay advantage. Visible to players using Evade Client.</p>
     </div>
   </div>
 </div>
+<script src="/assets/player3d.js?v={{SHOP_KEY}}" defer></script>
 <script src="/assets/shop.js?v={{SHOP_KEY}}" defer></script>
 <script src="/assets/store.js?v={{SHOP_KEY}}" defer></script>

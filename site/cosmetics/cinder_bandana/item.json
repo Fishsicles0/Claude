@@ -1,0 +1,15 @@
+{
+ "id": "cinder_bandana",
+ "name": "Cinder Bandana",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A charcoal bandana smouldering at the hem, sparks dropping off it. It never burns up.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

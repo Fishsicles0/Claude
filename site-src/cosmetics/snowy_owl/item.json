@@ -1,0 +1,15 @@
+{
+ "id": "snowy_owl",
+ "name": "Snowy Owl",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A snowy owl with glowing amber eyes that swivels its head right round to look at everyone.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

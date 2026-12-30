@@ -1,0 +1,15 @@
+{
+ "id": "sword_saint_wings",
+ "name": "Sword Saint Fan",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Ten silver swords hang in the air behind you, fanned out like wings, blue light running up one blade after another.",
+ "animation": {
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
+ }
+}

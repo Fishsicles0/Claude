@@ -1,0 +1,30 @@
+{
+ "id": "maple_whirl",
+ "name": "Maple Whirl",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Red and gold maple leaves caught in a whirl of wind round your feet, tumbling over as they go.",
+ "fx": {
+  "type": "aura",
+  "pattern": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#E8341E",
+   "#FF8A1E",
+   "#FFC02E"
+  ],
+  "rate": 4,
+  "size": 0.35,
+  "life": 1.3,
+  "sizeEnd": 0.25,
+  "gravity": -0.05
+ },
+ "animation": {
+  "frames": 20,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

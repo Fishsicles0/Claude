@@ -1,0 +1,15 @@
+{
+ "id": "rose_rapier",
+ "name": "Rose Rapier",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A needle-thin duelling blade in a swept gold hilt, a rose at its heart and its stem winding up the steel.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

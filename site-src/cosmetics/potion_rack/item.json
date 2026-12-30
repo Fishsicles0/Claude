@@ -1,0 +1,15 @@
+{
+ "id": "potion_rack",
+ "name": "Potion Rack",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Six potions on a wooden rack across your back, every one a different brew and all of them bubbling.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}
