@@ -195,3 +195,13 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @TitleScreenTest.java re: \b(last|w)\.onPress\(new net\.evadeclient\.older\.KeyEvent\(.*?\)\) => $1.onPress()
 @FlightTest.java re: net\.fabricmc\.fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents => net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
 @FlightTest.java re: \.START_MAIN\.register => .START.register
+
+# ---- server menus (3.9.1): light, shadow and outline aren't part of an entity's state here
+@Doll.java re: state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ; // not part of the state here
+@CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
+@ServerUiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
+
+# ---- full-screen passes are a quad with vertices (there is no "screenquad" shader yet), as the game's own ones
+@ScreenPass.java re: core/screenquad => core/blit_screen
+@ScreenPass.java re: DefaultVertexFormat\.EMPTY, VertexFormat\.Mode\.TRIANGLES => DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS
+@ScreenPass.java re: pass\.draw\(0, 3\); => var quad = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS); pass.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer()); pass.setIndexBuffer(quad.getBuffer(6), quad.type()); pass.drawIndexed(0, 0, 6, 1);

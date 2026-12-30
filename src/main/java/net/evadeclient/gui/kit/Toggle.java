@@ -66,8 +66,17 @@ public final class Toggle {
             }
             if (t < 0.95f) {
                 float gx = x + w - h / 2f;
-                Paint.ring(k.ctx, gx - gs / 2f, gy - gs / 2f, gx + gs / 2f, gy + gs / 2f, gs / 2f,
-                        Theme.alpha(Tokens.N700, 1f - t), Math.max(1.5f, 1.2f * Theme.deviceScale(k.ctx) / 2f));
+                int mark = Theme.alpha(Tokens.N700, 1f - t);
+                if (Paint.gpu()) {
+                    Paint.ring(k.ctx, gx - gs / 2f, gy - gs / 2f, gx + gs / 2f, gy + gs / 2f, gs / 2f,
+                            mark, Math.max(1.5f, 1.2f * Theme.deviceScale(k.ctx) / 2f));
+                } else { // the Classic theme's frames are bevelled, and half of one would blend into the track
+                    int o = Math.max(4, Math.round(gs)), ox = Math.round(gx - o / 2f), oy = Math.round(gy - o / 2f);
+                    Paint.rect(k.ctx, ox, oy, ox + o, oy + 1, 0, mark);
+                    Paint.rect(k.ctx, ox, oy + o - 1, ox + o, oy + o, 0, mark);
+                    Paint.rect(k.ctx, ox, oy + 1, ox + 1, oy + o - 1, 0, mark);
+                    Paint.rect(k.ctx, ox + o - 1, oy + 1, ox + o, oy + o - 1, 0, mark);
+                }
             }
             // Knob (leading edge at t, trailing at the slower spring: the drop stretches while it travels).
             float pad = large ? 2f : 1.5f, d = h - 2 * pad;
