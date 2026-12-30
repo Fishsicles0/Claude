@@ -217,33 +217,10 @@ public final class App {
     private void watchGames() {
         while (true) {
             try {
-                boolean mc = net.evadeclient.clips.core.GameDetector.detect().isPresent() || evadeClientRecently();
-                String game = mc ? net.evadeclient.clips.core.GameDetector.MINECRAFT : null;
-                String before = currentGame;
-                currentGame = game;
-                if (game != null && !game.equals(before)) {
-                    sessionStart = System.currentTimeMillis();
-                    if (settings.autoReplayForGames && settings.replayEnabled && !engine.isLive() && Ffmpeg.available()) {
-                        engine.start();
-                        autoStarted = true;
-                        notify(game + " detected", "Instant replay is on · " + settings.hotkeySaveClip + " saves a clip", false);
-                        autoRecordSession();
-                    } else if (settings.autoRecordSessions && !engine.isRecording() && Ffmpeg.available()) {
-                        autoRecordSession();
-                    } else if (engine.isLive() && !engine.isRecording() && Ffmpeg.WINDOWS && settings.recordSystemAudio
-                            && settings.gameAudioSeparate && settings.systemAudioDevice.isBlank()) {
-                        // capture was already on: restart it once so the game's sound gets its own track
-                        try { engine.restart(); } catch (Exception e) { System.err.println("[clips] " + e.getMessage()); }
-                    }
-                } else if (game == null && before != null && !settings.source.startsWith("test")) {
-                    // Minecraft closed: capture only ever records its window, so it stops (a recording is saved).
-                    if (engine.isRecording()) stopRecordingNow();
-                    if (engine.isLive() || autoStarted) engine.stop();
-                    autoStarted = false;
-                    recapSession(sessionStart);
-                }
-            } catch (Exception e) {
-                System.err.println("[clips] game watcher: " + e.getMessage());
+                gameStep(net.evadeclient.clips.core.GameDetector.detect().isPresent() || evadeClientRecently(), System.currentTimeMillis());
+            } catch (Throwable e) {
+                // Nothing here may end the watcher: without it instant replay never turns on again.
+                System.err.println("[clips] game watcher: " + e);
             }
             // Live loud-moment detection: Evade Client's Clips mod sends Minecraft's own events while it's talking
             // to the app; without it (the mod turned off), loud moments are clipped instead.
@@ -252,6 +229,80 @@ public final class App {
             else if (!wantLive && live.running()) live.stop();
             try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
         }
+    }
+
+    /** Starting capture (replaced in tests). */
+    interface Starter { void start() throws Exception; }
+    Starter captureStarter;
+
+    // This Minecraft session: capture still has to be turned on (or back on), the full recording still has to start,
+    // and when either may be tried again.
+    private volatile boolean replayAnnounced, recordDue, reviveDue;
+    private volatile long notLiveSince, nextTry;
+    private volatile int failedTries;
+    private volatile boolean recordStarting;
+
+    /**
+     * One look at the game. Capture is kept on for as long as Minecraft is open: its window can take a while to
+     * appear after its process does (loading mods), so a start that fails is tried again, quietly and further and
+     * further apart (3 seconds up to a minute), instead of leaving the whole session without instant replay.
+     */
+    void gameStep(boolean open, long now) throws Exception {
+        String before = currentGame;
+        currentGame = open ? net.evadeclient.clips.core.GameDetector.MINECRAFT : null;
+        if (!open) {
+            if (before == null || settings.source.startsWith("test")) return;
+            // Minecraft closed: capture only ever records its window, so it stops (a recording is saved).
+            if (engine.isRecording()) stopRecordingNow();
+            if (engine.isLive() || autoStarted) engine.stop();
+            autoStarted = false;
+            recapSession(sessionStart);
+            return;
+        }
+        if (before == null) {
+            sessionStart = now;
+            replayAnnounced = false;
+            reviveDue = false;
+            recordDue = settings.autoRecordSessions;
+            failedTries = 0;
+            nextTry = 0;
+            notLiveSince = 0;
+            if (engine.isLive() && !engine.isRecording() && Ffmpeg.WINDOWS && settings.recordSystemAudio
+                    && settings.gameAudioSeparate && settings.systemAudioDevice.isBlank()) {
+                // capture was already on: restart it once so the game's sound gets its own track
+                try {
+                    engine.restart();
+                } catch (Exception e) {
+                    reviveDue = true; // it was on: it has to come back
+                    System.err.println("[clips] " + e.getMessage());
+                }
+            }
+        }
+        if (engine.isLive()) {
+            notLiveSince = 0;
+            reviveDue = false;
+        } else {
+            if (notLiveSince == 0) notLiveSince = now;
+            boolean want = settings.replayEnabled && (settings.autoReplayForGames || reviveDue);
+            // Off for a moment later in the session can be a restart in progress: leave that alone.
+            boolean settled = before == null || !replayAnnounced || now - notLiveSince >= 6000;
+            if (want && settled && now >= nextTry && Ffmpeg.available()) {
+                try {
+                    if (captureStarter != null) captureStarter.start(); else engine.start();
+                    failedTries = 0;
+                    nextTry = 0;
+                    autoStarted = true;
+                    if (!replayAnnounced) notify(currentGame + " detected", "Instant replay is on · " + settings.hotkeySaveClip + " saves a clip", false);
+                    replayAnnounced = true;
+                } catch (Exception e) {
+                    if (failedTries == 0) System.err.println("[clips] instant replay can't start yet: " + e.getMessage());
+                    nextTry = now + Math.min(60_000, 3000L << Math.min(5, failedTries++));
+                    return;
+                }
+            }
+        }
+        if (engine.isRecording()) recordDue = false;
+        if (recordDue && settings.autoRecordSessions && !recordStarting && now >= nextTry && Ffmpeg.available()) autoRecordSession();
     }
 
     /** When this Minecraft session started (for its recap). */
@@ -275,12 +326,17 @@ public final class App {
 
     /** "Record every session": starts a full recording as soon as Minecraft is captured (stopped when it closes). */
     private void autoRecordSession() {
-        if (!settings.autoRecordSessions || engine.isRecording()) return;
+        recordStarting = true;
         Thread t = new Thread(() -> {
             try {
                 startRecording(null);
+                recordDue = false;
             } catch (Exception e) {
-                notify("Couldn't record this session", e.getMessage(), true);
+                // Tried again while Minecraft is open; said once it has clearly gone wrong.
+                if (++failedTries == 4) notify("Couldn't record this session", e.getMessage(), true);
+                nextTry = System.currentTimeMillis() + Math.min(60_000, 3000L << Math.min(5, failedTries));
+            } finally {
+                recordStarting = false;
             }
         }, "session-record");
         t.setDaemon(true);
@@ -1085,12 +1141,14 @@ public final class App {
                     j.state = "Done";
                     if (!"Shrink".equals(j.label) && !"Share".equals(j.label) && !"Discord".equals(j.label))
                         notify("Export finished", out.getFileName().toString(), false);
-                } catch (Exception e) {
+                } catch (Throwable e) {
+                    // Errors too (out of memory on a huge clip): a job that never ends would block every later one's screen.
                     boolean cancelled = j.job.cancelled() || "Cancelled".equals(e.getMessage());
-                    j.state = cancelled ? "Cancelled" : "Failed: " + e.getMessage();
+                    String why = e.getMessage() == null || e.getMessage().isBlank() ? e.toString() : e.getMessage();
+                    j.state = cancelled ? "Cancelled" : "Failed: " + why;
                     try { Files.deleteIfExists(out); } catch (Exception ignored) {}
                     Exporter.release(out);
-                    if (!cancelled) notify(j.label + " failed", e.getMessage(), true);
+                    if (!cancelled) notify(j.label + " failed", why, true);
                 }
             }
             j.done = true;

@@ -53,7 +53,7 @@ public final class SetupCheck extends JPanel {
     private final JPanel list = new JPanel();
     private final JButton toggle = Theme.button("Show details", null, false);
     private final JButton again = Theme.button("Check again", null, false);
-    private boolean open, userToggled, running;
+    private boolean open, userToggled, running, runAgain;
     private List<Item> last = List.of();
     private final Timer recheck;
 
@@ -109,14 +109,14 @@ public final class SetupCheck extends JPanel {
 
     /** Runs every check off the UI thread (device and encoder probes can take a moment), then shows the result. */
     void run() {
-        if (running) return;
+        if (running) { runAgain = true; return; } // a setting changed while checking: check once more after this
         running = true;
         again.setEnabled(false);
         Thread t = new Thread(() -> {
             List<Item> items;
             try { items = check(app, useLightPreset, gameSoundOn); } catch (Exception e) { items = List.of(new Item(Level.WARN, "Setup check", "Couldn't finish: " + e.getMessage())); }
             List<Item> done = items;
-            SwingUtilities.invokeLater(() -> { running = false; again.setEnabled(true); show(done); });
+            SwingUtilities.invokeLater(() -> { running = false; again.setEnabled(true); show(done); if (runAgain) { runAgain = false; run(); } });
         }, "setup-check");
         t.setDaemon(true);
         t.start();
@@ -227,7 +227,11 @@ public final class SetupCheck extends JPanel {
                 : "Missing. Install ffmpeg from your package manager, then press Check again."));
 
         // 2. Minecraft: instant replay only runs while it's open.
-        if (app.minecraftRunning()) out.add(new Item(Level.OK, "Minecraft", "Minecraft with Evade Client is open, so instant replay is running."));
+        if (app.minecraftRunning() && app.engine.isLive()) out.add(new Item(Level.OK, "Minecraft", "Minecraft with Evade Client is open, and instant replay is running."));
+        else if (app.minecraftRunning()) out.add(new Item(Level.INFO, "Minecraft", s.replayEnabled ? "Open. Instant replay isn't running yet."
+                : "Open, but instant replay is switched off."));
+        else if (!s.replayEnabled || !s.autoReplayForGames) out.add(new Item(Level.INFO, "Minecraft", "Not open. Instant replay won't turn on by itself: "
+                + (s.replayEnabled ? "that's switched off in Settings, Behavior." : "it's switched off.")));
         else out.add(new Item(Level.INFO, "Minecraft", "Not open. Start Minecraft with Evade Client and instant replay turns on by itself."));
 
         // 3. The encoder: the graphics card keeps the game fast; the processor costs frames.
@@ -246,7 +250,7 @@ public final class SetupCheck extends JPanel {
                         "1080p or 60 FPS on built-in graphics makes clips stutter and end late. The Smooth preset fixes it.",
                         "Use Smooth", useLightPreset));
             }
-            else {
+            else if (!gpu) {
                 boolean heavy = s.resolution == 0 || s.resolution > 720 || s.fps > 30;
                 out.add(new Item(heavy ? Level.WARN : Level.OK, "Recording uses your processor",
                         "No graphics-card recorder was found" + (heavy ? ". The Smooth preset keeps Minecraft fast on this PC." : ", so the light Smooth preset is in use."),

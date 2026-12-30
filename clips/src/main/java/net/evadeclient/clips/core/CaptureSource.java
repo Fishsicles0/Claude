@@ -440,6 +440,9 @@ public final class CaptureSource {
         return r.width < 64 || r.height < 64 ? null : new Rectangle(r.x, r.y, even(r.width), even(r.height));
     }
 
+    /** Set once {@link WindowList} has failed, so that is logged one time only. */
+    private static volatile boolean directBroken;
+
     /** The Minecraft window on Windows: its exact title (what GDI capture needs) and its area in pixels, if known. */
     public record Window(String title, Rectangle rect) {}
 
@@ -470,6 +473,14 @@ public final class CaptureSource {
      */
     static Window findWindow(String text) throws IOException {
         String want = text == null || text.isBlank() ? MINECRAFT_WINDOW : text.trim();
+        try {
+            Window direct = pickWindow(WindowList.read(), want, ProcessHandle.current().pid());
+            if (direct != null) return direct;
+        } catch (Throwable t) {
+            if (!directBroken) System.err.println("[clips] couldn't list windows directly, asking PowerShell: " + t);
+            directBroken = true;
+        }
+        // Nothing found (or it didn't work): asked again the slow way before saying Minecraft isn't open.
         // Encoded, so no quoting of the script can go wrong on the way to PowerShell.
         String encoded = java.util.Base64.getEncoder().encodeToString(WINDOW_LIST.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
         String out = Ffmpeg.capture(List.of(powershell(), "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded), 15);

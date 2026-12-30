@@ -72,6 +72,8 @@ public final class ShotsGrid extends JPanel implements Scrollable {
         @Override protected boolean removeEldestEntry(Map.Entry<Path, Image> e) { return size() > 300; }
     };
     private final Set<Path> loading = new LinkedHashSet<>();
+    /** Pictures that couldn't be read, with their size then: tried again only once the file has changed. */
+    private final java.util.Map<Path, Long> unreadable = new java.util.HashMap<>();
     private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "clips-shot-thumbs");
         t.setDaemon(true);
@@ -207,7 +209,7 @@ public final class ShotsGrid extends JPanel implements Scrollable {
             RoundRectangle2D shape = new RoundRectangle2D.Double(r.x, r.y, r.width, r.height, 14, 14);
             g.setColor(i == hover ? Theme.CARD_HI : Theme.CARD);
             g.fill(shape);
-            Image t = thumb(s.file());
+            Image t = thumb(s.file(), s.size());
             Graphics2D q = (Graphics2D) g.create();
             q.clip(new RoundRectangle2D.Double(r.x, r.y, r.width, th + 14, 14, 14));
             q.clipRect(r.x, r.y, r.width, th);
@@ -242,9 +244,9 @@ public final class ShotsGrid extends JPanel implements Scrollable {
     }
 
     /** The thumbnail, or null while it's read (in the background, subsampled so big PNGs stay cheap). */
-    private Image thumb(Path f) {
+    private Image thumb(Path f, long size) {
         Image t = thumbs.get(f);
-        if (t != null || !loading.add(f)) return t;
+        if (t != null || Long.valueOf(size).equals(unreadable.get(f)) || !loading.add(f)) return t;
         loader.submit(() -> {
             BufferedImage img = null;
             try (ImageInputStream in = ImageIO.createImageInputStream(f.toFile())) {
@@ -254,9 +256,11 @@ public final class ShotsGrid extends JPanel implements Scrollable {
                     try {
                         r.setInput(in);
                         javax.imageio.ImageReadParam p = r.getDefaultReadParam();
-                        int sub = Math.max(1, r.getWidth(0) / 640);
+                        int sub = Math.max(1, Math.min(r.getWidth(0) / 1600, r.getHeight(0) / 900));
                         p.setSourceSubsampling(sub, sub, 0, 0);
                         img = r.read(0, p);
+                        // smoothly down to about twice a card's size: skipping pixels alone made them jagged
+                        if (img.getWidth() > 720) img = LibraryPanel.scaled(img, 720, Math.max(1, Math.round(img.getHeight() * 720f / img.getWidth())));
                     } finally {
                         r.dispose();
                     }
@@ -265,7 +269,8 @@ public final class ShotsGrid extends JPanel implements Scrollable {
             BufferedImage done = img;
             SwingUtilities.invokeLater(() -> {
                 loading.remove(f);
-                if (done != null) thumbs.put(f, done);
+                // Remembered, or every repaint would ask for it again and keep the PC busy for nothing.
+                if (done != null) thumbs.put(f, done); else unreadable.put(f, size);
                 repaint();
             });
         });

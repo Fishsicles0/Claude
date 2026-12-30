@@ -529,7 +529,6 @@ final class SelfTest {
         if (!hadTag) replay.tags.remove("kill");
     }
 
-    /** Minecraft events → clips, and Minecraft-only game detection. */
     /**
      * The player's clock with a Windows-like sound card: its position moves in 20 ms steps and starts 150 ms after
      * the picture. A 60 fps clip must still come out as evenly spaced frames (it used to come out in bunches), and a

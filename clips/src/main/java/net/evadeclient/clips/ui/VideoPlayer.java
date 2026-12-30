@@ -240,7 +240,7 @@ public final class VideoPlayer {
         FineTimer.acquire();
         try {
             p = spawn(List.of("-loglevel", "error", "-ss", Library.fmt(start), "-i", file.toString(), "-an",
-                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
+                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + fw + ":" + fh + ":flags=bicubic" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"));
             DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(p.getInputStream(), 1 << 20));
             int frameBytes = fw * fh * 3;
@@ -448,7 +448,7 @@ public final class VideoPlayer {
         try {
             double at = Math.max(0, Math.min(t, duration - 0.05));
             p = Ffmpeg.builder(List.of("-loglevel", "error", "-ss", Library.fmt(at), "-i", file.toString(), "-an", "-frames:v", "1",
-                    "-vf", "scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
+                    "-vf", "scale=" + fw + ":" + fh + ":flags=lanczos" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             BufferedImage img = new BufferedImage(fw, fh, BufferedImage.TYPE_3BYTE_BGR);
             byte[] dst = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
