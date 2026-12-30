@@ -183,8 +183,7 @@
     "GuiRendererGlassMixin",
     "GlassGuiDrawAccessor",
     "GlassGameRendererAccessor",
-    "MenuScreensServerUiMixin",
-    "ChunkQueueCountMixin"
+    "MenuScreensServerUiMixin"
   ],
   "injectors": {
     "defaultRequire": 1
