@@ -41,6 +41,7 @@ public final class ItemPickerScreen extends EvadeDialog {
     private record Entry(Item item, ItemStack stack, String search) {}
 
     private static List<Entry> catalog;
+    private static String catalogLanguage;
 
     private final ItemListSetting setting;
     private final Set<Item> chosen;
@@ -61,7 +62,9 @@ public final class ItemPickerScreen extends EvadeDialog {
     }
 
     private static List<Entry> catalog() {
-        if (catalog == null) {
+        String language = Minecraft.getInstance().options.languageCode;
+        if (catalog == null || !language.equals(catalogLanguage)) { // the names searched are in the game's language
+            catalogLanguage = language;
             List<Entry> out = new ArrayList<>();
             for (Item item : BuiltInRegistries.ITEM) {
                 if (item == Items.AIR) continue;

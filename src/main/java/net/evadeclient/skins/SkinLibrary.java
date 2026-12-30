@@ -94,6 +94,9 @@ public final class SkinLibrary {
     /** The skin last put on here (its id) and whether it's slim, for {@link #ownSkin}; null until one is. */
     private static volatile String wornId;
     private static volatile boolean wornSlim;
+    /** The account it was put on (a second account keeps its own skin), and whether that was since the game started. */
+    private static volatile UUID wornBy;
+    private static volatile boolean wornNow;
     private static Identifier wornTex;
     private static String wornTexFor;
     /** Turned on by tests: nothing goes to Mojang, uploads "succeed" at once. */
@@ -148,9 +151,30 @@ public final class SkinLibrary {
             if (o.has("worn")) {
                 wornId = o.get("worn").getAsString();
                 wornSlim = o.has("wornSlim") && o.get("wornSlim").getAsBoolean();
+                wornBy = o.has("wornBy") ? UUID.fromString(o.get("wornBy").getAsString()) : null;
             }
         } catch (Exception e) {
-            EvadeClient.LOG.warn("[Evade] Skin library unreadable, starting empty: {}", e.toString());
+            EvadeClient.LOG.warn("[Evade] Skin library unreadable, rebuilding it from the skin files: {}", e.toString());
+            rebuild();
+        }
+    }
+
+    /** library.json is damaged: the PNGs are all still there, so list those (their names are lost) and keep the old file. */
+    private static void rebuild() {
+        SKINS.clear();
+        try {
+            Files.copy(index(), dir().resolve("library.json.damaged"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ignored) {}
+        try (var files = Files.list(dir())) {
+            for (Path p : files.toList()) {
+                String n = p.getFileName().toString();
+                if (!n.matches("[0-9a-f]{40}\\.png") || SKINS.size() >= MAX_SKINS) continue;
+                byte[] png = Files.readAllBytes(p);
+                SKINS.add(new Skin(n.substring(0, 40), "Skin " + (SKINS.size() + 1), guessSlim(png), Files.getLastModifiedTime(p).toMillis(), 0));
+            }
+            save();
+        } catch (IOException | RuntimeException e) {
+            EvadeClient.LOG.warn("[Evade] Couldn't rebuild the skin library: {}", e.toString());
         }
     }
 
@@ -171,6 +195,7 @@ public final class SkinLibrary {
         if (wornId != null) {
             o.addProperty("worn", wornId);
             o.addProperty("wornSlim", wornSlim);
+            if (wornBy != null) o.addProperty("wornBy", wornBy.toString());
         }
         try {
             Files.createDirectories(dir());
@@ -247,6 +272,30 @@ public final class SkinLibrary {
         SKINS.add(s);
         save();
         return s;
+    }
+
+    /** The saved skin that shows exactly the same pixels as {@code png}, or null. */
+    static synchronized Skin samePicture(byte[] png) {
+        load();
+        int[] want = pixels(png);
+        if (want == null) return null;
+        for (Skin s : SKINS) {
+            try {
+                if (java.util.Arrays.equals(want, pixels(Files.readAllBytes(png(s))))) return s;
+            } catch (IOException ignored) {}
+        }
+        return null;
+    }
+
+    /** The picture's pixels (see-through ones all count as the same), or null when it can't be read. */
+    private static int[] pixels(byte[] png) {
+        try (NativeImage img = NativeImage.read(png)) {
+            int[] px = img.getPixels();
+            for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = 0;
+            return px;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     public static synchronized void rename(String id, String name) { replace(id, s -> s.withName(cleanName(name))); }
@@ -399,6 +448,8 @@ public final class SkinLibrary {
             synchronized (SkinLibrary.class) {
                 wornId = s.id();
                 wornSlim = s.slim();
+                wornBy = Minecraft.getInstance().getUser().getProfileId();
+                wornNow = true;
                 replace(s.id(), Skin::usedNow);
             }
             return p;
@@ -443,9 +494,16 @@ public final class SkinLibrary {
         return profile().thenCompose(p -> p.skinUrl() == null ? CompletableFuture.completedFuture(null)
                 : download(p.skinUrl()).thenApply(png -> {
                     var u = Minecraft.getInstance().getUser();
-                    Skin s = add(png, (u == null ? "My" : u.getName()) + "'s skin", p.slim());
+                    // Mojang re-packs the PNG, so a skin put on from here comes back as other bytes: go by the picture.
+                    Skin same = samePicture(png);
+                    Skin s = same != null ? same : add(png, (u == null ? "My" : u.getName()) + "'s skin", p.slim());
                     synchronized (SkinLibrary.class) {
-                        if (wornId == null) { wornId = s.id(); wornSlim = s.slim(); save(); }
+                        if (wornId == null || !wornNow) { // what Mojang says beats what was put on here in an earlier session
+                            wornId = s.id();
+                            wornSlim = s.slim();
+                            wornBy = u == null ? null : u.getProfileId();
+                            save();
+                        }
                     }
                     return s;
                 }));
@@ -499,14 +557,17 @@ public final class SkinLibrary {
 
     /**
      * Your own skin as the game should draw it: the one last put on here, once Mojang has it (other players' skins and
-     * a skin you never changed here pass through untouched). Nick Hider's skin options still apply on top.
+     * a skin you never changed here pass through untouched). Once the game has restarted, a skin the server sends is the
+     * newer truth (you may have changed it in the Minecraft Launcher since), so it only fills in where there is none.
+     * Nick Hider's skin options still apply on top.
      */
     public static PlayerSkin ownSkin(UUID who, PlayerSkin original) {
         String id = wornId;
         if (id == null || original == null || who == null) return original;
         Minecraft mc = Minecraft.getInstance();
         var u = mc.getUser();
-        if (u == null || !who.equals(u.getProfileId())) return original;
+        if (u == null || !who.equals(u.getProfileId()) || (wornBy != null && !who.equals(wornBy))) return original;
+        if (!wornNow && original.body() instanceof ClientAsset.DownloadedTexture) return original;
         Identifier tex = wornTexture(id);
         if (tex == null) return original;
         return new PlayerSkin(new ClientAsset.ResourceTexture(tex, tex), original.cape(), original.elytra(),
@@ -558,6 +619,8 @@ public final class SkinLibrary {
         loaded = false;
         SKINS.clear();
         wornId = null;
+        wornBy = null;
+        wornNow = false;
         wornTexFor = null;
         wornTex = null;
     }

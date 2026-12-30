@@ -182,9 +182,11 @@ public final class SingleplayerPaste {
             EvadeClient.LOG.warn("Schematic paste stopped", e);
             running = null;
             progress = -1;
-            if (!job.undo && job.count > 0) lastPaste = job;
-            job.done.accept("Paste stopped after an error: " + e.getClass().getSimpleName()
-                    + (job.undo || job.count == 0 ? "" : ". Use .schem undo to put back what it changed."));
+            // What is still to be put back stays, so .schem undo can finish it (an undo works from the end of the record).
+            if (job.undo) job.count -= job.cursor;
+            if (job.count > 0) lastPaste = job;
+            job.done.accept((job.undo ? "Undo" : "Paste") + " stopped after an error: " + e.getClass().getSimpleName()
+                    + (job.count == 0 ? "" : job.undo ? ". Use .schem undo to put back the rest." : ". Use .schem undo to put back what it changed."));
             return;
         }
         if (!finished) return;

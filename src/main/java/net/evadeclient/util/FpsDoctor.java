@@ -57,6 +57,11 @@ public final class FpsDoctor {
 
     public static boolean running() { return phase != Phase.IDLE; }
 
+    /** Whether the check has {@code m} switched off for the moment: the player still has it on, so it's saved as on. */
+    public static boolean pausedForCheck(Module m) {
+        return running() && step % 2 == 1 && step / 2 < plan.size() && plan.get(step / 2) == m;
+    }
+
     /** The status line in Performance: what the last look found. */
     public static String status() {
         if (running()) return Lang.fmt("Checking {0} of {1}…", Math.min(plan.size(), step / 2 + 1), plan.size());

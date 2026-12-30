@@ -63,6 +63,8 @@ public final class ApiPaste {
     private static String status;
     private static double progress = -1;
     private static boolean encoding;
+    /** Goes up on every cancel, server reset and new connection: a paste prepared before that is dropped, not sent. */
+    private static int generation;
 
     private ApiPaste() {}
 
@@ -106,6 +108,7 @@ public final class ApiPaste {
         status = null;
         progress = -1;
         encoding = false;
+        generation++;
     }
 
     static boolean handle(String type, JsonObject o) {
@@ -164,6 +167,7 @@ public final class ApiPaste {
         begin.addProperty("name", s.name);
         begin.add("palette", palette);
         encoding = true;
+        int gen = ++generation;
         progress = 0;
         status = "Getting the paste ready...";
         done.accept(String.format("Sending %,d blocks to the server...", count));
@@ -174,10 +178,11 @@ public final class ApiPaste {
         Thread t = new Thread(() -> {
             try {
                 byte[] stream = PasteCodec.encode(placed(snap, remap));
-                mc.execute(() -> queue(id, begin, stream));
+                mc.execute(() -> { if (gen == generation) queue(id, begin, stream); });
             } catch (Throwable e) {
                 EvadeClient.LOG.warn("Server paste: couldn't prepare the schematic", e);
-                mc.execute(() -> { encoding = false; progress = -1; status = null;
+                mc.execute(() -> { if (gen != generation) return;
+                    encoding = false; progress = -1; status = null;
                     Notifications.push("Schematics", "Couldn't prepare the paste: " + e.getClass().getSimpleName(), false); });
             }
         }, "Evade server paste");
@@ -254,6 +259,7 @@ public final class ApiPaste {
     public static void cancel() {
         outgoing.clear();
         encoding = false;
+        generation++;
         if (allowed()) ClientPlayNetworking.send(new PastePayload(new byte[]{4}));
         progress = -1;
         status = "Paste cancelled.";

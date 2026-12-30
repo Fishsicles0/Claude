@@ -356,7 +356,7 @@ public class BetterChat extends Module {
     private static String serverName(ServerData info) {
         String name = info.name == null ? "" : ChatFormatting.stripFormatting(info.name).strip();
         if (name.isEmpty() || name.equals(I18n.get("selectServer.defaultName"))) {
-            name = info.ip == null ? "" : info.ip.strip();
+            name = info.ip == null ? "" : StreamerMode.hidesServerAddress() ? "the server" : info.ip.strip();
         }
         return name.isEmpty() ? null : name;
     }

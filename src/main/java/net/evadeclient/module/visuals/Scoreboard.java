@@ -346,7 +346,7 @@ public class Scoreboard extends HudElementModule {
         for (int i = 0; i < n; i++) names[i] = nameOf.apply(sorted.get(i));
         // Numbers are judged on everything vanilla would show, the address line included.
         boolean nums = numbersShown(sorted);
-        if (hideServerIp.get() && n > 0 && isServerAddress(names[n - 1])) n--;
+        if ((hideServerIp.get() || net.evadeclient.module.misc.StreamerMode.hidesServerAddress()) && n > 0 && isServerAddress(names[n - 1])) n--;
         int count = Math.min(n, maxLines.getInt());
 
         int colon = tr.width(inFont(Component.literal(": "), font));

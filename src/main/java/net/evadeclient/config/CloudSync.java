@@ -34,6 +34,8 @@ import java.util.concurrent.TimeUnit;
  *   <li>Uploads when something changed: at most once every {@link #PUSH_EVERY_MS} while you play, and when you quit.</li>
  *   <li>When another PC uploaded newer settings, a toast asks whether to load them (never silently). Your current
  *       files are kept in {@code before-restore.zip} first.</li>
+ *   <li>While that question is open, or the cloud backup can't be opened with this PC's key, nothing is uploaded: an
+ *       upload would replace the only copy of the other PC's settings.</li>
  *   <li>At most {@link #MAX_PUSHES_A_DAY} automatic uploads a day, leaving room for manual ones.</li>
  * </ul>
  */
@@ -46,6 +48,15 @@ public final class CloudSync {
     private static boolean registered, checkedRemote, pushing;
     private static long lastCheck;
     private static volatile String status = "Off";
+    /** The cloud holds something this PC hasn't taken or refused yet: don't upload over it. */
+    private static volatile boolean waiting;
+    private static long askedAt;
+    private static boolean pauseShown;
+    /** How long an unanswered question is left before it's asked again. */
+    private static final long ASK_AGAIN_MS = 30 * 60_000L;
+
+    /** A backup this PC just made or opened: its key and what's in it. */
+    record Opened(SecretKeySpec key, byte[] salt, int iters, Map<String, byte[]> files) {}
     /** Tests: no network; {@link #pushedForTests} counts what would have been uploaded. */
     public static volatile boolean offlineForTests;
     public static volatile int pushedForTests;
@@ -131,6 +142,7 @@ public final class CloudSync {
         long now = System.currentTimeMillis();
         if (now - lastCheck < CHECK_EVERY_MS) return;
         lastCheck = now;
+        if (waiting && now - askedAt >= ASK_AGAIN_MS) checkedRemote = false;
         if (!checkedRemote) {
             checkedRemote = true;
             checkRemote();
@@ -198,6 +210,22 @@ public final class CloudSync {
         save();
         status = "On";
         checkedRemote = true;
+        waiting = false;
+        pauseShown = false;
+    }
+
+    /**
+     * Back up or Restore was pressed while Auto Sync is on: those make (or open) the backup with their own salt, so
+     * carry on with that key, or every later sync would find a backup it can't open.
+     */
+    static synchronized void adopt(Opened o, JsonObject info) {
+        if (!on() || o == null || info == null || !info.has("updated")) return;
+        state().addProperty("key", Base64.getEncoder().encodeToString(o.key().getEncoded()));
+        state().addProperty("salt", Base64.getEncoder().encodeToString(o.salt()));
+        state().addProperty("iters", o.iters());
+        waiting = false;
+        pauseShown = false;
+        markSynced(hashOf(o.files()), info.get("updated").getAsLong());
     }
 
     /** Turns Auto Sync off on this PC and forgets the key. The cloud backup stays. */
@@ -205,6 +233,7 @@ public final class CloudSync {
         for (String k : List.of("key", "salt", "iters", "hash", "pushedAt", "seen")) state().remove(k);
         save();
         status = "Off";
+        waiting = false;
     }
 
     private static synchronized void markSynced(String hash, long updated) {
@@ -217,7 +246,12 @@ public final class CloudSync {
 
     /** Uploads when the files differ from the last sync (or always, with {@code force}, unless they're identical). */
     static CompletableFuture<Integer> pushIfChanged(boolean force) {
-        if (!on() || pushing) return CompletableFuture.completedFuture(0);
+        if (!on() || pushing || waiting) return CompletableFuture.completedFuture(0);
+        // a Safe Start has the mods switched off for now: that isn't the setup to keep in the cloud
+        if (!net.evadeclient.util.SafeStart.waitingModules().isEmpty()) {
+            status = "Paused during Safe Start";
+            return CompletableFuture.completedFuture(0);
+        }
         String uuid = CloudBackup.uuid();
         if (uuid == null) return CompletableFuture.completedFuture(0);
         Map<String, byte[]> files;
@@ -257,8 +291,14 @@ public final class CloudSync {
         }
         pushing = true;
         status = "Syncing…";
-        return CloudBackup.call("put", b).handle((r, e) -> {
+        // Look before writing: another PC may have uploaded since this one last did.
+        return CloudBackup.info().thenCompose(info -> {
+            if (!newer(info)) return CloudBackup.call("put", b);
+            fetchAndOffer(info);
+            return CompletableFuture.completedFuture((JsonObject) null);
+        }).handle((r, e) -> {
             pushing = false;
+            if (e == null && r == null) return 0;
             if (e != null) { status = "Waiting: " + CloudBackup.message(e); return 0; }
             JsonObject info = r.has("backup") ? r.getAsJsonObject("backup") : new JsonObject();
             markSynced(hash, info.has("updated") ? info.get("updated").getAsLong() : System.currentTimeMillis());
@@ -266,32 +306,53 @@ public final class CloudSync {
         });
     }
 
-    /** At the first tick after start: did another PC upload something newer? */
+    /** At the first tick after start (and while a question stays unanswered): did another PC upload something newer? */
     private static void checkRemote() {
         if (offlineForTests) return;
-        CloudBackup.info().thenCompose(info -> {
-            if (!(info.has("exists") && info.get("exists").getAsBoolean())) return CompletableFuture.completedFuture(null);
-            long updated = info.get("updated").getAsLong();
-            long seen = state().has("seen") ? state().get("seen").getAsLong() : 0;
-            String lbl = info.has("label") ? info.get("label").getAsString() : "";
-            if (updated <= seen || lbl.endsWith("#" + device())) return CompletableFuture.completedFuture(null);
-            return CloudBackup.call("get", new JsonObject()).thenApply(r -> {
-                try {
-                    byte[] plain = CloudBackup.decrypt(Base64.getDecoder().decode(r.get("blob").getAsString()), key(), CloudBackup.uuid());
-                    Map<String, byte[]> files = CloudBackup.unpack(plain);
-                    EvadeClient.mc().execute(() -> offer(files, info));
-                } catch (GeneralSecurityException e) {
-                    status = "Paused: the cloud backup was made with another passphrase";
-                } catch (IOException e) {
-                    status = "Paused: the cloud backup couldn’t be read";
-                }
-                return null;
-            });
+        CloudBackup.info().thenAccept(info -> {
+            if (newer(info)) fetchAndOffer(info);
+            else waiting = false;
         }).exceptionally(e -> { status = "Waiting: " + CloudBackup.message(e); checkedRemote = false; return null; });
+    }
+
+    /** Whether the cloud backup was made by another PC after this one last looked. */
+    static boolean newer(JsonObject info) {
+        if (!(info.has("exists") && info.get("exists").getAsBoolean()) || !info.has("updated")) return false;
+        long seen = state().has("seen") ? state().get("seen").getAsLong() : 0;
+        String lbl = info.has("label") && info.get("label").isJsonPrimitive() ? info.get("label").getAsString() : "";
+        return info.get("updated").getAsLong() > seen && !lbl.endsWith("#" + device());
+    }
+
+    /** Downloads the newer backup and asks about it; uploads stay off until there's an answer. */
+    private static void fetchAndOffer(JsonObject info) {
+        waiting = true;
+        askedAt = System.currentTimeMillis();
+        CloudBackup.call("get", new JsonObject()).thenAccept(r -> {
+            try {
+                byte[] plain = CloudBackup.decrypt(Base64.getDecoder().decode(r.get("blob").getAsString()), key(), CloudBackup.uuid());
+                Map<String, byte[]> files = CloudBackup.unpack(plain);
+                EvadeClient.mc().execute(() -> offer(files, info));
+            } catch (GeneralSecurityException e) {
+                paused("the cloud backup was made separately", "It was made on another PC or with another passphrase. Open Cloud backup and press Restore or Back up to choose.");
+            } catch (IOException e) {
+                paused("the cloud backup couldn’t be read", "Open Cloud backup and press Back up to replace it.");
+            }
+        }).exceptionally(e -> { status = "Waiting: " + CloudBackup.message(e); return null; });
+    }
+
+    private static void paused(String why, String what) {
+        status = "Paused: " + why;
+        if (pauseShown) return;
+        pauseShown = true;
+        EvadeClient.mc().execute(() -> Notifications.push("Auto Sync paused", what, false));
     }
 
     /** Asks (a toast with two choices) whether to load the newer setup from another PC. Render thread. */
     static void offer(Map<String, byte[]> files, JsonObject info) {
+        if (!on()) return; // turned off while it downloaded
+        waiting = true;
+        askedAt = System.currentTimeMillis();
+        status = "Newer settings on your other PC";
         String hash = hashOf(files);
         long updated = info.has("updated") ? info.get("updated").getAsLong() : System.currentTimeMillis();
         Notifications.push("Newer settings",
@@ -299,12 +360,14 @@ public final class CloudSync {
                 Notifications.Level.INFO, Notifications.MAX_LIFE, List.of(
                         new Notifications.Action("Load", () -> {
                             CloudBackup.apply(files);
+                            waiting = false;
                             markSynced(hash, updated);
                             Notifications.push("Auto Sync", "Loaded your settings from your other PC", true);
                         }),
                         new Notifications.Action("Keep mine", () -> {
                             // This PC's setup wins: mark the cloud as seen and upload ours over it.
                             synchronized (CloudSync.class) { state().addProperty("seen", updated); state().remove("hash"); save(); }
+                            waiting = false;
                             pushIfChanged(true);
                         })));
     }
