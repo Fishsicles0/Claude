@@ -6,7 +6,7 @@
  * they did, so the formats never applied and the whole pack drew into 8-bit buffers: banded nights, white sunsets).
 const int colortex1Format = RGBA16;    // translucent surface data: packed normal, packed eye distance, kind
 const int colortex2Format = RGBA8;     // water tint + sky light level
-const int colortex3Format = RGBA16F;   // clouds, then volumetric light (half resolution)
+const int colortex3Format = RGBA16F;   // clouds, then volumetric light (half size), then bloom (quarter size)
 const int colortex4Format = RGBA8;     // opaque pixels: r share of light ambient occlusion may darken, g shine, b sky light + metal
 const int colortex5Format = RGBA16F;   // TAA history, and the finished image when TAA is on
 const int colortex6Format = RGBA16F;   // the sky table (prepare.fsh)
@@ -97,9 +97,12 @@ void main() {
 #if AMBIENT_OCCLUSION > 0
         float share = texture(colortex4, uv).r;
         if (depth >= 0.56 && share > 0.01) {
-            float ao = ambientOcclusion(screenToView(uv, depth), ignAnimated(gl_FragCoord.xy, frameCounter));
-            ao = pow(saturate(ao), 1.0 + 0.6 * AO_STRENGTH);
-            scene.rgb *= 1.0 - (1.0 - ao) * share;
+            vec3 viewPos = screenToView(uv, depth);
+            if (viewPos.z > -80.0) { // it has faded out beyond that
+                float ao = ambientOcclusion(viewPos, ignAnimated(gl_FragCoord.xy, frameCounter));
+                ao = pow(saturate(ao), 1.0 + 0.6 * AO_STRENGTH);
+                scene.rgb *= 1.0 - (1.0 - ao) * share;
+            }
         }
 #endif
         outColor = scene;

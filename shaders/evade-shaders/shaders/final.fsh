@@ -1,7 +1,5 @@
 #version 330 compatibility
-/* Evade Shaders - final: bloom, exposure, tonemapping, colour grading, sharpening, vignette, output to sRGB.
- * Bloom reads the mip chain of the HDR image (Iris builds it because of the MipmapEnabled lines) and sums a few
- * blurred levels - cheap enough for integrated GPUs. */
+/* Evade Shaders - final: bloom, exposure, tonemapping, colour grading, sharpening, vignette, output to sRGB. */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
@@ -9,17 +7,14 @@
 #ifdef TAA
 uniform sampler2D colortex5; // the anti-aliased image, in full precision
 #define SCENE colortex5
-#ifdef BLOOM
-const bool colortex5MipmapEnabled = true;
-#endif
 #else
 uniform sampler2D colortex0;
 #define SCENE colortex0
-#ifdef BLOOM
-const bool colortex0MipmapEnabled = true;
-#endif
 #endif
 
+#ifdef BLOOM
+uniform sampler2D colortex3; // bloom, from composite3.fsh
+#endif
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 
@@ -80,18 +75,9 @@ void main() {
 
 #ifdef BLOOM
     {
-        vec3 bloom = vec3(0.0);
-        float total = 0.0;
-        vec2 t = 1.0 / vec2(viewWidth, viewHeight);
-        for (int i = 2; i <= 7; i++) {
-            float lod = float(i);
-            vec2 o = t * exp2(lod) * 0.5;
-            vec3 s = textureLod(SCENE, p + vec2( o.x,  o.y), lod).rgb + textureLod(SCENE, p + vec2(-o.x,  o.y), lod).rgb
-                   + textureLod(SCENE, p + vec2( o.x, -o.y), lod).rgb + textureLod(SCENE, p + vec2(-o.x, -o.y), lod).rgb;
-            float w = 1.0 / (1.0 + float(i - 2) * 0.6);
-            bloom += s * 0.25 * w; total += w;
-        }
-        bloom /= total;
+        // composite3.fsh drew it a quarter of the size: stay half a texel inside its corner of the buffer.
+        vec2 px = 1.0 / vec2(viewWidth, viewHeight);
+        vec3 bloom = texture(colortex3, clamp(p * 0.25, px * 0.5, 0.25 - px * 1.5)).rgb;
         // Energy-conserving: a small share of every pixel's light spreads out; very bright lights spread more.
         float amount = 0.045 * BLOOM_STRENGTH * LOOK_BLOOM * (isEyeInWater == 1 ? 2.5 : 1.0);
         color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH * LOOK_BLOOM;
