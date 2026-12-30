@@ -382,6 +382,17 @@ public final class MenuUpgradesTest {
         });
         ctx.waitTicks(3);
         ctx.takeScreenshot("evade-streamer-mode");
+        String covered = ctx.computeOnClient(c -> {
+            int[] b = EvadeClient.modules.get(StreamerMode.class).badge;
+            float k = net.evadeclient.hud.Hud.scale();
+            int sw = Math.round(c.getWindow().getGuiScaledWidth() / k), sh = Math.round(c.getWindow().getGuiScaledHeight() / k);
+            var logo = EvadeClient.modules.get(net.evadeclient.module.client.WatermarkHud.class);
+            float left = logo.resolveX(sw) * k, top = logo.resolveY(sh) * k;
+            if (b == null) return "no tag drawn";
+            return logo.isShowing() && left < b[2] && left + logo.scaledWidth() * k > b[0] && top < b[3] && top + logo.scaledHeight() * k > b[1]
+                    ? "tag " + java.util.Arrays.toString(b) + " on the logo at " + left : "";
+        });
+        check(covered.isEmpty(), "Streamer Mode's tag doesn't cover the Evade logo (" + covered + ")");
         boolean restored = ctx.computeOnClient(c -> {
             EvadeClient.modules.get(StreamerMode.class).setEnabled(false);
             EvadeClient.modules.get(CoordsHud.class).setEnabled(r[4]);
