@@ -14,7 +14,6 @@ const CATS = [
   ["outfits", "Outfits"], ["capes", "Capes"], ["wings", "Wings"], ["hats", "Hats"], ["masks", "Masks"], ["back", "Back"], ["auras", "Auras"],
   ["trails", "Trails"], ["pets", "Pets"], ["emotes", "Emotes"], ["killfx", "Kill effects"], ["winfx", "Win effects"],
   ["skins", "Item skins"],
-  ["partner", "Partner servers"],
 ];
 const CAT_LABEL = Object.fromEntries(CATS);
 // Catalogue slot (or category) -> shop category.

@@ -48,7 +48,7 @@ LAYOUT = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
-{robots}<meta name="theme-color" content="#06070a">
+{robots}<meta name="theme-color" content="#0b0708">
 <meta name="color-scheme" content="dark">
 {index_meta}
 <meta property="og:type" content="website">
@@ -69,7 +69,8 @@ LAYOUT = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={css_key}">{page_css}
 <script>(function(d,n){{d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"}})(document.documentElement,navigator)</script>
 </head>
@@ -825,7 +826,7 @@ def software_ld(ver: dict, url: str = SITE + "/") -> str:
         "softwareVersion": ver["version"], "datePublished": ver["date"], "url": url,
         "downloadUrl": SITE + "/download", "image": SITE + "/assets/og.png",
         "description": f"A free, server-safe Fabric client for Minecraft {mc_list(ver)} Java Edition.",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "isAccessibleForFree": True,
     }
     return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
 
@@ -886,8 +887,9 @@ SHOP_CATS = {"CAPE": "Capes", "WINGS": "Wings", "HAT": "Hats", "MASK": "Masks", 
 
 
 def public_items(catalog: pathlib.Path) -> list:
-    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)."""
-    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive")]
+    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)
+    and partner servers' ones (off the site since Dec 30 2026, see site-src/parked; the game still has them)."""
+    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive") and not i.get("partner")]
 
 
 def cosmetic_thumb(it: dict, root: pathlib.Path) -> tuple[str, int] | None:
@@ -1126,8 +1128,6 @@ def main() -> None:
     (OUT / "changelog.xml").write_text(changelog_rss(news_json(ver, limit=20)))
     tokens |= {"{{MODS_KEY}}": keys["mods_key"]}
     tokens |= home_tokens(mods)
-    # The Evade Network showcase (home page and Servers page)
-    tokens |= {"{{NETWORK}}": (ROOT / "site-src" / "network-band.html").read_text().strip()}
     # The shop pages load their own stylesheet and script; cosmetics from site-src/cosmetics are served at /cosmetics/.
     tokens |= {"{{SHOP_KEY}}": hashlib.sha256(b"".join(
         (OUT / "assets" / f).read_bytes() for f in ("shop.css", "player3d.js", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}
@@ -1342,7 +1342,9 @@ def write_search_index(mods: list) -> None:
             continue
         doc = f.read_text()
         main = doc.split('<main id="main">', 1)[-1].split("</main>", 1)[0]
-        page_title = "Home" if f.stem == "index" else text(re.search(r"<title>(.*?)</title>", doc).group(1)).replace(" · Evade Client", "")
+        # Short names here: the <title> is written for search engines and is too long beside a result.
+        page_title = {"index": "Home", "shop": "Cosmetics", "faq": "FAQ", "press": "Press kit", "privacy": "Privacy policy",
+                      "clips": "Evade Clips"}.get(f.stem, f.stem.capitalize())
         url = "/" if f.stem == "index" else "/" + f.stem
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
         lead = re.search(r"<h1[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>", main, re.S)
@@ -1474,6 +1476,38 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
+    # A plain-text page of facts for AI assistants and other readers that don't run a page (llmstxt.org). It only repeats
+    # what the site says; the counts come from the same files as the pages.
+    mods = json.loads((OUT / "assets" / "mods.json").read_text())
+    n_mods = len(mods["mods"] if isinstance(mods, dict) else mods)
+    n_cos = len(public_items(OUT / "cosmetics" / "catalog.json"))
+    (OUT / "llms.txt").write_text(f"""# Evade Client
+
+> A free Minecraft: Java Edition client for {mc_list(ver)}. It is a Fabric mod with its own launcher for Windows, macOS and Linux: {n_mods} mods, {n_cos} cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
+
+- Evade Client is not a cheat client. It has no aim help, extra reach, movement tricks or x-ray, and it is not related to the Roblox game Evade.
+- Freelook switches itself off on servers that forbid it. Server owners can switch off any Evade mod with the Evade Server API plugin. Each server sets its own rules.
+- Current version: {ver["version"]} ({ver["date"]}). It needs Minecraft: Java Edition and Java 21.
+- The only official download is {SITE}/download. Every file has a SHA-256 checksum there. The Windows installer isn't code-signed yet, so Windows may show a warning.
+- Evade Client is made by the Evade Team. It is not an official Minecraft product and is not associated with Mojang or Microsoft.
+
+## Pages
+
+- [Download]({SITE}/download): installers, checksums, install steps and measured FPS comparison
+- [Features]({SITE}/features): every mod and its settings
+- [Cosmetics]({SITE}/shop): every cape, wing, hat, pet and emote, all free
+- [Evade Clips]({SITE}/clips): instant replay, editor and share links
+- [Servers]({SITE}/servers): where Evade is fine to use, and controls for server owners
+- [FAQ]({SITE}/faq): safety, versions, installing and updating
+- [Docs]({SITE}/docs): launcher, menu, keybinds, HUD editor and replay
+- [Changelog]({SITE}/changelog): what changed in each version
+- [Privacy]({SITE}/privacy): exactly what is sent, to whom, and how to turn it off
+- [Discord]({SITE}/discord): the official Discord server
+
+## Contact
+
+privacy@evadeclient.com
+""")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     (OUT / "_headers").write_text(
         "/*\n"

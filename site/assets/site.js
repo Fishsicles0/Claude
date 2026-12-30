@@ -73,12 +73,25 @@ if (secNav) {
 // menu bar. Pages, Docs sections, FAQ answers, releases and every mod with its settings, from /assets/search.json
 // (written by build-pages.py from the built pages), loaded the first time search opens.
 const searchBtn = one("#searchBtn");
+// ---------- hold the page still behind the phone menu, the search and pop-ups; it comes back to the same place
+let locks = 0, heldAt = 0;
+const lockPage = on => {
+  const h = document.documentElement;
+  if (on) { if (locks++) return; heldAt = scrollY; h.style.setProperty("--at", -heldAt + "px"); h.classList.add("locked"); }
+  else if (locks && !--locks) { h.classList.remove("locked"); h.style.removeProperty("--at"); scrollTo({ top: heldAt, behavior: "instant" }); }
+};
+window.evadeLock = lockPage;
+
 let searchIndex = null, searchDlg = null;
 const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
+    searchDlg.free = () => { if (searchDlg.held) { searchDlg.held = false; lockPage(false); const y = scrollY; requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); } }; // Safari nudges the page as focus goes back
+    searchDlg.addEventListener("close", searchDlg.free);
+    // One Escape closes it (a search field would use the first one to clear itself)
+    searchDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); searchDlg.close(); } });
     searchDlg.setAttribute("aria-label", "Search evadeclient.com");
     searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -119,9 +132,9 @@ const openSearch = q => {
     input.addEventListener("input", find);
     input.addEventListener("keydown", e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; draw(); } }
-      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); location.href = hits[at].u; }
+      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); searchDlg.free(); location.href = hits[at].u; }
     });
-    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) searchDlg.close(); });
+    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) { searchDlg.held = false; lockPage(false); searchDlg.close(); } });
     searchDlg.addEventListener("close", () => { if (searchBtn && searchBtn.offsetParent) searchBtn.focus(); });
     fetch("/assets/search.json", { cache: "no-cache" }) // revalidated each time (a 304 when unchanged): it follows the pages, not site.js
       .then(r => r.json()).then(d => { searchIndex = d.map(e => ({ ...e, nt: norm(e.t), nx: norm(e.x || ""), nk: norm(e.k || "") })); find(); })
@@ -129,7 +142,7 @@ const openSearch = q => {
     searchDlg.find = find;
   }
   if (navEl && navEl.classList.contains("open") && burger) burger.click();
-  searchDlg.showModal();
+  if (!searchDlg.open) { lockPage(true); searchDlg.held = true; searchDlg.showModal(); }
   const input = one("input", searchDlg);
   if (typeof q === "string") input.value = q;
   input.select();
@@ -152,10 +165,13 @@ if (searchBtn) {
 // ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
 if (document.documentElement.scrollHeight > innerHeight * 4) {
   const up = document.createElement("button");
-  up.className = "to-top"; up.type = "button"; up.setAttribute("aria-label", "Back to top");
-  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
+  up.className = "to-top"; up.type = "button";
+  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg><span>Back to top</span>';
   up.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); const s = one(".sr-only[href='#main']"); if (s) s.focus({ preventScroll: true }); });
-  document.body.append(up);
+  // Beside the page where there is room for it; on phones, tablets and small windows it would cover text, so it waits in the footer.
+  const foot = one(".foot-bottom"), room = matchMedia("(min-width: 1360px)");
+  const place = () => { const inFoot = !room.matches && foot; up.classList.toggle("in-foot", !!inFoot); (inFoot ? foot : document.body).append(up); };
+  place(); room.addEventListener("change", place);
   const showUp = () => up.classList.toggle("show", scrollY > innerHeight * 1.5);
   showUp();
   addEventListener("scroll", showUp, { passive: true });
@@ -175,14 +191,15 @@ const showToast = htmlText => {
 // ---------- nav: border once scrolled, mobile menu
 const navEl = one("nav.top"), burger = one("#burger");
 if (navEl) {
-  const onScroll = () => navEl.classList.toggle("scrolled", scrollY > 8);
+  const onScroll = () => { if (!locks) navEl.classList.toggle("scrolled", scrollY > 8); };
   onScroll();
   addEventListener("scroll", onScroll, { passive: true });
 }
 if (burger) {
-  const close = () => { navEl.classList.remove("open"); document.documentElement.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); burger.setAttribute("aria-label", "Open menu"); };
+  const close = () => { if (!navEl.classList.contains("open")) return; lockPage(false); navEl.classList.remove("open"); document.documentElement.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); burger.setAttribute("aria-label", "Open menu"); };
   burger.addEventListener("click", () => {
     const open = navEl.classList.toggle("open");
+    lockPage(open);
     document.documentElement.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open);
     burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
