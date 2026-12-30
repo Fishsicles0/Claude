@@ -36,9 +36,9 @@ import java.util.Locale;
  */
 public class DamageNumbers extends Module {
     public final ModeSetting show = add(new ModeSetting("Show", "Your Damage", "Your Damage", "Hit Marker")
-            .describe("Your Damage: your swing’s damage with your weapon’s enchantments, before the target’s armour. Hit Marker: just a mark where each confirmed hit landed."));
+            .describe("Your Damage: your swing’s damage with enchantments, before the target’s armour. Hit Marker: just a mark where a hit landed."));
     private final ModeSetting rules = add(new ModeSetting("Combat Rules", "Auto", "Auto", "1.9 And Newer", "1.8")
-            .describe("Which game’s damage the numbers follow. Auto picks 1.8 on servers with 1.8 combat: older ones, and newer ones that bring it back."));
+            .describe("Which game’s damage the numbers follow. Auto picks 1.8 on servers with 1.8 combat."));
     public final NumberSetting duration = add(new NumberSetting("Duration", 1.0, 0.4, 3.0, 0.1)
             .describe("Seconds each number stays up while it floats away."));
     public final NumberSetting size = add(new NumberSetting("Size", 1.0, 0.5, 2.5, 0.1)
