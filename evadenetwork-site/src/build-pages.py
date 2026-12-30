@@ -3,7 +3,7 @@
 Run from evadenetwork-site after editing src/updates.json, src/hcf-data.json, src/hcf-body.html or index.html's
 header, menu or footer:   python3 src/build-pages.py
 src/build-voice.py does the same job for the voice and 404 pages."""
-import re, json, html, pathlib, datetime
+import re, json, html, pathlib, datetime, subprocess
 SRC = pathlib.Path(__file__).resolve().parent; SITE = SRC.parent / 'site'
 e = html.escape
 rel = json.loads((SRC/'updates.json').read_text())['releases']; rel = [r for r in rel if not r.get('hidden')]
@@ -81,6 +81,66 @@ page('/kitpvp', 'Minecraft KitPvP and 1.8 Duels Server Guide | Evade Network',
      kb, ['guide.css'], ['schedule.js','guide.js'],
      [{"@type":"Article","headline":"Evade Network KitPvP and duels guide","url":"https://evadenetwork.com/kitpvp","dateModified":max(r['date'] for r in rel if 'date' in r),"author":{"@type":"Organization","name":"Evade Network","url":"https://evadenetwork.com/"},"image":"https://evadenetwork.com"+Q+"-1280.webp"}, crumbs('KitPvP and duels','/kitpvp')],
      preload=f'\n<link rel="preload" as="image" href="{Q}-p900.webp" media="(max-aspect-ratio: 3/4)" fetchpriority="high"><link rel="preload" as="image" href="{Q}-1920.webp" imagesrcset="{Q}-720.webp 720w, {Q}-1280.webp 1280w, {Q}-1920.webp 1920w" imagesizes="(max-aspect-ratio: 1/1) 170vh, 100vw" media="(min-aspect-ratio: 3.001/4)" fetchpriority="high">')
+
+# ---------- /join, /what-is-hcf, /events (thread "Turn evadenetwork.com visitors into players") ----------
+ORG = {"@type":"Organization","name":"Evade Network","url":"https://evadenetwork.com/"}
+def pre(p): return f'\n<link rel="preload" as="image" href="{p}-p900.webp" media="(max-aspect-ratio: 3/4)" fetchpriority="high"><link rel="preload" as="image" href="{p}-1920.webp" imagesrcset="{p}-720.webp 720w, {p}-1280.webp 1280w, {p}-1920.webp 1920w" imagesizes="(max-aspect-ratio: 1/1) 170vh, 100vw" media="(min-aspect-ratio: 3.001/4)" fetchpriority="high">'
+def src(name, **more):
+    b = (SRC/f'{name}-body.html').read_text()
+    for k, v in more.items(): b = b.replace('{{'+k+'}}', v)
+    b = re.sub(r'\{\{i:([\w-]+)\}\}', lambda m: ICON(m[1]), b); assert '{{' not in b, name; return b
+
+page('/join', 'How to Join Evade Network: Minecraft Server IP and Help',
+     'Join Evade Network free on Minecraft Java 1.8 or newer. The server address is play.evadenetwork.com. Steps, versions and fixes if you can\'t connect.',
+     src('join'), ['guide.css','players.css'], ['guide.js','players.js'], [crumbs('How to join','/join')], preload=pre('/media/photos/hub-2-island'))
+
+page('/what-is-hcf', 'What Is HCF in Minecraft? Hardcore Factions Explained',
+     'HCF means Hardcore Factions. What DTR, raidable, SOTW, KOTH and deathban mean, how a map goes, how it differs from Factions, and tips for your first fights.',
+     src('what-is-hcf'), ['guide.css','players.css'], ['guide.js'],
+     [{"@type":"Article","headline":"What is HCF in Minecraft?","url":"https://evadenetwork.com/what-is-hcf","datePublished":"2026-12-30","dateModified":"2026-12-30","author":ORG,"publisher":ORG,"image":"https://evadenetwork.com/media/photos/hcf-spawn-1-aerial-1280.webp"}, crumbs('What is HCF?','/what-is-hcf')],
+     preload=pre('/media/photos/hcf-spawn-1-aerial'))
+
+# Event times come from assets/schedule.js, so the page, the calendar files and the home page can't disagree.
+SCHED = json.loads(subprocess.check_output(['node', '-e', "global.window={};global.document={querySelector:()=>null,querySelectorAll:()=>[]};eval(require('fs').readFileSync(process.argv[1],'utf8'));console.log(JSON.stringify(window.EVADE_SCHEDULE.EVENTS))", str(SITE/'assets/schedule.js')]))
+DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+def clock(h, m): return f'{h%12 or 12}{f":{m:02d}" if m else ""} {"AM" if h < 12 else "PM"}'
+def usual(x):
+    t = x['times']
+    if len(t) == 12: return f'Every 2 hours, from {clock(*t[0])}'
+    return (DAYS[x['day']] if 'day' in x else 'Daily') + ', ' + ', '.join(clock(*i) for i in t)
+# id -> what it is, the calendar entry's hour (None = no calendar file: it runs every 2 hours), minutes to block out
+EV = {'koth':('Hold the hill for 2 minutes. The winner gets gapples, diamonds, pearls and one extra prize to pick.',20,30),
+      'stairway':('Climb a 110-block tower and hold the top alone for 60 seconds.',None,0),
+      'core':('A core appears at one of the event sites. The team that breaks it the most wins.',None,0),
+      'citadel':('Hold the walled keep alone for 5 minutes. The winners own its treasury until the next siege.',18,60),
+      'conquest':('Hold four shrines to score. The first team to 300 points wins, and each death costs your team 10.',18,60),
+      'teams':('Team against team, in a bracket.',21,60),
+      'golden':('Double coins and XP on every KitPvP kill for 10 minutes.',20,10),
+      'cup':('A 1v1 bracket anyone can enter with <code>/ptourney join</code>. The kit changes every day.',21,45)}
+assert set(EV) == {x['id'] for x in SCHED}, 'schedule.js and EV in build-pages.py list different events'
+(SITE/'calendar').mkdir(exist_ok=True)
+for f in (SITE/'calendar').glob('*.ics'): f.unlink()
+VTZ = 'BEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nTZNAME:EDT\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nTZNAME:EST\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n'
+def ics(x):
+    text, hour, mins = EV[x['id']]
+    if hour is None: return ''
+    hm = next(t for t in x['times'] if t[0] == hour); first = datetime.date(2026, 12, 27)  # a Sunday
+    if 'day' in x: first += datetime.timedelta(days=x['day'])
+    rule = 'FREQ=WEEKLY;BYDAY=' + DAYS[x['day']][:2].upper() if 'day' in x else 'FREQ=DAILY'
+    need = f' Needs {x["need"]}.' if x.get('need') else ''
+    desc = (re.sub('<[^>]+>', '', text) + need + ' Join at play.evadenetwork.com. Times can change: https://evadenetwork.com/events').replace(',', '\\,').replace(';', '\\;')
+    lines = ['BEGIN:VEVENT', f'UID:{x["id"]}@evadenetwork.com', 'DTSTAMP:20261230T000000Z', f'DTSTART;TZID=America/New_York:{first:%Y%m%d}T{hm[0]:02d}{hm[1]:02d}00', f'DURATION:PT{mins}M', 'RRULE:'+rule,
+             f'SUMMARY:{x["name"]} on Evade Network ({x["mode"]})', 'DESCRIPTION:'+desc, 'URL:https://evadenetwork.com/events', 'TRANSP:TRANSPARENT', 'END:VEVENT']
+    fold = lambda l: '\r\n '.join(l[i:i+70] for i in range(0, len(l), 70))
+    (SITE/'calendar'/f'{x["id"]}.ics').write_bytes(('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Evade Network//Events//EN\r\nCALSCALE:GREGORIAN\r\n'+VTZ+'\r\n'.join(map(fold, lines))+'\r\nEND:VCALENDAR\r\n').encode())
+    which = f' <span>({clock(*hm)} ET)</span>' if len(x['times']) > 1 else ''
+    return f'<a class="p-cal" href="/calendar/{x["id"]}.ics" download="evade-{x["id"]}.ics" aria-label="Add {e(x["name"])} to your calendar">{ICON("cal")}Add to calendar{which}</a>'
+def evrow(x):
+    need = f' Needs {x["need"]}.' if x.get('need') else ''
+    return f'    <li data-event="{x["id"]}"><div class="ev-n"><h3>{e(x["name"])} <span class="p-mode">{x["mode"]}</span></h3><p>{EV[x["id"]][0]}{need}</p>{ics(x)}</div><p class="ev-t"><time data-when>{usual(x)}</time><span data-until></span></p></li>'
+page('/events', 'Event Times: KOTH, Citadel and KitPvP Cups | Evade Network',
+     'When the next KOTH, Citadel, Conquest, Golden Hour and Practice Cup start on Evade Network, in your own time zone. Add them to your calendar.',
+     src('events', EVENTS='\n'.join(map(evrow, SCHED))), ['guide.css','players.css'], ['schedule.js','players.js'], [crumbs('Events','/events')], preload=pre('/media/photos/events-1-citadel'))
 
 # ---------- /updates ----------
 def release(r):

@@ -1,0 +1,29 @@
+/* Pages that turn visitors into players: /join, /what-is-hcf, /events and the stats pages. Loaded after guide.css. */
+.p-up{margin:0;display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:#fff}
+.p-up::before{content:"";width:9px;height:9px;border-radius:50%;background:#4ade80}
+.p-up.off::before{background:#f3cf4a}
+.p-two{display:grid;grid-template-columns:1fr 1fr;gap:32px 56px;margin-top:34px}
+.p-two>div{padding-top:20px;border-top:3px solid var(--red)}
+.p-two h3{margin:0 0 10px;font:italic 900 26px/1.12 var(--f);text-transform:uppercase;color:#fff}
+.p-two p{margin:0 0 8px;font-size:16px;line-height:1.6;color:var(--mut)}
+.p-two .g-text{display:inline-block;margin-right:20px}
+.p-qa{margin-top:30px;border-top:1px solid var(--line)}
+.p-qa details{border-bottom:1px solid var(--line)}
+.p-qa summary{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:60px;padding:14px 0;cursor:pointer;list-style:none;font-weight:800;font-size:17px;line-height:1.35;color:#fff}
+.p-qa summary::-webkit-details-marker{display:none}
+.p-qa summary::after{content:"+";flex:none;font:800 24px/1 var(--f);color:var(--red2)}
+.p-qa details[open] summary::after{content:"\2212"}
+.p-qa p{margin:0;padding:0 44px 20px 0;max-width:74ch;font-size:16px;line-height:1.6;color:var(--mut)}
+.p-qa b,.g-steps b,.g-fine b,.p-prose b{color:#fff}
+.p-prose{max-width:68ch;margin-top:22px;font-size:17px;line-height:1.7;color:#dccfd2}
+.p-prose p{margin:0 0 18px}
+.g-steps.p-4{grid-template-columns:repeat(4,1fr)}
+.p-tips{max-width:68ch;color:#dccfd2}.p-tips b{color:#fff}.p-tips li{margin:12px 0}
+.p-mode{margin-left:8px;font:700 13px/1 var(--f);text-transform:none;color:#ff8f98}
+.p-cal{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px;color:#fff}
+.p-cal .ic{width:18px;height:18px;color:var(--red2)}
+.p-cal span{font-weight:600;color:var(--mut)}
+.p-cal:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+@media (max-width:959.98px){.g-steps.p-4{grid-template-columns:1fr}}
+@media (max-width:759.98px){.p-two{grid-template-columns:1fr}
+  .p-vs td[data-l]{width:100%}.p-vs td[data-l]::before{content:attr(data-l) ": ";font-weight:800;color:#fff}}

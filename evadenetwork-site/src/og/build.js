@@ -5,8 +5,11 @@ const mark=fs.readFileSync(root+'/index.html','utf8').match(/<svg class="emark".
 const P={home:['Old-school HCF.','No pay-to-win.','Factions, KitPvP and 1.8 duels. Free to join on Java.','hcf-spawn-1-aerial','60% 60%'],
  hcf:['HCF','guide.','Your first hour, raids, events and all 16 enchants.','events-1-citadel','50% 50%'],
  kitpvp:['KitPvP','and duels.','Free kits, 10 new arenas and 1.8 combat.','kitpvp-5-agora-arena','50% 45%'],
+ join:['Join','Evade.','Free on Minecraft Java 1.8 and newer.','hub-2-island','50% 40%'],
+ 'what-is-hcf':['What is','HCF?','Hardcore Factions, explained for new players.','hcf-spawn-1-aerial','60% 60%'],
+ events:['Event','times.','KOTH, Citadel, Golden Hour and cups, in your time zone.','events-1-citadel','50% 50%'],
  updates:['Patch','log.','What changed in HCF, KitPvP and the Hub.','hub-2-island','50% 40%']};
-(async()=>{const b=await chromium.launch();for(const [k,[a,r,t,img,pos]] of Object.entries(P)){
+(async()=>{const b=await chromium.launch();for(const [k,[a,r,t,img,pos]] of Object.entries(P)){if(process.argv[2]&&!process.argv.slice(2).includes(k))continue;
  const pic='data:image/webp;base64,'+Buffer.from(await (await fetch(`https://evadenetwork.com/media/photos/${img}-1920.webp`)).arrayBuffer()).toString('base64');
  const p=await b.newPage({viewport:{width:1200,height:630}});
  await p.setContent(`<style>@font-face{font-family:M;src:url(${font('font-montserrat-italic.woff2')});font-style:italic;font-weight:100 900}@font-face{font-family:M;src:url(${font('font-montserrat.woff2')});font-weight:100 900}
