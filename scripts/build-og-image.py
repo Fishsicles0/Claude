@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""site/assets/og.png, og-download.png and og-mods/<mod>.jpg: the 1200x630 pictures shown when an evadeclient.com link is shared (Discord, X, iMessage, TikTok
+"""site/assets/og.png, og-download.png, og-guides/<guide>.jpg and og-mods/<mod>.jpg: the 1200x630 pictures shown when an evadeclient.com link is shared (Discord, X, iMessage, TikTok
 bios...). Drawn from HTML with the site's own fonts and a real menu screenshot, so the Minecraft versions and the mod
 count always match the release (version.json, mods.json). Needs Playwright for Python (pip install playwright).
 
     python3 scripts/build-og-image.py          # every card
     python3 scripts/build-og-image.py --mods   # only the mod pages' cards (after mods are added or renamed)
+    python3 scripts/build-og-image.py --guides # only the guides' cards (after a guide's h1 or lead changed)
 
 Each mod page (/mods/<slug>) shares its own card: the mod's name, group, description and settings count over a
 in-game photo. They are JPEGs (about 60 KB each; a PNG would be ten times that), written only when the text
@@ -41,8 +42,10 @@ def main() -> None:
     total = len(mods["mods"] if isinstance(mods, dict) else mods)
     font = lambda fam, f, w, st="normal": (f"@font-face{{font-family:'{fam}';font-style:{st};font-weight:{w};"
                                           f"src:url(data:font/woff2;base64,{b64(A / f)}) format('woff2')}}")
+    if "--guides" in sys.argv:
+        return render_all(guide_jobs(font, mcs))
     jobs = [] if "--mods" in sys.argv else [
-        (out, card(font, shot, h1a, h1b, text.format(total=total), mcs)) for out, (shot, h1a, h1b, text) in CARDS.items()]
+        (out, card(font, shot, h1a, h1b, text.format(total=total), mcs)) for out, (shot, h1a, h1b, text) in CARDS.items()] + guide_jobs(font, mcs)
     jobs += mod_jobs(font, mods["mods"] if isinstance(mods, dict) else mods, mcs)
     render_all(jobs)
 
@@ -85,7 +88,19 @@ def mod_jobs(font, mods: list, mcs: list) -> list:
     return jobs
 
 
-def mod_card(font, shot, m, n, mcs) -> str:
+def guide_jobs(font, mcs: list) -> list:
+    """One card per guide in site-src/guides: its headline and the line under it."""
+    (A / "og-guides").mkdir(exist_ok=True)
+    jobs = []
+    for f in sorted((ROOT / "site-src" / "guides").glob("*.html")):
+        meta = dict(line.split(": ", 1) for line in f.read_text().split("\n---\n", 1)[0].strip().splitlines())
+        lead = meta["lead"].replace("{{MCS}}", " and ".join(mcs))
+        jobs.append((f"og-guides/{f.stem}.jpg", mod_card(font, "stage-agora-1280.webp", {"name": meta["h1"].rstrip("?"), "desc": lead}, 0, mcs,
+                                                       guide=f.stem, end="?" if meta["h1"].endswith("?") else ".")))
+    return jobs
+
+
+def mod_card(font, shot, m, n, mcs, guide: str = "", end: str = ".") -> str:
     e = htmlmod.escape
     size = 88 if len(m["name"]) <= 12 else 68 if len(m["name"]) <= 16 else 58
     facts = " &middot; ".join(x for x in (f"{n} setting{'s' if n != 1 else ''}" if n else "", "Free", "Server-safe") if x)
@@ -108,9 +123,9 @@ p {{ margin-top: 22px; font-size: 29px; line-height: 1.35; color: #d4d4dc; displ
 .url {{ position: absolute; left: 72px; bottom: 40px; font-size: 22px; color: #8b8b98; }}
 .url b {{ color: #c9c9d1; font-weight: 600; }}
 </style></head><body><div class="bg"></div><div class="fade"></div>
-<div class="left"><div class="top"><img class="mark" src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}"><span class="eyebrow">{e(m["cat"])} mod &middot; Evade Client</span></div>
-<h1>{e(m["name"])}<i>.</i></h1><p>{e(m["desc"])}</p><div class="facts"><i>&#10003;</i>{facts}</div></div>
-<div class="url">evadeclient.com/mods/<b>{mod_slug(m["name"])}</b> &middot; Minecraft {' and '.join(mcs)}</div>
+<div class="left"><div class="top"><img class="mark" src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}"><span class="eyebrow">{"Guide" if guide else e(m["cat"]) + " mod"} &middot; Evade Client</span></div>
+<h1>{e(m["name"])}<i>{end}</i></h1><p>{e(m["desc"])}</p>{"" if guide else f'<div class="facts"><i>&#10003;</i>{facts}</div>'}</div>
+<div class="url">evadeclient.com/{"guides" if guide else "mods"}/<b>{guide or mod_slug(m["name"])}</b> &middot; Minecraft {' and '.join(mcs)}</div>
 </body></html>"""
 
 

@@ -1,13 +1,38 @@
 {
- "version": "3.8.10",
+ "version": "3.9.0",
  "entries": [
+  {
+   "id": "v3.9.0",
+   "title": "Evade 3.9.0",
+   "date": "2026-12-30",
+   "dateText": "30 Dec 2026",
+   "summary": "New menus and HUD, one code for your whole setup, and two more Minecraft versions. With Evade Launcher 2.17.0 and Evade Clips 1.5.0. Everything is still free.",
+   "items": [
+    "New menus: the Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list are redesigned to match.",
+    "12 themes: Obsidian Dark, Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED, Clean Light, Frost and Blush, with accent colours to match. Try them in the menu on the home page.",
+    "New HUD look: every HUD widget has the new style, and widgets with nothing to show no longer grow.",
+    "Loadout codes: one code carries your HUD layout, every mod's settings and your outfit. Copy it, send it to a friend, and they import it in one step.",
+    "Target HUD: the name, armor and distance of the player you're fighting. It's off by default, hides when you can't see them, and shows health only when the server already shows it under names.",
+    "Minecraft 26.4.1: the full Evade Client, from the launcher's Versions page.",
+    "Minecraft 1.8.9: a smaller Evade with the menu, a HUD layout and 47 mods, including Zoom, Keystrokes, Combo Counter and 1.7 Animations.",
+    "Memory: cosmetics you looked at used to stay in memory until you quit, and browsing the whole Wardrobe could crash the game. They now leave memory when they aren't shown, and so does a world after you leave it.",
+    "Other mods: Evade starts next to Better Mount HUD, and gets along better with other mods.",
+    "FPS: the game skips the full-screen glow pass while nothing glows and checks nearby blocks for particles with less work. The benchmark now names what caused each slow frame.",
+    "About 50 bugs: in saving, profiles, cloud sync, replays, schematics, chat, Streamer Mode, skins and pasting on servers.",
+    "Launcher 2.17.0: it opens faster, and a copy of an instance keeps its Minecraft version.",
+    "Evade Clips 1.5.0: a replay keeps its earlier seconds when capture restarts, sound survives a hiccup, short silent clips export, and phone uploads no longer hang on \"Preparing\"."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.9.0"
+  },
   {
    "id": "new-website",
    "title": "New website and cosmetics",
    "date": "2026-12-30",
    "dateText": "30 Dec 2026",
-   "summary": "25 new cosmetics, 11 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.",
+   "summary": "31 new cosmetics, 34 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.",
    "items": [
+    "6 more cosmetics: a Bonsai and a Carousel to wear as hats, a Dreamcatcher for your back, a Hedgehog pet, the Dragon Circle aura and a Paintbrush item skin. All free.",
+    "23 more redesigns: seven wings (Candy, Circuit, Hologram, Shadow, Thunderbird, Tidal and Venom), eleven blades from Amethyst to Venom, and Bright Idea, Crystal Cluster, Crystal Tiara, Frost Star and Oni Mask.",
     "25 new cosmetics: Stained Glass Wings, Koi Fins and Sword Saint Fan, a capybara, a snowy owl and a penguin, the Rose Rapier and Chef's Cleaver, hats, masks, bandanas, back items, two auras and three emotes. All free.",
     "Alchemist, Critters and Campout: three new collections in the cosmetics gallery.",
     "11 redesigns: Luna Moth, Fae and Mecha Wings, Heart Glasses, Star Halo, Wind-Up Key, Cyber Katana, Void Reaver, Glacier Fang, Dawnbringer and Tidecaller. If you wear one, you already have the new look.",
@@ -16,8 +41,10 @@
     "3D wardrobe: type your username on the home page and try cosmetics on your own skin.",
     "Download page: it opens on your system, with a Copy button for the SHA-256 checksum, clear steps and an FPS comparison that only shows numbers we measured.",
     "This changelog: search every release and filter by Added, Improved or Fixed.",
+    "Guides: seven short guides on FPS, zoom, capes, clips and PvP HUDs, with help for the messages you might see while installing.",
     "3D previews: no more dotted lines beside swords and wings.",
-    "On your phone: the page stays still behind the open menu and search, and the photos at the top of each page are sharp."
+    "Easier to read: on phones the docs and the privacy page fold into sections, the Clips and Discord pages say things more simply, and the launcher pictures show the current version.",
+    "On your phone: the page stays still behind the open menu and search, the photos at the top of each page are sharp, the mod and cosmetics lists open a page at a time, and the cosmetics page downloads far less."
    ],
    "url": "https://evadeclient.com/changelog#new-website"
   },
@@ -73,18 +100,6 @@
     "Launcher 2.16.1: Play no longer just opens a folder window on PCs without the Minecraft Launcher. It finds the Xbox app install, otherwise says to get the Minecraft Launcher first, and if Lunar, Badlion or Feather is open it says so instead of \"a different profile\"."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.4"
-  },
-  {
-   "id": "v3.8.3",
-   "title": "Evade 3.8.3",
-   "date": "2026-12-10",
-   "dateText": "10 Dec 2026",
-   "summary": "A fix for pasting schematics on servers, and sharp shop pictures for every animated cosmetic.",
-   "items": [
-    "Paste on servers, fixed: on a server whose Evade plugin allows you to paste, Evade forgot the server's answer a few seconds after you joined and said paste works in singleplayer only. It now keeps it for as long as you're connected, and pressing Paste asks the server again if it hasn't answered yet.",
-    "Shop: every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.8.3"
   }
  ]
 }

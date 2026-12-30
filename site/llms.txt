@@ -1,10 +1,10 @@
 # Evade Client
 
-> A free Minecraft: Java Edition client for 26.3 and 1.21.11. It is a Fabric mod with its own launcher for Windows, macOS and Linux: 128 mods, 385 cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
+> A free Minecraft: Java Edition client for 26.4.1, 26.3 and 1.21.11. It is a Fabric mod with its own launcher for Windows, macOS and Linux: 129 mods, 385 cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
 
 - Evade Client is not a cheat client. It has no aim help, extra reach, movement tricks or x-ray, and it is not related to the Roblox game Evade.
 - Freelook switches itself off on servers that forbid it. Server owners can switch off any Evade mod with the Evade Server API plugin. Each server sets its own rules.
-- Current version: 3.8.10 (2026-12-21). It needs Minecraft: Java Edition and Java 21.
+- Current version: 3.9.0 (2026-12-30). It needs Minecraft: Java Edition and Java 21.
 - The only official download is https://evadeclient.com/download. Every file has a SHA-256 checksum there. The Windows installer isn't code-signed yet, so Windows may show a warning.
 - Evade Client is made by the Evade Team. It is not an official Minecraft product and is not associated with Mojang or Microsoft.
 
@@ -16,6 +16,14 @@
 - [Evade Clips](https://evadeclient.com/clips): instant replay, editor and share links
 - [Servers](https://evadeclient.com/servers): where Evade is fine to use, and controls for server owners
 - [FAQ](https://evadeclient.com/faq): safety, versions, installing and updating
+- [Guides](https://evadeclient.com/guides): install help and how-tos
+- [Install help](https://evadeclient.com/guides/install-help): Install help: Windows warnings, Java and Play
+- [Get more FPS](https://evadeclient.com/guides/more-fps): How to get more FPS in Minecraft Java
+- [Zoom without OptiFine](https://evadeclient.com/guides/zoom-without-optifine): How to zoom in Minecraft without OptiFine
+- [Free capes](https://evadeclient.com/guides/free-capes): Free Minecraft capes: what you can get and who sees them
+- [Record and clip](https://evadeclient.com/guides/record-clips): How to record and clip Minecraft on PC for free
+- [Set up a PvP HUD](https://evadeclient.com/guides/pvp-hud): How to show keystrokes, CPS and armor in Minecraft
+- [Choose a client](https://evadeclient.com/guides/choose-a-client): How to choose a Minecraft client: 8 things to check
 - [Docs](https://evadeclient.com/docs): launcher, menu, keybinds, HUD editor and replay
 - [Changelog](https://evadeclient.com/changelog): what changed in each version
 - [Privacy](https://evadeclient.com/privacy): exactly what is sent, to whom, and how to turn it off

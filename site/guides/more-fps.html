@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to get more FPS in Minecraft Java · Evade Client</title>
+<meta name="description" content="Raise your FPS in Minecraft Java: which video settings cost the most, free Fabric mods for 26.4.1, 26.3 and 1.21.11, and how to measure it.">
+<meta name="theme-color" content="#0b0708">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://evadeclient.com/guides/more-fps">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Evade Client">
+<meta property="og:title" content="How to get more FPS in Minecraft Java · Evade Client">
+<meta property="og:description" content="Raise your FPS in Minecraft Java: which video settings cost the most, free Fabric mods for 26.4.1, 26.3 and 1.21.11, and how to measure it.">
+<meta property="og:url" content="https://evadeclient.com/guides/more-fps">
+<meta property="og:image" content="https://evadeclient.com/assets/og-guides/more-fps.jpg?v=66907b33cd">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="More FPS in Minecraft, a guide from Evade Client">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og-guides/more-fps.jpg?v=66907b33cd">
+<meta name="twitter:image:alt" content="More FPS in Minecraft, a guide from Evade Client">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=3f1dc2a902">
+<link rel="stylesheet" href="/assets/guides.css?v=c27f21bd12">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://evadeclient.com/guides"}, {"@type": "ListItem", "position": 2, "name": "Get more FPS", "item": "https://evadeclient.com/guides/more-fps"}]}, {"@type": "Article", "headline": "How to get more FPS in Minecraft Java", "description": "Raise your FPS in Minecraft Java: which video settings cost the most, free Fabric mods for 26.4.1, 26.3 and 1.21.11, and how to measure it.", "dateModified": "2026-12-30", "mainEntityOfPage": "https://evadeclient.com/guides/more-fps", "author": {"@type": "Organization", "name": "Evade Client", "url": "https://evadeclient.com/"}}]}</script>
+</head>
+<body data-page="guides">
+<a class="sr-only skip" href="#main">Skip to content</a>
+
+<nav class="top" id="top">
+  <div class="wrap nav-in">
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
+    <div class="nav-links">
+      <a href="/features">Features</a>
+      <a href="/shop">Cosmetics</a>
+      <a href="/clips">Clips</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+    </div>
+    <div class="nav-right">
+      <a href="/changelog" class="nav-ver" title="What's new in v3.9.0">v3.9.0</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
+      <a href="/download" class="btn btn-red btn-sm">Download</a>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="/">Home</a>
+    <a href="/features">Features</a>
+    <a href="/clips">Clips</a>
+    <a href="/docs">Docs</a>
+    <a href="/changelog">Changelog</a>
+    <a href="/showcase">Showcase</a>
+    <a href="/guides" class="on" aria-current="page">Guides</a>
+    <a href="/faq">FAQ</a>
+    <a href="/shop">Cosmetics</a>
+    <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
+      <a href="/discord">Discord</a>
+    </div>
+    <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
+  </div>
+</nav>
+
+<main id="main">
+<header class="page-hero wrap">
+  <p class="g-crumb"><a href="/guides">Guides</a></p>
+  <h1 class="rv d1">More FPS in Minecraft</h1>
+  <p class="rv d2">Start at the top. The first steps cost nothing and help on every PC, with or without Evade.</p>
+</header>
+<section class="wrap page-body">
+  <div class="faq-layout guide">
+    <aside class="faq-nav" aria-label="On this page"><a href="#measure">Measure before you change anything</a><a href="#settings">Change these video settings first</a><a href="#laptop">On a laptop, check the power first</a><a href="#memory">Don't give Minecraft all your memory</a><a href="#mods">Add the free FPS mods</a><a href="#numbers">What Evade changes, measured</a><a href="#evade">If you use Evade</a></aside>
+    <div class="doc">
+<section class="doc-sec" id="measure">
+  <h2>Measure before you change anything</h2>
+  <p>Press <span class="kbd">F3</span> and read the FPS at the top left. Stand in the same spot, look the same way, and write down the number before and after each change. Otherwise you can't tell a real gain from looking at a different hill.</p>
+  <p>The average isn't the whole story. A fight feels bad because of the slowest frames, so watch for the dips too.</p>
+</section>
+
+<section class="doc-sec" id="settings">
+  <h2>Change these video settings first</h2>
+  <div class="g-tablewrap"><table class="g-table"><thead><tr><th>Setting</th><th>Try</th><th>What you give up</th></tr></thead><tbody>
+    <tr><th scope="row">Render Distance</th><td data-l="Try" class="def">8 to 12</td><td data-l="What you give up">Far hills. This is usually the biggest single gain.</td></tr>
+    <tr><th scope="row">Simulation Distance</th><td data-l="Try" class="def">5 to 8</td><td data-l="What you give up">Farms and mobs far from you stop moving in singleplayer. A server sets its own.</td></tr>
+    <tr><th scope="row">VSync</th><td data-l="Try" class="def">Off</td><td data-l="What you give up">You may see tearing. With it on, FPS can't go above your screen's refresh rate.</td></tr>
+    <tr><th scope="row">Max Framerate</th><td data-l="Try" class="def">Unlimited</td><td data-l="What you give up">More heat and fan noise. On a laptop, a cap just above your refresh rate can be steadier.</td></tr>
+    <tr><th scope="row">Clouds</th><td data-l="Try" class="def">Off</td><td data-l="What you give up">Clouds.</td></tr>
+    <tr><th scope="row">Particles</th><td data-l="Try" class="def">Decreased</td><td data-l="What you give up">Some smoke and splashes.</td></tr>
+    <tr><th scope="row">Entity Shadows</th><td data-l="Try" class="def">Off</td><td data-l="What you give up">The round shadow under players and mobs.</td></tr>
+    <tr><th scope="row">Biome Blend</th><td data-l="Try" class="def">Off or 3x3</td><td data-l="What you give up">Grass colour changes more sharply between biomes.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="doc-sec" id="laptop">
+  <h2>On a laptop, check the power first</h2>
+  <ul>
+    <li><b>Plug it in.</b> On battery, many laptops slow the processor and graphics down to save power.</li>
+    <li><b>Set the power mode.</b> In Windows, open Settings, System, Power, and pick Best performance.</li>
+    <li><b>Use the fast graphics card.</b> If your laptop has two, open Settings, System, Display, Graphics, and set Minecraft's Java to High performance. The Evade Launcher does this for you.</li>
+    <li><b>Update the graphics driver</b> from the maker of your card or laptop.</li>
+  </ul>
+</section>
+
+<section class="doc-sec" id="memory">
+  <h2>Don't give Minecraft all your memory</h2>
+  <p>More memory isn't faster. Too much makes the pauses longer when Java cleans up. For Minecraft with a set of light mods, 4 GB is a good start. If your graphics are built into the processor, they share the same memory, so leave them some.</p>
+</section>
+
+<section class="doc-sec" id="mods">
+  <h2>Add the free FPS mods</h2>
+  <p>On Fabric, <a href="https://modrinth.com/mod/sodium" target="_blank" rel="noopener">Sodium</a> replaces how the game draws the world and does the most. <a href="https://modrinth.com/mod/lithium" target="_blank" rel="noopener">Lithium</a> speeds up the game's own work, <a href="https://modrinth.com/mod/entityculling" target="_blank" rel="noopener">EntityCulling</a> skips what's hidden behind walls, <a href="https://modrinth.com/mod/immediatelyfast" target="_blank" rel="noopener">ImmediatelyFast</a> speeds up text and menus, and <a href="https://modrinth.com/mod/ferrite-core" target="_blank" rel="noopener">FerriteCore</a> saves memory. All of them are free on Modrinth and have builds for 1.21.11 and 26.3.</p>
+  <p>You can add them yourself: install Fabric, then put each .jar in your mods folder. Or let the Evade Launcher do it. It adds these and a few more in builds that work together, and keeps them updated.</p>
+</section>
+
+<section class="doc-sec" id="numbers">
+  <h2>What Evade changes, measured</h2>
+  <p>Our test machine is slow on purpose: a cloud computer with no graphics card. Each cell shows the average, then the slowest 1% of frames.</p>
+  <div class="g-tablewrap g-fps"><table class="g-table"><thead><tr><th>Scene</th><th>Plain Minecraft</th><th>With Evade</th></tr></thead><tbody><tr><th scope="row">Server lobby</th><td data-l="Plain Minecraft">20.6 <small>slowest 4.5</small></td><td data-l="With Evade">30.6 <small>slowest 25.2</small></td></tr><tr><th scope="row">Busy base</th><td data-l="Plain Minecraft">29 <small>slowest 18.3</small></td><td data-l="With Evade">37.3 <small>slowest 24.8</small></td></tr><tr><th scope="row">300 mobs</th><td data-l="Plain Minecraft">28 <small>slowest 19.6</small></td><td data-l="With Evade">32.4 <small>slowest 21.1</small></td></tr><tr><th scope="row">Long view</th><td data-l="Plain Minecraft">41.2 <small>slowest 30.4</small></td><td data-l="With Evade">54.5 <small>slowest 36.7</small></td></tr><tr><th scope="row">Chest room</th><td data-l="Plain Minecraft">46.1 <small>slowest 33.4</small></td><td data-l="With Evade">41 <small>slowest 30.7</small></td></tr></tbody></table></div><p class="note">Cloud computer with no graphics card, Minecraft 1.21.11, 854 x 480, 9 December 2026. Evade ran with its FPS mods and the Max FPS mode.</p>
+  <p>In four of the five scenes Evade was faster. In the room full of chests it was slower, and we leave that in. We haven't measured home PCs yet, so we won't guess your number. Type <span class="mono">.bench</span> in Evade to measure your own.</p>
+</section>
+
+<section class="doc-sec" id="evade">
+  <h2>If you use Evade</h2>
+  <ul>
+    <li><b>Pick an FPS Mode</b> under Performance. Max FPS is for weak PCs, Balanced is the default, and Quality only lifts the frame cap.</li>
+    <li><b>Lower Render Scale</b> if you play fullscreen on built-in graphics. The world is drawn smaller and sharpened, while your HUD and menus stay crisp.</li>
+    <li><b>Run <span class="mono">.bench all</span>.</b> It tries all three modes and recommends one for your screen.</li>
+    <li><b>Leave shaders off</b> when you want FPS. They cost more than everything above saves.</li>
+  </ul>
+  <p><a href="/docs#performance">Every performance setting, explained</a></p>
+</section>
+      <p class="note">Last checked <time datetime="2026-12-30">30 December 2026</time>, with Evade 3.9.0.</p>
+      <div class="card help"><p>Evade is free, with every mod and cosmetic unlocked.</p><a class="btn btn-red" href="/download">Download Evade</a></div>
+      <nav class="g-more" aria-label="More guides"><h2>More guides</h2><p class="mod-links"><a href="/guides/install-help">Install help</a><a href="/guides/zoom-without-optifine">Zoom without OptiFine</a><a href="/guides/free-capes">Free capes</a><a href="/guides/record-clips">Record and clip</a><a href="/guides/pvp-hud">Set up a PvP HUD</a><a href="/guides/choose-a-client">Choose a client</a></p></nav>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+    </div>
+    <div class="foot-cols">
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+    </div>
+  </div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.9.0 &middot; Minecraft 26.4.1, 26.3 and 1.21.11 &middot; Fabric</span></div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
+<script src="/assets/site.js?v=1e99b28781" defer onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>

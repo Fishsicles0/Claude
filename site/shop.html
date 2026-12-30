@@ -17,10 +17,10 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=93348a85fc">
-<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=29685ee6b4">
+<link rel="stylesheet" href="/assets/site.css?v=3f1dc2a902">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="shop">
@@ -45,7 +45,7 @@
       <a href="/changelog">Changelog</a>
     </div>
     <div class="nav-right">
-      <a href="/changelog" class="nav-ver" title="What's new in v3.8.10">v3.8.10</a>
+      <a href="/changelog" class="nav-ver" title="What's new in v3.9.0">v3.9.0</a>
       <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
@@ -58,6 +58,7 @@
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
+    <a href="/guides">Guides</a>
     <a href="/faq">FAQ</a>
     <a href="/shop" class="on" aria-current="page">Cosmetics</a>
     <div class="mm-more">
@@ -69,7 +70,7 @@
 </nav>
 
 <main id="main">
-<link rel="stylesheet" href="/assets/shop.css?v=bbcdd8c48a">
+<link rel="stylesheet" href="/assets/shop.css?v=49013628a9">
 <header class="page-hero wrap shop-hero shop-hero-tight">
   <h1 class="rv d1">All of it. Free.</h1>
   <p class="rv d2">Animated wings, capes, hats, pets, auras, emotes and more, each one previewed in 3D, and every one free for every Evade player. Cosmetics only: nothing here changes how the game plays.</p>
@@ -122,19 +123,12 @@
 </section>
 
 <section class="wrap shop-faq" aria-labelledby="shopFaqTitle">
-  <div class="sec-head rv">  <div class="doc rv">
+  <div class="sec-head rv"><h2 id="shopFaqTitle">Before you ask.</h2></div>
+  <div class="doc rv">
     <details><summary>Do cosmetics give an advantage?</summary><p>No. Every item is visual only. Nothing changes your hitbox, reach, speed or anything else about how the game plays.</p></details>
-    <details><summary>Is everything really free?</summary><p>Yes. Every cosmetic, animated ones included, is free for every Evade player. Open the <b>Wardrobe</b> in Evade and wear any of them; you don't need to link anything or buy anything. Partner-server items are the only exception: each partner server decides how its players earn them.</p></details>
+    <details><summary>Is everything really free?</summary><p>Yes. Every cosmetic, animated ones included, is free for every Evade player. Open the <b>Wardrobe</b> in Evade and wear any of them; you don't need to link anything or buy anything.</p></details>
     <details><summary>Who can see my cosmetics?</summary><p>Other players who use Evade Client. Players without Evade see your normal skin, so servers and other clients are unaffected. What you wear is public: anyone who asks evadeclient.com about your Minecraft UUID can see which cosmetics you have on (never your name, e-mail or anything else). See the <a href="/privacy#cosmetics">privacy policy</a>.</p></details>
     <details><summary>Do I need to give you my password?</summary><p>Never. Nobody from Evade will ever ask for your password, and nothing here needs one.</p></details>
-  </div>
-</section>
-
-<section class="wrap shop-foot" aria-label="Shop links">
-  <div class="shop-foot-in">
-    <span>Evade Cosmetics</span>
-    <nav aria-label="Shop legal"><a href="/privacy#shop">Privacy policy</a><a href="mailto:privacy@evadeclient.com">Contact: privacy@evadeclient.com</a></nav>
-    <small>Run by the Evade Team. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</small>
   </div>
 </section>
 
@@ -165,9 +159,9 @@
     </div>
   </div>
 </div>
-<script src="/assets/player3d.js?v=bbcdd8c48a" defer></script>
-<script src="/assets/shop.js?v=bbcdd8c48a" defer></script>
-<script src="/assets/store.js?v=bbcdd8c48a" defer></script>
+<script src="/assets/player3d.js?v=49013628a9" defer></script>
+<script src="/assets/shop.js?v=49013628a9" defer></script>
+<script src="/assets/store.js?v=49013628a9" defer></script>
 </main>
 
 <footer>
@@ -179,15 +173,15 @@
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
-      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
       <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
-      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.9.0 &middot; Minecraft 26.4.1, 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=730660a8e1" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=1e99b28781" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
