@@ -34,7 +34,9 @@ import java.util.zip.ZipOutputStream;
  *   <li>{@link #film}: {@code -Devade.shadershots=true} (via JAVA_TOOL_OPTIONS). Builds a scene (pond, trees, glass,
  *       lights, a closed cave, the Nether, the End), then for shaders off, POTATO..ULTRA and any other packs named in
  *       {@code -Devade.shadershots.compare=a.zip,b.zip} takes screenshots and times frames. Output:
- *       {@code -Devade.shadershots.dir} (default ../evade-shaders-shots) with timings.txt.</li>
+ *       {@code -Devade.shadershots.dir} (default ../evade-shaders-shots) with timings.txt.
+ *       {@code -Devade.shadershots.against=DIR} is an older copy of the pack: every profile is shot and timed with
+ *       both, one after the other in the same world, {@code -Devade.shadershots.rounds} times (before and after).</li>
  * </ul>
  */
 final class EvadeShadersTest {
@@ -62,10 +64,12 @@ final class EvadeShadersTest {
     }
 
     /** Zips the pack source into shaderpacks/ (the same layout scripts/build-evade-shaders.py produces). */
-    static void installPack(ClientGameTestContext ctx, Path src) throws IOException {
+    static void installPack(ClientGameTestContext ctx, Path src) throws IOException { installPack(ctx, src, PACK_FILE); }
+
+    static void installPack(ClientGameTestContext ctx, Path src, String file) throws IOException {
         Path dir = ctx.computeOnClient(c -> ShaderSwitch.packsDir());
         Files.createDirectories(dir);
-        Path zip = dir.resolve(PACK_FILE);
+        Path zip = dir.resolve(file);
         try (OutputStream o = Files.newOutputStream(zip); ZipOutputStream z = new ZipOutputStream(o);
              Stream<Path> files = Files.walk(src.resolve("shaders"))) {
             for (Path f : files.filter(Files::isRegularFile).sorted().toList()) {
@@ -267,6 +271,8 @@ final class EvadeShadersTest {
                 cmd(String.format("fill %d %d %d %d %d %d %s", px - 13, py + 1, z - 12 + k * 3, px - 12, py + 2 + k % 3, z - 11 + k * 3, shiny[k]));
             cmd(String.format("setblock %d %d %d lantern", px - 9, py + 1, z - 5));
             cmd(String.format("setblock %d %d %d soul_lantern", px - 9, py + 1, z + 5));
+            // A patch of snowy air high above it, for the northern lights.
+            cmd(String.format("fillbiome %d %d %d %d %d %d snowy_plains", px - 4, py + 52, z - 8, px + 8, py + 68, z + 8));
             // The Nether: a carved hall over a lava lake; the End: a platform by the main island.
             cmd("execute in minecraft:the_nether run forceload add -16 -16 16 16");
             cmd("execute in minecraft:the_nether run fill -14 34 -14 14 56 14 air");
@@ -286,6 +292,7 @@ final class EvadeShadersTest {
                     new Scene("plazadusk", ow, new BlockPos(px + 3, py + 1, z), 90, 5, "12500", "clear"),
                     new Scene("plazarain", ow, new BlockPos(px + 3, py + 1, z), 90, 12, "5000", "thunder"),
                     new Scene("plazanight", ow, new BlockPos(px + 3, py + 1, z), 60, -15, "15500", "clear"),
+                    new Scene("aurora", ow, new BlockPos(px + 3, py + 60, z), 60, -14, "17000", "clear"),
                     new Scene("vista", ow, new BlockPos(x, y + 45, z), 60, 8, "2500", "clear"),
                     new Scene("goldenvista", ow, new BlockPos(x, y + 45, z), 110, 2, "12200", "clear"),
                     new Scene("night", ow, eye, 90, 8, "18000", "clear"),
@@ -402,6 +409,23 @@ final class EvadeShadersTest {
             List<Scene> chosen = only.isEmpty() ? scenes : scenes.stream().filter(s -> List.of(only.split(",")).contains(s.name())).toList();
             String profilesWanted = System.getProperty("evade.shadershots.profiles", "OFF,POTATO,LOW,MEDIUM,HIGH,ULTRA");
             Map<String, Properties> profiles = profiles(src);
+            String against = System.getProperty("evade.shadershots.against", "");
+            if (!against.isEmpty()) {
+                Path old = Path.of(against);
+                installPack(ctx, old, "Evade Shaders (before).zip");
+                Map<String, Properties> oldProfiles = profiles(old);
+                for (String prof : profilesWanted.split(",")) for (int round = 0; round < Integer.getInteger("evade.shadershots.rounds", 1); round++) {
+                    for (boolean before : new boolean[]{true, false}) {
+                        String err = prof.equals("OFF") ? apply(ctx, null, null) : apply(ctx, before ? "Evade Shaders (before).zip" : PACK_FILE,
+                                (before ? oldProfiles : profiles).get(prof));
+                        freshPipeline = true;
+                        System.out.println("[shadershots] " + (before ? "before " : "after ") + prof + " " + err);
+                        shoot((before ? "BEFORE-" : "AFTER-") + prof, chosen, true);
+                    }
+                }
+                apply(ctx, null, null);
+                return;
+            }
             for (String prof : profilesWanted.split(",")) {
                 String err;
                 if (prof.equals("OFF")) err = apply(ctx, null, null);

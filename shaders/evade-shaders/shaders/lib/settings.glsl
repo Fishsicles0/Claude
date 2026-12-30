@@ -34,6 +34,7 @@ const bool shadowHardwareFiltering0 = true;
 // ---------------------------------------------------------------- sky & atmosphere
 #define SKY_MODEL 1                      // [0 1]
 #define STARS                            // Procedural starfield at night
+#define AURORA 1                         // [0 1 2] Northern lights on clear nights: off, in snowy places, everywhere
 #define CLOUD_MODE 2                     // [0 1 2 3]
 #define CLOUD_SHADOWS                    // Clouds cast soft shadows that drift across the land
 #define CLOUD_COVERAGE 0.45              // [0.2 0.3 0.4 0.45 0.5 0.6 0.7 0.8]

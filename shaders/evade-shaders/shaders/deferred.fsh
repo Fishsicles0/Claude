@@ -7,6 +7,9 @@
 #include "/lib/sky.glsl"
 #define DRAW_CLOUDS
 #include "/lib/clouds.glsl"
+#if AURORA > 0
+#include "/lib/aurora.glsl"
+#endif
 
 uniform sampler2D depthtex0;
 
@@ -31,5 +34,8 @@ void main() {
     float jitter = ign(gl_FragCoord.xy);
   #endif
     outClouds = drawClouds(dir, cameraPosition, jitter);
+  #if AURORA > 0
+    if (outClouds.a > 0.02) outClouds.rgb += aurora(dir, jitter) * outClouds.a; // far above the clouds
+  #endif
 #endif
 }

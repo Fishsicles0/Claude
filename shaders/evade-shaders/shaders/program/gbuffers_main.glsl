@@ -193,7 +193,7 @@ void main() {
 #ifdef PROG_WEATHER
     // Rain/snow: lit like the sky around it, kept subtle.
     vec3 c = toLinear(albedo.rgb);
-    c = mix(vec3(luma(c)) * vec3(1.9, 2.1, 2.4), c, 0.25);  // the game's rain is bright blue: closer to clear water
+    c = mix(vec3(luma(c)) * vec3(2.5, 2.65, 2.8), c, 0.08);  // the game's rain is bright blue: closer to clear water
     c *= toLinear(texture(lightmap, lm).rgb) * 0.8 + 0.04;
     outColor = vec4(c, albedo.a * 0.42);
     return;
@@ -233,6 +233,7 @@ void main() {
         metal = matId == METAL_ID ? 1.0 : 0.0;
         // Bright texels are the smooth faces, dark ones the seams and scratches between them.
         gloss = mix(0.45, 1.0, smoothstep(0.05, 0.6, luma(albedo.rgb))) * (metal > 0.5 ? 0.85 : 0.55);
+        lin *= 1.0 - 0.35 * metal * gloss; // metal mirrors part of the light it would scatter
     }
 #endif
 #if defined PROG_TERRAIN && defined PUDDLES
@@ -240,9 +241,9 @@ void main() {
         // Water gathers in the low spots of the noise, more of them the longer it rains.
         vec2 wp = playerPos.xz + cameraPosition.xz;
         float low = textureLod(cloudTex, vec3(wp / 58.0, 0.13), 0.0).r * 0.72 + textureLod(cloudTex, vec3(wp / 21.0, 0.71), 0.0).g * 0.28;
-        float puddle = smoothstep(0.60, 0.70, low + (wetness - 1.0) * 0.45) * smoothstep(0.88, 0.95, lm.y);
+        float puddle = smoothstep(0.565, 0.665, low + (wetness - 1.0) * 0.45) * smoothstep(0.88, 0.95, lm.y);
         lin *= 1.0 - 0.45 * puddle;
-        gloss = max(gloss, puddle);
+        gloss = max(gloss, mix(0.30 * wetness, 1.0, puddle)); // a thin film of water between the puddles
         metal *= 1.0 - puddle;
     }
 #endif
@@ -287,7 +288,7 @@ void main() {
     if (isEmitterId(matId) || matId == LAVA_ID) {
         // Only the bright texels glow (the flame of a torch, not its stick). Colour comes from the texture itself.
         float mask = matId == LAVA_ID ? 1.0 : smoothstep(0.45, 0.85, max(albedo.r, max(albedo.g, albedo.b)));
-        color += lin * mask * (matId == LAVA_ID ? 0.9 : 1.7) * EMISSIVE_STRENGTH;
+        color += lin * mask * (matId == LAVA_ID ? 0.25 : 1.6) * EMISSIVE_STRENGTH;
     }
 #endif
 

@@ -47,6 +47,7 @@ void main() {
     vec3 light = directLightColor() * phase * lit * VL_STRENGTH;
     // Fades with the sky light at the eye: shafts in an open cave mouth yes, deep underground no.
     light *= 0.15 + 0.85 * eyeSkyAccess();
+    light *= mix(0.12, 1.0, dayFactor()); // moonbeams are faint: they must not wash the night sky grey
     if (water) light *= underwaterFogColor() * 6.0 + 0.02;
     outVL = vec4(light * 1.4, 1.0);
 #else

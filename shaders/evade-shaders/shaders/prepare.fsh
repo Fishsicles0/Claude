@@ -32,7 +32,7 @@ void main() {
     float night = smoothstep(0.02, -0.22, sun.y);
     if (night > 0.0) {
         sky += marchAtmosphere(dir, -sun, -sun) * AIR_SUN * 0.0035 * night * NIGHT_LIGHT;
-        sky += mix(vec3(0.0055, 0.0090, 0.0190), vec3(0.0016, 0.0032, 0.0098), smoothstep(0.0, 0.7, dir.y)) * night * NIGHT_LIGHT;
+        sky += mix(vec3(0.0036, 0.0078, 0.0205), vec3(0.0016, 0.0032, 0.0098), smoothstep(0.0, 0.7, dir.y)) * night * NIGHT_LIGHT;
     }
     outSky = vec4(max(weatherTint(sky), 0.0), 1.0);
 #else

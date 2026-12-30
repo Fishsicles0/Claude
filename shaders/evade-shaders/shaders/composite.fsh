@@ -87,7 +87,7 @@ vec3 shine(vec3 color, vec3 viewPos, vec3 viewDir, vec4 info) {
     bool puddle = metal < 0.5 && gloss > 0.56 && n.y > 0.9;
     if (puddle && rainStrength > 0.05) {
         vec2 xz = viewToPlayer(viewPos).xz + cameraPosition.xz;
-        n.xz += rainRipples(xz, frameTimeCounter) * 0.16 * rainStrength * exp(-dist * 0.05);
+        n.xz += rainRipples(xz, frameTimeCounter) * 0.30 * rainStrength * exp(-dist * 0.05);
     } else if (!puddle) {
         n += (vec3(noise, fract(noise * 7.13), fract(noise * 13.7)) - 0.5) * 0.07 * (1.0 - gloss); // slightly rough
     }
@@ -101,8 +101,10 @@ vec3 shine(vec3 color, vec3 viewPos, vec3 viewDir, vec4 info) {
     vec3 refl = color; // under a roof with nothing to mirror: unchanged
     if (isOverworld()) refl = mix(color, skyAtmosphere(rw) * mix(1.0, 0.3, smoothstep(0.06, -0.12, rw.y)), sky * sky); // land is darker than sky
   #if WATER_REFLECTIONS == 2
-    vec4 ssr = screenSpaceReflection(viewPos, rv, noise);
-    refl = mix(refl, ssr.rgb, ssr.a);
+    if (gloss > 0.33) { // damp ground only gets the sky's sheen
+        vec4 ssr = screenSpaceReflection(viewPos, rv, noise);
+        refl = mix(refl, ssr.rgb, ssr.a);
+    }
   #endif
     if (metal > 0.5) refl *= mix(vec3(1.0), color / max(luma(color), 1e-4), 0.75);
     return mix(color, refl, amount);

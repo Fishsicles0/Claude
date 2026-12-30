@@ -4,7 +4,6 @@
  *
  * Buffer setup, read by Iris. Every line must start with "const" (Iris skips lines starting with " * const"; until 3.0
  * they did, so the formats never applied and the whole pack drew into 8-bit buffers: banded nights, white sunsets).
-const int colortex0Format = RGBA16F;   // HDR scene colour
 const int colortex1Format = RGBA16;    // translucent surface data: packed normal, packed eye distance, kind
 const int colortex2Format = RGBA8;     // water tint + sky light level
 const int colortex3Format = RGBA16F;   // clouds, then volumetric light (half resolution)
@@ -20,6 +19,15 @@ const float eyeBrightnessHalflife = 4.0;
 const float wetnessHalflife = 60.0;   // the ground gets wet, and puddles fill, over about 20 seconds of rain (tenths of a second)
 const float drynessHalflife = 250.0;  // and dries over a minute or two
  */
+// The HDR scene colour (written as code, not in the comment above, so #ifdef can pick it). Potato and Low, which have no
+// anti-aliasing history to keep precise, use the packed HDR format: half the memory traffic on integrated graphics.
+#ifdef TAA
+const int RGBA16F = 0;
+const int colortex0Format = RGBA16F;
+#else
+const int R11F_G11F_B10F = 0;
+const int colortex0Format = R11F_G11F_B10F;
+#endif
 // Coloured Light: blocks this close to the camera always go through the shadow pass (shadow.culling=reversed).
 const float voxelDistance = 64.0;
 
@@ -105,12 +113,14 @@ void main() {
     vec3 sky;
     if (isOverworld()) {
         sky = skyAtmosphere(dir) + sunDisk(dir) + scene.rgb; // scene.rgb = moon
+        vec3 stars = vec3(0.0);
 #ifdef STARS
-        sky += starField(dir);
+        stars = starField(dir); // points far brighter than the night: any real cloud hides them, not just a solid one
 #endif
 #if CLOUD_MODE == 1
         vec4 clouds = flatClouds(dir, cameraPosition);
         sky = sky * clouds.a + clouds.rgb;
+        stars *= smoothstep(0.25, 1.0, clouds.a) * clouds.a;
 #elif CLOUD_MODE >= 2
         // The half-size clouds (lower-left quarter of colortex3), smoothed over 3x3 with four blended reads.
         vec2 px = 1.0 / vec2(viewWidth, viewHeight);
@@ -119,7 +129,9 @@ void main() {
                     + texture(colortex3, c + px * vec2(0.5, -0.5)) + texture(colortex3, c - px * 0.5);
         clouds *= 0.25;
         sky = sky * clouds.a + clouds.rgb;
+        stars *= smoothstep(0.25, 1.0, clouds.a) * clouds.a;
 #endif
+        sky += stars;
     } else if (hasCeiling) {
         sky = netherSky(dir);
     } else {

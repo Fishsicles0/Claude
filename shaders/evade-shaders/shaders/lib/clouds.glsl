@@ -47,7 +47,7 @@ float cloudShadow(vec3 worldPos) {
 void cloudLights(out vec3 sunLight, out vec3 skyLight) {
     vec3 sunDir = sunDirWorld();
     vec3 sunT = bodyTransmittance(max(goldenSun(sunDir).y + 0.03, 0.02)) * smoothstep(-0.09, 0.05, sunDir.y);
-    vec3 moon = vec3(0.50, 0.65, 1.0) * 0.011 * NIGHT_LIGHT * smoothstep(-0.05, 0.1, -sunDir.y);
+    vec3 moon = vec3(0.42, 0.62, 1.0) * 0.017 * NIGHT_LIGHT * smoothstep(-0.05, 0.1, -sunDir.y);
     sunLight = (sunT * 4.6 + moon * 2.6) * (1.0 - rainStrength * 0.86);
     vec3 up = skyAtmosphere(vec3(0.0, 1.0, 0.0)), round_ = skyAtmosphere(vec3(0.0, 0.17, 1.0));
     skyLight = mix(up, round_, 0.45) * (0.85 - 0.25 * rainStrength) + vec3(0.0012, 0.0016, 0.0026);
