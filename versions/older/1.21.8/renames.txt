@@ -200,7 +200,7 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 # ---- server menus (3.9.1): light, shadow and outline aren't part of an entity's state here
 @Doll.java re: state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ; // not part of the state here
 @CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
-@ServerUiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
+@ServerUiLive.java,ApolloWaypointsTest.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
 @OldServerLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false));
 
 # ---- full-screen passes are a quad with vertices (there is no "screenquad" shader yet), as the game's own ones
