@@ -502,7 +502,10 @@ final class ReplayTest {
             ReplayRender.start();
             // what an earlier picture of another width leaves behind (the game never resets it); a wider one would write
             // past the end of the depth map's memory and crash the game now or later, a narrower one only spoils the picture
+            //#if MC26
+            //#else
             org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_ROW_LENGTH, 1);
+            //#endif
         });
         ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
         Path seq = ReplayRender.lastResult, depth = ReplayRender.lastDepth;
