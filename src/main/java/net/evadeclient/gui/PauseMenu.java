@@ -217,8 +217,7 @@ public final class PauseMenu {
             if (local != null) return local.getWorldData().getLevelName();
             ServerData s = mc.getCurrentServer();
             if (s == null) return "Multiplayer";
-            if (s.name != null && !s.name.isBlank()) return s.name;
-            return StreamerMode.hidesServerAddress() ? "Server" : s.ip;
+            return StreamerMode.serverName(s, "Server");
         }
 
         @Override

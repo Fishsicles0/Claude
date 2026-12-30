@@ -201,6 +201,24 @@ final class AuditDec30Test {
             net.evadeclient.util.Notifications.clear();
             return out.toString();
         });
+        String n = ctx.computeOnClient(c -> {
+            var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            boolean on = s.isEnabled(), nick = s.nickHider.get();
+            s.nickHider.set(false);
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < 2; i++) {
+                s.setEnabled(i == 1);
+                for (String name : new String[]{"My Server", "", "Play.Example.net", "play.example.net:25565"})
+                    out.append(net.evadeclient.module.misc.StreamerMode.serverName(new net.minecraft.client.multiplayer.ServerData(name,
+                            "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER), "Server")).append('/');
+            }
+            s.setEnabled(on);
+            s.nickHider.set(nick);
+            net.evadeclient.util.Notifications.clear();
+            return out.toString();
+        });
+        check(n.equals("My Server/play.example.net/Play.Example.net/play.example.net:25565/My Server/Server/Server/Server/"),
+                "Streamer Mode: a server whose name in your list is its address doesn't give the address away (" + n + ")");
         check(r.equals("falsetruefalse/truefalsetrue/"), "Streamer Mode: custom text, schematic replies and the position boxes don't give your coordinates away (" + r + ")");
     }
 

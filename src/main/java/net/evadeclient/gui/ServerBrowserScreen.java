@@ -162,7 +162,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             this.icon = icon;
         }
 
-        String name() { return info.name == null || info.name.isBlank() ? (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Server" : info.ip) : info.name; }
+        String name() { return net.evadeclient.module.misc.StreamerMode.serverName(info, "Server"); }
     }
 
     public ServerBrowserScreen(Screen parent) {

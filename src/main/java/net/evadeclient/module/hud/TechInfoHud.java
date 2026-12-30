@@ -81,6 +81,10 @@ public class TechInfoHud extends TextHudModule {
     }
 
     static String moonName(ClientLevel w, BlockPos pos) {
+        //#if MC12110
+        //$$ return new String[]{"Full Moon", "Waning Gibbous", "Third Quarter", "Waning Crescent",
+        //$$         "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous"}[w.getMoonPhase()];
+        //#else
         MoonPhase phase;
         try {
             phase = w.environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, pos);
@@ -88,6 +92,7 @@ public class TechInfoHud extends TextHudModule {
             phase = null;
         }
         return phase == null ? "Unknown" : title(phase.getSerializedName());
+        //#endif
     }
 
     /** The last local difficulty the integrated server worked out for you (NaN for none), and when it was asked. */
