@@ -36,6 +36,7 @@ public final class SelfTest implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         if (!Boolean.getBoolean("evade.selftest")) return;
+        new File("config/evade/legacy.json").delete(); // every run starts as a new player
         Thread t = new Thread("Evade self test") {
             @Override public void run() {
                 try { script(); } catch (Throwable e) { check("no exception", false, e.toString()); e.printStackTrace(); }
@@ -75,10 +76,10 @@ public final class SelfTest implements ClientModInitializer {
     }
     /** A long picture hash of the world view: whether two views differ. */
     private static double difference(int[] a, int[] b) { return difference(a, b, false); }
-    /** {@code middle}: only the 120 x 120 pixels round the crosshair. */
+    /** {@code middle}: only the 300 x 300 pixels round the crosshair. */
     private static double difference(int[] a, int[] b, boolean middle) {
         if (middle) { a = middle(a); b = middle(b); } long d = 0; for (int i = 0; i < a.length; i++) for (int s = 0; s < 24; s += 8) d += Math.abs((a[i] >> s & 255) - (b[i] >> s & 255)); return d / (a.length * 3.0); }
-    private static int[] middle(int[] v) { int[] o = new int[14400]; for (int i = 0; i < o.length; i++) o[i] = v[(mc.height / 2 - 60 + i / 120) * mc.width + mc.width / 2 - 60 + i % 120]; return o; }
+    private static int[] middle(int[] v) { int[] o = new int[90000]; for (int i = 0; i < o.length; i++) o[i] = v[(mc.height / 2 - 150 + i / 300) * mc.width + mc.width / 2 - 150 + i % 300]; return o; }
     private static int[] view() throws Exception {
         return on(() -> { int w = mc.width, h = mc.height; java.nio.ByteBuffer b = org.lwjgl.BufferUtils.createByteBuffer(w * h * 4); mc.getFramebuffer().bind(false);
             GL11.glReadPixels(0, 0, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b); int[] o = new int[w * h]; for (int i = 0; i < o.length; i++) o[i] = (b.get(i * 4) & 255) << 16 | (b.get(i * 4 + 1) & 255) << 8 | b.get(i * 4 + 2) & 255; return o; });
@@ -358,7 +359,7 @@ public final class SelfTest implements ClientModInitializer {
         run(setup);
         run(() -> m.setOn(true));
         ticks(8);
-        boolean middle = m == Evade.crosshair;
+        boolean middle = m == Evade.crosshair || m == Evade.nametags;
         double d = difference(before, view(), middle);
         shot("mod-" + m.name.toLowerCase().replace(' ', '-'));
         run(() -> m.setOn(false));

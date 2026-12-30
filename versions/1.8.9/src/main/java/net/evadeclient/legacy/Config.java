@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
-/** Saves every switch, option and widget position to {@code config/evade/legacy.json}. */
+/** Saves what the player changed to {@code config/evade/legacy.json}; anything untouched follows the defaults of the version they run. */
 public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final File file;
@@ -64,17 +64,17 @@ public final class Config {
         JsonObject root = new JsonObject();
         for (Module m : Evade.MODULES) {
             JsonObject o = new JsonObject();
-            o.addProperty("on", m.on());
-            for (Setting<?> s : m.settings) o.add(s.name, s.save());
+            if (m.on() != m.onByDefault) o.addProperty("on", m.on());
+            for (Setting<?> s : m.settings) if (s.changed()) o.add(s.name, s.save());
             if (m.toggleKey.get() != 0) o.add("toggleKey", m.toggleKey.save());
-            if (m instanceof HudModule) {
+            if (m instanceof HudModule && ((HudModule) m).moved()) {
                 HudModule h = (HudModule) m;
                 o.addProperty("anchorX", h.anchorX);
                 o.addProperty("anchorY", h.anchorY);
                 o.addProperty("offX", h.offX);
                 o.addProperty("offY", h.offY);
             }
-            root.add(m.name, o);
+            if (!o.entrySet().isEmpty()) root.add(m.name, o);
         }
         return GSON.toJson(root);
     }

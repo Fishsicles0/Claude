@@ -49,3 +49,8 @@ processResources {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 8; options.compilerArgs << '-Xlint:-options' }
 java { withSourcesJar() }
+
+
+// The self test as a normal mod file, to run it against the finished jar in a real Java 8 install.
+tasks.register('gametestDevJar', Jar) { from sourceSets.gametest.output; archiveClassifier = 'gametest-dev'; destinationDirectory = layout.buildDirectory.dir('gametest') }
+tasks.register('gametestJar', net.fabricmc.loom.task.RemapJarTask) { inputFile = gametestDevJar.archiveFile; archiveClassifier = 'gametest'; destinationDirectory = layout.buildDirectory.dir('gametest'); addNestedDependencies = false }

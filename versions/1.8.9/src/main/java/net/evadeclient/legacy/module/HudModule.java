@@ -29,6 +29,8 @@ public abstract class HudModule extends Module {
 
     public void resetPosition() { anchorX = defAX; anchorY = defAY; offX = defX; offY = defY; }
 
+    public boolean moved() { return anchorX != defAX || anchorY != defAY || offX != defX || offY != defY; }
+
     /** Measure ({@link #width}, {@link #height}) and draw at 0,0. {@code sample}: the HUD layout is open, show example values. */
     protected abstract void draw(boolean sample);
     /** Whether there is anything to show right now. */
