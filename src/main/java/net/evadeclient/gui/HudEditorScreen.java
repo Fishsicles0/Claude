@@ -125,13 +125,17 @@ public class HudEditorScreen extends Screen {
     private float k = 1f;
     private int realW, realH;
 
+    /** Nested calls count, so an action run from inside a click doesn't scale the screen twice. */
+    private int hudSpace;
+
     private void enterHudSpace() {
+        if (hudSpace++ > 0) return;
         k = net.evadeclient.hud.Hud.scale();
         realW = width; realH = height;
         width = Math.round(realW / k); height = Math.round(realH / k);
     }
 
-    private void leaveHudSpace() { width = realW; height = realH; }
+    private void leaveHudSpace() { if (--hudSpace > 0) return; width = realW; height = realH; }
 
     private MouseButtonEvent hud(MouseButtonEvent c) { return new MouseButtonEvent(c.x() / k, c.y() / k, c.buttonInfo()); }
 
@@ -1376,6 +1380,11 @@ public class HudEditorScreen extends Screen {
 
     /** Spread the unlocked widgets of the selection out evenly, across ({@code horizontal}) or down. */
     public void distribute(boolean horizontal) {
+        if (hudSpace == 0) { // called from outside a click (a test, a shortcut): positions are in HUD units
+            enterHudSpace();
+            try { distribute(horizontal); } finally { leaveHudSpace(); }
+            return;
+        }
         List<HudElementModule> els = movable();
         if (els.size() < 3) return;
         els.sort(Comparator.comparingInt(e -> horizontal ? rawL(e) : rawT(e)));
@@ -1717,9 +1726,10 @@ public class HudEditorScreen extends Screen {
                 if (el.locked.get()) continue;
                 boolean keepCentre = dx == 0 && el.x == HudElementModule.CENTER;
                 // From the stored spot (not where the layout pass shows it), so a nudge is exactly the step.
-                int nx = el.resolveX(width) + dx, ny = el.resolveY(height) + dy;
-                if (dx != 0) nx = Math.max(EDGE, Math.min(width - EDGE - el.scaledWidth(), nx));
-                if (dy != 0) ny = Math.max(EDGE, Math.min(height - EDGE - el.scaledHeight(), ny));
+                // The edge margin stops a nudge; a widget already inside the margin moves from there, never jumps.
+                int cx = el.resolveX(width), cy = el.resolveY(height), nx = cx + dx, ny = cy + dy;
+                if (dx != 0) nx = Math.max(Math.min(EDGE, cx), Math.min(Math.max(width - EDGE - el.scaledWidth(), cx), nx));
+                if (dy != 0) ny = Math.max(Math.min(EDGE, cy), Math.min(Math.max(height - EDGE - el.scaledHeight(), cy), ny));
                 el.moveTo(nx, ny, width, height, keepCentre);
             }
         });

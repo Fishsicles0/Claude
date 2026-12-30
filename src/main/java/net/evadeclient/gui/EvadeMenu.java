@@ -963,7 +963,6 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override
     public boolean isPauseScreen() { return false; }
 
-    /** Test hook: the design-px centre of a kit control drawn last frame (e.g. "nav:HUD"), in window (GUI) px, or null. */
     /** Test hook: the setting a search result last pointed at, while its row still glows (else null). */
     public Setting<?> revealedForTest() { return settingsPage.revealedForTest(); }
 
@@ -975,10 +974,14 @@ public class EvadeMenu extends Screen implements MenuHost {
         return out;
     }
 
+    /** Test hook: the centre of a kit control drawn last frame (e.g. "nav:HUD"), in window (GUI) px, or null. */
     public double[] controlCentreForTest(String id) {
         int[] r = sidebar.rectForTest(id);
         if (r == null) r = modsPage.rectForTest(id);
-        if (r == null) return null;
+        if (r == null) {
+            double[] at = kit.centreForTest(id);
+            return at == null ? null : new double[]{at[0] * vs, at[1] * vs};
+        }
         return new double[]{(r[0] + r[2]) / 2.0 * vs, (r[1] + r[3]) / 2.0 * vs};
     }
 }

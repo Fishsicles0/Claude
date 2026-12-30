@@ -414,7 +414,10 @@ public final class GuiKitTest {
             float k = net.evadeclient.hud.Hud.scale();
             int sw = Math.round(c.getWindow().getGuiScaledWidth() / k), sh = Math.round(c.getWindow().getGuiScaledHeight() / k);
             List<net.evadeclient.module.HudElementModule> shown = new ArrayList<>();
-            for (var el : EvadeClient.modules.hudElements()) if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0) shown.add(el);
+            for (var el : EvadeClient.modules.hudElements()) {
+                if (el instanceof net.evadeclient.module.visuals.Scoreboard b && b.flowObstacle() == null) continue; // no sidebar in this world
+                if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0) shown.add(el);
+            }
             net.evadeclient.hud.HudFlow.apply(EvadeClient.modules.hudElements(), sw, sh);
             List<String> out = new ArrayList<>();
             int n = shown.size();

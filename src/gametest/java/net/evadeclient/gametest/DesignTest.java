@@ -220,12 +220,12 @@ final class DesignTest {
         ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
     }
 
-    private static double[] centre(ClientGameTestContext ctx, String id) {
+    static double[] centre(ClientGameTestContext ctx, String id) {
         return ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest(id));
     }
 
     /** Click a control where it was really drawn. */
-    private static void click(ClientGameTestContext ctx, String id) {
+    static void click(ClientGameTestContext ctx, String id) {
         double[] at = centre(ctx, id);
         check(at != null, "Design: " + id + " is on screen");
         if (at == null) return;
