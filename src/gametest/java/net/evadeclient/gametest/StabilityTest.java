@@ -138,7 +138,7 @@ public final class StabilityTest {
                 ctx.waitTicks(10);
                 if (i == 4 || (first == null && i == ROUNDS)) first = snap(ctx, "after " + i + " joins");
             }
-            ctx.waitTicks(20);
+            ctx.waitTicks(400); // the test's own server, in the same memory, still unloads the chunks around you
             left(ctx, "leaving a server");
             grown(first, snap(ctx, "after " + ROUNDS + " joins"), ROUNDS - 4, "joining and leaving a server " + ROUNDS + " times");
         }
