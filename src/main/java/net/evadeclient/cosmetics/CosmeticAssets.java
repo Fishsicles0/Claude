@@ -265,7 +265,7 @@ public final class CosmeticAssets {
         if (itemJson != null) {
             JsonObject o = JsonParser.parseString(new String(itemJson, StandardCharsets.UTF_8)).getAsJsonObject();
             if (o.has("fx") && o.get("fx").isJsonObject()) item.fx = o.getAsJsonObject("fx");
-            if (o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
+            if (item.emote == null && o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
             item.animation = AnimatedTexture.Spec.parse(o.get("animation"));
             if (o.has("physics") && o.get("physics").isJsonObject()) {
                 JsonObject ph = o.getAsJsonObject("physics");
