@@ -33,6 +33,8 @@ public final class PvpPackTest {
         boolean[] start = ctx.computeOnClient(c -> new boolean[]{PvpPack.available(), PvpPack.isOn(),
                 c.options.resourcePacks.contains(PvpPack.PROFILE)});
         check(start[0], "PvP Essentials is in the pack list");
+        check(ctx.computeOnClient(c -> c.getResourcePackRepository().getPack(PvpPack.PROFILE).getCompatibility().isCompatible()),
+                "PvP Essentials is made for this Minecraft version (not listed in red)");
         check(!start[1] && !start[2], "PvP Essentials is off until the player turns it on");
         String vanillaScale = ctx.computeOnClient(c -> firstPersonScale(c, "models/item/handheld.json"));
         check("0.68".equals(vanillaScale), "Without the pack, swords are vanilla size (" + vanillaScale + ")");
