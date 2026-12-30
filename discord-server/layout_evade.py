@@ -78,7 +78,16 @@ ROLES = [
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
     {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
+    # Members give themselves these in #roles (PING_ROLES below). No permissions, and only staff and the bot can ping them.
+    {"key": "ping-updates", "name": "Update Pings"},
+    {"key": "ping-events", "name": "Event Pings"},
 ]
+# The buttons in #roles and in the message people get after verifying. "ping" = what they'd be pinged for.
+PING_ROLES = [
+    {"key": "ping-updates", "label": "Update Pings", "emoji": "🚀", "ping": "a big Evade release comes out"},
+    {"key": "ping-events", "label": "Event Pings", "emoji": "🎉", "ping": "there's a game night, event or giveaway"},
+]
+RELEASE_PING = "ping-updates"   # sync_site.py pings this role on a release announcement
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
 
@@ -109,6 +118,7 @@ STAFF_RO = {**_HIDE, **_see("mod", "developer", send=False), **_see("admin")}
 DEV_ONLY = {**_HIDE, **_see("developer", *ADMINS)}
 ADMIN_ONLY = {**_HIDE, **_see(*ADMINS)}
 TICKETS = {**_HIDE, **_see(*TICKET_STAFF)}
+RESTING = {**_HIDE}   # hidden while the server is small (Founder/Owner still see it); give it back its category's perms to reopen
 LOG_ADMIN = {**_HIDE, **_see(*ADMINS, send=False)}
 LOG_STAFF = {**_HIDE, **_see("mod", *ADMINS, send=False)}
 
@@ -117,24 +127,20 @@ LOG_STAFF = {**_HIDE, **_see("mod", *ADMINS, send=False)}
 # type: text | news | forum | voice. news/forum need Community enabled (else plain text).
 N = CLIENT["name"]
 CATEGORIES = [
-    {"key": "join", "name": "📊 How to Join", "perms": {
-        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
-                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
-        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
-    ]},
     {"key": "gate", "name": "✅ Start Here", "perms": GATE, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "perms": GATE_RULES,
          "topic": "Read the rules, then verify in #verify."},
         {"key": "verify", "emoji": "✅", "name": "verify", "topic": "Press Verify to unlock the server."},
     ]},
     {"key": "info", "name": "📌 Info & Announcements", "perms": MEMBER_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "Say hi to everyone who just joined."},
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "New here? What to do first, and where everything is."},
+        {"key": "roles", "emoji": "🔔", "name": "roles", "topic": "Choose what you get pinged for. Press again to stop."},
         {"key": "announcements", "emoji": "📢", "name": "announcements", "type": "news"},
         {"key": "changelog", "emoji": "📝", "name": "changelog", "type": "news",
          "topic": "What changed in each version."},
-        {"key": "giveaways", "emoji": "🎁", "name": "giveaways"},
-        {"key": "socials", "emoji": "📱", "name": "socials"},
         {"key": "faq", "emoji": "❓", "name": "faq"},
+        {"key": "socials", "emoji": "📱", "name": "socials"},
+        {"key": "giveaways", "emoji": "🎁", "name": "giveaways"},
     ]},
     {"key": "download", "name": f"⬇️ Download {N}", "perms": MEMBER_RO, "channels": [
         {"key": "download", "emoji": "⬇️", "name": "download",
@@ -143,6 +149,17 @@ CATEGORIES = [
         {"key": "known-issues", "emoji": "⚠️", "name": "known-issues"},
         {"key": "download-help", "emoji": "🙋", "name": "download-help", "perms": MEMBER, "slowmode": 10,
          "topic": "Quick install questions. Longer problem? Post in the support forum. Private? Open a ticket."},
+    ]},
+    {"key": "community", "name": "💬 Hangout", "perms": MEMBER, "channels": [
+        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 3,
+         "topic": "Talk about anything: Evade, Minecraft, or your day. New here? Say hi."},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and montages."},
+        {"key": "hud-setups", "emoji": "🖥️", "name": "hud-setups", "topic": "Show your HUD, menu theme and profile code."},
+        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "Every Evade cosmetic is free: open the Wardrobe in game. Browse them in 3D at evadeclient.com/shop."},
+        {"key": "fps", "emoji": "⚡", "name": "fps-and-performance", "topic": "FPS tips and .bench results. Say what PC you have."},
+        {"key": "lfg", "emoji": "🤝", "name": "looking-for-group", "topic": "Find people to play with: say the server, mode and time."},
+        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 3, "perms": RESTING},
+        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "perms": RESTING},
     ]},
     {"key": "support", "name": "🎫 Support", "perms": MEMBER, "channels": [
         {"key": "create-ticket", "emoji": "🎫", "name": "create-ticket", "perms": MEMBER_RO,
@@ -166,15 +183,21 @@ CATEGORIES = [
                   "It has to be fair on servers: no combat or movement advantages.\n\nReact 👍 to ideas you want.",
          "tags": ["Mod", "HUD", "Performance", "Cosmetic", "QoL", "Launcher", "Clips", "Planned", "Added", "Declined"]},
     ]},
-    {"key": "community", "name": "💬 Hangout", "perms": MEMBER, "channels": [
-        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 3},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and montages."},
-        {"key": "hud-setups", "emoji": "🖥️", "name": "hud-setups"},
-        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "Every Evade cosmetic is free: open the Wardrobe in game. Browse them in 3D at evadeclient.com/shop."},
-        {"key": "fps", "emoji": "⚡", "name": "fps-and-performance"},
-        {"key": "lfg", "emoji": "🤝", "name": "looking-for-group"},
-        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 3},
-        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands"},
+    {"key": "voice", "name": "🔊 Voice Channels", "perms": MEMBER, "channels": [
+        {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
+        {"key": "room-1", "emoji": "🎮", "name": "Room 1", "type": "voice", "user_limit": 2},
+        {"key": "room-2", "emoji": "🎮", "name": "Room 2", "type": "voice", "user_limit": 3},
+        {"key": "room-3", "emoji": "🎮", "name": "Room 3", "type": "voice", "user_limit": 4, "perms": RESTING},
+        {"key": "room-4", "emoji": "🎮", "name": "Room 4", "type": "voice", "user_limit": 5, "perms": RESTING},
+        {"key": "room-5", "emoji": "🎮", "name": "Room 5", "type": "voice", "user_limit": 6, "perms": RESTING},
+        {"key": "room-6", "emoji": "🎮", "name": "Room 6", "type": "voice", "user_limit": 10},
+        {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
+         "perms": {**MEMBER, "member": {"view_channel": True, "speak": False}}},
+    ]},
+    {"key": "join", "name": "🎮 Play on Evade Network", "perms": {
+        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
+                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
+        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
     ]},
     {"key": "beta", "name": "🧪 Beta Testing", "perms": BETA, "channels": [
         {"key": "beta-announcements", "emoji": "📢", "name": "beta-announcements", "perms": BETA_RO},
@@ -187,17 +210,6 @@ CATEGORIES = [
          "tags": ["Crash", "Visual", "Performance", "Regression", "Fixed"]},
         {"key": "beta-feedback", "emoji": "🗳️", "name": "beta-feedback"},
         {"key": "beta-voice", "emoji": "🔊", "name": "Beta Testing", "type": "voice"},
-    ]},
-    {"key": "voice", "name": "🔊 Voice Channels", "perms": MEMBER, "channels": [
-        {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
-        {"key": "room-1", "emoji": "🎮", "name": "Room 1", "type": "voice", "user_limit": 2},
-        {"key": "room-2", "emoji": "🎮", "name": "Room 2", "type": "voice", "user_limit": 3},
-        {"key": "room-3", "emoji": "🎮", "name": "Room 3", "type": "voice", "user_limit": 4},
-        {"key": "room-4", "emoji": "🎮", "name": "Room 4", "type": "voice", "user_limit": 5},
-        {"key": "room-5", "emoji": "🎮", "name": "Room 5", "type": "voice", "user_limit": 6},
-        {"key": "room-6", "emoji": "🎮", "name": "Room 6", "type": "voice", "user_limit": 10},
-        {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
-         "perms": {**MEMBER, "member": {"view_channel": True, "speak": False}}},
     ]},
     {"key": "tickets", "name": "🎫 Open Tickets", "perms": TICKETS, "channels": []},
     {"key": "staff", "name": "🛡️ Staff", "perms": STAFF_ONLY, "channels": [
@@ -293,15 +305,42 @@ TICKET_TYPES = [
 ]
 
 # ── Bot text ──────────────────────────────────────────────────────────────────
-# Lines in the welcome card and in /help (#key becomes a channel link).
+# The welcome card goes in #general, so people can answer it. #welcome is the guide to the server.
+WELCOME_CHANNEL = "general"
+WELCOME_ASK = "What do you mostly play?"
 WELCOME_LINES = [
-    "⬇️ Grab the client in #download",
-    "💬 Say hi in #general",
-    "❓ Questions? #download-help or #create-ticket",
+    "⬇️ Get Evade in #download",
+    "🧭 See what's where in #welcome",
+    "🙋 Stuck? Ask in #download-help",
 ]
+# What people see (only them) right after they verify, above the buttons.
+VERIFIED_LINES = [
+    "**1.** Get Evade in #download. It's free.",
+    "**2.** Say hi in #general and tell us what you play.",
+    "**3.** Want to hear about new releases or events? Pick your pings below.",
+    "",
+    "Stuck? #known-issues has the common fixes, and you can ask in #download-help.",
+]
+ROLES_PANEL = {"title": "🔔 Pick Your Pings", "text": "You only get pinged for what you choose here. Press a button to turn it on, press it again to turn it off."}
 HELP_LINES = ["Download: #download · Install help: #install-guide · Rules: #rules"]
 # Extra line on the Verify panel, the first thing new people see.
-VERIFY_NOTE = ""   # extra line on the Verify panel (empty = none)
+VERIFY_NOTE = "This is the Discord for **Evade Client**, the free Minecraft Java client. It isn't the Roblox game."
+# One question a week in #general, posted by the hourly sync_site.py. It waits until a person has written something since the
+# last question, so unanswered questions never pile up. Weekday 4 = Friday; the hour is UTC (22 = 5 PM Eastern in winter).
+WEEKLY = {"channel": "general", "weekday": 4, "hour": 22, "questions": [
+    "What did you play most this week, and on which server?",
+    "Show us your HUD! Post a screenshot and your profile code in #hud-setups.",
+    "Which Evade mod could you not play without?",
+    "What's your best clip or screenshot from this week? Post it in #media.",
+    "Run `.bench` and post your result and your PC in #fps. Who gets the most frames?",
+    "What are you wearing from the Wardrobe? Show us in #cosmetics.",
+    "What's one thing you'd change in Evade? Make it a post in #suggestions so others can vote.",
+    "Which Minecraft version do you play, and why that one?",
+    "1.8 combat or 1.9+ combat? Defend your answer.",
+    "What's the best Minecraft server you've ever played on?",
+    "What's the dumbest way you've ever died in Minecraft?",
+    "Who wants to play this weekend? Say when and what in #lfg.",
+]}
 LEGAL_PAGES = True   # serve /terms and /privacy from worker/legal/
 LEGAL_NOTE = "Terms & privacy: fish-claude-bot.pages.dev/terms"
 
@@ -362,12 +401,27 @@ POSTS = {
         "When you're ready, head to #verify."))],
 
     # ── Info & Announcements ──
-    "welcome": [_p("👋 Welcome", (
-        "Everyone who joins and verifies gets a welcome here.\n\n"
-        "**New here?** Grab Evade in #download, follow #install-guide, and say hi in #general. "
-        "Need help? #download-help or #create-ticket."))],
+    "welcome": [_p("👋 Welcome to Evade Client", (
+        "Evade is a free Minecraft Java client: mods, a custom HUD, free cosmetics and a clip recorder in one launcher.\n\n"
+        "**Do this first**\n"
+        "1. Get Evade in #download. #install-guide shows every step.\n"
+        "2. Say hi in #general and tell us what you play.\n"
+        "3. Pick what you get pinged for in #roles.\n\n"
+        "**Hang out**\n"
+        "• #media: your clips and screenshots\n"
+        "• #hud-setups: HUD layouts you can copy\n"
+        "• #cosmetics: what everyone is wearing\n"
+        "• #lfg: find people to play with\n\n"
+        "**Get help**\n"
+        "• #known-issues: fixes for common problems\n"
+        "• #download-help: quick questions\n"
+        "• #create-ticket: anything private\n\n"
+        "**Shape Evade**\n"
+        "• #suggestions: post an idea, or vote on one\n"
+        "• #bug-reports: tell us what's broken\n\n"
+        "We're a small server, so an answer can take a while."))],
     "announcements": [
-        _p("📢 Announcements", "New releases, big news and events land here. Only staff can post.\n\n"
+        _p("📢 Announcements", "New releases, big news and events land here. Want a ping for them? Pick one in #roles.\n\n"
            "What changed in each version goes in #changelog.")],
     "changelog": [
         _p("📝 Changelog", f"Every release, newest at the bottom. The full history is at {SITE}/changelog."),
@@ -552,7 +606,8 @@ POSTS = {
 
     # ── Hangout ──
     "general": [_p("💬 General", (
-        "The main chat. Talk about Evade, Minecraft, PvP, whatever.\n\n"
+        "The main chat. Talk about anything: Evade, Minecraft, or your day.\n\n"
+        "**New here?** Tell us what you play and how you found Evade.\n\n"
         "Keep it friendly and follow #rules. Help questions go in #download-help or #support so they don't get lost."))],
     "media": [_p("📸 Media", (
         "Show off screenshots, clips and montages.\n\n"
@@ -561,7 +616,7 @@ POSTS = {
         "No NSFW, gore or reposting other people's work as your own."))],
     "hud-setups": [_p("🖥️ HUD Setups", (
         "Share your HUD layout, menu style and theme.\n\n"
-        "**Share your setup as a code:** open the menu, go to Profiles and share your profile. Paste the code here with a screenshot so others "
+        "**Share your setup as a code:** open the menu, go to **Profiles** and press **Copy code**. Paste it here with a screenshot so others "
         "can import it in one click.\n\n"
         "Edit your own HUD with **Edit HUD Layout** in the menu: drag to move, scroll to resize."))],
     "cosmetics": [_p("👕 Cosmetics: All Free", (
@@ -584,7 +639,7 @@ POSTS = {
         "Find people to play with.\n\n"
         "**Post like this:**\n"
         "```\nServer / mode:\nRegion:\nLooking for: (duo, team, practice partner)\nWhen:\n```\n"
-        "Then jump into a voice Room together. Don't post server invite links outside this channel."))],
+        "Then meet in a voice Room. Post the server's address, not a Discord invite: AutoMod blocks invite links."))],
     "off-topic": [_p("🎲 Off-Topic", "Anything that isn't Minecraft. Keep it SFW and follow #rules.")],
     "bot-commands": [_p("🤖 Bot Commands", (
         "Use bots here so other channels stay clean.\n\n"
