@@ -496,6 +496,10 @@ export class EvadeIcons extends DurableObject {
 //   party.left {member, kicked} | party.kicked {by} | party.leader {leader} | ping {from, x, y, z, dimension, kind, at}
 //   msg {from, text, at} | party.msg {from, text, at} | party.summon {from, server, at} | world.invite {from, address, world, at}
 //   (friend.status and the people in state carry activity and activeSince too, when the player's client sends them)
+//   cos.worn {uuid, equipped} | cos.emote {uuid, id|null, at}   (only to sockets watching that player, see below)
+//   Socket only, for cosmetics in real time: {"op":"cos.watch","ids":"<base64 of the 16-byte UUIDs near you, 64 at most>"}
+//   replaces who you're told about; {"op":"cos.emote","emote":"<item id>"|null} starts or ends your emote. An emote is
+//   relayed only between two players watching each other, so nobody can follow a stranger's from afar. Nothing is stored.
 //   where from/friend/member = {uuid, name}. A polling client gets pings in /state "pings" and the msg, party.msg,
 //   party.summon and world.invite events in /state "events" (both only for its next /state, 15-30 s at most). Clients ignore types
 //   they don't know, so older clients are unaffected by newer events.
@@ -535,6 +539,31 @@ const BACKUP = {
   PUTS_PER_DAY: 30, GETS_PER_DAY: 30,
 };
 const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/** Real-time cosmetics (memory and socket attachments only). */
+const COS_LIVE = { MAX_WATCH: 64, WATCH_GAP_MS: 1000, EMOTE_GAP_MS: 400, EMOTE_WINDOW_MS: 10 * 1000, EMOTE_MAX: 8 };
+const COS_ID = /^[a-z0-9_]{1,64}$/;
+
+/** A watch list as sent: base64 of whole 16-byte UUIDs, MAX_WATCH at most. Bytes, or null for anything else. */
+export function watchBytes(ids) {
+  if (typeof ids !== "string" || ids.length > Math.ceil(COS_LIVE.MAX_WATCH * 16 / 3) * 4 || !B64.test(ids)) return null;
+  let bin;
+  try { bin = atob(ids); } catch { return null; }
+  if (bin.length % 16) return null;
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+/** Whether {@code watch} (16 bytes per UUID) lists {@code uuid} (32 hex digits). */
+export function watches(watch, uuid) {
+  if (!watch) return false;
+  const id = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) id[i] = parseInt(uuid.slice(i * 2, i * 2 + 2), 16);
+  next: for (let o = 0; o + 16 <= watch.length; o += 16) {
+    for (let i = 0; i < 16; i++) if (watch[o + i] !== id[i]) continue next;
+    return true;
+  }
+  return false;
+}
 
 /**
  * An Open to Friends address: an e4mc tunnel host ("name.region.e4mc.link"), lower case, optional port. Null for
@@ -698,6 +727,8 @@ export class EvadeSocial extends DurableObject {
     this.pollEvents = new Map();
     /** When each leader last brought their party somewhere (memory only). */
     this.summonTimes = new Map();
+    /** Emote send times per player (memory only). */
+    this.emoteTimes = new Map();
     /** When each player last sent Open to Friends invites (memory only). */
     this.worldInviteTimes = new Map();
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch { /* older runtime */ }
@@ -757,7 +788,53 @@ export class EvadeSocial extends DurableObject {
 
   /** One cosmetics/shop request from worker/cosmetics.js (which checked tokens and signatures). Returns { status, body }. */
   async cosmetics(op, args) {
-    return this.cos.run(op, args);
+    const r = await this.cos.run(op, args);
+    if (op === "equip" && r.status === 200) this.cosWorn(args.uuid, r.body.equipped);
+    return r;
+  }
+
+  // ------------------------------------------------------------------ cosmetics in real time
+
+  /** A cos.* request on a signed-in socket. Returns the answer's body. */
+  cosLive(ws, att, m) {
+    if (m.op === "cos.watch") {
+      const watch = watchBytes(m.ids);
+      if (!watch) throw new SocialError(400, "ids is base64 of 16-byte UUIDs, " + COS_LIVE.MAX_WATCH + " at most");
+      const now = Date.now();
+      if (att.watchAt > now - COS_LIVE.WATCH_GAP_MS) throw new SocialError(429, "Slow down", { retryAfter: COS_LIVE.WATCH_GAP_MS });
+      ws.serializeAttachment({ ...att, watch, watchAt: now });      // survives hibernation, gone with the socket
+      return {};
+    }
+    if (m.op !== "cos.emote") throw new SocialError(404, "not found");
+    const id = m.emote === undefined ? null : m.emote;
+    if (id !== null && (typeof id !== "string" || !COS_ID.test(id))) throw new SocialError(400, "bad emote");
+    const now = Date.now();
+    if (id !== null) {
+      const times = (this.emoteTimes.get(att.uuid) || []).filter((t) => t > now - COS_LIVE.EMOTE_WINDOW_MS);
+      if (times.length >= COS_LIVE.EMOTE_MAX || (times.length && times[times.length - 1] > now - COS_LIVE.EMOTE_GAP_MS)) throw new SocialError(429, "Slow down");
+      times.push(now);
+      this.emoteTimes.set(att.uuid, times);
+      if (this.emoteTimes.size > 2000) for (const [k, v] of this.emoteTimes) if (v[v.length - 1] <= now - COS_LIVE.EMOTE_WINDOW_MS) this.emoteTimes.delete(k);
+    }
+    return { delivered: this.cosTell(att.uuid, { type: "cos.emote", uuid: att.uuid, id, at: now }, att.watch) };
+  }
+
+  /** Someone changed what they wear: tell the players around them now rather than when their copy runs out. */
+  cosWorn(uuid, equipped) {
+    this.cosTell(uuid, { type: "cos.worn", uuid, equipped });
+  }
+
+  /** Sends {@code msg} to every socket watching {@code uuid}; with {@code mutual}, only to players it lists too. */
+  cosTell(uuid, msg, mutual) {
+    const text = JSON.stringify(msg);
+    let n = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      if (!a.uuid || a.uuid === uuid || !watches(a.watch, uuid)) continue;
+      if (msg.type === "cos.emote" && (!watches(mutual, a.uuid) || this.blockedEither(uuid, a.uuid))) continue;
+      try { ws.send(text); n++; } catch { /* closing */ }
+    }
+    return n;
   }
 
   /** One /api/backup/* request (the worker checked the token). Returns { status, body }. */
@@ -791,7 +868,7 @@ export class EvadeSocial extends DurableObject {
     }
     try {
       this.flood(att.uuid);
-      const body = await this.run(att.uuid, m.op, m, true);
+      const body = m.op.startsWith("cos.") ? this.cosLive(ws, att, m) : await this.run(att.uuid, m.op, m, true);
       this.reply(ws, m, { ok: true, ...body });
     } catch (e) {
       if (e instanceof SocialError) this.reply(ws, m, { ok: false, status: e.status, error: e.message, ...(e.extra || {}) });

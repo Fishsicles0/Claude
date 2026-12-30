@@ -19,7 +19,7 @@ writeFileSync(join(tmp, "index.mjs"), src.replace('from "./cosmetics.js"', 'from
 writeFileSync(join(tmp, "cosmetics.mjs"), readFileSync(join(here, "..", "cosmetics.js"), "utf8"));
 globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.a = a; this.b = b; } };
 const worker = await import(pathToFileURL(join(tmp, "index.mjs")).href);
-const { EvadeSocial, normServer, chatText, worldAddress } = worker;
+const { EvadeSocial, normServer, chatText, worldAddress, watchBytes, watches } = worker;
 
 // ---------------------------------------------------------------- fakes
 let now = 1_800_000_000_000;
@@ -601,6 +601,51 @@ await test("presence: activity and since reach friends, cleared offline, old cli
 
 const blob = (n) => Buffer.alloc(n, 7).toString("base64");
 const SALT = Buffer.alloc(16, 1).toString("base64");
+
+const packed = (...ids) => Buffer.from(ids.join(""), "hex").toString("base64");
+
+await test("cos.watch: whole UUIDs only, 64 at most", () => {
+  assert.equal(watchBytes(packed(A, B)).length, 32);
+  assert.equal(watchBytes("").length, 0);
+  for (const bad of [null, 5, [A], "not base64!", Buffer.from("short").toString("base64"), packed(...Array(65).fill(A))]) assert.equal(watchBytes(bad), null, String(bad));
+  assert.ok(watches(watchBytes(packed(A, B)), B) && !watches(watchBytes(packed(A)), B) && !watches(undefined, A));
+  // half of one UUID and half of the next never match
+  assert.ok(!watches(watchBytes(packed(A, B)), A.slice(16) + B.slice(0, 16)));
+});
+
+await test("cosmetics in real time: only between players watching each other, never blocked, rate limited, nothing stored", async () => {
+  const s = makeSocial();
+  const a = await connect(s, A), b = await connect(s, B), c = await connect(s, C);
+  const send = (ws, m) => s.webSocketMessage(ws, JSON.stringify(m));
+  const res = (ws) => ws.take("result").at(-1);
+  await send(a, { op: "cos.watch", id: 1, ids: packed(B) });
+  assert.equal(res(a).ok, true);
+  await send(c, { op: "cos.watch", id: 1, ids: packed(A) });       // C watches A from afar; A doesn't watch C
+  await send(a, { op: "cos.emote", id: 2, emote: "moonwalk" });
+  assert.equal(res(a).delivered, 0);                              // B isn't watching yet, C isn't watched back
+  await send(b, { op: "cos.watch", id: 1, ids: packed(A, C) });
+  now += 500;
+  await send(a, { op: "cos.emote", id: 3, emote: "moonwalk" });
+  assert.equal(res(a).delivered, 1);
+  assert.deepEqual(b.take("cos.emote"), [{ type: "cos.emote", uuid: A, id: "moonwalk", at: now }]);
+  assert.equal(c.take("cos.emote").length, 0);
+  await send(a, { op: "cos.emote", id: 4, emote: "bow" });          // 0 ms later
+  assert.equal(res(a).status, 429);
+  await send(a, { op: "cos.emote", id: 5, emote: null });           // ending one is never held back
+  assert.equal(b.take("cos.emote")[0].id, null);
+  for (const emote of ["../x", "UPPER", 7, {}, "x".repeat(65)]) { now += 500; await send(a, { op: "cos.emote", id: 6, emote }); assert.equal(res(a).status, 400); }
+  await send(a, { op: "cos.watch", id: 7, ids: "x" });
+  assert.equal(res(a).status, 400);
+  // what someone wears reaches everyone watching them (it is public already)
+  s.cosWorn(A, { HAT: { id: "halo", finish: "metal" } });
+  assert.equal(b.take("cos.worn")[0].equipped.HAT.finish, "metal");
+  assert.equal(c.take("cos.worn").length, 1);
+  assert.equal(a.take("cos.worn").length, 0);
+  now += 1000;
+  await send(b, { op: "block", id: 8, uuid: A });
+  await send(a, { op: "cos.emote", id: 9, emote: "bow" });
+  assert.equal(res(a).delivered, 0);
+});
 
 await test("backup: put, info, get, delete; caps and validation; one per account", async () => {
   const s = makeSocial();

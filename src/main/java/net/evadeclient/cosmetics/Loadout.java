@@ -9,8 +9,10 @@ import java.util.Map;
 
 /** What someone wears: one item (and its colour, for colourable items) per slot. Immutable. */
 public final class Loadout {
-    /** One worn item. {@code color} is RGB (no alpha), or -1 for the item's own colours. */
-    public record Worn(String id, int color) {}
+    /** One worn item. {@code color} is RGB (no alpha), or -1 for the item's own colours; {@code finish} its material. */
+    public record Worn(String id, int color, CosmeticFinish finish) {
+        public Worn(String id, int color) { this(id, color, CosmeticFinish.STANDARD); }
+    }
 
     public static final Loadout EMPTY = new Loadout(new EnumMap<>(Slot.class));
 
@@ -29,13 +31,14 @@ public final class Loadout {
         return m.isEmpty() ? EMPTY : new Loadout(m);
     }
 
-    /** The wire format: {@code {"CAPE": {"id": "...", "color": "#RRGGBB"}}} (color only when set). */
+    /** The wire format: {@code {"CAPE": {"id": "...", "color": "#RRGGBB"}}} (color and finish only when set). */
     public JsonObject toJson() {
         JsonObject o = new JsonObject();
         for (var e : slots.entrySet()) {
             JsonObject w = new JsonObject();
             w.addProperty("id", e.getValue().id());
             if (e.getValue().color() >= 0) w.addProperty("color", String.format("#%06X", e.getValue().color()));
+            if (e.getValue().finish().wire() != null) w.addProperty("finish", e.getValue().finish().wire());
             o.add(e.getKey().name(), w);
         }
         return o;
@@ -52,15 +55,17 @@ public final class Loadout {
                 JsonElement v = e.getValue();
                 String id;
                 int color = -1;
+                CosmeticFinish finish = CosmeticFinish.STANDARD;
                 if (v.isJsonPrimitive()) {
                     id = v.getAsString();
                 } else if (v.isJsonObject() && v.getAsJsonObject().has("id") && !v.getAsJsonObject().get("id").isJsonNull()) {
                     JsonObject w = v.getAsJsonObject();
                     id = w.get("id").getAsString();
                     if (w.has("color") && !w.get("color").isJsonNull()) color = parseColor(w.get("color"));
+                    if (w.has("finish") && w.get("finish").isJsonPrimitive()) finish = CosmeticFinish.parse(w.get("finish").getAsString());
                 } else continue;
                 if (id == null || id.isBlank() || id.length() > 64) continue;
-                m.put(s, new Worn(id, color));
+                m.put(s, new Worn(id, color, finish));
             } catch (RuntimeException ignored) {
                 // a bad entry: leave that slot empty
             }

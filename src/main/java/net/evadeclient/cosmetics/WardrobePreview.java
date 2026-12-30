@@ -46,6 +46,12 @@ public final class WardrobePreview {
         draw(ctx, loadout, emote, yaw, pitch, time, x1, y1, x2, y2, 1f, 0f, null);
     }
 
+    /** Adds the preview as {@code view} sees it: its angle, zoom, light and pose. */
+    public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, StudioView view, float pitch, float time,
+                            int x1, int y1, int x2, int y2, @Nullable ScreenRectangle scissor) {
+        draw(ctx, loadout, emote, view.yaw(), pitch, time, x1, y1, x2, y2, view.zoom(), view.liftNow(), scissor, view);
+    }
+
     /**
      * Adds the preview framed like a camera: {@code zoom} (1 = the whole figure with its headroom) and {@code lift}
      * (blocks the figure moves down, bringing a point above the middle, such as the head, to the centre), clipped to
@@ -53,6 +59,11 @@ public final class WardrobePreview {
      */
     public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
                             int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor) {
+        draw(ctx, loadout, emote, yaw, pitch, time, x1, y1, x2, y2, zoom, lift, scissor, null);
+    }
+
+    private static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
+                             int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor, @Nullable StudioView view) {
         Minecraft mc = Minecraft.getInstance();
         PlayerSkin skin = ownSkin(mc);
         if (wide == null) {
@@ -66,6 +77,7 @@ public final class WardrobePreview {
         d.time = time;
         d.self = true;
         d.emote = emote;
+        if (view != null) view.apply(ps, d);
         ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
         // Fit the player plus what sticks out above the head: tall hats, pets beside/above it, arched wings.
         float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout)) * zoom;
@@ -147,7 +159,7 @@ public final class WardrobePreview {
                 //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0);
                 //$$ CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.QueueSink(out), light);
                 //#else
-                model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY);
+                model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | st.data().light);
                 CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.BufferSink(bufferSource), light);
                 bufferSource.endBatch();
                 //#endif
