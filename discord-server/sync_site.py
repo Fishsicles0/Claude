@@ -113,7 +113,8 @@ class Sync:
         newest_posted = max((vkey(v) for v in posted), default=None)
         # Only bigger releases (x.y.0) get an announcement; patch releases (x.y.1+) just update
         # #download and #changelog, so the channel isn't flooded with hourly hotfixes.
-        big = [e for e in entries[:10] if is_big(e["version"])]
+        # Client releases have ids like "v3.8.0"; launcher, Clips and website entries never get an announcement.
+        big = [e for e in entries[:10] if re.match(r"v\d+\.\d+", e["id"]) and is_big(e["version"])]
         if newest_posted is None:
             todo = big[:1]   # first run: only announce the latest one, not the whole history
         else:

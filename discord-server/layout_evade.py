@@ -21,6 +21,7 @@ CLIENT = {
     "site": "https://evadeclient.com",    # website (no trailing slash)
     "download_url": "https://evadeclient.com/download",
     "minecraft": "1.21.11",
+    "versions": "26.3 and 1.21.11",       # every supported version; the hourly sync reads it from version.json
     "loader": "Fabric",
     "java": "21",
     "menu_key": "Right Shift",
@@ -76,7 +77,7 @@ ROLES = [
     {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
-    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opens 🎮︱server-chat only
+    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
 ]
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
@@ -211,10 +212,9 @@ CATEGORIES = [
     {"key": "management", "name": "👑 Management", "perms": ADMIN_ONLY, "channels": [
         {"key": "admin-chat", "emoji": "👑", "name": "admin-chat"},
         {"key": "server-chat", "emoji": "🎮", "name": "server-chat",
-         "perms": {**_HIDE, "admin": {"view_channel": False},   # Founder/Owner, plus the Server Chat role
-                   "server-chat": {"view_channel": True, "send_messages": True, "read_message_history": True,
-                                   "embed_links": True, "attach_files": True, "add_reactions": True}},
-         "topic": "Evade Network game chat, linked both ways by DiscordSRV. Owner only."},
+         "perms": {**_HIDE, "admin": {"view_channel": False},   # Founder/Owner only
+                   "server-chat": {"view_channel": False}},
+         "topic": "Old Evade Network game chat, hidden since Dec 30, 2026. The Evade Network Discord has its own."},
         {"key": "server-changelog", "emoji": "🛠️", "name": "server-changelog",
          "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
          "topic": "Evade Network server changes: plugins, configs, restarts. Owner only."},
@@ -379,7 +379,7 @@ POSTS = {
         "**Is it allowed on servers?**\nOn the great majority. Evade is quality of life only: HUD, zoom, freelook, "
         "crosshair, waypoints and visual tweaks. No combat or movement cheats, ESP or x-ray. Some servers (including "
         "Hypixel) forbid freelook, so Evade switches it off there automatically. Always check a server's own rules.\n\n"
-        "**Which versions?**\nMinecraft Java {minecraft} with {loader}. The launcher sets up the right versions for you.\n\n"
+        "**Which versions?**\nMinecraft Java {versions}, with {loader}. Pick one on the launcher's Versions page and it sets up the rest.\n\n"
         "**Bedrock or console?**\nNo, and it isn't possible: Bedrock is a closed platform.\n\n"
         "**Does it work with other mods?**\nUsually. Put extra Fabric mods in `.minecraft/evade/mods`, or use the Mod Browser.\n\n"
         "**Voice chat?**\nYes, through Simple Voice Chat, added by the launcher. Press **V**.\n\n"
@@ -411,21 +411,22 @@ POSTS = {
             "**3. Press Play.** The Minecraft Launcher opens with **Evade Client** selected. Press its Play button "
             "(sign in once if it asks).\n\n"
             "**4. Join a world and press Right Shift** to open the Evade menu."),
-            fields=[("Keys", "**Right Shift** menu · **C** zoom · **Left Alt** freelook · **V** voice chat · `.help` chat commands", False)]),
+            fields=[("Keys", "**Right Shift** menu · **Z** zoom · **Left Alt** freelook · **V** voice chat · `.help` chat commands", False)]),
         _p("Updating, settings and uninstalling", (
             "**Update:** open the Evade Launcher; it updates itself and Evade. Your settings are kept.\n\n"
             "**Settings file:** `.minecraft/evade/config/evade/config.json`. Back it up to keep your layout and keybinds.\n\n"
             "**Extra mods:** `.minecraft/evade/mods`, or use the Mod Browser.\n\n"
-            "**Uninstall:** delete the `evade` folder and `versions/evade-client-{minecraft}` inside `.minecraft`, "
-            "then remove the Evade Client installation in the Minecraft Launcher.\n\n"
+            "**Uninstall:** quit the Evade Launcher, then delete the `evade` folder and every `versions/evade-client-*` folder "
+            "inside `.minecraft`, and remove Evade Client in the Minecraft Launcher. "
+            f"The [FAQ]({SITE}/faq) lists the launcher's and Evade Clips' own folders too.\n\n"
             "Stuck? See #known-issues, ask in #download-help, or open a ticket in #create-ticket."))],
     "known-issues": [_p("⚠️ Common Problems & Fixes", (
         "**\"Windows protected your PC\"**\nThe launcher isn't code-signed yet. Click **More info**, then **Run anyway**. "
-        "It only writes to your `.minecraft` folder.\n\n"
-        "**The Mac/Linux .jar won't open**\nIt needs Java 17+. Install it from adoptium.net, then double-click the jar "
+        f"The [FAQ]({SITE}/faq) lists everything it changes on your PC.\n\n"
+        "**The Mac/Linux .jar won't open**\nInstall Java 21 from adoptium.net (the launcher opens with 17, but Minecraft 1.21.11 needs 21), then double-click the jar "
         "or run `java -jar EvadeInstaller.jar`.\n\n"
         "**\"I have Java 17 but it still won't open\"**\nAn older Java (often Java 8) is set to open .jar files. Install "
-        "the latest Java from adoptium.net, or right-click the jar → Open with your newer Java.\n\n"
+        "Java 21 from adoptium.net, or right-click the jar → Open with your newer Java.\n\n"
         "**Evade Client isn't in the Minecraft Launcher**\nClose and reopen the Minecraft Launcher. If you picked a "
         "different Minecraft folder in the installer, make sure it's the one your launcher uses.\n\n"
         "**Freelook does nothing on Hypixel**\nThat's on purpose: Hypixel forbids freelook, so Evade switches it off there.\n\n"

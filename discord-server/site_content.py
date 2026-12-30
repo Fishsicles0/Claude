@@ -78,6 +78,16 @@ def release_text(entry: dict, limit: int = 3900) -> str:
     return _clip("\n".join(lines), limit)
 
 
+def mc_versions(v: dict) -> list[str]:
+    """Every Minecraft version Evade is released for, newest first ("26.3", "1.21.11")."""
+    known = {v["minecraft"], *(v.get("versions") or {})}
+    return sorted(known, key=lambda s: tuple(int(x) for x in re.findall(r"\d+", s)), reverse=True)
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _size(kb: str) -> str:
     try:
         return f"{int(str(kb).split()[0]) / 1024:.1f} MB"
@@ -88,6 +98,9 @@ def _size(kb: str) -> str:
 def download_post(v: dict) -> dict:
     dl = SITE + "/"
     win, jar = v["installer"]["windows"], v["installer"]["jar"]
+    # One mod jar per Minecraft version; the launcher picks the right one by itself.
+    mods = [(v["minecraft"], v)] + sorted((v.get("versions") or {}).items())
+    jars = "\n".join(f"• Minecraft **{mc}**: [{m['file'].split('/')[-1]}]({dl}{m['file']}) · {_size(m['size'])}" for mc, m in mods)
     return {
         "raw": True,
         "title": f"⬇️ Download Evade v{v['version']}",
@@ -98,16 +111,16 @@ def download_post(v: dict) -> dict:
             "The launcher installs Evade, keeps it up to date and starts it through the official Minecraft Launcher, "
             "which signs you in. It never sees your password. Evade Clips is built in.\n\n"
             "**Just the mod (advanced)**\n"
-            f"[{v['file'].split('/')[-1]}]({dl}{v['file']}) · {_size(v['size'])}: put it in your mods folder with "
-            f"Fabric API for {v['minecraft']}.\n\n"
+            f"{jars}\nPut it in your mods folder with Fabric API for the same Minecraft version.\n\n"
             f"Download page: {SITE}/download · Install steps: #install-guide\n\n"
             "⚠️ Only download from evadeclient.com or this channel. If anyone sends you a file anywhere else, don't run it."),
         "fields": [
-            ("Minecraft", f"Java {v['minecraft']}", True),
+            ("Minecraft", f"Java {_and(mc_versions(v))}", True),
             ("Loader", v.get("loader", "Fabric"), True),
             ("Released", v.get("date", "?"), True),
             ("SHA-256 checksums",
-             f"Launcher .exe `{win['sha256']}`\nLauncher .jar `{jar['sha256']}`\nMod jar `{v['sha256']}`", False),
+             f"Launcher .exe `{win['sha256']}`\nLauncher .jar `{jar['sha256']}`\n"
+             + "\n".join(f"Mod {mc} `{m['sha256']}`" for mc, m in mods), False),
         ],
     }
 
@@ -121,11 +134,24 @@ def changelog_posts(entries: list[dict]) -> list[dict]:
     return posts
 
 
+ANNOUNCE_BULLETS = 6   # an announcement shows the highlights; #changelog and the website have every line
+
+
+def release_title(name: str) -> str:
+    """"Evade 3.8.0" or "v3.8.0" or "3.8.0" → "Evade 3.8.0"; "Evade Launcher 2.13.1" stays as it is."""
+    name = name.strip()
+    return name if name.lower().startswith("evade") else f"Evade {name.lstrip('v')}"
+
+
 def announcement(entry: dict) -> dict:
+    more = len(entry["bullets"]) - ANNOUNCE_BULLETS
+    text = release_text({**entry, "bullets": entry["bullets"][:ANNOUNCE_BULLETS]})
+    if more > 0:
+        text += f"\n\n…and {more} more in the [full notes]({SITE}/changelog#{entry['id']})."
     return {
         "raw": True,
-        "title": f"🚀 Evade {entry['version']} is out!",
-        "description": release_text(entry) + f"\n\n**Update:** open the Evade Launcher, it updates itself.\n"
+        "title": f"🚀 {release_title(entry['version'])} is out!",
+        "description": text + f"\n\n**Update:** open the Evade Launcher, it updates itself.\n"
                                              f"**New here?** {SITE}/download · Full notes in #changelog",
         "fields": [],
     }
@@ -140,7 +166,8 @@ SLOTS = [  # catalogue slot, label, emoji (in display order)
 
 
 def cosmetics_catalog() -> list[dict]:
-    return json.loads(fetch("cosmetics/catalog.json"))["items"]
+    """The public catalogue. Items made for one player ("exclusive") aren't in the shop, so they don't count here."""
+    return [i for i in json.loads(fetch("cosmetics/catalog.json"))["items"] if not i.get("exclusive")]
 
 
 def cosmetics_post(items: list[dict]) -> dict:
@@ -198,6 +225,7 @@ def live_posts() -> tuple[dict, dict, list[dict]]:
         raise RuntimeError("couldn't read any releases from the changelog page")
     layout.CLIENT["version"] = v["version"]
     layout.CLIENT["minecraft"] = v.get("minecraft", layout.CLIENT["minecraft"])
+    layout.CLIENT["versions"] = _and(mc_versions(v))
     posts = dict(layout.POSTS)
     posts["download"] = [download_post(v)]
     posts["changelog"] = changelog_posts(entries)
