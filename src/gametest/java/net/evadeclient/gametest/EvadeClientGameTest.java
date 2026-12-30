@@ -202,6 +202,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             if (Boolean.getBoolean("evade.cosmeticsmemory")) { CosmeticsTest.memoryOnly(ctx); return; } // the cosmetics memory limit
+            if (Boolean.getBoolean("evade.emotesonly")) { EmoteExtrasTest.run(ctx, sp); return; } // only the emotes checks
             if (Boolean.getBoolean("evade.cosmeticsonly")) { // only the cosmetics checks (with shots)
                 CosmeticsTest.run(ctx, sp);
                 CosmeticsFreeTest.run(ctx, sp);

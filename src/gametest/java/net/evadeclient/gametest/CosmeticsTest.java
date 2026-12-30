@@ -60,6 +60,7 @@ public final class CosmeticsTest {
         ctx.waitTicks(5);
 
         // ---- setup: test mode (every starter item unlocked locally), a mock evadeclient.com, nothing worn
+        bundledInBackground(ctx);
         ctx.runOnClient(c -> {
             Wardrobe.setTestMode(true);
             Wardrobe.resetForTest();
@@ -781,9 +782,44 @@ public final class CosmeticsTest {
      */
     /** -Devade.cosmeticsmemory=true: only the whole catalogue's loading and the memory limit. */
     static void memoryOnly(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> CosmeticsCatalog.loadBundled());
+        bundledInBackground(ctx);
         ctx.runOnClient(c -> { CosmeticsCatalog.loadBundled(); CosmeticAssets.keepAllForTest(true); CosmeticAssets.preloadBundled(); });
         testDownloadCache(ctx);
         loadSiteItems(ctx);
+    }
+
+    /**
+     * The jar's items: asking for one costs next to nothing on the render thread and tells at once what the item does;
+     * its pictures arrive a moment later, the same ones as when read in one go.
+     */
+    private static void bundledInBackground(ClientGameTestContext ctx) {
+        List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled).map(i -> i.id).toList());
+        ctx.runOnClient(c -> { CosmeticAssets.keepAllForTest(true); for (String id : ids) CosmeticAssets.resetForTest(id); });
+        double[] worst = {0, 0};
+        String[] slow = {""};
+        StringBuilder bad = new StringBuilder();
+        for (String id : ids) {
+            ctx.runOnClient(c -> {
+                CosmeticItem i = CosmeticsCatalog.get(id);
+                long t = System.nanoTime();
+                CosmeticAssets.request(i);
+                double ms = (System.nanoTime() - t) / 1e6;
+                worst[1] += ms;
+                if (ms > worst[0]) { worst[0] = ms; slow[0] = id; }
+                if (CosmeticAssets.state(i) != CosmeticAssets.State.LOADING) bad.append(id).append(" was not loading; ");
+                if (i.slot == Slot.EMOTE && i.emote() == null) bad.append(id).append(" had no moves yet; ");
+            });
+        }
+        ctx.waitFor(c -> ids.stream().noneMatch(id -> CosmeticAssets.state(CosmeticsCatalog.get(id)) == CosmeticAssets.State.LOADING), 1200);
+        ctx.runOnClient(c -> {
+            for (String id : ids) if (CosmeticAssets.state(CosmeticsCatalog.get(id)) != CosmeticAssets.State.READY)
+                bad.append(id).append(' ').append(CosmeticAssets.error(CosmeticsCatalog.get(id))).append("; ");
+            CosmeticAssets.keepAllForTest(false);
+        });
+        EvadeClient.LOG.info("[gametest] built-in items: asking for {} took {} ms in all, the slowest {} ms ({})", ids.size(),
+                String.format("%.1f", worst[1]), String.format("%.2f", worst[0]), slow[0]);
+        check(ids.size() > 100 && bad.isEmpty(), "Cosmetics: the built-in items unpack off the render thread and all arrive (" + ids.size() + ") " + bad);
     }
 
     private static void loadSiteItems(ClientGameTestContext ctx) {

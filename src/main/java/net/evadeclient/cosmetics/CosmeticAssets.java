@@ -74,8 +74,15 @@ public final class CosmeticAssets {
     private static final long UNUSED_MS = 3_000, UNUSED_PRESSED_MS = 150;
     /** Items loading at once for things being drawn: cards scrolled past quickly are then never loaded at all. */
     private static final int MAX_LOADING = 4;
-    /** Render thread. */
-    private static int loading;
+    /** Render thread. Counted apart, so slow downloads never hold up the items inside the jar. */
+    private static int loading, loadingBundled;
+    /** Unpacks the jar's items (its own quiet thread: downloads can keep the shared ones waiting for seconds). */
+    private static final java.util.concurrent.Executor BUNDLED = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Evade cosmetics");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
     private static long budget = BUDGET;
     private static final long RETRY_MS = 2 * 60_000;
     private static long retryMs = RETRY_MS;
@@ -130,7 +137,7 @@ public final class CosmeticAssets {
 
     /** For drawing, asked again every frame: waits its turn while many others are loading. */
     private static Loaded drawn(CosmeticItem item) {
-        return loading >= MAX_LOADING && !item.bundled && !LOADED.containsKey(item.id) ? null : load(item);
+        return (item.bundled ? loadingBundled : loading) >= MAX_LOADING && !LOADED.containsKey(item.id) ? null : load(item);
     }
 
     private static Loaded load(CosmeticItem item) {
@@ -153,14 +160,24 @@ public final class CosmeticAssets {
         SOURCE.put(item.id, item);
         LOADED.put(item.id, new Loaded(State.LOADING, null, null, null));
         if (item.bundled) {
-            // Small files inside the jar: read and set up right away.
             try {
-                Map<String, byte[]> files = new java.util.HashMap<>();
-                for (String f : item.files.keySet()) files.put(f, verified(item, f, readBundled(item.id, f)));
-                try (Pictures pics = Pictures.of(files)) { install(item, files, pics); }
+                // What it does (emote, effects, physics) is a small file and known at once; the big pictures unpack
+                // off the render thread, as they take up to several frames each.
+                byte[] json = item.files.containsKey("item.json") ? verified(item, "item.json", readBundled(item.id, "item.json")) : null;
+                readData(item, json);
             } catch (Exception e) {
                 fail(item, e);
+                return LOADED.get(item.id);
             }
+            Loaded mine = LOADED.get(item.id);
+            loadingBundled++;
+            CompletableFuture.supplyAsync(() -> unpackBundled(item), BUNDLED).whenComplete((r, err) ->
+                    Minecraft.getInstance().execute(() -> {
+                        loadingBundled--;
+                        boolean stale = LOADED.get(item.id) != mine;   // loaded another way meanwhile (tests)
+                        if (err != null) { if (!stale) fail(item, err.getCause() != null ? err.getCause() : err); return; }
+                        try (Pictures pics = r.getValue()) { if (!stale) install(item, r.getKey(), pics); } catch (Exception e) { fail(item, e); }
+                    }));
         } else {
             // Read and unpacked off the render thread: a big picture takes long enough to stutter the Wardrobe.
             loading++;
@@ -267,9 +284,19 @@ public final class CosmeticAssets {
         LOADED.put(item.id, new Loaded(State.FAILED, null, null, String.valueOf(e.getMessage())));
     }
 
-    /** Parses item.json and model.json and registers the textures. Render thread. */
-    private static void install(CosmeticItem item, Map<String, byte[]> files, Pictures pics) throws IOException {
-        byte[] itemJson = files.get("item.json");
+    /** Any thread. */
+    private static Map.Entry<Map<String, byte[]>, Pictures> unpackBundled(CosmeticItem item) {
+        try {
+            Map<String, byte[]> files = new java.util.HashMap<>();
+            for (String f : item.files.keySet()) files.put(f, verified(item, f, readBundled(item.id, f)));
+            return Map.entry(files, Pictures.of(files));
+        } catch (IOException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    /** item.json (null = none): the item's effects, emote, animation and physics. Render thread. */
+    private static void readData(CosmeticItem item, byte[] itemJson) {
         if (itemJson != null) {
             JsonObject o = JsonParser.parseString(new String(itemJson, StandardCharsets.UTF_8)).getAsJsonObject();
             if (o.has("fx") && o.get("fx").isJsonObject()) item.fx = o.getAsJsonObject("fx");
@@ -282,6 +309,11 @@ public final class CosmeticAssets {
                 item.sway = CosmeticModel.clamp(CosmeticModel.num(ph, "sway", 1f), 0f, 2f);
             }
         }
+    }
+
+    /** Parses item.json and model.json and registers the textures. Render thread. */
+    private static void install(CosmeticItem item, Map<String, byte[]> files, Pictures pics) throws IOException {
+        readData(item, files.get("item.json"));
         CosmeticModel model = null;
         if (files.containsKey("model.json") && files.containsKey("texture.png")) {
             Identifier tex = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id);
@@ -410,6 +442,18 @@ public final class CosmeticAssets {
 
     /** Loads every bundled item now (tests: the game itself loads each one when it is first shown). Render thread. */
     public static void preloadBundled() {
-        for (CosmeticItem item : CosmeticsCatalog.all()) if (item.bundled) request(item);
+        for (CosmeticItem item : CosmeticsCatalog.all()) {
+            if (!item.bundled) continue;
+            State st = state(item);
+            if (st == State.READY || st == State.FAILED) { request(item); continue; }
+            SOURCE.put(item.id, item);
+            LOADED.put(item.id, new Loaded(State.LOADING, null, null, null));
+            try {
+                var r = unpackBundled(item);
+                try (Pictures pics = r.getValue()) { install(item, r.getKey(), pics); }
+            } catch (Exception e) {
+                fail(item, e);
+            }
+        }
     }
 }
