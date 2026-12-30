@@ -853,9 +853,10 @@ public final class LibraryPanel extends JPanel {
         app.notify("Link copied", c.sharePrivate ? "Private link: anyone you send it to can watch" : url, false);
     }
 
-    /** Session recap: how many clips today, horizontal or vertical, and whether to make a share link right away. */
+    /** Session recap: how many clips today (or in a session that began before midnight), horizontal or vertical, and whether to make a share link right away. */
     private void recapDialog() {
-        long since = net.evadeclient.clips.core.SessionRecap.startOfToday();
+        long since = net.evadeclient.clips.core.SessionRecap.sessionStart(app.library.all(), System.currentTimeMillis());
+        boolean today = since == net.evadeclient.clips.core.SessionRecap.startOfToday(); // or a session from before midnight
         int n = net.evadeclient.clips.core.SessionRecap.pick(app.library.all(), since).size();
         if (n == 0) {
             JOptionPane.showMessageDialog(this, "No automatic clips today yet.\nEvade Client's Clips mod saves them on kills, totem pops and wins.",
@@ -866,7 +867,7 @@ public final class LibraryPanel extends JPanel {
         javax.swing.JCheckBox share = new javax.swing.JCheckBox("Make a share link when it's done", app.cloud.configured());
         share.setEnabled(app.cloud.configured());
         JPanel p = new JPanel(new java.awt.GridLayout(0, 1, 0, 6));
-        p.add(new javax.swing.JLabel(n + (n == 1 ? " clip" : " clips") + " from today, captioned, oldest first."));
+        p.add(new javax.swing.JLabel(n + (n == 1 ? " clip" : " clips") + (today ? " from today" : " from this session") + ", captioned, oldest first."));
         p.add(shape);
         p.add(share);
         if (JOptionPane.showConfirmDialog(this, p, "Session recap", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
