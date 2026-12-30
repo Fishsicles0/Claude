@@ -59,9 +59,37 @@ final class DesignTest {
         if (part("wardrobe")) wardrobe(ctx);
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
+        if (part("knob")) knob(ctx);
         if (part("accent")) accent(ctx);
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
+        ctx.setScreen(() -> null);
+    }
+
+    /** A switch's knob a moment before it settles: its two halves almost on one spot must still make a round knob. */
+    private static void knob(ClientGameTestContext ctx) {
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Knob")) {
+            @Override
+            public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float delta) {
+                g.fill(0, 0, width, height, 0xFF101114);
+                float[] apart = {0f, 0.2f, 1f, 6f, 24f};
+                for (int i = 0; i < apart.length; i++)
+                    net.evadeclient.render.ui.UiShape.shape(40 + i * 120, 60, 100 + i * 120, 120).radius(30).fill(0xFFFFFFFF).morph(apart[i], 0, 48).draw(g);
+            }
+        });
+        ctx.waitTicks(5);
+        java.nio.file.Path shot = ctx.takeScreenshot("design-knob");
+        String corners;
+        try {
+            var img = javax.imageio.ImageIO.read(shot.toFile());
+            StringBuilder b = new StringBuilder();
+            // GUI scale 2: the top left corner of each knob's square, 4 px in, is outside a circle of radius 60.
+            for (int i = 0; i < 3; i++) b.append((img.getRGB(2 * (40 + i * 120) + 6, 126) >> 8 & 255) < 60 ? "round " : "square ");
+            corners = b.toString().strip();
+        } catch (java.io.IOException e) {
+            corners = e.toString();
+        }
+        check(corners.equals("round round round"), "Switches: the knob stays round while it settles (" + corners + ")");
         ctx.setScreen(() -> null);
     }
 
