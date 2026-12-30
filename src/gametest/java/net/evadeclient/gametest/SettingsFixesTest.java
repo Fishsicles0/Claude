@@ -230,10 +230,15 @@ public final class SettingsFixesTest {
         });
         ctx.getInput().setCursorPos(row[0], row[1]); // the row's label, not the slider
         ctx.waitTicks(2);
+        ctx.runOnClient(c -> { // both notches belong to one gesture, however few frames a second this machine draws
+            double now = EvadeMenu.SYSTEM_CLOCK.getAsDouble();
+            EvadeMenu.clock = () -> now;
+        });
         ctx.getInput().scroll(1);
         pointAt(ctx, slider);
         ctx.getInput().scroll(1);
         ctx.waitTicks(2);
+        ctx.runOnClient(c -> EvadeMenu.clock = EvadeMenu.SYSTEM_CLOCK);
         double passed = ctx.computeOnClient(c -> level.getOwn());
         check(passed == 10.0, "Scrolling the settings list doesn't change a slider it passes (" + passed + ")");
 
