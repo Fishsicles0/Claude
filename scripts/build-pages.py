@@ -1146,7 +1146,7 @@ def main() -> None:
         f'<a class="card hud-card" href="/mods/{mod_slug(m["name"])}">'
         f'<h3>{html.escape(m["name"])}</h3><p>{html.escape(m["desc"])}</p>'
         f'<span class="hud-foot">{len(m["settings"])} setting{"s" if len(m["settings"]) != 1 else ""}</span></a>'
-        for m in mods if m["slug"] == "hud")
+        for m in [m for m in mods if m["slug"] == "hud"][:12])  # the rest are one tap away on /features#hud
     # The full mod list, rendered into the page so it works without JavaScript (and for search engines).
     # site.js keeps these cards and adds search, filters and the detail view on top.
     def esc(x):

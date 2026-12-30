@@ -26,6 +26,8 @@ const thumb = id => {
 };
 // One item picture: a still image, or its frames played in a square window once the strip has loaded.
 const art = (id, cls = "") => `<span class="sf-art ${cls}" data-art="${esc(id)}"><span class="sf-win"><img alt="" loading="lazy" decoding="async" src="${thumb(id)}"></span></span>`;
+// The small category icons: the item's one-frame picture. Their full animations were 2.4 MB for thirteen icons.
+const still = id => `<span class="sf-art" data-art="${esc(id)}"><span class="sf-win"><img alt="" loading="lazy" decoding="async" src="/cosmetics/${encodeURIComponent(id)}/still.webp?${thumb(id).split("?")[1] || ""}"></span></span>`;
 function wireArt(scope) {
   scope.querySelectorAll(".sf-art img").forEach(img => {
     const done = () => {
@@ -82,7 +84,7 @@ function render(store) {
   const dots = feat.map((c, i) => `<button class="sf-dot${i === 0 ? " on" : ""}" type="button" data-go="${i}" aria-label="Show ${esc(c.name)}"><i></i></button>`).join("");
   // Only what the grid lists: store.json's own counts include the exclusive and partner items.
   const listed = slot => [...byId.values()].filter(i => i.slot === slot && !i.exclusive && !i.partner).length;
-  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${art(c.icon)}<b>${esc(c.name)}</b><small>${listed(c.slot)}</small></button>`).join("");
+  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${still(c.icon)}<b>${esc(c.name)}</b><small>${listed(c.slot)}</small></button>`).join("");
   const bundle = b => {
     const c = cols.get(b.collection) || { accent: "#e11d2e", backdrop: ["#1b1d24", "#0c0d11"] };
     return `<button class="sf-bundle" type="button" data-bundle="${esc(b.id)}">

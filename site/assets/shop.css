@@ -95,7 +95,7 @@ main > section.shop-partners { margin-top: 96px; }
 .partner-points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--r-partner); }
 .partner-points b { color: var(--text); font-weight: 600; }
 .partner-art { display: grid; place-items: center; min-height: 260px; }
-main > section.shop-faq { margin-top: 96px; max-width: 860px; }
+main > section.shop-faq { margin-top: 96px; } .shop-faq > * { max-width: 860px; }
 main > section.shop-foot { margin-top: 72px; }
 .shop-foot-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 18px 22px; border-radius: var(--r); border: 1px solid var(--stroke); background: rgba(255, 255, 255, .015); font-size: 13.5px; color: var(--faint); }
 .shop-foot-in > span { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
@@ -348,3 +348,4 @@ html.modal-open { overflow: hidden; }
 
 /* The next page of the grid (shop.js). */
 .shop-more { display: flex; margin: 24px auto 0; min-width: min(100%, 320px); } .shop-more[hidden] { display: none; }
+@media (min-width: 761px) { .shop-steps { grid-template-columns: repeat(3, 1fr); } }

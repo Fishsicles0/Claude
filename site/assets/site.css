@@ -992,3 +992,5 @@ html.locked main { padding-top: var(--nav-h); }
   .steps.feats { align-items: start; grid-auto-columns: 86%; }
   .foot-bottom { padding-top: 24px; padding-bottom: max(32px, env(safe-area-inset-bottom)); }
 }
+.hud-all { margin-top: 20px; } .accents span { white-space: nowrap; }
+@media (max-width: 760px) { .hud-all .btn { display: flex; } }
