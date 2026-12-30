@@ -316,9 +316,10 @@ async function createTicket(env, it, kind, subject, details) {
       topic: `ticket:${user.id}:${kind}:${num}`, permission_overwrites: ow,
     }, { reason: `Ticket #${num} for ${user.username}` });
 
+    const pings = (CONFIG.ticket_ping || []).map((k) => CONFIG.roles[k]).filter(Boolean);
     await discord(env, "POST", `/channels/${ch.id}/messages`, {
-      content: `<@${user.id}> the team will be with you soon.`,
-      allowed_mentions: { users: [user.id] },
+      content: `<@${user.id}> the team will be with you soon.${pings.map((r) => ` <@&${r}>`).join("")}`,
+      allowed_mentions: { users: [user.id], roles: pings },
       embeds: [{ title: `${t.emoji} Ticket #${String(num).padStart(4, "0")}: ${clip(subject, 200)}`, color: COLOR,
         description: clip(details, 3500),
         fields: [{ name: "Opened by", value: `<@${user.id}>`, inline: true }, { name: "Type", value: t.label, inline: true },

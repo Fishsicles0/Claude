@@ -51,7 +51,7 @@ def config() -> dict:
         "app_id": app["id"], "public_key": app["verify_key"], "guild_id": str(state["guild_id"]),
         "roles": s(state["roles"]), "channels": s(state["channels"]), "categories": s(state["categories"]),
         "security": layout.SECURITY, "admins": layout.ADMINS, "ticket_staff": layout.TICKET_STAFF,
-        "tickets": layout.TICKET_TYPES, "lockdown_categories": layout.LOCKDOWN_CATEGORIES,
+        "tickets": layout.TICKET_TYPES, "ticket_ping": getattr(layout, "TICKET_PING", []), "lockdown_categories": layout.LOCKDOWN_CATEGORIES,
         "welcome_lines": [mention(x, state) for x in layout.WELCOME_LINES],
         "welcome_channel": getattr(layout, "WELCOME_CHANNEL", "welcome"),
         "verify_note": getattr(layout, "VERIFY_NOTE", ""),
