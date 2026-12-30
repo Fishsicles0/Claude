@@ -133,7 +133,7 @@ public class CooldownHud extends HudElementModule {
     /** Each cooldown active last tick and its full length in ticks, to spot the ones that just finished. */
     private Map<Identifier, Integer> lastTotals = Map.of();
     /** The player the state here belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private LocalPlayer lastPlayer;
+    private final net.evadeclient.util.Held<LocalPlayer> lastPlayer = new net.evadeclient.util.Held<>();
     private final Map<Identifier, ItemStack> iconCache = new LinkedHashMap<>();
     /** Each effect's longest duration since it was (re)applied, so its bar runs from full to empty. */
     private final Map<Holder<MobEffect>, Integer> maxSeen = new HashMap<>();
@@ -178,7 +178,7 @@ public class CooldownHud extends HudElementModule {
     private void forget() {
         lastTotals = Map.of();
         justReady.clear();
-        lastPlayer = null;
+        lastPlayer.set(null);
         iconCache.clear();
         maxSeen.clear();
         effectLast.clear();
@@ -191,9 +191,9 @@ public class CooldownHud extends HudElementModule {
         LocalPlayer p = mc.player;
         if (p == null) return;
         Map<Identifier, Cooldowns.Cooldown> active = Cooldowns.activeCached();
-        if (p != lastPlayer) {
+        if (p != lastPlayer.get()) {
             // A new player entity: cooldowns that vanished went with the old one, they didn't finish.
-            lastPlayer = p;
+            lastPlayer.set(p);
             lastTotals = totals(active);
             justReady.clear();
             iconCache.clear();

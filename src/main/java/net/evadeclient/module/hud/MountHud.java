@@ -159,16 +159,19 @@ public class MountHud extends TextHudModule {
         }
     }
 
+    /** Better Mount HUD does the same two fixes itself; both at once would lift the hearts twice. */
+    private static final boolean DONE_BY_OTHER = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettermounthud");
+
     /** True while the hunger bar should stay on screen with a mount's hearts above it. */
     public static boolean keepHungerNow() {
         MountHud m = active();
-        return m != null && m.keepHunger.get();
+        return m != null && !DONE_BY_OTHER && m.keepHunger.get();
     }
 
     /** True while the XP bar should stay instead of an idle jump bar. */
     public static boolean keepXpNow() {
         MountHud m = active();
-        return m != null && m.keepXp.get();
+        return m != null && !DONE_BY_OTHER && m.keepXp.get();
     }
 
     /** Whether an entity is a mount the HUD shows (tests). */

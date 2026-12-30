@@ -81,7 +81,7 @@ public class BedWarsHud extends TextHudModule {
     /** When the current game started (ms, wall clock), or 0 outside a game. */
     private long startedAt;
     private boolean over;
-    private Object world;
+    private final net.evadeclient.util.Held<Object> world = new net.evadeclient.util.Held<>();
     /** Upgrade label to tier (1 for single-tier upgrades). Insertion order is purchase order. */
     private final Map<String, Integer> upgrades = new LinkedHashMap<>();
     private int forge;
@@ -99,8 +99,8 @@ public class BedWarsHud extends TextHudModule {
 
     @Override
     public void onTick() {
-        if (mc.level != world) {
-            world = mc.level;
+        if (mc.level != world.get()) {
+            world.set(mc.level);
             reset();
         }
         if (!Hypixel.connected()) return;

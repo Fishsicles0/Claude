@@ -241,7 +241,7 @@ public class Clips extends Module {
     private final Map<UUID, Long> hitAt = new HashMap<>();
     private final Map<UUID, Boolean> wasAlive = new HashMap<>();
     private boolean wasDead;
-    private ClientLevel tickWorld;
+    private final net.evadeclient.util.Held<ClientLevel> tickWorld = new net.evadeclient.util.Held<>();
     private final List<String> events = new ArrayList<>();
     /** Tags of the pending events ("kill", "pop", "death", "win", "advancement"), in order. */
     private final LinkedHashSet<String> eventTags = new LinkedHashSet<>();
@@ -269,7 +269,7 @@ public class Clips extends Module {
     private final Map<UUID, Integer> lastHurt = new HashMap<>();
     private long shotTick;
     /** Where the pending events happened (the clip is about them, wherever you are when it's saved). */
-    private ClientLevel eventWorld;
+    private final net.evadeclient.util.Held<ClientLevel> eventWorld = new net.evadeclient.util.Held<>();
     private String eventServer;
 
     public Clips() {
@@ -490,8 +490,8 @@ public class Clips extends Module {
         openWasDown = open;
 
         // A new world (dimension change, server switch behind a proxy): the players and our own life start over.
-        if (mc.level != tickWorld) {
-            tickWorld = mc.level;
+        if (mc.level != tickWorld.get()) {
+            tickWorld.set(mc.level);
             wasAlive.clear();
             hitAt.clear();
             shots.clear();
@@ -522,7 +522,7 @@ public class Clips extends Module {
         wasDead = dead;
 
         // Save when the moment is over, or right away if the world changed under it (it's still in the replay).
-        if (!events.isEmpty() && (now >= fireAt || eventWorld != mc.level)) flush();
+        if (!events.isEmpty() && (now >= fireAt || eventWorld.get() != mc.level)) flush();
     }
 
     /** Saves a clip now: in Evade Clips (at the app's own replay length), or with the built-in recorder. */
@@ -632,7 +632,7 @@ public class Clips extends Module {
     /** End-of-game lines come in bursts ("You won!", "Winner: you", top killers, ...): one clip per won game. */
     private void win() {
         long now = System.currentTimeMillis();
-        if ((events.contains("Win") && eventWorld == mc.level) || now - lastWinAt < 20_000) return;
+        if ((events.contains("Win") && eventWorld.get() == mc.level) || now - lastWinAt < 20_000) return;
         lastWinAt = now;
         event("Win", "win");
     }
@@ -648,12 +648,12 @@ public class Clips extends Module {
     /** An auto-clip moment: {@code title} names it ("Kill Steve"), {@code tag} is its library tag ("kill"). */
     private void event(String title, String tag) {
         // Events from a world we've left are saved now, before this one starts a new clip.
-        if (!events.isEmpty() && eventWorld != mc.level) flush();
+        if (!events.isEmpty() && eventWorld.get() != mc.level) flush();
         mark(title);
         long now = System.currentTimeMillis();
         if (events.isEmpty()) {
             firstEvent = now;
-            eventWorld = mc.level;
+            eventWorld.set(mc.level);
             eventServer = serverLabel();
         }
         if (events.size() < 64) events.add(title);
@@ -697,7 +697,7 @@ public class Clips extends Module {
         fireAt = 0;
         firstEvent = 0;
         lastEventAt = 0;
-        eventWorld = null;
+        eventWorld.set(null);
         eventServer = null;
     }
 
@@ -709,7 +709,7 @@ public class Clips extends Module {
         shots.clear();
         lastHurt.clear();
         wasDead = false;
-        tickWorld = null;
+        tickWorld.set(null);
     }
 
     private void onDisconnect() {

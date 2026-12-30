@@ -1,5 +1,7 @@
 package net.evadeclient.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.evadeclient.module.visuals.ItemView;
@@ -21,7 +23,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
@@ -117,12 +118,12 @@ public abstract class HeldItemRendererMixin {
      * hand's equip offset; vanilla applies that offset right after this call, so the swing is wrapped in the same
      * offset and its inverse (equip, swing, un-equip, then vanilla's equip) to pivot around the hand, not the camera.
      */
-    @Redirect(method = RENDER_FIRST_PERSON, at = @At(value = "INVOKE",
+    @WrapOperation(method = RENDER_FIRST_PERSON, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;applyEatTransform(Lcom/mojang/blaze3d/vertex/PoseStack;FLnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)V"))
-    private void evade$swingWhileEating(ItemInHandRenderer self, PoseStack matrices, float tickDelta, HumanoidArm arm, ItemStack stack, Player p,
+    private void evade$swingWhileEating(ItemInHandRenderer self, PoseStack matrices, float tickDelta, HumanoidArm arm, ItemStack stack, Player p, Operation<Void> original,
                                         AbstractClientPlayer player, float td, float pitch, InteractionHand hand, float swingProgress,
                                         ItemStack item, float equipProgress, PoseStack m2, SubmitNodeCollector queue, int light) {
-        ((HeldItemRendererInvoker) self).evade$applyEatOrDrink(matrices, tickDelta, arm, stack, p);
+        original.call(self, matrices, tickDelta, arm, stack, p);
         OldAnimations o = OldAnimations.active();
         if (o == null || !o.swingWhileUsing.get() || swingProgress <= 0) return;
         // Same numbers as HeldItemRenderer.applyEquipOffset.

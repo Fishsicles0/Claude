@@ -20,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@link AmbientScan} finds each chunk section once per tick, and the fluid comes from the block already found. The
  * effects are identical (checked against vanilla in AllContentTest).
  */
-@Mixin(ClientLevel.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = ClientLevel.class, priority = 500)
 public abstract class AmbientParticleCacheMixin {
     /** The block at the position being looked at; null outside a round this mixin handles. */
     @Unique private BlockState evade$state;

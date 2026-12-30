@@ -79,7 +79,7 @@ public final class ServerApi {
     }
 
     /** The connection the hello went out on (one hello per connection, however often channels are registered). */
-    private static ClientPacketListener helloSentOn;
+    private static final net.evadeclient.util.Held<ClientPacketListener> helloSentOn = new net.evadeclient.util.Held<>();
     /** Server-provided Discord status, for a Discord presence mod to read; null when the server sent none. */
     private static String discordText, discordDetails;
     private static final ArrayDeque<Long> recentNotifications = new ArrayDeque<>();
@@ -112,7 +112,7 @@ public final class ServerApi {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             clear();
-            helloSentOn = null;
+            helloSentOn.set(null);
         }));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
@@ -174,7 +174,7 @@ public final class ServerApi {
     public static boolean helloAgain() {
         try {
             // Only where the server took a hello before (it runs the Evade plugin).
-            if (Minecraft.getInstance().getConnection() == null || helloSentOn != Minecraft.getInstance().getConnection()) return false;
+            if (Minecraft.getInstance().getConnection() == null || helloSentOn.get() != Minecraft.getInstance().getConnection()) return false;
             ClientPlayNetworking.send(new HelloPayload(helloJson().getBytes(StandardCharsets.UTF_8)));
             return true;
         } catch (Exception e) {
@@ -185,13 +185,13 @@ public final class ServerApi {
 
     /** Sends the hello on {@code handler}'s connection once, and only if the server registered the channel. */
     private static void sendHello(ClientPacketListener handler) {
-        if (handler == null || helloSentOn == handler) return;
+        if (handler == null || helloSentOn.get() == handler) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != handler) return;
         try {
             if (!ClientPlayNetworking.canSend(HelloPayload.ID)) return;
             ClientPlayNetworking.send(new HelloPayload(helloJson().getBytes(StandardCharsets.UTF_8)));
-            helloSentOn = handler;
+            helloSentOn.set(handler);
         } catch (Exception e) {
             EvadeClient.LOG.warn("Server API: couldn't send hello", e);
         }

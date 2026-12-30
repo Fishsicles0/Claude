@@ -1,5 +1,6 @@
 package net.evadeclient.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -16,9 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
@@ -214,13 +213,13 @@ public abstract class ChatHudMixin {
     }
 
     /** BetterChat: History Lines (vanilla keeps 100 messages). Optional so another chat mod changing it can't crash. */
-    @ModifyConstant(method = "addMessageToQueue(Lnet/minecraft/client/GuiMessage;)V", constant = @Constant(intValue = 100), require = 0)
+    @ModifyExpressionValue(method = "addMessageToQueue(Lnet/minecraft/client/GuiMessage;)V", at = @At(value = "CONSTANT", args = "intValue=100"), require = 0)
     private int evade$messageLimit(int limit) {
         return BetterChat.historyLimit(limit);
     }
 
     /** BetterChat: History Lines for the wrapped lines chat can scroll through. */
-    @ModifyConstant(method = "addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", constant = @Constant(intValue = 100), require = 0)
+    @ModifyExpressionValue(method = "addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", at = @At(value = "CONSTANT", args = "intValue=100"), require = 0)
     private int evade$visibleLimit(int limit) {
         return BetterChat.historyLimit(limit);
     }

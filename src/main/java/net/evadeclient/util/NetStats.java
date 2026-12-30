@@ -17,7 +17,7 @@ public final class NetStats {
     /** Arrival of the newest packet on the play connection (System.nanoTime), or 0 before any. Set on the network thread. */
     private static volatile long lastReceivedNs;
     /** The connection {@link #lastReceivedNs} belongs to (identity only). */
-    private static volatile Connection lastConnection;
+    private static final net.evadeclient.util.Held<Connection> lastConnection = new net.evadeclient.util.Held<>();
 
     /** Ping history, newest last: round trips in ms. Written on the network thread, read on the render thread. */
     public static final int PING_CAPACITY = 600;
@@ -31,7 +31,7 @@ public final class NetStats {
 
     /** ClientConnectionWatchMixin: a packet arrived on {@code connection}. Network thread; cheap. */
     public static void onReceive(Connection connection) {
-        lastConnection = connection;
+        lastConnection.set(connection);
         lastReceivedNs = System.nanoTime();
     }
 
@@ -47,13 +47,13 @@ public final class NetStats {
      */
     public static double silentSeconds() {
         Connection c = connection();
-        if (c == null || c != lastConnection || lastReceivedNs == 0) return 0;
+        if (c == null || c != lastConnection.get() || lastReceivedNs == 0) return 0;
         return Math.max(0, (System.nanoTime() - lastReceivedNs) / 1e9);
     }
 
     /** Test hook: pretend the last packet arrived {@code secondsAgo} seconds ago on the current connection. */
     public static void fakeLastReceived(double secondsAgo) {
-        lastConnection = connection();
+        lastConnection.set(connection());
         lastReceivedNs = System.nanoTime() - (long) (secondsAgo * 1e9);
     }
 
