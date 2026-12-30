@@ -306,6 +306,8 @@ final class Sight implements org.bukkit.event.Listener {
         float lockYaw = Float.NaN; // look at the end of the last tick
         final boolean[] locked = new boolean[24];
         int lockN;
+        int lockTarget = -1; // the player or mob they hit last
+        long lockUntil;
         int moving; // 3.4.0: movement packets in a row that each moved: 1.9-1.21.1 send one every tick then, so no tick is hidden
         boolean flew, exSteady; int held; // 3.4.0: a movement packet already closed this tick; tick ends without one while walking
         int hits, hbNo; // 3.4.0: attack packets so far, only for the debug line
@@ -731,6 +733,8 @@ final class Sight implements org.bukkit.event.Listener {
             if (en.mob) {
                 Mob m = mobs.get(target);
                 if (m == null || !m.type.equals(en.type) || !d.nativeClient || d.mTick <= 0 || en.histN < 1) return;
+                v.lockTarget = target; // 3.4.2: the aim lock check follows mobs too
+                v.lockUntil = System.currentTimeMillis() + 3000;
                 exact(v, en, target);
                 v.exMob = m;
                 v.exHalf = m.half;
@@ -748,6 +752,8 @@ final class Sight implements org.bukkit.event.Listener {
             for (double[] e : eyes) for (double[] b : bs) best = Math.min(best, dist(e[0], e[1], e[2], b));
             v.fightTarget = target;
             v.fightUntil = System.currentTimeMillis() + 3000;
+            v.lockTarget = target;
+            v.lockUntil = v.fightUntil;
             v.lastHitTick = v.ticks;
             v.hitNow = true;
             // 3.0.0: the tick's own look, eye and enemy box are all known when this tick closes
@@ -966,10 +972,10 @@ final class Sight implements org.bukkit.event.Listener {
     private void lock(PData d, V v) {
         float yaw = v.yaw, was = v.lockYaw;
         v.lockYaw = yaw;
-        if (!d.nativeClient || v.start == null || !v.hasRot || v.fightTarget < 0 || Float.isNaN(was)) return;
-        E en = v.ents.get(v.fightTarget);
+        if (!d.nativeClient || v.start == null || !v.hasRot || v.lockTarget < 0 || Float.isNaN(was)) return;
+        E en = v.ents.get(v.lockTarget);
         long now = System.currentTimeMillis();
-        if (en == null || en.histN < 2 || now > v.fightUntil) {
+        if (en == null || en.histN < 2 || now > v.lockUntil) {
             v.lockN = 0;
             return;
         }
@@ -987,7 +993,7 @@ final class Sight implements org.bukkit.event.Listener {
         for (boolean b : v.locked) if (b) n++;
         if (n < g.ci("checks.aim.lock-ticks", 19) || !g.packetCheck(d, "aim")) return;
         v.lockN = 0;
-        flag(d, "aim", "aim stayed on the exact middle of the enemy, to a tenth of a degree, in " + n + " of " + v.locked.length + " turning ticks (aim lock; a hand is off by a degree or more)", false);
+        flag(d, "aim", "aim stayed on the exact middle of the " + (en.mob ? "mob" : "enemy") + ", to a tenth of a degree, in " + n + " of " + v.locked.length + " turning ticks (aim lock; a hand is off by a degree or more)", false);
     }
 
     private double limitFor(PData d, boolean legacy, boolean loose) {

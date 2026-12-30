@@ -244,7 +244,7 @@ final class Extra implements Listener {
         // 1.8.1: a 1.8 client only checks blindness when it STARTS sprinting, and keeps a sprint it already had
         // (1.21 stops it). So blindness only counts for clients known to be 1.9+.
         boolean blind = p.hasPotionEffect(PotionEffectType.BLINDNESS) && !d.legacyOrUnknown();
-        if (!p.isSprinting() || h < 0.12 || g.skip(p, d, "invalidsprint")
+        if (!p.isSprinting() || h < 0.12 || g.motion != null && g.motion.sprintDoubt(p.getUniqueId()) || g.skip(p, d, "invalidsprint")
                 || !(p.getFoodLevel() <= 6 || blind)) {
             d.xSprint = 0;
             return;

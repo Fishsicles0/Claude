@@ -17,7 +17,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.4.1.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.4.2.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
@@ -60,7 +60,7 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 - A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
-- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8 to 1.12 and 1.14 to 1.21.1, checked with fourteen real games from 1.8.9 to 1.21.1. 1.7 and 1.13 still get the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8. On 1.9 to 1.21.1 it is exact (0.05 extra) only while the attacker keeps moving. Hits on mobs are only judged on 1.21.11.
+- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8 to 1.21.1, checked with fifteen real games from 1.8.9 to 1.21.1. 1.7 still gets the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8. On 1.9 to 1.21.1 it is exact (0.05 extra) only while the attacker keeps moving. Hits on mobs are only judged on 1.21.11.
 - A fake ping that delays every answer by the same time looks like real lag until the player is teleported (a pearl, a warp, a respawn). It is caught at the second teleport within 10 minutes, and only on the same Minecraft version as the server.
 - 1.8 to 1.16.5 clients know no blocks below height 0 or above 255. Movement isn't judged there.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
@@ -142,7 +142,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.4.1.jar`.
+The jar is `target/EvadeAC-3.4.2.jar`.
 
 ## Credits
 

@@ -417,8 +417,8 @@ checks:
     enabled: true
     tolerance: 0.003
     buffer: 10
-    # By default the versions tested against the real game: 1.8 to 1.12 and 1.14 or newer (3.4.1).
-    # true = also judge 1.7 and 1.13, which haven't been tested with a real client yet.
+    # By default the versions tested against the real game: 1.8 or newer (3.4.2).
+    # true = also judge 1.7, which hasn't been tested with a real client yet.
     all-versions: false
     alert-vl: 2
     cancel: false

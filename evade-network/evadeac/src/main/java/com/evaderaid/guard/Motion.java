@@ -50,7 +50,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * judged at all; that tick is skipped, never guessed. 1.21.2+ clients tell the server which keys they hold, so
  * their prediction is exact; older clients get every key combination tried.
  */
-final class Motion {
+final class Motion implements org.bukkit.event.Listener  {
     private final EvadeGuard g;
     private final Map<UUID, S> all = new ConcurrentHashMap<>();
 
@@ -106,6 +106,11 @@ final class Motion {
         UUID world;
         int skipTicks = 40; // ticks to sit out (join, teleport, explosion, effect change...)
         boolean tpPending;
+        // 3.4.2: this version forgets sprint and sneak on a respawn; one was sent; can't tell if they sprint or sneak until they say so again
+        boolean freshBody, newBody, sprintUnsure, sneakUnsure;
+        final java.util.concurrent.ConcurrentLinkedDeque<Boolean> answers = new java.util.concurrent.ConcurrentLinkedDeque<>(); // one per teleport on its way: is it a new player's first?
+        long bodyAt;
+        boolean tallSneak; // 3.4.2
         // what the server knew a tick ago, to see changes
         double lastSpeedAttr = -1, lastJump = -1, lastGrav = -1;
         // buffers
@@ -154,7 +159,27 @@ final class Motion {
         sentAttrs.keySet().removeIf(gone);
     }
 
+    /** When each chunk was last sent to a player, for the few seconds in which their game may not have it yet. */
+    private final Map<UUID, Map<Long, Long>> newChunks = new ConcurrentHashMap<>();
+
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onChunk(io.papermc.paper.event.packet.PlayerChunkLoadEvent e) {
+        long now = System.currentTimeMillis();
+        Map<Long, Long> m = newChunks.computeIfAbsent(e.getPlayer().getUniqueId(), k -> new ConcurrentHashMap<>());
+        if (m.size() > 1500) m.values().removeIf(t -> now - t > 10_000);
+        m.put(e.getChunk().getChunkKey(), now);
+    }
+
+    private boolean chunkOnItsWay(Player p, PData d, double x, double z) {
+        long key = org.bukkit.Chunk.getChunkKey((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+        if (!p.isChunkSent(key)) return true;
+        Map<Long, Long> m = newChunks.get(p.getUniqueId());
+        Long at = m == null ? null : m.get(key);
+        return at != null && System.currentTimeMillis() - at < d.pingMax + 500;
+    }
+
     void quit(UUID id) {
+        newChunks.remove(id);
         all.remove(id);
         sentAttrs.remove(id);
     }
@@ -165,18 +190,23 @@ final class Motion {
         return s != null && (s.proven || g.cb("checks.motion.all-versions", false));
     }
 
+    /** 3.4.2: the server says they sprint, but a game up to 1.15 forgot that when it changed worlds and hasn't said so again. */
+    boolean sprintDoubt(UUID id) {
+        S s = all.get(id);
+        return enabled() && s != null && s.freshBody && (s.sprintUnsure || s.newBody || s.answers.contains(true) || !s.sprint);
+    }
+
     S peek(UUID id) {
         return all.get(id);
     }
 
     /**
      * Versions whose movement was compared with the real game, on a good and a bad connection: 1.8.9 (3.3.0), 1.9.4, 1.10.2, 1.11,
-     * 1.14.4, 1.15.2, 1.17.1 (3.4.1), 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones
-     * between them share those rules. 1.7 and 1.13 were not, so they aren't judged.
+     * 1.14.4, 1.15.2, 1.17.1 (3.4.1), 1.13.2 (3.4.2), 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones
+     * between them share those rules. 1.7 was not, so it isn't judged.
      */
     private static boolean provenVersion(ClientVersion cv) {
-        return cv != null && (cv.isNewerThanOrEquals(ClientVersion.V_1_14) || cv == ClientVersion.V_1_8
-                || cv.isNewerThanOrEquals(ClientVersion.V_1_9) && cv.isOlderThan(ClientVersion.V_1_13));
+        return cv != null && cv.isNewerThanOrEquals(ClientVersion.V_1_8);
     }
 
     private static int kindOf(ClientVersion cv) {
@@ -200,6 +230,8 @@ final class Motion {
             s.waterKind = cv == null || cv.isOlderThan(ClientVersion.V_1_13) ? 3 : 1;
             s.gripKind = cv == null || cv.isOlderThan(ClientVersion.V_1_13) ? 3 : cv.isOlderThan(ClientVersion.V_1_15) ? 2 : 1;
             s.noPing = cv == null || cv.isOlderThan(ClientVersion.V_1_17);
+            s.tallSneak = cv == null || cv.isOlderThan(ClientVersion.V_1_14);
+            s.freshBody = cv == null || cv.isOlderThan(ClientVersion.V_1_16);
         }
         if (WrapperPlayClientPlayerFlying.isFlying(t)) {
             WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
@@ -261,7 +293,8 @@ final class Motion {
         var t = e.getPacketType();
         if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.RESPAWN || t == PacketType.Play.Server.JOIN_GAME
                 || t == PacketType.Play.Server.ENTITY_POSITION_SYNC && isSelf(e)) {
-            state(e.getUser().getUUID()).q.add(new Ev(TP_SENT, 0, 0, 0, 0, 0, 0));
+            state(e.getUser().getUUID()).q.add(new Ev(TP_SENT, 0, 0, 0, 0, 0,
+                    t == PacketType.Play.Server.RESPAWN ? 1 : t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK ? 2 : 0));
         } else if (t == PacketType.Play.Server.EXPLOSION || t == PacketType.Play.Server.UPDATE_ATTRIBUTES && newSpeed(e)
                 || (t == PacketType.Play.Server.ENTITY_EFFECT || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT) && moves(e)
                 || t == PacketType.Play.Server.PLAYER_ABILITIES || t == PacketType.Play.Server.SET_PASSENGERS
@@ -406,6 +439,7 @@ final class Motion {
         }
         switch (e.type()) {
             case INPUT -> {
+                if (((e.bits() ^ s.keys) & 32) != 0 && settled(s, d)) s.sneakUnsure = false;
                 if (e.bits() != s.keys) {
                     s.prevKeys = s.keys;
                     s.keys = e.bits();
@@ -415,12 +449,18 @@ final class Motion {
             }
             case SPRINT_ON, SPRINT_OFF -> {
                 boolean on = e.type() == SPRINT_ON;
-                if (on != s.sprint) s.sprintChangedAgo = 0;
+                // a start we already knew about proves nothing: the server told the new player that they sprint, and the game then does so
+                // without the speed bonus. Only a real change puts it right.
+                if (on != s.sprint) {
+                    s.sprintChangedAgo = 0;
+                    if (settled(s, d)) s.sprintUnsure = false;
+                }
                 s.sprint = on;
             }
             case SNEAK_ON, SNEAK_OFF -> {
                 boolean on = e.type() == SNEAK_ON;
                 if (on != s.sneak) s.sneakChangedAgo = 0;
+                if (settled(s, d)) s.sneakUnsure = false;
                 s.sneak = on;
             }
             case KB_SENT -> {
@@ -445,11 +485,26 @@ final class Motion {
             }
             case TP_SENT -> {
                 s.tpPending = true;
+                if (s.freshBody) {
+                    if (e.bits() == 1) s.newBody = true;
+                    if (e.bits() == 2) {
+                        s.answers.addLast(s.newBody); // the answer to this one is the new player's first word
+                        s.newBody = false;
+                        if (s.answers.size() > 20) s.answers.pollFirst();
+                    }
+                }
                 reset(s, 2, "teleport");
             }
             case TP_CONFIRM -> {
                 s.tpPending = false;
                 s.has = false;
+                if (!s.answers.isEmpty() && s.answers.pollFirst()) {
+                    // 3.4.2: up to 1.15 a respawn or another world makes a new player who neither sprints nor sneaks, and the game never
+                    // says so (ViaVersion keeps the old keys too). Until they press or let go of one, both ways are possible.
+                    s.sprintUnsure = s.sprint;
+                    s.sneakUnsure = s.sneak || s.keys >= 0 && (s.keys & 32) != 0;
+                    s.bodyAt = System.currentTimeMillis();
+                }
                 reset(s, 3, "teleport");
             }
             case ATTACK -> {
@@ -485,6 +540,11 @@ final class Motion {
         for (var i : p.getInventory().getArmorContents())
             if (i != null && (i.getType() == Material.ELYTRA || i.hasItemMeta() && i.getItemMeta().isGlider())) return true;
         return false;
+    }
+
+    /** For 1.8 ViaVersion answers a teleport itself, so what the old player still sent arrives for one more ping. */
+    private static boolean settled(S s, PData d) {
+        return s.kind != 3 || System.currentTimeMillis() - s.bodyAt > d.pingMax + 200;
     }
 
     private static void age(S s) {
@@ -767,7 +827,7 @@ final class Motion {
         double eff = attr(p, Attribute.WATER_MOVEMENT_EFFICIENCY, 0), base = speedNoSprint(p), grav = attr(p, Attribute.GRAVITY, 0.08);
         if (p.hasPotionEffect(PotionEffectType.SLOW_FALLING) && s.dy <= 0) grav = Math.min(grav, 0.01);
         if (p.hasPotionEffect(PotionEffectType.LEVITATION)) return;
-        boolean sprintSure = s.sprintChangedAgo > 3 + d.pingMax / 50 && !attacked && !p.isSwimming();
+        boolean sprintSure = !s.sprintUnsure && settled(s, d) && s.sprintChangedAgo > 3 + d.pingMax / 50 && !attacked && !p.isSwimming();
         boolean[] sprints = sprintSure ? new boolean[]{s.sprint} : new boolean[]{true, false};
         List<double[]> carry = new ArrayList<>();
         if (s.wet == 1) for (boolean sp : sprints) {
@@ -922,10 +982,10 @@ final class Motion {
         }
         // the server's echo of a sprint change carries the sprint boost and lands a ping later: both speeds are possible until then
         // and the boost can outlive the sprint itself on both sides for a moment: the server's own copy tells
-        boolean[] sprints = s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked || boosted(p) != s.sprint ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
+        boolean[] sprints = s.sprintUnsure || !settled(s, d) || s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked || boosted(p) != s.sprint ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
         boolean sneakNow = s.keys >= 0 ? (s.keys & 32) != 0 : s.sneak; // 3.2.0: ViaVersion turns an older client's sneaking into the key packet too
-        boolean sneakUnsure = s.sneakChangedAgo <= 2 || (s.keys >= 0 && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
-        boolean edge = sneakNow && s.ground; // the game holds a sneaking player back at an edge: only going too far counts
+        boolean sneakUnsure = s.sneakUnsure || !settled(s, d) || s.sneakChangedAgo <= 2 || (s.keys >= 0 && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
+        boolean edge = (sneakNow || s.sneakUnsure || !settled(s, d)) && s.ground; // the game holds a sneaking player back at an edge: only going too far counts
         boolean[] uses = usable(s) ? new boolean[]{false, true} : new boolean[]{false};
         double[] atk = attacked ? new double[]{1.0, 0.6} : new double[]{1.0};
         double[] zeroT = legacy ? new double[]{0.005, 0.003} : Math.abs(s.dx) < 0.01 || Math.abs(s.dz) < 0.01 ? new double[]{0.003, -0.003} : new double[]{0.003};
@@ -1027,12 +1087,19 @@ final class Motion {
                 || collides(w, box.clone().shift(0, ody, 0).expand(-1.0E-5, 0.03, -1.0E-5))
                 // jumping into a tunnel two blocks high: the game slides them in under its ceiling
                 || ody > 1e-6 && collides(w, box.clone().shift(odx, ody, odz).expand(-1.0E-5, 0.03, -1.0E-5));
+        // 3.4.2: before 1.14 a sneaking player is 1.65 blocks tall (1.8 up to 1.8.x), not 1.5 like on the server, and meets a ceiling sooner
+        if (!vertNear && s.tallSneak && ody > 0 && p.getHeight() < 1.7) for (double tall : new double[]{1.65, 1.8}) {
+            BoundingBox old = new BoundingBox(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMinY() + tall, box.getMaxZ());
+            vertNear |= collides(w, old.clone().shift(0, ody, 0).expand(-1.0E-5, 0.03, -1.0E-5)) || collides(w, old.shift(odx, ody, odz).expand(-1.0E-5, 0.03, -1.0E-5));
+        }
         boolean held = s.held;
         s.held = edge && overEdge(w, box, bpx, bpz);
         s.lastVertSaved = s.lastVert;
         s.lastWall = wallNear;
         s.lastVert = vertNear;
         double hErr = bestH, vErr = bestV;
+        // 3.4.2: in a chunk that hasn't arrived yet the game knows no blocks and sets the fall speed to 0.1 every tick
+        if (vErr > 0 && Math.abs(ody + 0.1 * 0.9800000190734863) <= V_TOL && chunkOnItsWay(p, d, s.x, s.z)) vErr = 0;
         if (s.push > 0) hErr = Math.max(0, hErr - g.cd("checks.motion.push-slack", 0.12) * s.push);
         if (!(maxAX > 0 || maxAZ > 0) && edge) hErr = 0;
         if (wallNear || edge) {

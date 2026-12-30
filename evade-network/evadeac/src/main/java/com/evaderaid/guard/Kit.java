@@ -453,7 +453,7 @@ final class Kit implements Listener {
         long now = System.currentTimeMillis();
         Location l = p.getLocation();
         Location last = d.kWebLast; // shared "last tick" position (set in web())
-        if (last == null || !last.getWorld().equals(l.getWorld()) || !p.isSprinting() || g.skip(p, d, "omnisprint") || !moving(p, d, now)) {
+        if (last == null || !last.getWorld().equals(l.getWorld()) || !p.isSprinting() || g.motion != null && g.motion.sprintDoubt(p.getUniqueId()) || g.skip(p, d, "omnisprint") || !moving(p, d, now)) {
             d.kOmni = Math.max(0, d.kOmni - 1);
             return;
         }

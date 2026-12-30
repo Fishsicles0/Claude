@@ -381,6 +381,7 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
                 proto = new Proto(this);
                 sight = new Sight(this);
                 motion = new Motion(this);
+                getServer().getPluginManager().registerEvents(motion, this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
                 acts = new Acts(this); // before the rule book: it tells the player's own blocks from a plugin's
