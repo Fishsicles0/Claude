@@ -68,6 +68,8 @@ public final class StabilityTest {
             if (stage("worlds")) worlds(ctx);
             if (stage("dimensions")) dimensions(ctx);
             if (stage("reload")) reload(ctx);
+            if (stage("packs")) packs(ctx);
+            if (stage("kicks")) kicks(ctx);
             if (System.getProperty("evade.stability.stages", "").contains("look")) look(ctx, before);
             List<String> crashed = ctx.computeOnClient(c -> { List<String> l = new ArrayList<>(ModuleManager.CRASHED); l.addAll(Guard.CAUGHT); return l; });
             check(crashed.isEmpty(), "Stability: no mod failed in any of it (" + crashed + ")");
@@ -229,6 +231,222 @@ public final class StabilityTest {
             ctx.takeScreenshot("evade-stability-after-reloads");
         }
         ctx.waitTicks(10);
+    }
+
+    // ------------------------------------------------------------------ broken resource packs
+
+    private interface Broken { byte[] of(String path, byte[] real); }
+
+    /** Packs with every picture, text file or shader damaged in some way: ugly is fine, a crash or a dead mod isn't. */
+    private static void packs(ClientGameTestContext ctx) {
+        byte[] dot = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+        java.nio.charset.Charset utf = java.nio.charset.StandardCharsets.UTF_8;
+        Map<String, Broken> cases = new LinkedHashMap<>();
+        cases.put("cut-off pictures", (p, real) -> sprite(p) ? java.util.Arrays.copyOf(real, real.length / 2) : null);
+        cases.put("empty pictures", (p, real) -> sprite(p) ? new byte[0] : null);
+        cases.put("one-pixel pictures", (p, real) -> p.endsWith(".png") ? dot : null);
+        cases.put("cut-off json", (p, real) -> json(p) ? java.util.Arrays.copyOf(real, real.length / 2) : null);
+        cases.put("json of the wrong kind", (p, real) -> json(p) ? "[1, null, {\"x\": []}]".getBytes(utf) : null);
+        cases.put("nonsense animations", (p, real) -> p.endsWith(".png") && p.length() % 3 == 0 ? new byte[]{1} : null); // see below: writes .mcmeta
+        cases.put("every picture cut off", (p, real) -> p.endsWith(".png") ? java.util.Arrays.copyOf(real, real.length / 2) : null); // the game itself refuses this one
+        cases.put("broken shaders", (p, real) -> p.endsWith(".fsh") || p.endsWith(".vsh") || p.endsWith(".glsl") ? "void main( { nonsense".getBytes(utf) : null);
+        cases.put("broken fonts", (p, real) -> p.endsWith(".ttf") || p.endsWith(".otf") ? java.util.Arrays.copyOf(real, real.length / 3) : null);
+        String only = System.getProperty("evade.stability.pack", "");
+        List<String> bad = new ArrayList<>();
+        Path dir = ctx.computeOnClient(c -> c.getResourcePackDirectory());
+        List<String> selected = ctx.computeOnClient(c -> List.copyOf(c.getResourcePackRepository().getSelectedIds()));
+        try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+            sp.getClientWorld().waitForChunksRender();
+            for (var e : cases.entrySet()) {
+                if (!only.isEmpty() && !List.of(only.split(",")).contains(e.getKey().replace(' ', '-'))) continue;
+                String name = "evade-test-" + e.getKey().replace(' ', '-');
+                Path root = dir.resolve(name);
+                int files = ctx.computeOnClient(c -> write(c, root, e.getKey(), e.getValue()));
+                EvadeClient.LOG.info("[stability] pack with {}: {} files", e.getKey(), files);
+                Set<String> before = failed(ctx);
+                use(ctx, selected, "file/" + name);
+                boolean kept = ctx.computeOnClient(c -> c.getResourcePackRepository().getSelectedIds().contains("file/" + name));
+                draw(ctx, "evade-pack-" + e.getKey().replace(' ', '-'));
+                Set<String> now = failed(ctx);
+                now.removeAll(before);
+                for (String f : now) bad.add(e.getKey() + ": " + f);
+                EvadeClient.LOG.info("[stability] pack with {}: {}, failed: {}", e.getKey(), kept ? "in use" : "refused by the game", now);
+                use(ctx, selected, null);
+                delete(root);
+            }
+            // Things people leave in the folder: a cut-off zip, an empty one, a folder without pack.mcmeta, a text file called .zip.
+            List<Path> litter = List.of(dir.resolve("evade-test-cut.zip"), dir.resolve("evade-test-empty.zip"), dir.resolve("evade-test- folder #1 {0} %s"), dir.resolve("evade-test-text.zip"));
+            try {
+                Files.write(litter.get(0), new byte[]{'P', 'K', 3, 4, 20, 0, 0, 0, 8, 0, 1, 2, 3});
+                Files.write(litter.get(1), new byte[0]);
+                Files.createDirectories(litter.get(2).resolve("assets/minecraft/textures"));
+                Files.writeString(litter.get(3), "not a zip");
+            } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            Set<String> before = failed(ctx);
+            use(ctx, selected, null);
+            ctx.setScreen(() -> new net.evadeclient.gui.PackFeaturesScreen(null));
+            ctx.waitTicks(20);
+            draw(ctx, "evade-pack-litter");
+            Set<String> now = failed(ctx);
+            now.removeAll(before);
+            for (String f : now) bad.add("litter: " + f);
+            for (Path p : litter) delete(p);
+        }
+        check(bad.isEmpty(), "Stability: " + cases.size() + " kinds of broken resource pack and a messy pack folder break nothing of Evade's (" + bad + ")");
+        ctx.runOnClient(c -> { ModuleManager.CRASHED.clear(); Guard.CAUGHT.clear(); });
+        ctx.waitTicks(10);
+    }
+
+    /** Pictures the game puts together in sheets: a damaged one is shown as the pink and black square. */
+    private static boolean sprite(String p) {
+        return p.endsWith(".png") && (p.startsWith("textures/gui/sprites") || p.startsWith("textures/block") || p.startsWith("textures/item") || p.startsWith("textures/particle"));
+    }
+
+    /** The game refuses a pack whose fonts, particles or locator bar styles don't load; it lives with the rest. */
+    private static boolean json(String p) {
+        return p.endsWith(".json") && (p.startsWith("models/") || p.startsWith("blockstates/") || p.startsWith("items/") || p.startsWith("lang/") || p.startsWith("equipment/"));
+    }
+
+    private static Set<String> failed(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(c -> { Set<String> l = new java.util.LinkedHashSet<>(ModuleManager.CRASHED); l.addAll(Guard.CAUGHT); return l; });
+    }
+
+    private static void use(ClientGameTestContext ctx, List<String> selected, String extra) {
+        var done = ctx.computeOnClient(c -> {
+            var repo = c.getResourcePackRepository();
+            repo.reload();
+            List<String> l = new ArrayList<>(selected);
+            if (extra != null) l.add(extra);
+            repo.setSelected(l);
+            return c.reloadResourcePacks();
+        });
+        // A pack the game refuses leaves this future open for good: it loads again without any packs instead.
+        ctx.waitTicks(5);
+        ctx.waitFor(c -> c.getOverlay() == null, 20 * 60);
+        ctx.waitTicks(20);
+        if (extra == null && !done.isDone()) throw new AssertionError("FAILED: the game's own packs don't load any more");
+    }
+
+    private static void draw(ClientGameTestContext ctx, String shot) {
+        ctx.takeScreenshot(shot);
+        List<java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> l = List.of(net.evadeclient.gui.EvadeMenu::new,
+                () -> new net.evadeclient.gui.HudEditorScreen(null), () -> new net.evadeclient.cosmetics.WardrobeScreen(null),
+                () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+        for (int i = 0; i < l.size(); i++) {
+            var s = l.get(i);
+            ctx.setScreen(s::get);
+            ctx.waitTicks(10);
+            if (i == 0) ctx.takeScreenshot(shot + "-menu");
+            ctx.setScreen(() -> null);
+            ctx.waitTicks(2);
+        }
+    }
+
+    private static int write(net.minecraft.client.Minecraft c, Path root, String what, Broken broken) {
+        int n = 0;
+        try {
+            Files.createDirectories(root);
+            Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"" + what + "\",\"min_format\":1,\"max_format\":9999,\"supported_formats\":[1,9999],\"pack_format\":64}}");
+            for (String top : List.of("textures", "font", "lang", "models", "blockstates", "items", "atlases", "equipment", "particles", "shaders", "post_effect", "waypoint_style", "cosmetics", "")) {
+                var found = top.isEmpty() ? Map.<net.minecraft.resources.Identifier, net.minecraft.server.packs.resources.Resource>of() : c.getResourceManager().listResources(top, id -> true);
+                for (var e : found.entrySet()) {
+                    byte[] real;
+                    try (var in = e.getValue().open()) { real = in.readAllBytes(); }
+                    byte[] b = broken.of(e.getKey().getPath(), real);
+                    if (b == null) continue;
+                    boolean meta = what.equals("nonsense animations");
+                    Path to = root.resolve("assets").resolve(e.getKey().getNamespace()).resolve(e.getKey().getPath() + (meta ? ".mcmeta" : ""));
+                    Files.createDirectories(to.getParent());
+                    if (meta) Files.writeString(to, n % 2 == 0 ? "{\"animation\":{\"frametime\":0,\"width\":7,\"height\":-3,\"frames\":[99999]}}" : "{\"animation\":[], \"gui\":{\"scaling\":{\"type\":\"nine_slice\",\"width\":0,\"height\":0,\"border\":50}}}");
+                    else Files.write(to, b);
+                    n++;
+                }
+            }
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        return n;
+    }
+
+    /** Only ever given the packs this test wrote. */
+    private static void delete(Path p) {
+        if (!p.getFileName().toString().startsWith("evade-test-")) throw new IllegalArgumentException(p.toString());
+        try (var walk = Files.walk(p)) {
+            for (Path x : walk.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(x);
+        } catch (java.io.IOException e) { EvadeClient.LOG.warn("[stability] couldn't delete {}", p, e); }
+    }
+
+    // ------------------------------------------------------------------ sudden disconnects
+
+    /** Kicked with every screen open, the server gone while joining, and servers that say nothing or nonsense. */
+    private static void kicks(ClientGameTestContext ctx) {
+        List<String> bad = new ArrayList<>();
+        Set<String> before = failed(ctx);
+        int n = 0;
+        try (var server = ctx.worldBuilder().createServer()) {
+            Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> screens = new LinkedHashMap<>(FuzzTest.screens());
+            screens.put("no screen", () -> null);
+            screens.put("inventory", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+            String only = System.getProperty("evade.stability.kick", "");
+            for (var e : screens.entrySet()) {
+                if (!only.isEmpty() && !only.equals(e.getKey())) continue;
+                try (var conn = server.connect()) {
+                    conn.getClientWorld().waitForChunksRender();
+                    ctx.setScreen(e.getValue()::get);
+                    ctx.waitTicks(3);
+                    server.runOnServer(s -> { for (var p : List.copyOf(s.getPlayerList().getPlayers())) p.connection.disconnect(net.minecraft.network.chat.Component.literal("Kicked by the test \u00a7c%s {0}")); });
+                    ctx.waitFor(c -> c.level == null && c.getConnection() == null, 20 * 30);
+                    ctx.waitTicks(5);
+                    String after = ctx.computeOnClient(c -> c.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen ? "" : String.valueOf(c.screen));
+                    if (!after.isEmpty()) bad.add(e.getKey() + ": shows " + after + " after a kick");
+                    ctx.setScreen(TitleScreen::new);
+                    n++;
+                } catch (Throwable t) { // the test's own close() may complain that it's disconnected already
+                    if (ctx.computeOnClient(c -> c.level != null)) bad.add(e.getKey() + ": " + t);
+                }
+                ctx.waitTicks(3);
+            }
+        }
+        Set<String> now = failed(ctx);
+        now.removeAll(before);
+        bad.addAll(now);
+        check(bad.isEmpty(), "Stability: kicked with " + n + " different screens open, always back at the disconnect screen, nothing failed (" + bad + ")");
+
+        // Servers that go wrong while joining.
+        bad.clear();
+        byte[] junk = new byte[4096];
+        new java.util.Random(7).nextBytes(junk);
+        Map<String, byte[]> answers = new LinkedHashMap<>();
+        answers.put("hangs up", new byte[0]);
+        answers.put("answers nonsense", junk);
+        answers.put("answers a web page", "HTTP/1.1 400 Bad Request\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        answers.put("isn't there", null);
+        for (var e : answers.entrySet()) {
+            try (var socket = new java.net.ServerSocket(0, 5, java.net.InetAddress.getLoopbackAddress())) {
+                int port = socket.getLocalPort();
+                if (e.getValue() == null) socket.close();
+                else {
+                    Thread t = new Thread(() -> {
+                        try {
+                            while (true) try (var s = socket.accept()) { Thread.sleep(100); s.getOutputStream().write(e.getValue()); s.getOutputStream().flush(); Thread.sleep(100); } catch (java.net.SocketException x) { if (socket.isClosed()) return; }
+                        } catch (Exception done) { }
+                    }, "stability-bad-server");
+                    t.setDaemon(true);
+                    t.start();
+                }
+                ctx.runOnClient(c -> {
+                    var data = new net.minecraft.client.multiplayer.ServerData("Bad server", "127.0.0.1:" + port, net.minecraft.client.multiplayer.ServerData.Type.OTHER);
+                    net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new TitleScreen(), c, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(data.ip), data, false, null);
+                });
+                ctx.waitFor(c -> c.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen, 20 * 40);
+                ctx.waitTicks(5);
+                ctx.setScreen(TitleScreen::new);
+            } catch (java.io.IOException x) { throw new java.io.UncheckedIOException(x); }
+            catch (AssertionError x) { bad.add("a server that " + e.getKey() + ": still at " + ctx.computeOnClient(c -> String.valueOf(c.screen))); ctx.setScreen(TitleScreen::new); }
+            ctx.waitTicks(5);
+        }
+        now = failed(ctx);
+        now.removeAll(before);
+        bad.addAll(now);
+        check(bad.isEmpty(), "Stability: a server that hangs up, answers nonsense or isn't there ends at the disconnect screen (" + bad + ")");
     }
 
     // ------------------------------------------------------------------ measuring
