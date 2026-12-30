@@ -58,7 +58,66 @@ final class DesignTest {
         size(ctx, 1920, 1080, 2);
         if (part("wardrobe")) wardrobe(ctx);
         size(ctx, 1920, 1080, 2);
+        if (part("screens")) screens(ctx);
+        size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    /** The main menu, the pause menu and the server list, with three servers that answer (no network involved). */
+    private static void screens(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            var m = EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class);
+            m.effects.set("Full");
+            m.serverStatus.set(false);
+            m.lastServer.set("Evade Network|127.0.0.1:1");
+            m.recentServers.set("Evade Network|127.0.0.1:1\u00A6Survival with friends|127.0.0.1:2\u00A6Practice|127.0.0.1:3");
+            c.options.skipMultiplayerWarning = true;
+            c.setScreen(new net.evadeclient.gui.EvadeTitleScreen());
+        });
+        answer(ctx);
+        ctx.waitTicks(60);
+        shot(ctx, "title");
+        for (int[] s : new int[][]{{1280, 720, 2}, {1366, 768, 3}, {2560, 1440, 2}, {3840, 2160, 4}, {854, 480, 1}, {900, 1400, 2}}) {
+            size(ctx, s[0], s[1], s[2]);
+            answer(ctx);
+            ctx.waitTicks(20);
+            shot(ctx, "title-" + s[0] + "x" + s[1]);
+        }
+        size(ctx, 1920, 1080, 2);
+        ctx.runOnClient(c -> { cs().theme.set("Clean Light"); cs().applyTheme(); });
+        ctx.waitTicks(20);
+        shot(ctx, "title-light");
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        ctx.waitTicks(20);
+        shot(ctx, "pause-light");
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+        for (int[] s : new int[][]{{1920, 1080, 2}, {1280, 720, 3}, {854, 480, 2}, {3840, 2160, 6}}) {
+            size(ctx, s[0], s[1], s[2]);
+            ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+            ctx.waitTicks(20);
+            shot(ctx, "pause-" + s[0] + "x" + s[1]);
+        }
+        size(ctx, 1920, 1080, 2);
+        ctx.setScreen(() -> new net.evadeclient.gui.ServerBrowserScreen(null));
+        ctx.waitTicks(10);
+        shot(ctx, "servers");
+        ctx.setScreen(() -> null);
+    }
+
+    /** Makes the menu's recent servers look answered: two online (fast and slow) and one off. */
+    private static void answer(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            var l = net.evadeclient.gui.title.RecentServers.get().entries();
+            long[] ping = {24, 186, 0};
+            int[] on = {1284, 6, 0};
+            for (int i = 0; i < l.size(); i++) {
+                var d = l.get(i).info;
+                if (ping[i] == 0) { d.setState(net.minecraft.client.multiplayer.ServerData.State.UNREACHABLE); continue; }
+                d.ping = ping[i];
+                d.players = new net.minecraft.network.protocol.status.ServerStatus.Players(5000, on[i], List.of());
+                d.setState(net.minecraft.client.multiplayer.ServerData.State.SUCCESSFUL);
+            }
+        });
     }
 
     private static void wardrobe(ClientGameTestContext ctx) {
