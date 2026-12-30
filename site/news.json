@@ -6,10 +6,11 @@
    "title": "Evade 3.9.2",
    "date": "2026-12-30",
    "dateText": "30 Dec 2026",
-   "summary": "Evade Shaders 3.1 and small fixes. Still free.",
+   "summary": "Evade Shaders 3.1, more server waypoints and small fixes. Still free.",
    "items": [
     "Evade Shaders 3.1: underwater you can see the sea floor and cliffs again, in clear blue-green water with light rippling on the surface above you.",
     "Lava and sunsets: lava has slow, dark crust and bright seams, and the ground glows warmly at sunset and sunrise instead of turning grey.",
+    "Server Waypoints: the Waypoints mod also shows waypoints that some servers only sent to players on other clients. Those servers may then count you as one of those players. It's on by default, with a switch in the Waypoints settings.",
     "Nether fog: with Evade Shaders the Nether was darker than plain Minecraft, and you could see far lava and fires that the plain game hides.",
     "Replays: rendering a video with a depth map could crash the game after a larger video or screenshot. On Minecraft 26.3, videos made after one with a depth map are no longer black.",
     "Streamer Mode: its tag no longer covers the Evade logo.",
