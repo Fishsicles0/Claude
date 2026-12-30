@@ -189,8 +189,12 @@ final class PvpModsTest {
         });
         check(Math.abs(left - 270) < 12, "Hit Direction: a hit from your left points left (" + left + " degrees)");
         check(Math.abs(behind - 180) < 12, "Hit Direction: turning round moves the arc with the world (" + behind + " degrees)");
-        ctx.waitTicks(25);
-        float gone = ctx.computeOnClient(c -> mod(HitDirection.class).newestForTest());
+        // Its time is real time, and a game catching up after a lag runs 25 ticks in less than the second it lasts.
+        float gone = left;
+        for (int i = 0; i < 20 && !Float.isNaN(gone); i++) {
+            ctx.waitTicks(10);
+            gone = ctx.computeOnClient(c -> mod(HitDirection.class).newestForTest());
+        }
         check(Float.isNaN(gone), "Hit Direction: the arc goes away after its time");
         sp.getServer().runCommand("tp @a 8.5 -60 8.5 0 8");
         ctx.waitTicks(10);
