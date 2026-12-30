@@ -48,20 +48,27 @@ final class Casebook {
         return e;
     }
     Entry get(long id) {return entries.get(id);}
-    /** 1.8.3: verdicts used to be lost on every restart. Kept in evadeac-cases.yml now (main thread builds the text). */
+    /** 1.8.3: verdicts used to be lost on every restart. Kept in evadeac-cases.yml now (3.4.1: the text is built off the main thread). */
     boolean dirty;
-    String toYaml() {
+    String toYaml() {return snapshot().get();}
+    /** 3.4.1: a copy taken now (main thread); the text itself can be built on another thread. */
+    java.util.function.Supplier<String> snapshot() {
+        long seq=sequence;
+        var list=List.copyOf(entries.values());
+        dirty=false;
+        return ()->yaml(seq,list);
+    }
+    private static String yaml(long sequence,List<Entry> entries) {
         var y=new org.bukkit.configuration.file.YamlConfiguration();
         y.set("sequence",sequence);
         int i=0;
-        for(Entry e:entries.values()) {
+        for(Entry e:entries) {
             String k="cases."+(i++)+".";
             y.set(k+"id",e.id); y.set(k+"user",e.user.toString()); y.set(k+"name",e.name); y.set(k+"check",e.check);
             y.set(k+"measurement",e.measurement); y.set(k+"limit",e.limit); y.set(k+"profile",e.profile); y.set(k+"world",e.world);
             y.set(k+"ping",e.ping); y.set(k+"tick",e.tick); y.set(k+"time",e.time.toEpochMilli()); y.set(k+"verdict",e.verdict.name());
             y.set(k+"reviewer",e.reviewer); y.set(k+"version",e.version); y.set(k+"note",e.note);
         }
-        dirty=false;
         return y.saveToString();
     }
     void fromYaml(String text) throws Exception {

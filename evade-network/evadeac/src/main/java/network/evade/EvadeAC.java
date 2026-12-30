@@ -102,11 +102,11 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     private java.nio.file.Path casesFile() {return plugin.getDataFolder().toPath().resolve("evadeac-cases.yml");}
     private void saveCases(boolean async) {
         if(!book.dirty) return;
-        String text=book.toYaml();
+        var text=book.snapshot();
         Runnable w=()->{ try {
             // 3.1.0: written next to it first, so a crash half way can't leave half a file
             var tmp=casesFile().resolveSibling("evadeac-cases.yml.tmp");
-            synchronized(book) { java.nio.file.Files.writeString(tmp,text); java.nio.file.Files.move(tmp,casesFile(),java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            synchronized(book) { java.nio.file.Files.writeString(tmp,text.get()); java.nio.file.Files.move(tmp,casesFile(),java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
         } catch(Exception ex) { getLogger().warning("Couldn't save evadeac-cases.yml: "+ex.getMessage()); } };
         if(async) getServer().getScheduler().runTaskAsynchronously(plugin,w); else w.run();
     }

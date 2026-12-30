@@ -169,6 +169,41 @@ final class Sight implements org.bukkit.event.Listener {
         return id.equals(playerIds.get(entityId));
     }
 
+    /** 3.4.1: {fastest, slowest} answer to our pings sent within 1.5 s of that moment. Null: none on both sides; empty: too early to say. */
+    double[] rttAround(UUID id, long ns) {
+        V v = views.get(id);
+        if (v == null) return null;
+        double lo = Double.MAX_VALUE, hi = -1;
+        boolean before = false, after = false, closed = false;
+        synchronized (v.answered) {
+            for (double[] a : v.answered) {
+                double off = (a[0] - ns) / 1e6;
+                if (off > 1500) { closed = true; break; }
+                if (off < -1500) continue;
+                if (off <= 0) before = true;
+                else after = true;
+                lo = Math.min(lo, a[1]);
+                hi = Math.max(hi, a[1]);
+            }
+        }
+        if (!closed) return new double[0];
+        return before && after ? new double[]{lo, hi} : null;
+    }
+
+    /** 3.4.1: one ping right now, ahead of the packet that is being sent (their network thread). Its id, or -1 before the first normal one. */
+    int pingAhead(UUID id) {
+        V v = views.get(id);
+        if (v == null || v.user == null || v.lastPid < 0 || !on() || g.packetHook() == null) return -1;
+        ping(v);
+        return v.lastPid;
+    }
+
+    /** 3.4.1: they haven't answered that ping yet. */
+    boolean waitsFor(UUID id, int pid) {
+        V v = views.get(id);
+        return v != null && pid >= 0 && v.myPings.contains(pid);
+    }
+
     /** Pings answered out of turn since the last call (they skipped older ones). */
     int takeSkipped(UUID id) {
         V v = views.get(id);
@@ -182,9 +217,8 @@ final class Sight implements org.bukkit.event.Listener {
     double unansweredMs(UUID id) {
         V v = views.get(id);
         if (v == null) return 0;
-        long old = Long.MAX_VALUE;
-        for (long at : v.pingAt.values()) old = Math.min(old, at);
-        return old == Long.MAX_VALUE ? 0 : (System.nanoTime() - old) / 1e6;
+        long[] old = v.open.peekFirst(); // 3.4.1: kept in order; looking through all of them was the slowest part of EvadeAC's tick
+        return old == null ? 0 : (System.nanoTime() - old[1]) / 1e6;
     }
 
     long clockNs(UUID id) {
@@ -241,8 +275,11 @@ final class Sight implements org.bukkit.event.Listener {
         final Map<Integer, E> ents = new HashMap<>();
         final Set<Integer> myPings = ConcurrentHashMap.newKeySet();
         final Map<Integer, Long> pingAt = new ConcurrentHashMap<>(); // 3.0.0: when each of our pings left
+        final java.util.concurrent.ConcurrentLinkedDeque<long[]> open = new java.util.concurrent.ConcurrentLinkedDeque<>(); // 3.4.1: the same {id, sent at}, oldest first
         volatile double rtt = -1;
         volatile int skipped;
+        volatile int lastPid = -1; // 3.4.1: the newest ping sent
+        final ArrayDeque<double[]> answered = new ArrayDeque<>(); // 3.4.1: {sent at (ns), took ms}, in order
         volatile double peak; // slowest answer of the last 3 s: a frozen line delivers everything at once afterwards
         volatile long peakAt;
         volatile long clock; // when we sent the newest ping they answered: their game can't be further behind than that
@@ -460,10 +497,20 @@ final class Sight implements org.bukkit.event.Listener {
         if (!v.dirty && ++v.idle < 20) return;
         v.idle = 0;
         v.dirty = false;
+        ping(v);
+    }
+
+    private void ping(V v) {
         int id = g.packetHook().nextSightPingId();
         v.myPings.add(id);
-        if (v.pingAt.size() > 400) v.pingAt.clear();
-        v.pingAt.put(id, System.nanoTime());
+        v.lastPid = id;
+        if (v.pingAt.size() > 400) {
+            v.pingAt.clear();
+            v.open.clear();
+        }
+        long at = System.nanoTime();
+        v.pingAt.put(id, at);
+        v.open.addLast(new long[]{id, at});
         if (v.myPings.size() > 400) v.myPings.clear(); // a client that stopped answering
         try {
             v.user.sendPacket(new WrapperPlayServerPing(id)); // not silent: our send listener batches on it
@@ -480,11 +527,11 @@ final class Sight implements org.bukkit.event.Listener {
         Long at = v.pingAt.remove(pid);
         if (at != null) {
             // the game answers pings strictly in order, so older ones still open were thrown away on purpose
-            for (var it = v.pingAt.entrySet().iterator(); it.hasNext(); ) {
-                var en = it.next();
-                if (en.getValue() >= at) continue;
-                it.remove();
-                v.myPings.remove(en.getKey());
+            for (long[] o; (o = v.open.peekFirst()) != null && o[1] <= at; ) {
+                v.open.pollFirst();
+                if (o[0] == pid) break;
+                v.pingAt.remove((int) o[0]);
+                v.myPings.remove((int) o[0]);
                 v.skipped++;
             }
             v.clock = at;
@@ -492,6 +539,10 @@ final class Sight implements org.bukkit.event.Listener {
             v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
             v.rttAt = System.currentTimeMillis();
             d.pongTook(ms);
+            synchronized (v.answered) {
+                v.answered.addLast(new double[]{at, ms});
+                while (v.answered.size() > 200) v.answered.pollFirst();
+            }
             if (ms >= v.peak || v.rttAt - v.peakAt > 3000) {
                 v.peak = ms;
                 v.peakAt = v.rttAt;

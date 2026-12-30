@@ -1,5 +1,17 @@
 # EvadeAC changelog
 
+## EvadeAC 3.4.1
+
+Two mistakes that could blame fair players, and a real proof for a faked ping. No settings to change; everything stays alert only.
+
+### Fixed
+- **False "Ping Spoof" when a player's ping changes.** A line that became several hundred ms faster or slower and stayed that way could give alerts for up to half a minute, because the check compared with a slow average. It now compares only pings that were on their way at the same moment.
+- **False "Gravity" note when changing worlds on a slow line.** The last steps in the old world were checked against the blocks of the new one.
+- Lighter on the server: the review cases are written to disk without stopping the game for it, and the slowest single lookup in EvadeAC's tick is now instant.
+
+### New
+- **Proof of a faked ping.** The game answers a ping and a teleport in the order they came, and no internet line can turn that around. EvadeAC sends a ping right before each teleport. Whoever answers the teleport first twice in 10 minutes is holding back their ping answers. Only for players on the server's own Minecraft version. 3.4.0 caught our test of this only by luck.
+
 ## EvadeAC 3.4.0
 
 Players on Minecraft 1.12, 1.16 and 1.18.2 to 1.20.6 are now judged as exactly as new ones, and reach is measured much more precisely on every version from 1.9 up. No settings to change; everything stays alert only.

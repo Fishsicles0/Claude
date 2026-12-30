@@ -103,6 +103,7 @@ final class Motion {
         final java.util.ArrayDeque<double[]> pending = new java.util.ArrayDeque<>(); // sent, not answered yet
         double[] kb; // confirmed knockback, used by the next movement
         int kbAgo = 99;
+        UUID world;
         int skipTicks = 40; // ticks to sit out (join, teleport, explosion, effect change...)
         boolean tpPending;
         // what the server knew a tick ago, to see changes
@@ -134,6 +135,7 @@ final class Motion {
         long heldTick;
         boolean held; // 3.3.0: sneaking kept them from stepping off an edge in the last move; that speed isn't lost
         int sneakOff; // 3.3.0: ticks in a row that only fit with sneaking the other way round
+        long sneakOffAt; // 3.4.1: when the first of them came
         long elytraTick = -1000; // 3.1.0
         int elytraTries;
     }
@@ -168,13 +170,13 @@ final class Motion {
     }
 
     /**
-     * Versions whose movement was compared with the real game, on a good and a bad connection: 1.8.9 (3.3.0), 1.12.2, 1.16.5, 1.18.2,
-     * 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones between 1.18.2 and 1.21.11 share those rules; the rest isn't judged.
+     * Versions whose movement was compared with the real game, on a good and a bad connection: 1.8.9 (3.3.0), 1.9.4, 1.10.2, 1.11,
+     * 1.14.4, 1.15.2, 1.17.1 (3.4.1), 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.4, 1.20.6 (3.4.0), 1.21.1 (3.2.0) and 1.21.11. The ones
+     * between them share those rules. 1.7 and 1.13 were not, so they aren't judged.
      */
     private static boolean provenVersion(ClientVersion cv) {
-        return cv != null && (cv.isNewerThanOrEquals(ClientVersion.V_1_18_2) || cv == ClientVersion.V_1_8
-                || cv.isNewerThanOrEquals(ClientVersion.V_1_12) && cv.isOlderThan(ClientVersion.V_1_13)
-                || cv.isNewerThanOrEquals(ClientVersion.V_1_16) && cv.isOlderThan(ClientVersion.V_1_17));
+        return cv != null && (cv.isNewerThanOrEquals(ClientVersion.V_1_14) || cv == ClientVersion.V_1_8
+                || cv.isNewerThanOrEquals(ClientVersion.V_1_9) && cv.isOlderThan(ClientVersion.V_1_13));
     }
 
     private static int kindOf(ClientVersion cv) {
@@ -392,6 +394,16 @@ final class Motion {
     }
 
     private void handle(Player p, PData d, S s, Ev e) {
+        // 3.4.1: moved to another world: what still arrives was walked in the old one, and its blocks can't be looked up any more
+        UUID world = p.getWorld().getUID();
+        if (!world.equals(s.world)) {
+            if (s.world != null) {
+                s.tpPending = true; // until they confirm the teleport over there
+                s.has = false;
+                reset(s, 3, "another world");
+            }
+            s.world = world;
+        }
         switch (e.type()) {
             case INPUT -> {
                 if (e.bits() != s.keys) {
@@ -981,7 +993,9 @@ final class Motion {
         if (s.noPing && used != null && bestAny <= H_TOL) while (!s.pending.isEmpty() && s.pending.pollFirst() != used) d.resetBuffer("unseenkb"); // seen: this one and all before it are done
         if (lagged) {
             if (sneakUnsure || bestH <= H_TOL || bestAny > H_TOL) s.sneakOff = 0;
-            else if (++s.sneakOff <= 2) { // fits if the key just changed; if the change never comes it counts from the third tick on
+            else if (++s.sneakOff == 1 && (s.sneakOffAt = System.currentTimeMillis()) > 0 || s.sneakOff <= 2 || System.currentTimeMillis() - s.sneakOffAt < 150) {
+                // fits if the key just changed; if the change never comes it counts from the third tick on
+                // 3.4.1: after a pause in the line many moves arrive at once, and the key only a moment after all of them
                 bestH = bestAny;
                 bpx = anyX;
                 bpz = anyZ;
@@ -1035,6 +1049,9 @@ final class Motion {
             if (step) vErr = 0; // stepped up a slab, stair or carpet
         }
         if (held) hErr = Math.max(0, hErr - 0.04);
+        // 3.4.1: held at an edge while sneaking, the game keeps the speed it had; it shows in the one tick after they fall off
+        if (hErr > 0 && !s.ground && s.prevGround && s.dy < 0 && ody < 0 && Math.hypot(s.dx, s.dz) < 0.01
+                && (sneakNow || sneakUnsure || lagged || s.prevKeys >= 0 && (s.prevKeys & 32) != 0)) hErr = Math.max(0, hErr - 0.13);
         if (vertNear) {
             // landing or hitting a ceiling only ever shortens the vertical move
             // landing: fell no further than the fastest fall allowed; ceiling: rose no higher than the highest

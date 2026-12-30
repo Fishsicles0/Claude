@@ -93,6 +93,8 @@ final class Rules implements Listener {
         volatile long teleportSentAt;
         final java.util.Set<Integer> teleports = ConcurrentHashMap.newKeySet();
         final Map<Long, Long> keepAlives = new ConcurrentHashMap<>();
+        final ArrayDeque<double[]> kaOpen = new ArrayDeque<>(); // 3.4.1: answered keep-alives {sent at (ns), took ms} waiting for the pings around them
+        final Map<Integer, Integer> tpAfter = new ConcurrentHashMap<>(); // 3.4.1: teleport id -> our last ping before it
         final java.util.Set<Integer> seenTeleportIds = ConcurrentHashMap.newKeySet();
         boolean sawKeepAlive;
         int lastInput = -1;
@@ -309,7 +311,13 @@ final class Rules implements Listener {
             s.keepAlives.put(new WrapperPlayServerKeepAlive(e).getId(), System.nanoTime());
             s.sawKeepAlive = true;
         } else if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK) {
-            s.seenTeleportIds.add(new WrapperPlayServerPlayerPositionAndLook(e).getTeleportId());
+            int tp = new WrapperPlayServerPlayerPositionAndLook(e).getTeleportId();
+            s.seenTeleportIds.add(tp);
+            PData d = g.dataAsync(id);
+            if (g.sight != null && d != null && d.nativeClient) {
+                if (s.tpAfter.size() > 100) s.tpAfter.clear();
+                s.tpAfter.put(tp, g.sight.pingAhead(id));
+            }
             if (s.seenTeleportIds.size() > 400) s.seenTeleportIds.clear();
             s.teleportSentAt = System.currentTimeMillis();
         } else if (t == PacketType.Play.Server.PLAYER_ROTATION) s.lookAnswers++;
@@ -366,6 +374,10 @@ final class Rules implements Listener {
             s.teleportAnswers = 1;
             if (!s.seenTeleportIds.isEmpty() && !s.seenTeleportIds.contains(id) && s.teleportSentAt > 0 && stale(d, d.joinAt))
                 strike(d, s, "spoof", "tp", 2, 60_000, "confirmed a teleport the server never sent (id " + id + ")");
+            // 3.4.1: the game answers a ping and a teleport one after the other, in the order they came. No line can turn that around.
+            Integer before = s.tpAfter.remove(id);
+            if (before != null && d.nativeClient && g.sight != null && g.sight.waitsFor(d.id, before))
+                strike(d, s, "pingspoof", "order", 2, 600_000, "answered a teleport while an older ping of ours was still open (it holds back its ping answers)");
             return;
         }
         if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
@@ -432,7 +444,7 @@ final class Rules implements Listener {
             Long at = s.keepAlives.remove(new WrapperPlayClientKeepAlive(e).getId());
             if (at == null) {
                 if (s.sawKeepAlive && stale(d, d.joinAt)) strike(d, s, "spoof", "ka", 1, 120_000, "answered a keep-alive the server never sent");
-            } else keepAlive(d, s, (System.nanoTime() - at) / 1e6);
+            } else keepAlive(d, s, at, (System.nanoTime() - at) / 1e6);
             return;
         }
         other(e, d, s, t);
@@ -789,25 +801,40 @@ final class Rules implements Listener {
         if (s.oldClock != 0) s.oldClock -= 50_000_000L;
     }
 
-    /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */
-    private void keepAlive(PData d, S s, double ms) {
-        double real = g.sight == null ? -1 : g.sight.rttMs(d.id);
-        if (real < 0 || d.fakePong() || d.unstable(System.currentTimeMillis(), 10_000)) {
+    /**
+     * Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them.
+     * 3.4.1: only against pings sent within 1.5 s of that keep-alive. Before, a slow average was used, and a line that had just
+     * become faster or slower looked like a spoof for half a minute.
+     */
+    private void keepAlive(PData d, S s, long at, double ms) {
+        if (g.sight == null || d.fakePong() || d.unstable(System.currentTimeMillis(), 10_000)) {
             s.pings.clear();
+            s.kaOpen.clear();
             return;
         }
-        s.pings.addLast(new double[]{ms - real, ms, real});
-        while (s.pings.size() > 4) s.pings.pollFirst();
-        if (s.pings.size() < 3) return;
-        double min = Double.MAX_VALUE, held = Double.MAX_VALUE;
-        for (double[] x : s.pings) {
-            min = Math.min(min, x[0]);
-            held = Math.min(held, -x[0]);
+        s.kaOpen.addLast(new double[]{at, ms});
+        while (s.kaOpen.size() > 60) s.kaOpen.pollFirst();
+        while (!s.kaOpen.isEmpty()) {
+            double[] k = s.kaOpen.peekFirst(), r = g.sight.rttAround(d.id, (long) k[0]);
+            if (r != null && r.length == 0) return; // its neighbours are still on their way
+            s.kaOpen.pollFirst();
+            if (r == null) {
+                s.pings.clear();
+                continue;
+            }
+            s.pings.addLast(new double[]{k[1] - r[1], r[0] - k[1], k[1], r[0]});
+            while (s.pings.size() > 4) s.pings.pollFirst();
+            if (s.pings.size() < 3) continue;
+            double slow = Double.MAX_VALUE, held = Double.MAX_VALUE;
+            for (double[] x : s.pings) {
+                slow = Math.min(slow, x[0]);
+                held = Math.min(held, x[1]);
+            }
+            if (held > 300 && d.nativeClient)
+                strike(d, s, "pingspoof", "held", 1, 60_000, String.format(Locale.ROOT, "answers keep-alives in %.0f ms but holds our own pings back for %.0f ms (lag abuse: old positions and late knockback)", k[1], r[0]));
+            if (slow > g.cd("checks.pingspoof.min-ms", 150))
+                strike(d, s, "pingspoof", "", 1, 60_000, String.format(Locale.ROOT, "shows %.0f ms of ping but answers our own pings in %.0f ms (ping spoof)", k[1], r[1]));
         }
-        if (held > 300 && d.nativeClient)
-            strike(d, s, "pingspoof", "held", 1, 60_000, String.format(Locale.ROOT, "answers keep-alives in %.0f ms but holds our own pings back for %.0f ms (lag abuse: old positions and late knockback)", ms, real));
-        if (min > g.cd("checks.pingspoof.min-ms", 150))
-            strike(d, s, "pingspoof", "", 1, 60_000, String.format(Locale.ROOT, "shows %.0f ms of ping but answers our own pings in %.0f ms (ping spoof)", ms, real));
     }
 
     // ================================================================ blocks (main thread)
