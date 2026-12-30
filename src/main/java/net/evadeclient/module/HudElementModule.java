@@ -396,6 +396,16 @@ public abstract class HudElementModule extends Module {
         return t;
     }
 
+    /**
+     * Drops the text kept between frames. A laid-out Text remembers the language table it was laid out with, so after
+     * a resource pack or language change every old one would keep a whole table (about 1 MB) in memory; and a pack can
+     * bring its own font, with other letter widths.
+     */
+    public void forgetText() {
+        styledCache = null;
+        numCache = null;
+    }
+
     private java.util.Map<String, net.minecraft.network.chat.MutableComponent> numCache;
     private Style numCacheFont;
 
