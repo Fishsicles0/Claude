@@ -190,14 +190,21 @@ final class ServerUiLive {
                 check(ctx.computeOnClient(c -> c.screen == null), "Esc closes the menu");
             }
             open("classes", CatalogScreen.class, "classes");
-            open("schedule", TreeScreen.class, "events");
+            if (open("schedule", TreeScreen.class, "events")) {
+                ctx.getInput().setCursorPos(1590, 316); // "Today on HCF", right above the cards (1920x1080, GUI scale 2)
+                ctx.waitTicks(4);
+                ctx.getInput().pressMouse(0);
+                ctx.waitTicks(20);
+                shot("today");
+                check(ctx.computeOnClient(c -> c.screen instanceof net.evadeclient.gui.serverui.ServerChestScreen), "the Today button opens the Today page (" + screen() + ")");
+            }
             open("warp", TreeScreen.class, "warps");
             open("hcf menus open crate:2:0", CrateScreen.class, "crate");
             spin("hcf menus open crate:2:0", "spin", me);
             open("hcf menus open example", TreeScreen.class, "example");
         }
         if (part.isEmpty() || part.contains("chest")) {
-            for (String c : new String[]{"guide", "missions", "settings", "ranks", "challenges", "profile", "titles", "enchants", "leaderboards", "daily", "sell", "weekly", "settings", "ranks", "abilities", "bounty", "punish " + me, "f map", "f top", "duel"}) {
+            for (String c : new String[]{"guide", "missions", "settings", "ranks", "challenges", "profile", "titles", "enchants", "leaderboards", "daily", "sell", "weekly", "settings", "ranks", "abilities", "bounty", "punish " + me, "f map", "f top", "f", "f find", "f land", "f menu", "dash top", "webstats", "duel"}) {
                 ctx.runOnClient(mc -> { if (mc.screen != null) mc.screen.onClose(); });
                 ctx.waitTicks(10);
                 cmd(c);
