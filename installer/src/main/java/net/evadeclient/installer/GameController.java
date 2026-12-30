@@ -168,6 +168,7 @@ final class GameController implements GamePages.Actions {
      */
     private void checkProfile(List<Launcher.Instance> list, Launcher.Instance sel, long launched, long now) {
         if (sel == null || launched == 0) return;
+        if (!sel.full() && ProfileCheck.logSince(sel.dir, launched)) return; // 1.8.9 sends no heartbeat; its own log says it started
         GameState.Session s = GameState.readSession(sel.dir);
         boolean ok = s != null && s.started() >= launched && GameState.alive(s.pid());
         String why = null;

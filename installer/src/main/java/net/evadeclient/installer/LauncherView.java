@@ -92,6 +92,9 @@ public final class LauncherView extends JPanel {
         default void createInstance(String name, String copyFrom) {}
         /** Versions page: play Minecraft {@code mc} (its instance, made first when there's none). */
         default void playVersion(String mc) {}
+        default void signIn() {}
+        default void cancelSignIn() {}
+        default void signOut() {}
         default void rename(Launcher.Instance i, String name) {}
         default void duplicate(Launcher.Instance i) {}
         default void delete(Launcher.Instance i) {}
@@ -157,6 +160,10 @@ public final class LauncherView extends JPanel {
     net.evadeclient.clips.ui.App clips;
     /** The Clips pages, shown inside the Clips section (null until the window exists). */
     javax.swing.JComponent clipsHost;
+    /** Clips is still starting (the window opens first, Clips joins it a moment later). */
+    boolean clipsStarting;
+    /** Opens once the window has been painted for the first time. */
+    final java.util.concurrent.CountDownLatch painted = new java.util.concurrent.CountDownLatch(1);
     /** Which Clips page is open ("library", "record", "editor", "settings"). */
     String clipsPage = "library";
     /** Why Clips isn't available (shown on its page), or null. */
@@ -167,6 +174,10 @@ public final class LauncherView extends JPanel {
 
     // home: player, servers, notices, slides
     String playerName;
+    /** Microsoft sign-in: offered (Microsoft approved Evade's app), done, or waiting for the player in the browser. */
+    boolean signInOffered, signedIn, signingIn;
+    /** The last Play started the game itself, without the Minecraft Launcher. */
+    boolean startedDirectly;
     String playerUuid;
     Image playerFace;
     final Map<String, ServerPing.Status> serverStatus = new HashMap<>();
@@ -604,6 +615,13 @@ public final class LauncherView extends JPanel {
                 popup = new Popup(id, px, Math.max(12, py), pw, items);
             }
             case "play" -> { if (play == Play.IDLE || play == Play.ERROR || play == Play.NO_LAUNCHER) actions.play(); }
+            case "ms-signin" -> actions.signIn();
+            case "ms-cancel" -> actions.cancelSignIn();
+            case "account-menu" -> {
+                Rectangle r = hitMap.get(id);
+                popup = new Popup(id, r.x, r.y - 6 - 3 * 38 - 12, 220, new ArrayList<>(List.of(new String[]{"pop:acc-switch", "Switch account", ""},
+                        new String[]{"pop:acc-manage", "Manage on minecraft.net", ""}, new String[]{"pop:acc-out", "Sign out", ""})));
+            }
             case "play-again" -> actions.openLauncherAgain();
             case "play-done" -> { play = Play.IDLE; skipped = List.of(); }
             case "get-launcher" -> actions.openUrl(Launcher.GET_LAUNCHER);
@@ -749,7 +767,10 @@ public final class LauncherView extends JPanel {
         popup = null;
         if (extras.popup(what)) { repaint(); return; }
         if (tools.popup(what)) { repaint(); return; }
-        if (what.startsWith("sel:")) {
+        if (what.equals("acc-manage")) actions.manageAccount();
+        else if (what.equals("acc-switch")) actions.signIn();
+        else if (what.equals("acc-out")) actions.signOut();
+        else if (what.startsWith("sel:")) {
             for (Launcher.Instance i : instances) if (i.id.equals(what.substring(4))) actions.select(i);
         } else if (what.startsWith("copy:")) {
             Launcher.Instance foc = focused();
@@ -998,6 +1019,7 @@ public final class LauncherView extends JPanel {
         tools.paintDrag(g);
         if (takeover) paintSelfUpdate(g);
         g.dispose();
+        if (painted.getCount() > 0 && !snapshotting) { painted.countDown(); StartTrace.mark("first painting done"); }
     }
 
     /** The toast and the rail's labels go over everything, the embedded Clips pages included. */
@@ -1227,6 +1249,7 @@ public final class LauncherView extends JPanel {
         String text;
         Color dot;
         if (clipsBlocked) { text = "Clips needs attention"; dot = AMBER; }
+        else if (clipsStarting) { text = "Clips is starting"; dot = FAINT; }
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
         else {
             var st = clips.status;
@@ -1696,10 +1719,14 @@ public final class LauncherView extends JPanel {
         center(g, ellipsizeEnd(g, playerName != null ? playerName : "Not signed in", w - 40), x, (int) floor + 12, w, 30);
         g.setFont(inter.deriveFont(12f));
         g.setColor(playerName != null ? DIM : FAINT);
-        center(g, playerName != null ? "Minecraft account" : "Sign in once in the Minecraft Launcher", x, (int) floor + 40, w, 18);
+        center(g, signingIn ? "Finish signing in in your browser" : playerName != null ? "Minecraft account" : signInOffered ? "Sign in to start Minecraft from here" : "Sign in once in the Minecraft Launcher", x, (int) floor + 40, w, 18);
         int ix = x + 20, iw = w - 40, ry = y + h - 20 - 44 - 10 - 44;
-        if (playerName != null) {
-            ghostButton(g, "manage-account", ix, ry, iw - 54, 44, "Manage account", false, "gear");
+        if (signingIn || signInOffered && !signedIn) {
+            if (signingIn) ghostButton(g, "ms-cancel", ix, ry, iw, 44, "Cancel sign-in", false);
+            else ghostButton(g, "ms-signin", ix, ry, iw, 44, "Sign in with Microsoft", false, "user-plus");
+            ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
+        } else if (playerName != null) {
+            ghostButton(g, signedIn ? "account-menu" : "manage-account", ix, ry, iw - 54, 44, "Manage account", false, "gear");
             iconSquare(g, "friends-add", ix + iw - 44, ry, 44, "user-plus");
             ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
         } else {
@@ -2321,7 +2348,7 @@ public final class LauncherView extends JPanel {
             icon(g, "clip", box.x + box.width / 2, box.y + box.height / 2 - 52, 26, DIM);
             g.setFont(interBold.deriveFont(17f));
             g.setColor(TEXT);
-            center(g, clipsBlocked ? "Clips will open here" : clips == null ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
+            center(g, clipsBlocked ? "Clips will open here" : clips == null && !clipsStarting ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
             g.setFont(inter.deriveFont(13f));
             g.setColor(DIM);
             int ly = box.y + box.height / 2 + 34;
@@ -2414,7 +2441,7 @@ public final class LauncherView extends JPanel {
         g.drawString(ellipsizeEnd(g, stats, lw - cancelW), x, by + 30);
         g.setFont(inter.deriveFont(11.5f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, launching ? "It opens with this instance's profile already picked."
+        g.drawString(ellipsizeEnd(g, launching ? signedIn ? "Minecraft starts by itself in a moment." : "It opens with this instance's profile already picked."
                 : "Every file is checked first. Your worlds stay untouched.", lw), x, y + h - 28);
     }
 
@@ -2571,13 +2598,13 @@ public final class LauncherView extends JPanel {
         g.setStroke(new BasicStroke(1f));
         g.setFont(interBold.deriveFont(26f));
         g.setColor(TEXT);
-        g.drawString("Press Play in the Minecraft Launcher", x + 70, y + 58);
+        g.drawString(startedDirectly ? "Minecraft is starting" : "Press Play in the Minecraft Launcher", x + 70, y + 58);
         g.setFont(inter.deriveFont(13f));
         g.setColor(DIM);
-        g.drawString("“" + profileOf(playName) + "” is selected there. Sign in once if it asks.", x + 70, y + 82);
+        g.drawString(startedDirectly ? "Its window opens in a moment." : "“" + profileOf(playName) + "” is selected there. Sign in once if it asks.", x + 70, y + 82);
 
         // Short enough for the half-width cards at the launcher's smallest size (they were cut off with "...").
-        String[] steps = {"Press Play there", "Right Shift: Evade menu"};
+        String[] steps = {startedDirectly ? "Wait for its window" : "Press Play there", "Right Shift: Evade menu"};
         int sy = y + 108;
         for (int i = 0; i < steps.length; i++) {
             int sx = x + i * ((w - 240) / 2 + 6);
@@ -2596,12 +2623,12 @@ public final class LauncherView extends JPanel {
             g.setColor(AMBER);
             String s = skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
             g.drawString(ellipsizeEnd(g, s, w - 250), x, y + h - 28);
-        } else {
+        } else if (!startedDirectly) {
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(FAINT);
             g.drawString("If the Minecraft Launcher was already open, pick “" + profileOf(playName) + "” from the list next to Play.", x, y + h - 28);
         }
-        ghostButton(g, "play-again", x + w - 220, y + h - 96, 220, 36, "Open the launcher again", false);
+        if (!startedDirectly) ghostButton(g, "play-again", x + w - 220, y + h - 96, 220, 36, "Open the launcher again", false);
         textLink(g, "play-done", "Done", x + w - 110, y + h - 44, 0);
     }
 
@@ -2991,6 +3018,11 @@ public final class LauncherView extends JPanel {
                 {"inst-lights", "Dynamic lights", "Held torches light up the area"}};
         boolean packs = release == null || !release.packFeatures().isEmpty(), lights = release == null || release.dynamicLights() != null;
         boolean[] val = {i.perf, i.shaders, i.voice, i.packs, i.lights}, av = {perf, sh, voice, packs, lights};
+        if (!i.full()) {
+            rows = new String[0][];
+            rowLabel(g, ix, ry, rh, "Mods", "Evade is the only mod Minecraft " + i.mc + " needs: its FPS and PvP features are built in", false, iw);
+            ry += rh;
+        }
         // Rows tighten on small windows so the note and the buttons below stay clear (the last row is Optional extras).
         int oh = Math.max(40, Math.min(rh - 8, (y + h - 28 - 40 - 34 - ry) / (rows.length + 1)));
         for (int k = 0; k < rows.length; k++) {
@@ -3001,8 +3033,8 @@ public final class LauncherView extends JPanel {
             if (k == 1 && av[k]) tools.shaderPacks.paintRowButton(g, i, ix, ry, oh, iw); // the Shader packs chooser
             ry += oh;
         }
-        tools.paintExtrasRow(g, i, ix, ry, oh, iw);
-        ry += oh - 6;
+        if (i.full()) { tools.paintExtrasRow(g, i, ix, ry, oh, iw); ry += oh; }
+        ry -= 6;
         note(g, i.dirty ? "Changed: applied the next time you press Play with this instance." : "Changes apply the next time you press Play.", ix, ry + 26, iw, i.dirty);
 
         int by = y + h - 28 - 40, bw = (iw - 4 * 10) / 5;
@@ -3379,6 +3411,7 @@ public final class LauncherView extends JPanel {
                 {"Evade Client", mark, in != null ? in.evadeVersion() : "—", release != null ? release.evadeVersion() : "…"},
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
+        if (sel != null && !sel.full()) rows = java.util.Arrays.copyOf(rows, 2); // no Fabric API on 1.8.9
         // Sodium too (the mod players ask about most): the build in this instance and the one Evade was tested with.
         Object[] sodium = sodiumRow(sel);
         if (sodium != null) {
