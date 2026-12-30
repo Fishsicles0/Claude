@@ -64,11 +64,114 @@ final class DesignTest {
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
         if (part("knob")) knob(ctx);
+        if (part("studio")) studio(ctx);
         if (part("small")) small(ctx);
         if (part("accent")) accent(ctx);
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    private static net.evadeclient.cosmetics.WardrobeScreen wd(net.minecraft.client.Minecraft c) { return (net.evadeclient.cosmetics.WardrobeScreen) c.screen; }
+
+    /** Clicks one of the Wardrobe's controls with the mouse, then rests the pointer in the corner. */
+    private static void press(ClientGameTestContext ctx, String id) {
+        double[] at = ctx.computeOnClient(c -> wd(c).controlCentreForTest(id));
+        check(at != null, "Wardrobe studio: " + id + " is there");
+        if (at == null) return;
+        int gs = ctx.computeOnClient(c -> (int) c.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * gs, at[1] * gs);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.getInput().setCursorPos(3, 3);
+        ctx.waitTicks(2);
+    }
+
+    /** The Wardrobe as a photo studio: every light, pose and angle, the wheel, colours, finishes and ready-made looks. */
+    private static void studio(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+            net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+            net.evadeclient.cosmetics.CosmeticAssets.preloadBundled();
+        });
+        CosmeticsTest.loadSiteItems(ctx);
+        try {
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.WardrobeScreen.openFromCurrent());
+            ctx.waitTicks(5);
+            // A worn cape takes a colour and a finish; an item with its own colours refuses the colour.
+            ctx.runOnClient(c -> { var it = net.evadeclient.cosmetics.CosmeticsCatalog.get("chevron_standard"); wd(c).selectSlot(it.slot); wd(c).clickItem(it); });
+            ctx.waitTicks(20);
+            shot(ctx, "studio-day");
+            press(ctx, "tint:5");
+            // Finishes need a shader Minecraft 26 can't run yet: there the row is dimmed and the cape keeps its own.
+            boolean finishes = net.evadeclient.cosmetics.CosmeticFinish.available();
+            if (finishes) press(ctx, "finish:METAL");
+            var worn = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
+            check(worn != null && worn.color() == 0x3B82F6 && worn.finish() == (finishes ? net.evadeclient.cosmetics.CosmeticFinish.METAL : net.evadeclient.cosmetics.CosmeticFinish.STANDARD),
+                    "Wardrobe studio: one tap colours the cape blue" + (finishes ? ", one more makes it metallic (" : " (finishes are off here, ") + worn + ")");
+            ctx.waitTicks(10);
+            shot(ctx, "studio-metal");
+            boolean saved = ctx.computeOnClient(c -> { try { return java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade/wardrobe.json")).contains("metal"); } catch (java.io.IOException e) { return false; } });
+            if (finishes) check(saved, "Wardrobe studio: the finish is saved with what you wear");
+            press(ctx, "unmake");
+            var plain = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
+            check(plain != null && plain.finish() == net.evadeclient.cosmetics.CosmeticFinish.STANDARD && plain.color() == 0xE11D2E, "Wardrobe studio: Reset puts it back as it was made (" + plain + ")");
+            press(ctx, "tint:own");
+            ctx.waitTicks(10);
+            shot(ctx, "studio-picker");
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            // Lights, poses and angles, by mouse.
+            String[][] views = {{"NIGHT", "SPRINT", "SIDE"}, {"NETHER", "SNEAK", "FRONT"}, {"END", "FLY", "CAPE"}, {"DAY", "IDLE", "HEAD"}};
+            for (String[] v : views) {
+                press(ctx, "light:" + v[0]);
+                press(ctx, "pose:" + v[1]);
+                press(ctx, "angle:" + v[2]);
+                ctx.waitTicks(25);
+                String now = ctx.computeOnClient(c -> wd(c).studio().light() + "," + wd(c).studio().pose() + "," + wd(c).studio().angle());
+                check(now.equals(String.join(",", v)), "Wardrobe studio: light, pose and angle follow the click (" + now + ")");
+                shot(ctx, "studio-" + v[0].toLowerCase(java.util.Locale.ROOT) + "-" + v[1].toLowerCase(java.util.Locale.ROOT));
+            }
+            press(ctx, "angle:FRONT");
+            ctx.waitTicks(20);
+            float before = ctx.computeOnClient(c -> wd(c).studio().zoom());
+            ctx.getInput().setCursorPos(420, 520);
+            ctx.getInput().scroll(3);
+            ctx.waitTicks(20);
+            float after = ctx.computeOnClient(c -> wd(c).studio().zoom());
+            check(after > before * 1.3f && after < before * 1.5f, "Wardrobe studio: the wheel over the figure zooms in (" + before + " to " + after + ")");
+            // Ready-made looks: five cards, one click wears one, Undo is on the toast, saved outfits stay.
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.saveOutfit(0, "Mine"));
+            press(ctx, "kind:LOOKS");
+            press(ctx, "angle:BACK");
+            ctx.waitTicks(25);
+            shot(ctx, "studio-looks");
+            press(ctx, "look:tournament");
+            String look = ctx.computeOnClient(c -> { var l = net.evadeclient.cosmetics.Wardrobe.equipped(); var o = net.evadeclient.cosmetics.Wardrobe.outfit(0);
+                return l.all().size() + "," + (l.get(net.evadeclient.cosmetics.Slot.CAPE) == null ? "" : l.get(net.evadeclient.cosmetics.Slot.CAPE).id()) + "," + (o == null ? "" : o.loadout().get(net.evadeclient.cosmetics.Slot.CAPE).id()); });
+            check(look.equals("2,smls_cape,chevron_standard"), "Wardrobe studio: a ready-made look is worn and the saved outfit stays (" + look + ")");
+            for (var l : net.evadeclient.cosmetics.ReadyLook.ALL) {
+                int n = ctx.computeOnClient(c -> l.loadout().all().size());
+                check(n == l.items().size(), "Wardrobe studio: every item of " + l.name() + " exists, one per slot (" + n + " of " + l.items().size() + ")");
+            }
+            ctx.runOnClient(c -> wd(c).wearLook(net.evadeclient.cosmetics.ReadyLook.get("showcase")));
+            ctx.waitTicks(25);
+            shot(ctx, "studio-showcase");
+            ctx.runOnClient(c -> { cs().theme.set("Clean Light"); cs().applyTheme(); });
+            ctx.waitTicks(15);
+            shot(ctx, "studio-light-theme");
+            ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+            for (int[] z : new int[][]{{1280, 720, 0}, {854, 480, 0}, {3840, 2160, 0}}) {
+                size(ctx, z[0], z[1], z[2]);
+                ctx.getInput().setCursorPos(2, 2);
+                ctx.waitTicks(15);
+                shot(ctx, "studio-" + z[0] + "x" + z[1]);
+            }
+        } finally {
+            size(ctx, 1920, 1080, 2);
+            ctx.setScreen(() -> null);
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
+        }
     }
 
     /** Every menu page in a very small window, in English and in the two languages with the longest words. */

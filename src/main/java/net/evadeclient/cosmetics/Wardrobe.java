@@ -97,15 +97,18 @@ public final class Wardrobe {
 
     // ------------------------------------------------------------------ changes
 
-    /** Wear {@code id} in {@code slot} (null takes it off), {@code color} RGB or -1. Owned items only. Render thread. */
-    public static boolean equip(Slot slot, String id, int color) {
+    /** Wear {@code id} in {@code slot} (null takes it off), {@code color} RGB or -1, made the way it was made. */
+    public static boolean equip(Slot slot, String id, int color) { return equip(slot, id, color, CosmeticFinish.STANDARD); }
+
+    /** The same with a {@code finish} (matte, metallic...). Owned items only. Render thread. */
+    public static boolean equip(Slot slot, String id, int color, CosmeticFinish finish) {
         if (id != null) {
             CosmeticItem it = CosmeticsCatalog.get(id);
             if (it == null || it.slot != slot || !owns(id)) return false;
             if (!it.colourable) color = -1;
         }
-        equipped = equipped.with(slot, id == null ? null : new Loadout.Worn(id, color));
-        sync(slot, id, color);
+        equipped = equipped.with(slot, id == null ? null : new Loadout.Worn(id, color, finish));
+        sync(slot, equipped.get(slot));
         save();
         return true;
     }
@@ -117,7 +120,7 @@ public final class Wardrobe {
             if (w != null && !owns(w.id())) continue;
             if (w == null ? now == null : w.equals(now)) continue;
             equipped = equipped.with(s, w);
-            sync(s, w == null ? null : w.id(), w == null ? -1 : w.color());
+            sync(s, w);
         }
         save();
     }
@@ -177,14 +180,13 @@ public final class Wardrobe {
      * Tells evadeclient.com (others see it from there), then asks /me once the last change of a batch has landed.
      * Test mode keeps it on this PC.
      */
-    private static void sync(Slot slot, String id, int color) {
+    private static void sync(Slot slot, Loadout.Worn sent) {
         if (testMode) return;
         unsent.add(slot);
         unsentBy = account();
         if (!CosmeticsApi.signedIn() || !CosmeticsEngine.allowed()) return;
-        Loadout.Worn sent = id == null ? null : new Loadout.Worn(id, color);
         pendingSyncs++;
-        CosmeticsApi.equip(slot, id, color).whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
+        (sent == null ? CosmeticsApi.equip(slot, null, -1) : CosmeticsApi.equip(slot, sent.id(), sent.color(), sent.finish())).whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             pendingSyncs--;
             // Confirmed, or refused for good (not "sign in first" or "slow down"): nothing left to send for it.
             if ((err == null || refused(err)) && java.util.Objects.equals(equipped.get(slot), sent) && unsent.remove(slot)) save();
@@ -254,7 +256,7 @@ public final class Wardrobe {
                 if (pendingSyncs == 0) for (Slot s : EnumSet.copyOf(unsent)) {
                     Loadout.Worn w = mine.get(s);
                     if (w != null && !owns(w.id())) { unsent.remove(s); equipped = equipped.with(s, null); continue; }
-                    sync(s, w == null ? null : w.id(), w == null ? -1 : w.color());
+                    sync(s, w);
                 }
             }
         }
@@ -330,7 +332,7 @@ public final class Wardrobe {
                 CosmeticItem it = CosmeticsCatalog.get(e.getValue().id());
                 if (it == null) { all = false; continue; }
                 if (it.slot != e.getKey() || !owns(it.id)) continue;
-                next = next.with(e.getKey(), new Loadout.Worn(it.id, it.colourable ? e.getValue().color() : -1));
+                next = next.with(e.getKey(), new Loadout.Worn(it.id, it.colourable ? e.getValue().color() : -1, e.getValue().finish()));
             }
             if (q.has("clear") && q.get("clear").isJsonArray()) {
                 for (JsonElement c : q.getAsJsonArray("clear")) {
@@ -344,7 +346,7 @@ public final class Wardrobe {
                 Loadout.Worn w = next.get(s), was = now.get(s);
                 if (w == null ? was == null : w.equals(was)) continue;
                 equipped = equipped.with(s, w);
-                sync(s, w == null ? null : w.id(), w == null ? -1 : w.color());
+                sync(s, w);
             }
             save();
             if (all) Files.deleteIfExists(f);

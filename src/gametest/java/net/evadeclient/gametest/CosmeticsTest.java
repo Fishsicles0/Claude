@@ -791,7 +791,7 @@ public final class CosmeticsTest {
         loadSiteItems(ctx);
     }
 
-    private static void loadSiteItems(ClientGameTestContext ctx) {
+    static void loadSiteItems(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
             try {
                 Path dir = Path.of("").toAbsolutePath();
