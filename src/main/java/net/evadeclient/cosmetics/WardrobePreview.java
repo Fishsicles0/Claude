@@ -156,7 +156,7 @@ public final class WardrobePreview {
                 model.setupAnim(st.player());
                 int light = LightTexture.FULL_BRIGHT;
                 //#if MC26
-                //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0);
+                //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | st.data().light, null, 0);
                 //$$ CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.QueueSink(out), light);
                 //#else
                 model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | st.data().light);
