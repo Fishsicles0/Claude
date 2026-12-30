@@ -56,7 +56,7 @@ final class EvadeShadersTest {
         String other = System.getProperty("evade.shadershots.pack", ""); // an older copy of the pack, for before/after shots
         if (!other.isEmpty()) return Path.of(other);
         Path p = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        for (int i = 0; i < 5 && p != null; i++, p = p.getParent()) {
+        for (; p != null; p = p.getParent()) {
             Path c = p.resolve("shaders/evade-shaders");
             if (Files.isDirectory(c.resolve("shaders"))) return c;
         }
@@ -142,10 +142,13 @@ final class EvadeShadersTest {
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         Path src = packSource();
-        if (!ctx.computeOnClient(c -> ShaderSwitch.irisLoaded()) || src == null) {
-            EvadeClient.LOG.info("[gametest] SKIP: Evade Shaders check (Iris or the pack source not available)");
+        if (!ctx.computeOnClient(c -> ShaderSwitch.irisLoaded())) {
+            EvadeClient.LOG.info("[gametest] SKIP: Evade Shaders check (Iris is not loaded)");
             return;
         }
+        // Not a skip: a run that never found the pack must not end green.
+        check(src != null, "The Evade Shaders source is found from the run folder (or set -Devade.shadershots.pack)");
+        if (src == null) return;
         String before = ctx.computeOnClient(c -> ShaderSwitch.enabled() ? ShaderSwitch.selectedPack().orElse(null) : null);
         try {
             installPack(ctx, src);
