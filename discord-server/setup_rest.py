@@ -182,7 +182,7 @@ class Setup:
                 if ctype == VOICE:
                     body["user_limit"] = spec.get("user_limit", 0)
                 else:
-                    body["topic"] = spec.get("topic", "")
+                    body["topic"] = self.topic(spec)
                     body["rate_limit_per_user"] = spec.get("slowmode", 0)
                 if ctype == FORUM:
                     body["available_tags"] = [{"name": t} for t in spec.get("tags", [])][:20]
@@ -325,6 +325,11 @@ class Setup:
             self.warn(f"onboarding failed: {e}")
 
     # Posts
+    def topic(self, spec):
+        """The channel's topic with #channel-key as a link, also for channels this run hasn't reached yet."""
+        ids = self.state.get("channels", {})
+        return re.sub(r"#([a-z0-9-]+)", lambda m: f"<#{ids[m[1]]}>" if m[1] in ids else m[0], spec.get("topic", ""))
+
     def mention(self, text):
         return re.sub(r"#([a-z0-9-]+)",
                       lambda m: f"<#{self.channels[m[1]]['id']}>" if m[1] in self.channels else m[0], text)

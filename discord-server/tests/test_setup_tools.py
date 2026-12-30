@@ -72,5 +72,13 @@ class ReleaseText(unittest.TestCase):
                          ["26.3", "1.21.11", "1.8.9"])
 
 
+class Topics(unittest.TestCase):
+    def test_channel_links_stay_links(self):
+        s = setup_rest.Setup.__new__(setup_rest.Setup)
+        s.state = {"channels": {"create-ticket": 7}}
+        self.assertEqual("In <#7> or #nowhere", s.topic({"topic": "In #create-ticket or #nowhere"}))
+        self.assertEqual("", s.topic({}))
+
+
 if __name__ == "__main__":
     unittest.main()
