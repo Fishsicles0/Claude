@@ -2120,6 +2120,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         server.runCommand("summon text_display 2 -58 50 {text:\"hologram\"}");
         server.runCommand("summon armor_stand 4 -60 50 {CustomName:\"stand\",CustomNameVisible:1b}");
         ctx.waitTicks(10);
+        List<String> culledInfoKinds = new java.util.concurrent.CopyOnWriteArrayList<>();
         int[] info = ctx.computeOnClient(c -> {
             perf.entityDistance.set(16.0);
             var cam = c.gameRenderer.getMainCamera().position();
@@ -2129,12 +2130,15 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         || e instanceof net.minecraft.world.entity.Display.TextDisplay
                         || e instanceof net.minecraft.world.entity.decoration.ArmorStand)) continue;
                 seen++;
-                if (perf.cullEntity(e, cam.x, cam.y, cam.z)) culledInfo++;
+                if (perf.cullEntity(e, cam.x, cam.y, cam.z)) {
+                    culledInfo++;
+                    culledInfoKinds.add(e.getType().toShortString() + (e instanceof net.minecraft.world.entity.decoration.ItemFrame f ? " holding " + f.getItem() + (f.hasFramedMap() ? " with map" : "") : " name shown " + e.isCustomNameVisible()));
+                }
             }
             perf.entityDistance.set(distance);
             return new int[]{seen, culledInfo};
         });
-        check(info[0] >= 3 && info[1] == 0, "Entity Culling keeps map art, holograms and name tags (" + info[0] + " seen, " + info[1] + " culled)");
+        check(info[0] >= 3 && info[1] == 0, "Entity Culling keeps map art, holograms and name tags (" + info[0] + " seen, " + info[1] + " culled" + (culledInfoKinds.isEmpty() ? "" : " " + culledInfoKinds) + ")");
         server.runCommand("kill @e[type=cow]");
         server.runCommand("kill @e[type=item_frame]");
         server.runCommand("kill @e[type=text_display]");
@@ -3854,6 +3858,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 shot.run();
             }
             for (int i = 0; i < 8; i++) shot.run();
+            ctx.waitTick(); // some versions hand mouse moves over in a real frame only, and pictures alone run none
             if (to == path[0]) moved = ctx.computeOnClient(c -> {
                 var e = EvadeClient.modules.hudElements().get(el[0]);
                 return e.x != el[1] || e.y != el[2];
