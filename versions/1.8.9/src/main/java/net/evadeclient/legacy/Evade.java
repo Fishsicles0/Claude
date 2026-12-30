@@ -74,6 +74,7 @@ public final class Evade {
         Config c = new Config(mc.runDirectory);
         c.load();
         config = c;
+        LauncherBridge.start(mc.runDirectory);
         LogManager.getLogger("Evade").info("Evade {} for Minecraft 1.8.9: {} mods", version, MODULES.size());
     }
 
@@ -89,6 +90,14 @@ public final class Evade {
         if (config == null) return;
         if (mc.player != null && mc.world != null && !mc.isPaused()) for (Module m : MODULES) if (m.on()) m.tick();
         if (++saveTimer >= 100) { saveTimer = 0; config.save(); }
+        if (saveTimer % 20 == 0) LauncherBridge.update(mc);
+    }
+
+    /** The game is closing normally. */
+    public static void stop() {
+        if (config == null) return;
+        config.save();
+        LauncherBridge.closing();
     }
 
     /** A key or button went down in the game (no screen open). */

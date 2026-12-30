@@ -345,6 +345,10 @@ public final class SelfTest implements ClientModInitializer {
         check("position and size are saved", f.size.get() > 1 && Math.abs(f.x(mc.width / 2f) - 343) < 12, f.size.get() + " at " + f.x(mc.width / 2f));
         run(() -> { f.size.reset(); f.resetPosition(); mc.setScreen(null); });
 
+        // ---- what the launcher reads
+        String beat = new String(java.nio.file.Files.readAllBytes(new File(mc.runDirectory, ".evade/session.json").toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        check("the launcher sees the game and its world", beat.contains("\"state\":\"singleplayer\"") && beat.contains("\"world\":\"Evade Test\"") && beat.contains("\"worldFolder\":\"evade-test-") && beat.contains("\"ended\":0"), beat);
+
         // ---- what it costs
         run(() -> { mc.options.maxFramerate = 260; mc.options.vsync = false; org.lwjgl.opengl.Display.setVSyncEnabled(false); });
         ticks(20);
