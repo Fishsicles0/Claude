@@ -21,6 +21,20 @@ public abstract class InactivityFpsLimiterMixin {
     @Shadow @Final private Minecraft minecraft;
 
     /**
+     * A benchmark flies the camera with nobody touching the keys. The game's own cap (30 FPS after a minute without
+     * input, 10 after ten) would then be what it measures, so a running benchmark counts as somebody playing.
+     */
+    @Inject(method = "getFramerateLimit", at = @At("HEAD"))
+    private void evade$measuring(CallbackInfoReturnable<Integer> cir) {
+        if (evade$benchmarking()) latestInputTime = Util.getMillis();
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean evade$benchmarking() {
+        return net.evadeclient.util.Benchmark.running() || net.evadeclient.util.BenchmarkScene.running();
+    }
+
+    /**
      * Performance: idle at a low frame rate while the window isn't focused, or after a while with no input
      * (AFK), and even lower than the game's own 10 FPS while minimised. Nothing on screen needs a high frame rate
      * then, so this saves power and heat; it snaps back the moment you touch a key or the mouse.
@@ -40,8 +54,7 @@ public abstract class InactivityFpsLimiterMixin {
         if (minecraft.getWindow().isIconified()) fps = Math.min(fps, p.minimisedCap(minecraft.level != null));
         // A benchmark flies the camera with nobody touching the keys: an AFK or tabbed-out cap there would measure
         // the cap, not the game (a 60 second .bench scene used to drop to the AFK frame rate for its last seconds).
-        boolean measuring = net.evadeclient.util.Benchmark.running() || net.evadeclient.util.BenchmarkScene.running();
-        if (!measuring && options.inactivityFpsLimit().get() == InactivityFpsLimit.AFK) {
+        if (!evade$benchmarking() && options.inactivityFpsLimit().get() == InactivityFpsLimit.AFK) {
             if (p.unfocusedCap.get() && !minecraft.isWindowActive()) fps = Math.min(fps, p.unfocusedFps.getInt());
             if (p.afkCap.get() && Util.getMillis() - latestInputTime > p.afkSeconds.get() * 1000) fps = Math.min(fps, p.afkFps.getInt());
         }
