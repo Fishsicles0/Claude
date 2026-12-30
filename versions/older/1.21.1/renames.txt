@@ -179,3 +179,27 @@ re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDa
 @GameRendererMixin.java re: private float evade\$captureFov\(float fov\) => private double evade\$captureFov(double fov)
 @GameRendererMixin.java re: Projection\.fov = fov; => Projection.fov = (float) fov;
 @GameRendererMixin.java re: LevelRenderer;tickParticles\( => LevelRenderer;tickRain(
+
+# ---- tests
+re: ^import net\.minecraft\.network\.protocol\.game\.ServerboundPickItemFromBlockPacket; => ""
+@SchematicsTest.java ServerboundPickItemFromBlockPacket -> net.minecraft.network.protocol.game.ServerboundPickItemPacket
+@AllContentTest.java re: ^import net\.minecraft\.client\.renderer\.item\.ItemStackRenderState; => ""
+@AllContentTest.java re: , ItemStackRenderState state, => , Object state,
+@AllContentTest.java re: var state = new ItemStackRenderState\(\); => Object state = null;
+@AllContentTest.java re: c\.getItemModelResolver\(\) => c.getItemRenderer()
+@AllContentTest.java re: resolver\.updateForTopItem\(state, stack, where, false, c\.level, c\.player, 0\); => resolver.getModel(stack, c.level, c.player, 0).getTransforms().getTransform(where);
+@WorkSkipTest.java,FlightTest.java re: \.getOrThrow\(WorldPresets\.NORMAL\) => .getHolderOrThrow(WorldPresets.NORMAL)
+@WorkSkipTest.java,FlightTest.java,TenXTest.java,EvadeClientGameTest.java re: c\.options\.inactivityFpsLimit\(\)\.set\(net\.minecraft\.client\.InactivityFpsLimit\.\w+\); => ""
+@FpsPassTest.java re: ^\s*(var option = c\.options\.inactivityFpsLimit\(\)|var old = option\.get\(\)|option\.set\(.*\)); => ""
+@EvadeClientGameTest.java,PerfV25Test.java,FpsPassTest.java re: c\.getFramerateLimitTracker\(\) => TestCompat.limiter(c)
+@EvadeClientGameTest.java re: ^\s*check\(afk\[2\] > afk\[3\].* => ""
+@EvadeClientGameTest.java re: c\.player\.input\.keyPresses\.sprint\(\) => TestCompat.sprint(c)
+@EvadeClientGameTest.java re: c\.player\.input\.keyPresses\.shift\(\) => c.player.input.shiftKeyDown
+@EvadeClientGameTest.java,SiteScenes.java re: addCooldown\(new (?:net\.minecraft\.world\.item\.)?ItemStack\(((?:net\.minecraft\.world\.item\.)?Items\.\w+)\) => addCooldown($1
+@EvadeClientGameTest.java re: removeCooldown\(net\.minecraft\.resources\.ResourceLocation\.withDefaultNamespace\("ender_pearl"\)\) => removeCooldown(Items.ENDER_PEARL)
+@EvadeClientGameTest.java re: removeCooldown\(net\.minecraft\.resources\.ResourceLocation\.withDefaultNamespace\("wind_charge"\)\) => removeCooldown(Items.WIND_CHARGE)
+@EvadeClientGameTest.java re: TutorialToast\(c\.font, => TutorialToast(
+@EmoteExtrasTest.java re: model\.setupAnim\(new PlayerRenderState\(\)\); => net.evadeclient.older.DrawnMob.resetRoot(); net.evadeclient.older.DrawnMob.rest(model);
+@EmoteExtrasTest.java re: model\.root\(\) => net.evadeclient.older.DrawnMob.ROOT
+@CosmeticsTest.java re: c\.getEntityRenderDispatcher\(\)\.getRenderer\(c\.player\)\.createRenderState\(c\.player, 1f\) => net.evadeclient.older.state.States.create(c.player, 1f)
+@FasterCraftTest.java re: \(\(net\.minecraft\.world\.inventory\.AbstractCraftingMenu\) c\.player\.containerMenu\)\.getResultSlot\(\) => c.player.containerMenu.getSlot(0)
