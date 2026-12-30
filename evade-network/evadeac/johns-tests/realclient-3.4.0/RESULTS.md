@@ -27,6 +27,8 @@ Caught with the final code: speed 1.05, glide, fly, air speed 1.1 and ignored kn
 
 "FAIR new chest then hit" is not counted: its test player hits a mob it does not look at, and EvadeAC notices that, rightly. The list ran on a build that still took the nearest place for reach; the sharper reach was added after it and tested with the reach and fight tests above.
 
+The finished 3.4.0 jar then ran all fair and all combat tests of the list again. Every cheat was caught. "FAIR chores" gave an Inventory Move alert there, rightly: the test player had opened a chest by accident and its script kept holding the walk keys, which the game doesn't do. With a test player that closes the chest it stayed quiet.
+
 | Test | Alerts (up to three) |
 |---|---|
 | FAIR walk | quiet |
