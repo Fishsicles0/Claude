@@ -156,7 +156,7 @@ public final class ApiPaste {
         }
         if (count == 0) { done.accept("There's nothing to paste."); return false; }
         long max = maxBlocks > 0 ? maxBlocks : 10_000_000L;
-        if (count > max) { done.accept(String.format("That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
+        if (count > max) { done.accept(String.format(java.util.Locale.ROOT, "That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
         BlockPos o = p.origin();
         int id = nextId++;
         JsonObject begin = new JsonObject();
@@ -170,7 +170,7 @@ public final class ApiPaste {
         int gen = ++generation;
         progress = 0;
         status = "Getting the paste ready...";
-        done.accept(String.format("Sending %,d blocks to the server...", count));
+        done.accept(String.format(java.util.Locale.ROOT, "Sending %,d blocks to the server...", count));
         // The box in placed order, then the codec: off the game thread (a big build takes a few hundred ms).
         Placement snap = new Placement(s, p.file, p.origin());
         snap.setMirror(p.mirror());

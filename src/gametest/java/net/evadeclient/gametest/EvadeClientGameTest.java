@@ -33,8 +33,14 @@ import java.util.Locale;
  * (that would deadlock). Inside those lambdas, modules and settings are changed directly.
  */
 public class EvadeClientGameTest implements FabricClientGameTest {
-    /** {@code -Devade.suites=MenuV3Test,testHud}: only these parts of the full run (two halves can run side by side). */
+    /** Whether the run has reached the cosmetics, the start of its second half. */
+    private static boolean secondHalf;
+
+    /** {@code -Devade.suites=MenuV3Test,testHud}: only these parts of the full run (two halves can run side by side).
+     *  {@code -Devade.secondhalf=true}: only the parts from the cosmetics on. */
     private static boolean want(String part) {
+        if (part.equals("CosmeticsTest")) secondHalf = true;
+        if (Boolean.getBoolean("evade.secondhalf") && !secondHalf && !part.equals("start")) return false;
         String only = System.getProperty("evade.suites");
         return only == null || java.util.List.of(only.split(",")).contains(part);
     }
