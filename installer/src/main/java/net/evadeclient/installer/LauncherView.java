@@ -1445,7 +1445,7 @@ public final class LauncherView extends JPanel {
     private void paintHeroCard(Graphics2D g, Launcher.Instance sel, int x, int y, int w, int h) {
         int r = Obsidian.R_LG;
         // e1: the hero floats over the page (wide ambient shadow, tight contact one)
-        Obsidian.elevate(g, x, y, w, h, r, Obsidian.E1, 0);
+        Obsidian.layer(g, "hero", x, y, w, h, 160, b -> Obsidian.elevate(b, x, y, w, h, r, Obsidian.E1, 0));
         // the graded artwork, cross-fading from the previous picture (each picture's graded layer is cached; the
         // grade is the same for both, so fading the layers equals grading the fade)
         long age = System.currentTimeMillis() - slideAt;
@@ -2055,7 +2055,11 @@ public final class LauncherView extends JPanel {
             Shape was = g.getClip();
             g.clip(box);
             g.clipRect(cx, top, cw, ih);
-            if (img != null) cover(g, img, cx, top, cw, ih, 0.5);
+            Image pic = img;
+            if (img != null) Obsidian.layer(g, java.util.Arrays.asList("news", img), cx, top, cw, ih, 0, b -> {
+                b.clipRect(cx, top, cw, ih);
+                cover(b, pic, cx, top, cw, ih, 0.5);
+            });
             g.setColor(new Color(9, 10, 13, Math.round(70 - 40 * t)));
             g.fillRect(cx, top, cw, ih);
             g.setClip(was);

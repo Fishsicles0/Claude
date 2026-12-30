@@ -291,6 +291,7 @@ final class LauncherApp implements LauncherView.Actions {
         if (!keepsRunning()) { quit(); return; }
         if (frame != null) frame.setVisible(false);
         if (clipsPages != null) clipsPages.hidden();
+        Obsidian.dropLayers();
         view.clipsPage = "library";
         if (clips != null && !clips.settings.shownTrayHint) {
             tray.displayMessage("Evade is still running", "Instant replay keeps going. Right-click the tray icon to quit.", TrayIcon.MessageType.INFO);
