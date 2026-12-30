@@ -116,6 +116,7 @@ public final class ModuleIcons {
         put("hub:ruler", "Reach Display");
         put("hub:apple", "Saturation");
         put("hub:heart", "Mount HUD");
+        put("hub:sword", "Target HUD");
         put("hub:chest", "Pickup Feed");
         put("keyboard", "Hotbar Keys");
         put("hub:ruler", "Height Limit");

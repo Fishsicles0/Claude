@@ -57,7 +57,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private static Module selected;
     /** Sort the module list A-Z instead of the curated order (kept for the session). */
     private static boolean sortAz;
-    /** The list filter (All, On, Off, Pinned); kept while the menu is open, like the search. */
+    /** The list filter (All, On, Off, Favourites, Recently changed); kept while the menu is open, like the search. */
     private String filter = "All";
     /** The screen to go back to when the menu was opened from another one (the HUD editor's right-click). */
     private Screen returnTo;
@@ -108,8 +108,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** Small windows (under 1.25 device px per design px at full size) get the compact layout: a smaller canvas
      *  drawn larger, an icon rail instead of the sidebar, no row descriptions, larger names. */
     private boolean compact;
-    /** Window open: fade (dur.quick) while it grows from 97% and rises 10 px (dur.slow); close: 120 ms. */
-    private static final double OPEN_FADE_MS = Motion.DUR_QUICK, OPEN_MOVE_MS = Motion.DUR_SLOW, CLOSE_MS = 120;
+    /** Window open: fade (dur.quick) while it grows from 97% and rises 10 px (dur.slow); close: 140 ms. */
+    private static final double OPEN_FADE_MS = Motion.DUR_QUICK, OPEN_MOVE_MS = Motion.DUR_SLOW, CLOSE_MS = Motion.DUR_FAST;
 
     public EvadeMenu() {
         super(Component.literal("Evade"));
@@ -188,7 +188,28 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override public Module selected() { return selected; }
     @Override public String search() { return SearchField.text(kit, SEARCH); }
     @Override public String filter() { return filter; }
-    @Override public void filter(String f) { if (!f.equals(filter)) { filter = f; scroll.reset(); } }
+    @Override
+    public void filter(String f) {
+        if (f.equals(filter)) return;
+        if (f.equals(ModsPage.RECENT)) recent = readRecent();
+        filter = f;
+        scroll.reset();
+    }
+
+    /** The mods changed lately, newest first: read when the filter is picked, so the list holds still while you use it. */
+    private List<Module> recent = List.of();
+    @Override public List<Module> recent() { return recent; }
+
+    /** From the settings history of the profile in use (switched on or off, a setting, a key or a HUD position). */
+    private static List<Module> readRecent() {
+        EvadeClient.config.save(); // so what was just switched counts
+        java.util.LinkedHashSet<Module> out = new java.util.LinkedHashSet<>();
+        for (var c : EvadeClient.config.history.changes(EvadeClient.profiles.active())) {
+            Module m = EvadeClient.modules.get(c.module());
+            if (m != null && m.getCategory() != Category.CLIENT) out.add(m);
+        }
+        return new ArrayList<>(out);
+    }
     @Override public boolean sortAz() { return sortAz; }
     @Override public void sortAz(boolean on) { if (on != sortAz) { sortAz = on; scroll.reset(); } }
     @Override public ColorPicker picker() { return picker; }
@@ -199,6 +220,21 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     private int closeX() { return wx + ww - 16 - 20; }
+
+    /** Performance & Settings shows the Performance mod's settings instead of the client's own (kept for the session). */
+    private static boolean performance;
+    @Override public boolean performanceTab() { return performance; }
+
+    @Override
+    public void performanceTab(boolean on) {
+        if (on == performance) return;
+        settingsPage.leave();
+        performance = on;
+        pageChanged(on ? 1 : -1);
+        scroll.reset();
+    }
+
+    private static Module performanceMod() { return EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class); }
 
     // ------------------------------------------------------------------ text cache
 
@@ -243,14 +279,15 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** The page whose modules the list shows: a search looks through every category. */
     private MenuPage listPage() { return search().isBlank() ? page : MenuPage.ALL; }
 
-    /** Modules to show, after the search box, the All / On / Off / Pinned filter and the A-Z sort. */
+    /** Modules to show, after the search box, the filter and the A-Z sort. */
     @Override
     public List<Module> visibleModules() {
         List<Module> list = modulesFor(listPage(), search());
         switch (filter) {
             case "On" -> list.removeIf(mod -> !mod.isEnabled());
             case "Off" -> list.removeIf(Module::isEnabled);
-            case "Pinned" -> list.removeIf(mod -> !net.evadeclient.config.MenuState.isPinned(mod));
+            case ModsPage.FAVOURITES -> list.removeIf(mod -> !net.evadeclient.config.MenuState.isPinned(mod));
+            case ModsPage.RECENT -> { list.retainAll(recent); if (search().isBlank()) list.sort(Comparator.comparingInt(recent::indexOf)); return list; }
             default -> { }
         }
         if (sortAz) list.sort(Comparator.comparing(Module::getName, String.CASE_INSENSITIVE_ORDER));
@@ -358,8 +395,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     private WindowState closeFrom = AT_REST;
 
     /**
-     * The window's open or close animation at {@code now}. Full: fades in over 150 ms while it grows from 97% and
-     * rises 10 px over 320 ms (ease.standard); closes in 120 ms, shrinking 1.5% and sinking 6 px (ease.exit). Reduced:
+     * The window's open or close animation at {@code now}. Full: fades in over 160 ms while it grows from 97% and
+     * rises 10 px over 240 ms (easeOutBack: it settles from just past full size); closes in 140 ms, shrinking 1.5% and sinking 6 px (ease.exit). Reduced:
      * the same fades with no movement. Off: simply there.
      */
     private WindowState windowState(double now) {
@@ -375,8 +412,8 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (now < openedAt) openedAt = now - OPEN_MOVE_MS;
         float a = Motion.standard(Motion.clamp01((float) ((now - openedAt) / Math.min(OPEN_FADE_MS, Motion.duration((int) OPEN_FADE_MS)))));
         if (!full) return a >= 1f ? AT_REST : new WindowState(a, 1f, 0f);
-        float p = Motion.standard(Motion.clamp01((float) ((now - openedAt) / OPEN_MOVE_MS)));
-        return p >= 1f && a >= 1f ? AT_REST : new WindowState(a, 0.97f + 0.03f * p, (1f - p) * 10f);
+        float p = Motion.outBack(Motion.clamp01((float) ((now - openedAt) / OPEN_MOVE_MS)));
+        return now - openedAt >= OPEN_MOVE_MS && a >= 1f ? AT_REST : new WindowState(a, 0.97f + 0.03f * p, (1f - p) * 10f);
     }
 
     // ---- fitting the screen: menu units to GUI units, and screen pixels per menu pixel
@@ -488,7 +525,7 @@ public class EvadeMenu extends Screen implements MenuHost {
             }
             try {
                 if (selected != null) settingsPage.render(kit, selected, true);
-                else if (page == MenuPage.SETTINGS) settingsPage.render(kit, settings(), false);
+                else if (page == MenuPage.SETTINGS) settingsPage.render(kit, performance ? performanceMod() : settings(), false);
                 else if (page == MenuPage.PROFILES) profilesPage.render(kit);
                 else if (page == MenuPage.FRIENDS) friendsPage.render(kit);
                 else modsPage.render(kit);
@@ -508,31 +545,28 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     /**
-     * The window: e1 glass with its ambient and contact shadows, a specular rim that follows the cursor, a faint
-     * accent light leaking from below, the darker sidebar plate and the hairline between them.
+     * The window: e1 with its ambient and contact shadows, a specular rim that follows the cursor, the darker
+     * sidebar plate and the hairline between them.
      */
     private void drawWindow(GuiGraphics ctx, int mouseX, int mouseY) {
         int x2 = wx + ww, y2 = wy + wh;
-        // Light leaking from under the window (additive, kept low): the only red in the frame.
-        if (Paint.gpu() && Tokens.glows() && level() != Motion.Level.OFF)
-            UiShape.glow(ctx, wx + ww * 0.18f, y2 - 30, x2 - ww * 0.18f, y2 - 4, 14, 26, Theme.alpha(Tokens.A600, 0.20f));
         // Evade Glass, edge only (WINDOW): a narrow lip bends the world at the rim; the content area is near solid.
         if (net.evadeclient.render.ui.Glass.on())
             Paint.glass(ctx, wx, wy, x2, y2, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.WINDOW, 0, mouseX, mouseY, 0, 0);
         else Paint.surface(ctx, wx, wy, x2, y2, Tokens.R_LG, Tokens.E1, 0, Math.max(0, Math.min(ww, mouseX - wx)));
         int sx2 = wx + sbw();
-        int plate = Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.45f : 0.32f);
+        int plate = Tokens.light ? Tokens.N50 : Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.45f : 0.32f);
         if (Paint.gpu()) {
             // With glass the plate keeps clear of the window's lensing lip (concentric: radius minus the inset), so the
             // rim bends the world all the way round.
             float gi = 0.5f; // the window is solid now (glass only on the showpieces)
             UiShape.shape(wx + gi, wy + gi, sx2, y2 - gi).radii(Math.max(2f, Tokens.R_LG - gi), 0, 0, Math.max(2f, Tokens.R_LG - gi))
-                    .vertical(plate, Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.5f : 0.40f)).draw(ctx);
+                    .vertical(plate, Tokens.light ? Tokens.N50 : Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.5f : 0.40f)).draw(ctx);
             float px = 1f / Theme.deviceScale(ctx);
-            UiShape.shape(sx2, wy + 10, sx2 + px, y2 - 10).mirror(Theme.alpha(0xFFFFFFFF, 0.07f), 0x00FFFFFF, false, 0.35f).draw(ctx);
+            UiShape.shape(sx2, wy + 10, sx2 + px, y2 - 10).mirror(Theme.alpha(Tokens.LINE, 0.07f), Tokens.LINE & 0xFFFFFF, false, 0.35f).draw(ctx);
         } else {
             Theme.round(ctx, wx + 1, wy + 1, sx2, y2 - 1, plate, Math.round(Tokens.R_LG - 1), Theme.TL | Theme.BL);
-            Theme.fill(ctx, sx2, wy + 1, sx2 + 1, y2 - 1, Theme.alpha(0xFFFFFFFF, 0.06f));
+            Theme.fill(ctx, sx2, wy + 1, sx2 + 1, y2 - 1, Theme.alpha(Tokens.LINE, 0.06f));
         }
     }
 
@@ -821,7 +855,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** Open the page that holds {@code st} (its mod's page, or Settings for Client Settings) and point at it. */
     @Override
     public void openSetting(Module mod, Setting<?> st) {
-        if (mod.getCategory() == net.evadeclient.module.Category.CLIENT) go(MenuPage.SETTINGS);
+        if (mod.getCategory() == net.evadeclient.module.Category.CLIENT) { performance = false; go(MenuPage.SETTINGS); }
         else openModule(mod);
         settingsPage.reveal(st, keyboard);
     }

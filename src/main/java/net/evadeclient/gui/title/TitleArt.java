@@ -147,8 +147,8 @@ public final class TitleArt {
         return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Theme.gs() * zoom));
     }
 
-    private static MutableComponent styled(String s, Role r) {
-        return Component.literal(s).setStyle(UiFont.style(r, fontG()));
+    private static Component styled(String s, Role r) {
+        return UiFont.laidOut(s, UiFont.style(r, fontG()));
     }
 
     /** {@code s} in role {@code r} with its top-left at (x, y), faded with {@link Theme#fade}. */
@@ -176,11 +176,18 @@ public final class TitleArt {
         return smooth() ? tr.width(styled(s, r)) : UiFont.width(tr, s, r, false);
     }
 
-    /** Tracked small caps (section headers): each letter at its advance plus {@code tracking}, snapped to a device pixel. */
-    public static void caps(GuiGraphics ctx, String s, int x, int y, int color, Role r, float tracking) {
+    /** A section label: sentence case, semibold, in the menu language (see {@link UiFont#sectionText}). */
+    public static void caps(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
+        if (s != null && !s.isEmpty()) text(ctx, UiFont.sectionText(s), x, y, color, r);
+    }
+
+    public static int capsWidth(String s, Role r) { return s == null || s.isEmpty() ? 0 : width(UiFont.sectionText(s), r); }
+
+    /** The logo's tagline, the one line set in spaced capitals: each letter at its advance plus {@code tracking}, snapped to a device pixel. */
+    public static void tagline(GuiGraphics ctx, String s, int x, int y, int color, Role r, float tracking) {
         if (s == null || s.isEmpty()) return;
         var tr = Minecraft.getInstance().font;
-        if (!smooth()) { UiFont.caps(ctx, tr, s, x, y, color, r, tracking, false); return; }
+        if (!smooth()) { UiFont.draw(ctx, tr, s.toUpperCase(java.util.Locale.ROOT), x, y, color, r, false); return; }
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
         String up = s.toUpperCase(java.util.Locale.ROOT);
@@ -203,10 +210,10 @@ public final class TitleArt {
         }
     }
 
-    public static int capsWidth(String s, Role r, float tracking) {
+    public static int taglineWidth(String s, Role r, float tracking) {
         if (s == null || s.isEmpty()) return 0;
         var tr = Minecraft.getInstance().font;
-        if (!smooth()) return UiFont.capsWidth(tr, s, r, tracking, false);
+        if (!smooth()) return UiFont.width(tr, s.toUpperCase(java.util.Locale.ROOT), r, false);
         String up = s.toUpperCase(java.util.Locale.ROOT);
         float pen = 0;
         int n = 0;

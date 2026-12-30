@@ -59,6 +59,9 @@ public class PingGraphHud extends HudElementModule {
     /** The ping that fills the graph height, eased in Auto. */
     private float scaleMs = 100;
 
+    @Override
+    protected int extraPad() { return 1; }
+
     public PingGraphHud() {
         super("Ping Graph", "Your ping over the last minute as a graph, with average, worst and jitter.", -1, 270);
     }
@@ -156,7 +159,7 @@ public class PingGraphHud extends HudElementModule {
         width = Math.max(gw, hw) + 8;
         height = h + (head ? 18 : 8);
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
-        if (head) ctx.drawString(tr, headerText, left + 4, top + 3, headerColor.get(), true);
+        if (head) net.evadeclient.hud.HudDraw.text(ctx, tr, headerText, left + 4, top + 3, headerColor.get(), true);
         int gx = left + 4 + (width - 8 - gw), gy = top + (head ? 14 : 4);
         int base = gy + h;
         ctx.fill(gx, base, gx + gw, base + 1, 0x30FFFFFF);

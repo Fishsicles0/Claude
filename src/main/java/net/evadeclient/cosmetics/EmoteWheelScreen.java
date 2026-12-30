@@ -136,7 +136,7 @@ public final class EmoteWheelScreen extends Screen {
     }
 
     private float appear() {
-        float a = Motion.clamp01((System.nanoTime() - opened) / 1e6f / Math.max(1, Motion.duration(Motion.DUR_BASE)));
+        float a = Motion.standard((System.nanoTime() - opened) / 1e6f / Math.max(1, Motion.duration(Motion.DUR_BASE)));
         return Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(a);
     }
 

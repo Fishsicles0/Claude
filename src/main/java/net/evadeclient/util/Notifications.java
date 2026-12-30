@@ -319,10 +319,10 @@ public final class Notifications {
                 // Entrance and exit: the card stays solid and slides. In game it glides in from beyond the screen's
                 // right edge and back out; in a menu (inside the window) it moves a short way. Only the first and last
                 // few frames fade, so it never shows as a washed-out, see-through card with ghostly text.
-                int dIn = Motion.duration(260), dOut = Motion.duration(200);
+                int dIn = Motion.duration(Motion.DUR_SLOW), dOut = Motion.duration(Motion.DUR_QUICK);
                 float pin = dIn == 0 ? 1 : Motion.clamp01(age / (float) dIn);
                 float pout = dOut == 0 ? (age < t.life ? 0 : 1) : Motion.clamp01(1 - (t.life - age) / (float) dOut);
-                float in = 1 - (1 - pin) * (1 - pin) * (1 - pin);   // ease-out cubic: fast, then settles
+                float in = Motion.standard(pin);
                 float out = pout * pout * pout;                        // ease-in cubic: leaves quickly
                 float travel = menu ? 16 : w + (sw - laneRight) + 4;
                 float slide = Motion.decorative() ? (1 - in) * travel + out * travel : 0;

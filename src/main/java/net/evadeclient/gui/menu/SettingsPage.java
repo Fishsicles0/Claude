@@ -142,8 +142,14 @@ public final class SettingsPage {
         return out;
     }
 
+    /** The rows [foldFrom, foldTo) slide in and out under the Advanced row; foldT is how far open they are (0..1). */
+    private int foldFrom, foldTo;
+    private float foldT;
+
     private void build(Module mod) {
-        int count = mod.getSettings().size() * 2 + (host.compactLayout() ? 1 : 0) + (advancedOpen(mod) ? 1000 : 0);
+        // While the drawer slides shut its rows are still there, clipped to what is left of it.
+        boolean drawer = advancedOpen(mod) || foldT > 0.002f && mod == built;
+        int count = mod.getSettings().size() * 2 + (host.compactLayout() ? 1 : 0) + (drawer ? 1000 : 0);
         if (mod == built && count == builtCount) return;
         built = mod;
         builtCount = count;
@@ -180,12 +186,14 @@ public final class SettingsPage {
         if (fold) {
             int n = advanced.size();
             rows.add(new Row(K_ADVANCED, "advanced", "Advanced", net.evadeclient.util.Lang.fmt(n == 1 ? "{0} more setting" : "{0} more settings", n), false, ADVANCED_H));
-            if (!advancedOpen(mod)) groups.clear();
+            if (!drawer) groups.clear();
         }
+        foldFrom = fold ? rows.size() : 0;
         for (var e : groups.entrySet()) {
             section(e.getKey());
             for (Setting<?> st : e.getValue()) add(st);
         }
+        foldTo = fold ? rows.size() : 0;
         if (!client) {
             section("Share");
             rows.add(new Row(K_SHARE, "share", "Share settings", "A code with this mod’s settings, for chat or a message", false, rowH(true)));
@@ -265,7 +273,11 @@ public final class SettingsPage {
 
     public void render(Kit k, Module mod, boolean modulePage) {
         seeThrough = null;
+        boolean another = mod != built;
         build(mod);
+        String foldId = "fold:" + mod.getName();
+        if (another) k.snapAnim(foldId, advancedOpen(mod) ? 1f : 0f);
+        foldT = Math.max(0f, Math.min(1f, k.anim(foldId, advancedOpen(mod) ? 1f : 0f, Motion.SMOOTH)));
         lastPreviewShown = false;
         hoverSlider = null;
         int cx = host.cx(), fullW = host.cw(), top = host.top();
@@ -275,9 +287,16 @@ public final class SettingsPage {
         int cw = pw > 0 ? fullW - pw - PREVIEW_GAP : fullW;
         MenuScroll scroll = host.scroll();
         int contentH = 0;
-        for (Row r : rows) contentH += r.h;
+        int drawerH = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            contentH += rows.get(i).h;
+            if (i >= foldFrom && i < foldTo) drawerH += rows.get(i).h;
+        }
+        int drawerShown = Math.round(drawerH * foldT);
+        contentH -= drawerH - drawerShown;
         scroll.clamp(contentH + 8, listBottom - listTop);
         if (revealPending != null) {
+            k.snapAnim(foldId, advancedOpen(mod) ? 1f : 0f); // going straight to a row: the drawer is simply open
             int at = 0;
             for (Row r : rows) {
                 if (r.item == revealPending) {
@@ -300,11 +319,27 @@ public final class SettingsPage {
         try {
             int y = listTop - si;
             boolean firstSection = true;
-            for (Row r : rows) {
+            int drawerY = 0;
+            boolean clipped = false;
+            for (int i = 0; i < rows.size(); i++) {
+                Row r = rows.get(i);
+                if (i == foldFrom && foldTo > foldFrom) {
+                    drawerY = y;
+                    clipped = drawerShown < drawerH;
+                    // The drawer's rows are cut, and can be clicked, only as far as it is open.
+                    if (clipped) {
+                        k.ctx.enableScissor(cx - 12, drawerY, cx + cw + 12, drawerY + drawerShown);
+                        k.clipHits(cx - 12, drawerY, cx + cw + 12, drawerY + drawerShown);
+                    }
+                }
+                if (i == foldTo && foldTo > foldFrom) {
+                    if (clipped) { k.ctx.disableScissor(); k.unclipHits(); clipped = false; }
+                    y = drawerY + drawerShown;
+                }
                 if (y + r.h >= listTop && y <= listBottom) {
                     switch (r.kind) {
                         case K_SECTION -> {
-                            if (!firstSection) Paint.fadeLine(k.ctx, cx, y + 3, cx + cw, Theme.alpha(0xFFFFFFFF, 0.05f));
+                            if (!firstSection) Paint.fadeLine(k.ctx, cx, y + 3, cx + cw, Theme.alpha(Tokens.LINE, 0.05f));
                             UiFont.caps(k.ctx, k.tr, r.label.toUpperCase(java.util.Locale.ROOT), cx + 2, y + 12, Tokens.N700, Role.CAPS, 0.9f, k.smooth);
                         }
                         case K_ADVANCED -> advancedRow(k, mod, r, cx, y, cw, listTop, listBottom);
@@ -314,6 +349,7 @@ public final class SettingsPage {
                 if (r.kind == K_SECTION) firstSection = false;
                 y += r.h;
             }
+            if (clipped) { k.ctx.disableScissor(); k.unclipHits(); }
         } finally {
             scroll.pop(k.ctx);
             k.ctx.disableScissor();
@@ -323,7 +359,7 @@ public final class SettingsPage {
         k.barrier("set#bottom", cx - 12, listBottom, cx + cw + 20, listBottom + 40, null);
         if (pw > 0) preview(k, (HudElementModule) mod, cx + cw + PREVIEW_GAP, listTop, pw, listBottom);
         header(k, mod, modulePage, cx, fullW, top);
-        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + fullW + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + fullW + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     /**
@@ -431,20 +467,28 @@ public final class SettingsPage {
         }
     }
 
+    private static final List<String> HALVES = List.of("Settings", "Performance");
+
     private void header(Kit k, Module mod, boolean modulePage, int cx, int cw, int top) {
         int x = cx;
         float cy = top + 20;
         if (modulePage) {
-            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", net.evadeclient.util.Lang.fmt("Back to {0}  (Esc)", net.evadeclient.util.Lang.tr(host.page().label)), true, host::leaveModulePage);
+            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", net.evadeclient.util.Lang.fmt("Back to {0}  (Esc)", net.evadeclient.util.Lang.tr(host.page() == MenuPage.ALL ? "Mods" : host.page().label)), true, host::leaveModulePage);
             x += 26;
         }
         // Icon tile: the module's glyph, accent while it is on.
-        boolean on = modulePage && mod.isEnabled();
+        boolean on = (modulePage || host.performanceTab()) && mod.isEnabled();
         Paint.surface(k.ctx, x, cy - 16, x + 32, cy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
-        ModuleIcons.draw(k.ctx, modulePage ? ModuleIcons.of(mod) : "settings", x + 7, Math.round(cy - 9), 18, on ? Tokens.A400 : Tokens.N900);
+        ModuleIcons.draw(k.ctx, modulePage || host.performanceTab() ? ModuleIcons.of(mod) : "settings", x + 7, Math.round(cy - 9), 18, on ? Tokens.A400 : Tokens.N900);
         x += 32 + 12;
         boolean changed = hasChanged(mod);
         int resetW = changed ? Button.width(k, "Reset", Button.Size.SM, "reset", false) : 0;
+        if (!modulePage) { // Performance & Settings: which half
+            int sw = Segmented.width(k, HALVES), sx = host.headerRight() - resetW - (changed ? 10 : 0) - sw;
+            Segmented.draw(k, "half", sx, Math.round(cy - Segmented.H / 2f), HALVES, host.performanceTab() ? HALVES.get(1) : HALVES.get(0), true,
+                    o -> host.performanceTab(o.equals(HALVES.get(1))));
+            resetW += sw + 10;
+        }
         // Peek: hide the menu to see what a setting does in the game (in a world only).
         boolean canPeek = modulePage && net.minecraft.client.Minecraft.getInstance().level != null && !host.compactLayout();
         if (canPeek) {
@@ -455,13 +499,13 @@ public final class SettingsPage {
             resetW += pw + (changed ? 6 : 0);
         }
         // Where you are: the list this page belongs to, above the name.
-        String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) : "Evade";
+        String crumb = !modulePage ? MenuPage.SETTINGS.label : host.page().isList() && host.page() != MenuPage.ALL ? host.page().label : "Mods";
         k.text(crumb, x, top - 1, Tokens.N700, Role.LABEL);
         int titleMax = host.headerRight() - x - resetW - 70;
-        String name = host.fit(modulePage ? mod.getName() : "Settings", Role.HEADLINE, titleMax);
+        String name = host.fit(modulePage || host.performanceTab() ? mod.getName() : "Settings", Role.HEADLINE, titleMax);
         k.textCentredY(name, x, cy - 1, Tokens.N950, Role.HEADLINE);
         int nw = k.width(name, Role.HEADLINE);
-        if (modulePage) {
+        if (modulePage || host.performanceTab()) {
             Toggle.draw(k, "master", x + nw + 12, Math.round(cy - 1 - Toggle.LG_H / 2f), true, mod.isEnabled(), true, mod::toggle);
             k.tooltip("master", mod.isEnabled() ? "On" : "Off", "Click or press Space to switch " + mod.getName(), x + nw + 12, Math.round(cy - 10), x + nw + 48, Math.round(cy + 8));
         }
@@ -519,7 +563,7 @@ public final class SettingsPage {
         float hov = k.anim("rh:" + rid, hover ? 1f : 0f);
         // 2.9's setting rows (the owner preferred them): each row its own rounded card with a faint rim.
         Paint.rect(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
-        Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f + 0.05f * hov), 1);
+        Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.05f + 0.05f * hov), 1);
         if (r.item != null && r.item == revealed) {
             // Opened from a search result: an accent wash and rim that hold, then fade (no motion, so it's the same
             // under Reduce Motion).
@@ -536,7 +580,7 @@ public final class SettingsPage {
         float base = Theme.fade;
         if (!enabled) Theme.fade = base * 0.4f;
         try {
-            if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
+            if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(Tokens.LINE, 0.08f));
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
             if (k.speaking("row:" + rid) && r.item instanceof Setting<?> said) k.describe("row:" + rid, said.display());
             // The row itself: right-click its name / middle-click resets a changed setting.
@@ -696,7 +740,7 @@ public final class SettingsPage {
     }
 
     /** Friendlier names for a few technical choices (display only: the saved value keeps its id). */
-    private static final java.util.Map<String, String> CHOICE_LABELS = java.util.Map.of("Ease Out Back", "Bouncy", "Linear", "Steady");
+    private static final java.util.Map<String, String> CHOICE_LABELS = java.util.Map.of("Ease Out Back", "Bouncy", "Linear", "Steady", "Modern", "Obsidian Dark");
 
     private static List<String> labels(List<String> opts) {
         List<String> out = new java.util.ArrayList<>(opts.size());
@@ -790,7 +834,7 @@ public final class SettingsPage {
         } else {
             if ((c.get() >>> 24) < 0xFF) checker(k, x, my - 8, right, my + 8);
             Paint.rect(k.ctx, x, my - 8, right, my + 8, Tokens.R_XS, c.get());
-            Paint.ring(k.ctx, x, my - 8, right, my + 8, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.16f + 0.4f * hov), 1);
+            Paint.ring(k.ctx, x, my - 8, right, my + 8, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.16f + 0.4f * hov), 1);
         }
         String hex = themed ? "Theme" : c.hasAlpha() && (c.get() >>> 24) != 0xFF ? String.format("#%08X", c.get()) : c.display();
         int hw = themed ? k.width(hex, Role.LABEL) : UiFont.tabularWidth(k.tr, hex, Role.LABEL, k.smooth);

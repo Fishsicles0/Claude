@@ -55,30 +55,27 @@ public final class Surface {
             Button.icon(k, id + "#close", right, cy - 12, 24, "close", "Close", true, onClose);
             right -= Tokens.S3;
         }
-        Paint.fadeLine(k.ctx, x1 + 8, y1 + HEADER_H, x2 - 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, x1 + 8, y1 + HEADER_H, x2 - 8, Theme.alpha(Tokens.LINE, 0.06f));
         return right;
     }
 
     /**
-     * A card at (x1, y1)-(x2, y2). {@code tilt}: the hover tilt (card grids only, never in long lists). Draw the
-     * card's content between this and {@link #endCard}. Clicking calls {@code onClick} (null: not clickable).
+     * A card at (x1, y1)-(x2, y2); draw its content after this. {@code selected}: a raised plate with a brighter
+     * hairline. Clicking calls {@code onClick} (null: not clickable).
      */
-    public static void card(Kit k, String id, int x1, int y1, int x2, int y2, boolean selected, boolean tilt, Runnable onClick) {
+    public static void card(Kit k, String id, int x1, int y1, int x2, int y2, boolean selected, Runnable onClick) {
         int st = k.state(id, x1, y1, x2, y2, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
-        Paint.beginTilt(k, x1, y1, x2, y2, tilt ? hov : 0);
         float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0;
         float rimX = k.mx - x1;
-        Tokens.Elevation e = hov > 0.5f ? Tokens.E3 : Tokens.E2;
-        int fill = Theme.lerpColor(Tokens.N200, Tokens.N250, hov);
-        Paint.surface(k.ctx, x1, y1 + press, x2, y2 + press, Tokens.R_MD, e.withFill(fill), hov, rimX);
+        int fill = Theme.lerpColor(selected ? Tokens.N250 : Tokens.N200, selected ? Tokens.N300 : Tokens.N250, hov);
+        Paint.surface(k.ctx, x1, y1 + press, x2, y2 + press, Tokens.R_MD, Tokens.E2.withFill(fill), hov, rimX);
         if (selected) {
-            Paint.hgradient(k.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.45f), Theme.alpha(Tokens.A900, 0f));
-            Paint.edgeLight(k.ctx, x1, y1, y2, Tokens.A500);
+            Paint.ring(k.ctx, x1, y1 + press, x2, y2 + press, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.32f), 1.5f);
         }
         if (hov > 0.01f && Paint.gpu() && net.evadeclient.gui.Motion.decorative()) {
             // The cursor-follow specular: a faint radial light where the cursor is.
-            Paint.radial(k.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.06f * hov), 0x00FFFFFF,
+            Paint.radial(k.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.06f * hov), 0x00FFFFFF,
                     k.mx, k.my, Math.max(x2 - x1, y2 - y1) * 0.4f);
         }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x1, y1, x2, y2, Tokens.R_MD, Tokens.FOCUS_RING);
@@ -97,9 +94,6 @@ public final class Surface {
 
     /** The inset content keeps from a {@code w} x {@code h} glass surface's edge (past its lip, plus 4). */
     public static int glassInset(GlassStyle style, float w, float h) { return (int) Math.ceil(style.inset(w, h)); }
-
-    /** Ends a {@link #card} (pops its tilt). */
-    public static void endCard(Kit k) { Paint.endTilt(k); }
 
     /** A CAPS section header in n700 with an optional n600 count. Returns the y below it (header 20 + 6 gap). */
     public static int section(Kit k, String title, String count, int x, int y) {

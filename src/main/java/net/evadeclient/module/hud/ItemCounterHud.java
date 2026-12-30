@@ -148,6 +148,9 @@ public class ItemCounterHud extends TextHudModule {
     private String pinnedKey;
     private Item pinnedItem;
 
+    @Override
+    protected int extraPad() { return 2; }
+
     public ItemCounterHud() {
         super("Item Counter", "Counts items in your inventory.", 4, 232);
     }
@@ -646,11 +649,11 @@ public class ItemCounterHud extends TextHudModule {
             if (!r.icon().isEmpty()) ctx.renderItem(r.icon(), iconX, cy);
             int ty = cy + 4;
             if (rainbow) drawChroma(ctx, tr, texts[i], tx, ty, sh);
-            else ctx.drawString(tr, texts[i], tx, ty, rowColor(r, base), sh);
+            else net.evadeclient.hud.HudDraw.text(ctx, tr, texts[i], tx, ty, rowColor(r, base), sh);
             if (deltas[i] != null) {
                 int dc = trackers[r.tracker()].delta > 0 ? GAIN_COLOR : LOSS_COLOR;
                 float a = deltaAlpha(r, now);
-                if (a > 0.02f) ctx.drawString(tr, deltas[i], tx + tw[i], ty, Theme.alpha(dc, a), sh);
+                if (a > 0.02f) net.evadeclient.hud.HudDraw.text(ctx, tr, deltas[i], tx + tw[i], ty, Theme.alpha(dc, a), sh);
             }
             if (horizontal) cx += 18 + tw[i] + dw[i] + 6;
             else cy += ROW;

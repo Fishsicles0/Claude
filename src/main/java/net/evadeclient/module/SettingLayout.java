@@ -32,7 +32,7 @@ public final class SettingLayout {
     public static final List<String> SHARED = List.of("Look", "Text", "Visibility");
 
     private static final String HUD_SHARED = """
-            Look: Scale, Background, Background Style<Background, Background Opacity<Background, Smooth Font
+            Look: Compact, Scale, Background, Background Opacity<Background, Adaptive Background<Background, Corner Radius<Background, Accent Bar<Background, Background Style<Background, Smooth Font
             Text: Text Color, Chroma, Text Shadow, Brackets, Text Align, Label/Value Colors, Value Color<Label/Value Colors
             Visibility: Hide In Menus, Only In Combat, Locked, Stack Order
             """;
@@ -140,6 +140,10 @@ public final class SettingLayout {
                 What to show: Show Icon, Show Name, Show Level, Level Style<Show Level, Show Duration, Name Color
                 Expiring: Blink When Expiring, Blink Below<Blink When Expiring
                 Filters: Hide Permanent, Hide Beacon Effects
+                """);
+        mod("Target HUD", """
+                Which targets: Players, Mobs
+                Card: Show Health, Show Armor, Show Distance, Linger
                 """);
         mod("Reach Display", """
                 Display: Show, Decimals, Suffix, Label, Players Only

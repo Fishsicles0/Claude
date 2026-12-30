@@ -234,7 +234,7 @@ public final class ColorPicker {
         Tokens.refresh();
         layout(screenW, screenH);
         ctx.nextStratum();
-        float a0 = Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
+        float a0 = Motion.standard((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
         if (Motion.level() == Motion.Level.OFF) a0 = 1f;
         // A soft dim behind the popover keeps the eye on it.
         Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.5f * a0)); // the e0 scrim, so the rows under it recede

@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Profiles: each one remembers its mods, settings, keybinds and HUD layout. A name field with Import and Create
  * (the page's one primary action) in the header, then a card per profile with a thumbnail of its HUD layout and a
- * one-line summary of what it holds: the active one carries an accent edge and
+ * one-line summary of what it holds: the active one is raised and
  * an ACTIVE badge; the others get Use. Copy code shares a profile, the server button links it to the server you are
  * on (it loads there by itself), and delete asks twice.
  */
@@ -100,8 +100,8 @@ public final class ProfilesPage {
                 Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
 
         // Header: title and count, then the name field, Import and Create.
-        k.textCentredY("Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
-        Badge.draw(k, cx + k.width("Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
+        k.textCentredY("Loadout Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
+        Badge.draw(k, cx + k.width("Loadout Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         int right = host.headerRight();
         int cwid = Button.width(k, "Create", Button.Size.MD, "plus", false);
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
@@ -118,7 +118,7 @@ public final class ProfilesPage {
                 right - cwid - 6 - iw - 6 - hw, top + 4, right - cwid - 6 - iw - 6, top + 28);
         int fw = 200;
         SearchField.draw(k, FIELD, right - cwid - iw - hw - 18 - fw, top + 4, fw, "New profile name…", null, false);
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     /**
@@ -185,8 +185,9 @@ public final class ProfilesPage {
         float act = k.anim(id + "#a", active ? 1f : 0f);
         Paint.surface(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
         if (act > 0.01f) {
-            Paint.hgradient(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.55f * act), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-            Paint.slant(k.ctx, x + 5, y + 12, x + 7, y + ROW_H - 12, Theme.alpha(Tokens.A500, act));
+            // The active one is the raised plate, like the selected tab in the sidebar.
+            Paint.rect(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.N300, act));
+            Paint.ring(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.16f * act), 1);
         }
         k.hit(id, x, y, x + w, y + ROW_H, (b, mx, my) -> { }, false);
         float cy = y + ROW_H / 2f;
@@ -195,8 +196,8 @@ public final class ProfilesPage {
         int right = x + w - 12;
         // Right to left: Use (or the ACTIVE badge), delete, copy code, the server link.
         if (active) {
-            int bw = Badge.width(k, "ACTIVE");
-            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "ACTIVE", Badge.Tone.NEUTRAL);
+            int bw = Badge.width(k, "In use");
+            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "In use", Badge.Tone.NEUTRAL);
             right -= bw + 8;
         } else {
             int uw = Button.draw(k, id + "#use", right - 52, Math.round(cy - 12), 52, Button.Size.MD, Button.Variant.SECONDARY, "Use", null, true,
@@ -320,7 +321,7 @@ public final class ProfilesPage {
         int right = host.headerRight();
         int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
         Button.draw(k, "cmp#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> compare(null));
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void compareRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w, int colA, int colB) {
@@ -381,7 +382,7 @@ public final class ProfilesPage {
         }
 
         int ly = cy + 32, lh = ch - 32;
-        Paint.fadeLine(k.ctx, cx - 8, ly - 5, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, ly - 5, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
         MenuScroll scroll = host.scroll();
         scroll.clamp(Math.max(1, changes.size()) * (HROW_H + 4) + 20, lh);
         int si = scroll.px();
@@ -410,7 +411,7 @@ public final class ProfilesPage {
         int right = host.headerRight();
         int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
         Button.draw(k, "hist#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> showHistory(false));
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void historyRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w) {
@@ -456,8 +457,8 @@ public final class ProfilesPage {
     private static void thumbnail(Kit k, ProfileSummary.Info info, int x, int y, boolean active) {
         Paint.rect(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, Tokens.N150);
         // A faint horizon so it reads as a game screen, not an empty box.
-        Paint.rect(k.ctx, x + 1, y + THUMB_H * 0.58f, x + THUMB_W - 1, y + THUMB_H - 1, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.035f));
-        Paint.ring(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, active ? Theme.alpha(Tokens.A500, 0.8f) : Theme.alpha(0xFFFFFFFF, 0.10f), 1);
+        Paint.rect(k.ctx, x + 1, y + THUMB_H * 0.58f, x + THUMB_W - 1, y + THUMB_H - 1, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.035f));
+        Paint.ring(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, active ? Theme.alpha(Tokens.LINE, 0.30f) : Theme.alpha(Tokens.LINE, 0.10f), 1);
         if (info == null || info.boxes().isEmpty()) {
             Icons.draw(k.ctx, "profiles", x + (THUMB_W - 14) / 2, y + (THUMB_H - 14) / 2, 14, active ? Tokens.N950 : Tokens.N700);
             return;

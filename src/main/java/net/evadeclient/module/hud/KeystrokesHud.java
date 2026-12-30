@@ -104,6 +104,9 @@ public class KeystrokesHud extends HudElementModule {
     private final String[] labels = {"W", "A", "S", "D", "Space"};
     private long labelsTick = -1;
 
+    @Override
+    protected boolean onePanel() { return false; }
+
     public KeystrokesHud() {
         super("Keystrokes", "Shows your movement keys, mouse and space presses.", -1, -54);
         setEnabled(true);
@@ -338,7 +341,7 @@ public class KeystrokesHud extends HudElementModule {
         return roomy ? n + " CPS" : String.valueOf(n);
     }
 
-    private int labelColor() { return textColor.get() != 0 ? textColor.get() | 0xFF000000 : Theme.TEXT; }
+    private int labelColor() { return textColor.get() != 0 ? textColor.get() | 0xFF000000 : Theme.HUD_TEXT; }
 
     private int pressedLabelColor() { return pressedTextColor.get() != 0 ? pressedTextColor.get() | 0xFF000000 : Theme.ON_ACCENT; }
 
@@ -361,7 +364,7 @@ public class KeystrokesHud extends HudElementModule {
         if (shadowPass) return;
         int color = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
         boolean smallRow = h < k - 2 * in;
-        Component full = styled(label);
+        Component full = slot < 0 || Character.isDigit(label.charAt(0)) ? styledNum(label) : styled(label);
         if (!smallRow && mc.font.width(full) <= w - 4) {
             drawLabel(ctx, full, x + w / 2f, y + (h - 8) / 2f, 1f, color);
             return;
@@ -387,7 +390,7 @@ public class KeystrokesHud extends HudElementModule {
         if (mc.font.width(main) <= w - 4) drawLabel(ctx, main, x + w / 2f, top, 1f, color);
         else drawLabel(ctx, styled(HudDraw.trim(label, Math.round((w - 3) / 0.7f), smoothFont.get())), x + w / 2f, top + 1, 0.7f, color);
         int subColor = Theme.lerpColor(Theme.alpha(labelColor(), 0.8f), pressedLabelColor(), t);
-        drawLabel(ctx, styled(sub), x + w / 2f, top + 10, 0.7f, subColor);
+        drawLabel(ctx, styledNum(sub), x + w / 2f, top + 10, 0.7f, subColor);
     }
 
     /** {@code text} centred on {@code cx} with its top at {@code top}, at {@code scale}. */
@@ -395,13 +398,14 @@ public class KeystrokesHud extends HudElementModule {
         var tr = mc.font;
         int tw = tr.width(text);
         if (scale == 1f) {
-            ctx.drawString(tr, text, Math.round(cx - tw / 2f), Math.round(top), color, textShadow.get());
+            if (textShadow.get() && !background.get()) HudDraw.shadowed(ctx, tr, text, Math.round(cx - tw / 2f), Math.round(top), color);
+            else HudDraw.text(ctx, tr, text, cx - tw / 2f, Math.round(top), color, textShadow.get() && !smoothFont.get());
             return;
         }
         ctx.pose().pushMatrix();
         ctx.pose().translate(cx, top);
         ctx.pose().scale(scale, scale);
-        ctx.drawString(tr, text, -tw / 2, 0, color, textShadow.get());
+        HudDraw.text(ctx, tr, text, -tw / 2f, 0, color, textShadow.get() && !smoothFont.get());
         ctx.pose().popMatrix();
     }
 
@@ -419,7 +423,7 @@ public class KeystrokesHud extends HudElementModule {
             try {
                 int kc = keyColor.get();
                 if (shadowPass) HudDraw.panelShadow(ctx, x, y, w, h);
-                else if (kc != 0) Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(kc | 0xFF000000, 0.75f * Theme.hudOpacity), Theme.R_HUD);
+                else if (kc != 0) Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(kc | 0xFF000000, 0.75f * Theme.hudOpacity), Theme.hudRadius);
                 else HudDraw.panelBody(ctx, x, y, w, h, false);
             } finally {
                 Theme.fade = saved;
@@ -432,10 +436,10 @@ public class KeystrokesHud extends HudElementModule {
             int fh = Math.round(h * t);
             if (fh <= 0) return;
             int corners = fh >= h ? Theme.ALL : Theme.BL | Theme.BR;
-            Theme.round(ctx, x, y + h - fh, x + w, y + h, Theme.alpha(pc, 0.85f), Math.min(Theme.R_HUD, fh / 2), corners);
+            Theme.round(ctx, x, y + h - fh, x + w, y + h, Theme.alpha(pc, 0.85f), Math.min(Theme.hudRadius, fh / 2), corners);
             return;
         }
-        Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(pc, 0.85f * t), Theme.R_HUD);
+        Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(pc, 0.85f * t), Theme.hudRadius);
     }
 
     /**

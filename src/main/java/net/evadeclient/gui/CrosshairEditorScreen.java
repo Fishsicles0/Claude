@@ -166,7 +166,7 @@ public class CrosshairEditorScreen extends Screen {
     private float fade() {
         Motion.Level l = Motion.level();
         if (l == Motion.Level.OFF) return 1f;
-        return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
+        return Motion.standard((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
     }
 
     @Override

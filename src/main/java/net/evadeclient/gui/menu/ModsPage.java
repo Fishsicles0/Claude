@@ -13,8 +13,7 @@ import net.evadeclient.gui.kit.Kit;
 import net.evadeclient.gui.kit.ListRow;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.gui.kit.SearchField;
-import net.evadeclient.gui.kit.Segmented;
-import net.evadeclient.gui.kit.Surface;
+import net.evadeclient.gui.kit.Tabs;
 import net.evadeclient.gui.kit.Toggle;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -33,19 +32,18 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * A module list page (All mods, a category, Pinned, search results). Header: the page title with its count, the
- * search field (Ctrl+F; typing anywhere starts a search), the sort dropdown, the All / Enabled filter and the view
- * switch (List, Cards, Compact). All mods is grouped by category under sticky section headers, with your pinned
- * mods first.
+ * A module list page (every mod, one category, favourites, search results). Header: the search field (Ctrl+F; typing
+ * anywhere starts a search) and the profile picker, then the category tabs with the filter (All, On, Off, Favourites,
+ * Recently changed), the sort and the view switch. The All tab is grouped by category under sticky section headers,
+ * with your favourites first.
  *
- * <p>List (default, dense): 32 px rows (Density: Comfortable = 40) with the module's icon tile, its name and a
- * one-line description, and the key chip, gear and switch grouped at the right. Cards: a 3-column grid of cards that
- * tilt toward the cursor. Compact: two columns of slim rows. Click toggles a module, right-click (or the gear) opens
- * its settings; arrow keys move the keyboard focus through the list.
+ * <p>Cards (default): two columns, each card with the mod's icon, name, description, gear and switch. List: one
+ * column of the same rows. Compact: two columns of slim rows. Click toggles a mod, right-click (or the gear) opens
+ * its settings; arrow keys move the keyboard focus through the list. A switched-on mod shows it on its switch and its
+ * icon, and nowhere else.
  */
 public final class ModsPage {
     private static final int K_HEADER = 0, K_MOD = 1, K_SET = 2;
@@ -64,23 +62,16 @@ public final class ModsPage {
     private final List<Item> items = new ArrayList<>();
     private int contentH;
     private final Map<String, int[]> rects = new HashMap<>();
-    private final Map<String, List<String>> wraps = new HashMap<>();
-    private final int[] totals = initTotals();
-
-    private static int[] initTotals() { int[] t = new int[MenuPage.values().length]; java.util.Arrays.fill(t, -1); return t; }
-    private final List<int[]> plates = new ArrayList<>();
-    private int nameCol = 150;
-    /** The name column each row uses: the list's one column (kept per module for rows drawn outside a section). */
-    private final Map<Module, Integer> sectionCol = new java.util.HashMap<>();
-    /** Cards view: a section with fewer cards than a row (Pinned with one or two) shows as list rows instead. */
-    private final java.util.Set<Module> asRow = new java.util.HashSet<>();
+    /** A card's wrapped description, kept until the card's width, the text or the size it is drawn at changes. */
+    private record Wrap(int w, int q, String text, List<String> lines) {}
+    private final Map<Module, Wrap> wraps = new HashMap<>();
 
     /** Secondary text: n700, or #404040 on the Classic theme's light panels (n700 is too faint there). */
     private static int muted() { return Theme.square ? 0xFF404040 : Tokens.N700; }
     private Module pendingFocus;
     private boolean pendingVisible;
 
-    static final int HEADER_H = 24, CARD_H = 96, CARD_GAP = 8, COMPACT_H = 24, COMPACT_GAP = 4, ROW_GAP = 6, ROW_H = 40;
+    static final int HEADER_H = 24, CARD_H = 60, CARD_GAP = 8, COMPACT_H = 24, COMPACT_GAP = 4, ROW_GAP = 6, ROW_H = 40;
 
     public ModsPage(MenuHost host) { this.host = host; }
 
@@ -90,55 +81,65 @@ public final class ModsPage {
 
     // ------------------------------------------------------------------ layout
 
-    /** Lay the list out: sections (pinned first, then categories in their curated order) and the rows or cards. */
-    private String laidOut;
+    /** What the layout was last built for (see {@link #signature}). */
+    private long laidOut;
+    private String laidOutSearch;
 
+    /** The number of columns the view has at width {@code w}. */
+    private static int columns(int w) {
+        String st = style();
+        return st.equals("Cards") ? (w >= 480 ? 2 : 1) : st.equals("Compact") ? (w >= 380 ? 2 : 1) : 1;
+    }
+
+    /** Everything the layout depends on besides the search text, mixed into one number (it runs every frame). */
+    private long signature(int x, int y0, int w) {
+        long h = host.page().ordinal();
+        h = h * 31 + host.filter().hashCode();
+        h = h * 31 + style().hashCode();
+        h = h * 31 + (host.sortAz() ? 1 : 0) + (host.compactLayout() ? 2 : 0) + (host.kit().smooth ? 4 : 0);
+        h = ((h * 31 + x) * 31 + y0) * 31 + w;
+        h = h * 31 + MenuState.pinVersion();
+        if (host.filter().equals("On") || host.filter().equals("Off")) {
+            List<Module> all = EvadeClient.modules.all();
+            for (int i = 0; i < all.size(); i++) h = h * 31 + (all.get(i).isEnabled() ? 1 : 0);
+        }
+        return h;
+    }
+
+    /** Lay the list out: sections (favourites first, then categories in their curated order) and the rows or cards. */
     private void layout(int x, int y0, int w) {
-        // Laid out again only when something it depends on changed (search, filter, sort, view, pins, size).
-        int pins = 0, on = 0;
-        for (Module m : EvadeClient.modules.all()) { if (MenuState.isPinned(m)) pins = pins * 31 + m.hashCode(); if (host.filtered() && m.isEnabled()) on = on * 31 + m.hashCode(); }
-        String sig = host.page() + "|" + host.search() + "|" + host.filter() + "|" + host.sortAz() + "|" + style() + "|" + x + "," + y0 + "," + w
-                + "|" + ListRow.height() + "|" + pins + "|" + on + "|" + host.compactLayout() + "|" + host.kit().smooth;
-        if (sig.equals(laidOut)) return;
+        long sig = signature(x, y0, w);
+        String search = host.search();
+        if (sig == laidOut && search.equals(laidOutSearch)) return;
         laidOut = sig;
+        laidOutSearch = search;
         items.clear();
-        plates.clear();
-        sectionCol.clear();
-        asRow.clear();
         List<Module> mods = host.visibleModules();
         MenuPage p = host.page();
-        boolean searching = !host.search().isBlank();
-        boolean grouped = (p == MenuPage.ALL || searching);
+        boolean searching = !search.isBlank();
+        boolean grouped = p == MenuPage.ALL && !host.filter().equals(RECENT);
         Map<String, List<Module>> sections = new LinkedHashMap<>();
         List<MenuSearch.SettingHit> setHits = List.of();
         boolean settingsFirst = false;
         if (searching) {
             // Search results: the best mods first (ranked, one list), and the settings that match as their own rows.
-            boolean changedView = MenuSearch.changedQuery(host.search());
-            setHits = new ArrayList<>(MenuSearch.settings(host.search(), changedView ? 400 : MAX_SETTING_HITS));
-            if (host.filtered()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !passes(hh.mod()));
-            if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(host.search()) ? "CLOSE MATCHES" : changedView ? "MODS WITH CHANGES" : "MODS", mods);
-            settingsFirst = !setHits.isEmpty() && (mods.isEmpty() || setHits.get(0).score() > MenuSearch.topModuleScore(mods, host.search()) * 3 / 2);
+            boolean changedView = MenuSearch.changedQuery(search);
+            setHits = new ArrayList<>(MenuSearch.settings(search, changedView ? 400 : MAX_SETTING_HITS));
+            if (host.filtered()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !mods.contains(hh.mod()) && !passes(hh.mod()));
+            if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(search) ? "Close matches" : changedView ? "Mods with changes" : "Mods", mods);
+            settingsFirst = !setHits.isEmpty() && (mods.isEmpty() || setHits.get(0).score() > MenuSearch.topModuleScore(mods, search) * 3 / 2);
         } else if (grouped) {
-            if (!searching) {
-                List<Module> pinned = new ArrayList<>();
-                for (Module m : mods) if (MenuState.isPinned(m)) pinned.add(m);
-                if (!pinned.isEmpty()) { sections.put("★ Pinned", pinned); mods = new ArrayList<>(mods); mods.removeAll(pinned); }
-            }
-            for (Module m : mods) sections.computeIfAbsent(m.getCategory().displayName.toUpperCase(Locale.ROOT), c -> new ArrayList<>()).add(m);
+            List<Module> favourites = new ArrayList<>(), rest = new ArrayList<>();
+            for (Module m : mods) (MenuState.isPinned(m) ? favourites : rest).add(m);
+            if (!favourites.isEmpty()) sections.put(FAVOURITES, favourites);
+            for (Module m : rest) sections.computeIfAbsent(m.getCategory().displayName, c -> new ArrayList<>()).add(m);
         } else {
             sections.put("", mods);
         }
-        String st = style();
-        boolean cards = st.equals("Cards"), compact = st.equals("Compact");
-        int cols = cards ? (w >= 600 ? 3 : 2) : compact ? (w >= 380 ? 2 : 1) : 1;
+        boolean cards = style().equals("Cards"), compact = style().equals("Compact");
+        int cols = columns(w);
         int gap = cards ? CARD_GAP : compact ? COMPACT_GAP : ROW_GAP;
-        int h = cards ? CARD_H : compact ? COMPACT_H : ROW_H; // List: 2.9's two-line row cards
-        // The name column: as wide as the longest name shown (plus 24), at most 180, so descriptions start close.
-        int longest = 0;
-        for (Module m : mods) longest = Math.max(longest, host.kit().width(m.getName(), nameRole()));
-        for (List<Module> l : sections.values()) for (Module m : l) longest = Math.max(longest, host.kit().width(m.getName(), nameRole()));
-        nameCol = Math.max(90, Math.min(longest + 24, 180));
+        int h = cards ? CARD_H : compact ? COMPACT_H : ROW_H;
         int cw = (w - gap * (cols - 1)) / cols;
         int y = y0;
         boolean first = true;
@@ -154,15 +155,6 @@ public final class ModsPage {
             }
             first = false;
             List<Module> list = e.getValue();
-            // One description column for the whole list (CRITIQUE7: per-section columns made the blocks step).
-            for (Module m : list) sectionCol.put(m, nameCol);
-            if (cards && cols > 1 && list.size() < cols && sections.size() > 1) {
-                // Too few for a row of cards: list rows on a plate, like the List view.
-                int rh = ROW_H;
-                for (Module m : list) { asRow.add(m); items.add(new Item(K_MOD, m, null, null, x, y, w, rh)); y += rh + ROW_GAP; }
-                y += gap - ROW_GAP;
-                continue;
-            }
             for (int i = 0; i < list.size(); i++) {
                 int col = i % cols;
                 if (col == 0 && i > 0) y += h + gap;
@@ -174,9 +166,9 @@ public final class ModsPage {
         contentH = y - y0;
     }
 
-    /** The SETTINGS results: a header, then one row per setting. Returns the y below them. */
+    /** The settings results: a header, then one row per setting. Returns the y below them. */
     private int settingSection(List<MenuSearch.SettingHit> hits, int x, int y, int w, int rh) {
-        items.add(new Item(K_HEADER, null, MenuSearch.changedQuery(host.search()) ? "CHANGED SETTINGS" : "SETTINGS", String.valueOf(hits.size()), x, y, w, HEADER_H - 2));
+        items.add(new Item(K_HEADER, null, MenuSearch.changedQuery(host.search()) ? "Changed settings" : "Settings", String.valueOf(hits.size()), x, y, w, HEADER_H - 2));
         y += HEADER_H - 2;
         for (MenuSearch.SettingHit hh : hits) {
             items.add(new Item(K_SET, hh.mod(), null, null, x, y, w, rh, hh.setting()));
@@ -188,7 +180,6 @@ public final class ModsPage {
     // ------------------------------------------------------------------ render
 
     public void render(Kit k) {
-        rects.clear();
         int cx = host.cx(), cw = host.cw(), top = host.top(), cy = host.cy(), ch = host.ch();
         MenuScroll scroll = host.scroll();
         layout(cx, cy, cw);
@@ -208,26 +199,19 @@ public final class ModsPage {
         // The list first (clipped), so the header's controls register on top of rows scrolled under them.
         int si = scroll.px();
         String st = style();
-        boolean mixed = host.page() == MenuPage.ALL || host.page() == MenuPage.PINNED || !host.search().isBlank();
+        boolean cards = st.equals("Cards"), slim = st.equals("Compact");
         k.ctx.enableScissor(cx - 12, cy, cx + cw + 12, cy + ch);
         scroll.push(k.ctx);
         Item sticky = null;
         try {
-            // List view: one raised plate per section; the rows inside are flat, split by 2 dp gaps.
-            for (int[] pl : plates) {
-                int y1 = pl[0] - si, y2 = pl[1] - si;
-                if (y2 < cy - 8 || y1 > cy + ch + 8) continue;
-                Paint.surface(k.ctx, cx, y1, cx + cw, y2, Tokens.R_MD, Tokens.E2.noAmbient(), 0, k.mx - cx);
-            }
             for (Item it : items) {
                 int y = it.y - si;
                 if (it.kind == K_HEADER && it.y - si <= cy) sticky = it;
                 if (y + it.h < cy || y > cy + ch) continue;
                 if (it.kind == K_HEADER) header(k, it.title, it.count, it.x, y);
                 else if (it.kind == K_SET) settingRow(k, it.mod, it.setting, it.x, y, it.w, it.h);
-                else if (asRow.contains(it.mod)) row(k, it.mod, it.x, y, it.w, it.h);
-                else if (st.equals("Cards")) card(k, it.mod, it.x, y, it.w, it.h, mixed && (host.page() == MenuPage.PINNED || MenuState.isPinned(it.mod) || !host.search().isBlank()));
-                else if (st.equals("Compact")) compact(k, it.mod, it.x, y, it.w, it.h);
+                else if (cards) card(k, it.mod, it.x, y, it.w, it.h);
+                else if (slim) compact(k, it.mod, it.x, y, it.w, it.h);
                 else row(k, it.mod, it.x, y, it.w, it.h);
             }
         } finally {
@@ -252,47 +236,91 @@ public final class ModsPage {
         headerBar(k, cx, cw, top, cy);
     }
 
+    /** The category tabs, left to right. */
+    private static final MenuPage[] TABS = {MenuPage.ALL, MenuPage.HUD, MenuPage.VISUALS, MenuPage.MODS, MenuPage.SERVER, MenuPage.MISC};
+    private static final List<String> TAB_LABELS = java.util.Arrays.stream(TABS).map(t -> t.label).toList();
+    private static final List<String> SORTS = List.of("Featured", "A–Z"), VIEWS = List.of("Cards", "List", "Compact");
+    private static final List<String> VIEW_ICONS = List.of("hub:grid", "hub:lines", "hub:table");
+    private static final String MANAGE = "Manage profiles…";
+    private static final int PROFILE_W = 150, FILTER_W = 128, SORT_W = 96, VIEW_W = 24;
+
     private void headerBar(Kit k, int cx, int cw, int top, int cy) {
+        // Row 1: search, and the profile in use.
+        int right = host.headerRight(), y = top + 4;
+        profilePicker(k, right - PROFILE_W, y);
+        int sw = Math.min(400, right - PROFILE_W - 12 - cx);
+        SearchField.draw(k, net.evadeclient.gui.EvadeMenu.SEARCH, cx, y, sw, "Search mods and settings", "Ctrl F", true);
+        rect("search", cx, y, cx + sw, y + SearchField.H);
+
+        // Row 2: the categories, then the filter, the sort and the view.
+        int fy = top + 40, x = cx + cw;
+        x -= VIEWS.size() * VIEW_W + 4;
+        viewSwitch(k, x, fy);
+        if (!host.compactLayout()) {
+            x -= SORT_W + 8;
+            Dropdown.draw(k, "sort", x, fy, SORT_W, SORTS, host.sortAz() ? "A–Z" : "Featured", !host.filter().equals(RECENT), o -> host.sortAz(o.equals("A–Z")));
+            k.tooltip("sort", "Sort", "Featured keeps Evade’s order; A–Z sorts by name", x, fy, x + SORT_W, fy + Dropdown.H);
+        }
+        x -= FILTER_W + 8;
+        Dropdown.draw(k, "filter", x, fy, FILTER_W, FILTERS, host.filter(), true, host::filter);
+        rect("filter", x, fy, x + FILTER_W, fy + Dropdown.H);
         boolean searching = !host.search().isBlank();
-        MenuPage p = host.page();
-        String title = searching ? "Search" : p.label;
-        k.textCentredY(title, cx, top + 16, Tokens.N950, Role.HEADLINE);
-        MenuPage tp = searching ? MenuPage.ALL : p;
-        if (totals[tp.ordinal()] < 0 || tp == MenuPage.PINNED) totals[tp.ordinal()] = host.modulesFor(tp, "").size();
-        int total = totals[tp.ordinal()];
-        int shown = 0;
-        for (Item it : items) if (it.kind == K_MOD) shown++;
-        String count = searching || host.filtered() ? net.evadeclient.util.Lang.fmt("{0} of {1}", shown, total) : String.valueOf(total);
-        int tx = cx + k.width(title, Role.HEADLINE) + 10;
-        Badge.draw(k, tx, top + 10, count, Badge.Tone.NEUTRAL);
-
-        int right = host.headerRight();
-        int dw = 112;
-        Dropdown.draw(k, "sort", right - dw, top + 4, dw, List.of("Featured", "A–Z"), host.sortAz() ? "A–Z" : "Featured", true,
-                o -> host.sortAz(o.equals("A–Z")));
-        k.tooltip("sort", "Sort", "Featured keeps Evade’s order; A–Z sorts by name", right - dw, top + 4, right, top + 28);
-        int sw = Math.min(SearchField.MAX_W - 100, right - dw - 8 - (tx + 60));
-        SearchField.draw(k, net.evadeclient.gui.EvadeMenu.SEARCH, right - dw - 8 - sw, top + 4, sw, "Search mods and settings", "Ctrl F", true);
-        rects.put("search", new int[]{right - dw - 8 - sw, top + 4, right - dw - 8, top + 28});
-
-        int fy = top + 42;
-        Segmented.draw(k, "filter", cx, fy, FILTERS, host.filter(), true, host::filter);
-        segRects(k, "filter", cx, fy, FILTERS);
-        List<String> styles = List.of("List", "Cards", "Compact");
-        int vw = Segmented.width(k, styles), vx = host.cx() + cw - vw;
-        Segmented.draw(k, "view", vx, fy, styles, style(), true, o -> { cs().guiStyle.set(o); EvadeClient.config.save(); });
-        segRects(k, "view", vx, fy, styles);
-        UiFont.caps(k.ctx, k.tr, "View", vx - 8 - UiFont.capsWidth(k.tr, "View", Role.CAPS, 0.9f, k.smooth), fy + 8, Tokens.N600, Role.CAPS, 0.9f, k.smooth);
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        MenuPage p = searching || host.page() == MenuPage.PINNED ? MenuPage.ALL : host.page();
+        Tabs.draw(k, "cat", cx, fy, x - 16 - cx, TAB_LABELS, p.label, o -> { for (MenuPage t : TABS) if (t.label.equals(o)) host.go(t); });
+        for (int i = 0; i < TABS.length; i++) {
+            Kit.Hit h = k.hitForTest("cat#" + i);
+            if (h != null) rect("nav:" + TABS[i].label, h.x1(), h.y1(), h.x2(), h.y2()); else rects.remove("nav:" + TABS[i].label);
+        }
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
-    private void segRects(Kit k, String id, int x, int y, List<String> options) {
-        int sx = x + 2;
-        for (String o : options) {
-            int w = k.width(o, Role.LABEL) + 20;
-            rects.put(id + ":" + o, new int[]{sx, y, sx + w, y + Segmented.H});
-            sx += w;
+    private List<String> profileOptions = List.of();
+    private long profilesReadAt = Long.MIN_VALUE;
+
+    /** The profile in use, with every other profile one click away and the Loadout Profiles page at the end. */
+    private void profilePicker(Kit k, int x, int y) {
+        var profiles = EvadeClient.profiles;
+        String active = profiles.active();
+        if (k.now - profilesReadAt > 1000 || profileOptions.isEmpty() || !profileOptions.contains(active)) {
+            profilesReadAt = k.now;
+            profileOptions = new ArrayList<>(profiles.list());
+            if (!profileOptions.contains(active)) profileOptions.add(0, active);
+            profileOptions.add(MANAGE);
         }
+        Dropdown.draw(k, "profile", x, y, PROFILE_W, profileOptions, active, true, o -> {
+            if (o.equals(MANAGE)) { host.go(MenuPage.PROFILES); return; }
+            if (o.equals(profiles.active())) return;
+            EvadeClient.config.save();
+            boolean ok = profiles.switchTo(o);
+            Notifications.push("Profile", ok ? net.evadeclient.util.Lang.fmt("Switched to {0}", o) : net.evadeclient.util.Lang.fmt("Couldn’t open {0}", o), ok);
+        });
+        k.tooltip("profile", "Loadout profile", "Your mods, settings and HUD layout, saved together", x, y, x + PROFILE_W, y + Dropdown.H);
+    }
+
+    /** Cards, list or compact, as three icons in a sunken track with a gliding neutral thumb. */
+    private void viewSwitch(Kit k, int x, int y) {
+        int w = VIEWS.size() * VIEW_W + 4, h = Dropdown.H, sel = Math.max(0, VIEWS.indexOf(style()));
+        Paint.sunken(k.ctx, x, y, x + w, y + h, Tokens.R_SM);
+        float tx = Theme.snap(k.ctx, k.anim("view#x", x + 2 + sel * VIEW_W, net.evadeclient.gui.Motion.SMOOTH));
+        Paint.rect(k.ctx, tx, y + 2, tx + VIEW_W, y + h - 2, Tokens.R_XS + 1, Tokens.N350);
+        for (int i = 0; i < VIEWS.size(); i++) {
+            String v = VIEWS.get(i), id = "view:" + v;
+            int vx = x + 2 + i * VIEW_W;
+            int st = k.state(id, vx, y, vx + VIEW_W, y + h, true);
+            float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Icons.draw(k.ctx, VIEW_ICONS.get(i), vx + (VIEW_W - 12) / 2, y + (h - 12) / 2, 12, i == sel ? Tokens.N950 : Theme.lerpColor(Tokens.N700, Tokens.N900, hov));
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, vx, y + 1, vx + VIEW_W, y + h - 1, Tokens.R_XS + 1, Tokens.FOCUS_RING);
+            k.hit(id, vx, y, vx + VIEW_W, y + h, () -> { cs().guiStyle.set(v); EvadeClient.config.save(); });
+            if (k.speaking(id)) k.describe(id, v + " view" + (i == sel ? ", selected" : ""));
+            k.tooltip(id, v, null, vx, y, vx + VIEW_W, y + h);
+            rect(id, vx, y, vx + VIEW_W, y + h);
+        }
+    }
+
+    /** Remember where a control is, reusing its array (this runs every frame). */
+    private void rect(String id, int x1, int y1, int x2, int y2) {
+        int[] r = rects.computeIfAbsent(id, i -> new int[4]);
+        r[0] = x1; r[1] = y1; r[2] = x2; r[3] = y2;
     }
 
     private void header(Kit k, String title, String count, int x, int y) {
@@ -301,14 +329,8 @@ public final class ModsPage {
         if (in != null && !in.isEmpty()) {
             int on = 0;
             for (Module m : in) if (m.isEnabled()) on++;
-            count = on + "/" + in.size() + " " + net.evadeclient.util.Lang.trKey("on (count)", "on");
+            count = onCount(on, in.size());
         }
-        if (title.startsWith("★")) {
-            Icons.draw(k.ctx, "star", x, ty - 1, 9, Tokens.WARN);
-            title = title.substring(2).toUpperCase(Locale.ROOT);
-            x += 13;
-        }
-        // Compact layout: LABEL caps with +0.4 tracking (wide tracking at that size reads as gaps).
         Role cr = host.compactLayout() ? Role.LABEL : Role.CAPS;
         float track = host.compactLayout() ? 0.4f : 0.9f;
         UiFont.caps(k.ctx, k.tr, title, x, ty, muted(), cr, track, k.smooth);
@@ -320,6 +342,13 @@ public final class ModsPage {
         k.textCentredY(count, cx + 5, cy, Tokens.N700, Role.TINY);
     }
 
+    private final Map<Integer, String> onTexts = new HashMap<>();
+
+    /** "3/12 on", built once per pair of numbers. */
+    private String onCount(int on, int of) {
+        return onTexts.computeIfAbsent(on * 1000 + of, x -> on + "/" + of + " " + net.evadeclient.util.Lang.trKey("on (count)", "on"));
+    }
+
     private void empty(Kit k, int cx, int y) {
         String q = host.search().trim();
         String title, line;
@@ -327,7 +356,8 @@ public final class ModsPage {
         else if (!q.isEmpty()) { title = "No mods or settings match “" + q + "”"; line = host.filtered() ? "The filter hides some mods: try All." : "Try fewer words, or type @changed to see what you’ve changed."; }
         else if (host.filter().equals("On")) { title = "Nothing switched on here"; line = "Switch the filter back to All to see every mod."; }
         else if (host.filter().equals("Off")) { title = "Everything here is switched on"; line = "Switch the filter back to All to see every mod."; }
-        else if (host.filter().equals("Pinned") || host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod’s name to pin it."; }
+        else if (host.filter().equals(FAVOURITES) || host.page() == MenuPage.PINNED) { title = "No favourites yet"; line = "Click the star next to a mod’s name to keep it at the top."; }
+        else if (host.filter().equals(RECENT)) { title = "Nothing changed lately"; line = "Mods you switch or adjust show up here, newest first."; }
         else { title = "Nothing here yet"; line = null; }
         EmptyState.draw(k, "empty", cx, y, q.isEmpty() ? "star" : "search", host.fit(title, Role.TITLE, host.cw() - 40), line,
                 host.filtered() ? "Show all" : null, () -> host.filter("All"));
@@ -336,14 +366,16 @@ public final class ModsPage {
     // ------------------------------------------------------------------ pieces
 
     /** The list filters, left to right. */
-    static final List<String> FILTERS = List.of("All", "On", "Off", "Pinned");
+    static final List<String> FILTERS = List.of("All", "On", "Off", "Favourites", "Recently changed");
+    public static final String FAVOURITES = "Favourites", RECENT = "Recently changed";
 
     /** Whether {@code mod} passes the current filter (search hits on settings follow it too). */
     private boolean passes(Module mod) {
         return switch (host.filter()) {
             case "On" -> mod.isEnabled();
             case "Off" -> !mod.isEnabled();
-            case "Pinned" -> MenuState.isPinned(mod);
+            case FAVOURITES -> MenuState.isPinned(mod);
+            case RECENT -> host.recent().contains(mod);
             default -> true;
         };
     }
@@ -364,15 +396,12 @@ public final class ModsPage {
         };
     }
 
-    /** Switch {@code mod}; switching it on "ignites" its row (a slanted light sweep and embers from the switch). */
     private void toggle(Module mod) {
         mod.toggle();
         MenuState.markSeen(mod);
-        int[] r = rects.get("row:" + mod.getName());
-        if (mod.isEnabled() && r != null) Paint.igniteStart(host.kit(), "ig:" + mod.getName(), r, r[2] - Tokens.S4 - Toggle.MD_W / 2f, (r[1] + r[3]) / 2f);
     }
 
-    /** The pin star after the name (gold when pinned, faint while the row is hovered). */
+    /** The favourite star after the name (gold when it is one, faint while the row is hovered). */
     private void star(Kit k, Module mod, int x, float cy, float hov) {
         if (MenuState.isNew(mod)) {
             // Added by an update and not looked at yet: a New badge until its page is opened or it is switched.
@@ -388,22 +417,21 @@ public final class ModsPage {
         k.hit(id, x - 2, Math.round(cy - 7), x + 12, Math.round(cy + 7), (b, mx, my) -> {
             if (b != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
             boolean on = MenuState.togglePin(mod);
-            Notifications.push(mod.getName(), on ? "Pinned" : "Unpinned", on);
+            Notifications.push(mod.getName(), on ? "Added to favourites" : "Removed from favourites", on);
         }, false);
-        k.tooltip(id, pinned ? "Unpin" : "Pin to the top of All mods", null, x - 2, Math.round(cy - 7), x + 12, Math.round(cy + 7));
+        k.tooltip(id, pinned ? "Remove from favourites" : "Add to favourites", null, x - 2, Math.round(cy - 7), x + 12, Math.round(cy + 7));
     }
 
-    /** The icon tile: the module glyph, accent when on. */
+    /** The icon tile: the mod's glyph on a raised square, in the accent while the mod is on. */
     private static void tile(Kit k, Module mod, int x, float cy, int size, float hov) {
-        boolean on = mod.isEnabled();
-        float t = k.anim("tile:" + mod.getName(), on ? 1f : 0f);
-        if (t > 0.01f) Paint.rect(k.ctx, x, cy - size / 2f, x + size, cy + size / 2f, Tokens.R_XS + 1, Theme.alpha(Tokens.N250, t));
-        int is = Math.round(size * 0.62f);
+        float t = k.anim("tile:" + mod.getName(), mod.isEnabled() ? 1f : 0f);
+        Paint.rect(k.ctx, x, cy - size / 2f, x + size, cy + size / 2f, Tokens.R_SM, Theme.lerpColor(Tokens.N250, Tokens.N300, hov));
+        int is = Math.round(size * 0.56f / 2f) * 2;
         ModuleIcons.draw(k.ctx, mod, x + (size - is) / 2, Math.round(cy - is / 2f), is, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hov), Tokens.A400, t));
     }
 
     /** Key chip, gear and switch, right to left from {@code right}; returns the x left of them. */
-    private int trailing(Kit k, Module mod, int right, float cy, boolean gear) {
+    private int trailing(Kit k, Module mod, int right, float cy, boolean gear, boolean chip) {
         String n = mod.getName();
         right -= Toggle.MD_W;
         Toggle.draw(k, "tg:" + n, right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
@@ -416,7 +444,7 @@ public final class ModsPage {
             k.hit("gear:" + n, right, Math.round(cy - 11), right + 22, Math.round(cy + 11), () -> host.openModule(mod));
         }
         right -= Tokens.S2;
-        if (mod.getKey() != Keys.NONE) {
+        if (chip && mod.getKey() != Keys.NONE) {
             String key = KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
             int w = KeyChip.width(k, KeyChip.Mode.BOUND, key);
             right -= w;
@@ -456,32 +484,23 @@ public final class ModsPage {
     }
 
     private void row(Kit k, Module mod, int x, int y, int w, int h) {
-        // 2.9's row card (the owner's pick): each mod on its own card, the name over its description, and a
-        // switched-on mod lit red (a red rim, the slanted red edge and a faint red wash).
         String id = "row:" + mod.getName();
         int st = k.state(id, x, y, x + w, y + h, true);
         boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
         float hov = k.anim(id + "#h", inside ? 1f : 0f);
-        float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
         float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
         Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
-                Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, hov)), hov, k.mx - x);
-        if (on > 0.01f) {
-            Paint.hgradient(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, Theme.alpha(Tokens.A700, 0.18f * on), Theme.alpha(Tokens.A700, 0.04f * on));
-            Paint.edgeLight(k.ctx, x + 1, y + 5 + press, y + h - 5 + press, Theme.alpha(Tokens.A500, on));
-        }
-        Paint.ring(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
-                Theme.lerpColor(Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), Theme.alpha(Tokens.A500, 0.75f), on), 1);
+                cardLevel(hov), hov, k.mx - x);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
-        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
-        rects.put(id, new int[]{x, y, x + w, y + h});
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", favourite" : ""));
+        rect(id, x, y, x + w, y + h);
         float cy = y + h / 2f + press;
         int tx = x + Tokens.S5;
         tile(k, mod, tx, cy, 24, hov);
         tx += 24 + 10;
         boolean showGear = hov > 0.02f || focusWithin(k, mod);
-        int right = trailing(k, mod, x + w - Tokens.S5, cy, showGear);
+        int right = trailing(k, mod, x + w - Tokens.S5, cy, showGear, true);
         Role nr = nameRole();
         String full = blurb(mod);
         boolean desc = !host.compactLayout() && h >= 34;
@@ -499,7 +518,6 @@ public final class ModsPage {
         } else {
             k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
-        Paint.ignite(k, "ig:" + mod.getName());
     }
 
     /**
@@ -514,15 +532,14 @@ public final class ModsPage {
         float hov = k.anim(id + "#h", inside ? 1f : 0f);
         float press = (s & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
         Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
-                Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, hov)), hov, k.mx - x);
-        Paint.ring(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), 1);
+                cardLevel(hov), hov, k.mx - x);
         if ((s & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         // Click (or right-click) goes to it; middle-click puts a changed setting back to Evade's default, as on its page.
         k.hit(id, x, y, x + w, y + h, (b, mx, my) -> {
             if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE && MenuSearch.changed(st)) { st.reset(); EvadeClient.config.save(); }
             else if (b == 0 || b == 1) host.openSetting(mod, st);
         }, true);
-        rects.put(id, new int[]{x, y, x + w, y + h});
+        rect(id, x, y, x + w, y + h);
         float cy = y + h / 2f + press;
         boolean client = mod.getCategory() == Category.CLIENT;
         int tx = x + Tokens.S5;
@@ -546,7 +563,7 @@ public final class ModsPage {
             String v = st instanceof net.evadeclient.setting.ColorSetting ? null : host.fit(shown, Role.SMALL, 120);
             if (st instanceof net.evadeclient.setting.ColorSetting c) {
                 Paint.rect(k.ctx, right - 14, cy - 7, right, cy + 7, Tokens.R_XS, c.get() | 0xFF000000);
-                Paint.ring(k.ctx, right - 14, cy - 7, right, cy + 7, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.18f), 1);
+                Paint.ring(k.ctx, right - 14, cy - 7, right, cy + 7, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.18f), 1);
                 right -= 14 + 10;
             } else if (v != null && !v.isEmpty()) {
                 int vw = k.width(v, Role.SMALL);
@@ -576,17 +593,12 @@ public final class ModsPage {
         String id = "row:" + mod.getName();
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
-        Paint.surface(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
-        // Lit red when on, like List and Cards (CRITIQUE11): a faint wash and a red rim; no slash at this height.
+        Paint.surface(k.ctx, x, y, x + w, y + h, Tokens.R_SM, cardLevel(hov), hov, k.mx - x);
         float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
-        if (on > 0.01f) {
-            Paint.hgradient(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.A700, 0.16f * on), Theme.alpha(Tokens.A700, 0.03f * on));
-            Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.6f * on), 1);
-        }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
-        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
-        rects.put(id, new int[]{x, y, x + w, y + h});
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", favourite" : ""));
+        rect(id, x, y, x + w, y + h);
         float cy = y + h / 2f;
         ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, Theme.lerpColor(Tokens.N700, Tokens.A400, on));
         int right = x + w - 6;
@@ -606,57 +618,67 @@ public final class ModsPage {
         k.tooltip(id, mod.getName(), blurb(mod), x, y, x + w, y + h);
     }
 
-    private void card(Kit k, Module mod, int x, int y, int w, int h, boolean mixed) {
+    private static final Tokens.Elevation[] CARD_LEVELS = new Tokens.Elevation[17];
+    private static Tokens.Elevation cardBase;
+
+    /** The card level at hover {@code hov}: e2, its fill rising from n200 to n250 in 16 steps (kept, not rebuilt). */
+    private static Tokens.Elevation cardLevel(float hov) {
+        if (cardBase != Tokens.E2) { cardBase = Tokens.E2; java.util.Arrays.fill(CARD_LEVELS, null); }
+        int i = Math.max(0, Math.min(16, Math.round(hov * 16)));
+        Tokens.Elevation e = CARD_LEVELS[i];
+        if (e == null) e = CARD_LEVELS[i] = Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, i / 16f));
+        return e;
+    }
+
+    private void card(Kit k, Module mod, int x, int y, int w, int h) {
         String id = "row:" + mod.getName();
-        Surface.card(k, id, x, y, x + w, y + h, false, true, null);
-        try {
-            // Lit like the list's row cards (CRITIQUE10: a switched-on mod looked the same as an off one here):
-            // a faint red wash from the left, the slanted red edge and a red rim.
-            float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
-            if (on > 0.01f) {
-                Paint.hgradient(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A700, 0.16f * on), Theme.alpha(Tokens.A700, 0.03f * on));
-                // The edge only beside the name row: full-height it cut through the description.
-                Paint.edgeLight(k.ctx, x + 1, y + Tokens.S5 + 1, y + Tokens.S5 + 25, Theme.alpha(Tokens.A500, on));
-                Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A500, 0.75f * on), 1);
-            }
-            k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
-        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
-            rects.put(id, new int[]{x, y, x + w, y + h});
-            float hov = k.anim(id + "#h", k.hovered(id) ? 1f : 0f);
-            int pad = Tokens.S5;
-            float cy = y + pad + 13;
-            tile(k, mod, x + pad, cy, 26, hov);
-            int right = x + w - pad - Toggle.MD_W;
-            Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
-            int tx = x + pad + 26 + 10;
-            String name = host.fit(mod.getName(), Role.STRONG, right - tx - 22);
-            named(k, name, tx, cy, Tokens.N950, Role.STRONG);
-            star(k, mod, tx + k.width(name, Role.STRONG) + 6, cy, hov);
-            String full = blurb(mod);
-            // The font size the text is rasterised at is part of the key: a wrap measured mid-animation (a scaled
-            // card) must not be reused at rest (CRITIQUE6: descriptions ran past the card edge).
-            String key = w + ":" + net.evadeclient.util.UiFont.drawQ(k.ctx) + ":" + full;
-            List<String> lines = wraps.get(key);
-            if (lines == null) {
-                if (wraps.size() > 600) wraps.clear();
-                lines = k.wrap(full, Role.SMALL, w - 2 * pad, 2);
-                wraps.put(key, lines);
-            }
-            int ly = y + pad + 32;
-            for (String l : lines) { k.text(l, x + pad, ly, blocked(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL); ly += 10; }
-            // Footer: the category (only where the page mixes them), the key chip and the gear.
-            float fy = y + h - pad - 8;
-            if (mixed) Badge.draw(k, x + pad, Math.round(fy - Badge.H / 2f), mod.getCategory().displayName, Badge.Tone.NEUTRAL);
-            int gx = x + w - pad + 3 - 22;
-            Button.icon(k, "gear:" + mod.getName(), gx, Math.round(fy - 11), 22, "settings", "Settings and keybind", true, () -> host.openModule(mod));
-            if (mod.getKey() != Keys.NONE) {
-                String kn = KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
-                int kw = KeyChip.width(k, KeyChip.Mode.BOUND, kn);
-                KeyChip.draw(k, "kc:" + mod.getName(), gx - 4 - kw, Math.round(fy - KeyChip.H / 2f), KeyChip.Mode.BOUND, kn, null, () -> host.openModule(mod));
-            }
-        } finally {
-            Surface.endCard(k);
+        int st = k.state(id, x, y, x + w, y + h, true);
+        boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
+        float hov = k.anim(id + "#h", inside ? 1f : 0f);
+        float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
+        Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, cardLevel(hov), hov, k.mx - x);
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
+        k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", favourite" : ""));
+        rect(id, x, y, x + w, y + h);
+
+        float cy = y + h / 2f + press;
+        tile(k, mod, x + Tokens.S5, cy, 32, hov);
+        int tx = x + Tokens.S5 + 32 + Tokens.S5;
+        int right = trailing(k, mod, x + w - Tokens.S5, cy, hov > 0.02f || focusWithin(k, mod), false) - 4;
+
+        String full = blurb(mod);
+        List<String> lines = host.compactLayout() ? List.of() : wrapped(k, mod, full, right - tx);
+        // The name and its one or two lines of description, centred on the card as one block.
+        float ny = lines.isEmpty() ? cy : cy - lines.size() * 11 / 2f - 0.5f;
+        String key = mod.getKey() == Keys.NONE ? null : KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
+        int kw = key == null ? 0 : KeyChip.width(k, KeyChip.Mode.BOUND, key) + 6;
+        Role nr = nameRole();
+        String name = host.fit(mod.getName(), nr, right - tx - 18 - kw);
+        int nw = k.width(name, nr);
+        named(k, name, tx, ny, Tokens.N950, nr);
+        star(k, mod, tx + nw + 6, ny, hov);
+        if (key != null) {
+            int kx = tx + nw + 6 + (MenuState.isPinned(mod) || hov > 0.02f ? 16 : 0);
+            if (MenuState.isNew(mod)) kx += Badge.width(k, "New") + 6;
+            if (kx + kw - 6 <= right)
+                KeyChip.draw(k, "kc:" + mod.getName(), kx, Math.round(ny - KeyChip.H / 2f), KeyChip.Mode.BOUND, key,
+                        mod.isHoldBind() ? "Hold to use · click to change" : "Toggle key · click to change", () -> host.openModule(mod));
         }
+        int ly = Math.round(ny + 8);
+        for (int i = 0; i < lines.size(); i++) k.text(lines.get(i), tx, ly + i * 11, blocked(mod) ? Tokens.WARN : muted(), Role.SMALL);
+        if (lines.isEmpty() || lines.get(lines.size() - 1).endsWith("…")) k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
+    }
+
+    /** {@code full} on at most two lines {@code w} wide, measured again only when something about it changed. */
+    private List<String> wrapped(Kit k, Module mod, String full, int w) {
+        int q = UiFont.drawQ(k.ctx);
+        Wrap c = wraps.get(mod);
+        if (c == null || c.w != w || c.q != q || !c.text.equals(full)) {
+            c = new Wrap(w, q, full, k.wrap(full, Role.SMALL, w, 2));
+            wraps.put(mod, c);
+        }
+        return c.lines;
     }
 
     // ------------------------------------------------------------------ keyboard
@@ -699,8 +721,7 @@ public final class ModsPage {
         int at = -1;
         for (Item it : items) if (it.kind != K_HEADER) { if (it.rowId().equals(rowId)) at = mods.size(); mods.add(it); }
         if (at < 0) return false;
-        boolean cards = style().equals("Cards"), compact = style().equals("Compact");
-        int cols = cards ? (host.cw() >= 600 ? 3 : 2) : compact ? (host.cw() >= 380 ? 2 : 1) : 1;
+        int cols = columns(host.cw());
         int to = switch (key) {
             case InputConstants.KEY_DOWN, InputConstants.KEY_UP -> vertical(mods, at, key == InputConstants.KEY_DOWN);
             case InputConstants.KEY_RIGHT -> cols > 1 ? at + 1 : -1;

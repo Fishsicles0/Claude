@@ -713,7 +713,7 @@ public class EvadeTitleScreen extends Screen {
         // Continue playing: the server rows and a link to the full list.
         String all = "All servers";
         int lw = TitleArt.width(all, Role.SMALL) + 10;
-        if (14 + TitleArt.capsWidth("Continue playing", Role.CAPS, 1.0f) + 10 + lw + 14 > w) {
+        if (14 + TitleArt.capsWidth("Continue playing", Role.CAPS) + 10 + lw + 14 > w) {
             all = "All"; // a narrow card: the header keeps its room
             lw = TitleArt.width(all, Role.SMALL) + 10;
         }
@@ -1150,12 +1150,12 @@ public class EvadeTitleScreen extends Screen {
         }
         if (target != null) {
             double delay = keyboard && target.isFocused() ? 0 : 450;
-            tipAlpha = Motion.clamp01((float) ((now - tipSince - delay) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
+            tipAlpha = Motion.standard((float) ((now - tipSince - delay) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
             if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) tipAlpha = 1f;
             if (tipAlpha > 0.01f) tooltipFor(ctx, target, tipAlpha);
         }
         if (tipShown != null && tipShown != target) {
-            float a = 1f - Motion.clamp01((float) ((now - tipGone) / Math.max(1, Motion.duration(Motion.DUR_FAST))));
+            float a = 1f - Motion.standard((float) ((now - tipGone) / Math.max(1, Motion.duration(Motion.DUR_FAST))));
             if (a > 0.01f) tooltipFor(ctx, tipShown, a);
             else tipShown = null;
         }
@@ -1218,10 +1218,10 @@ public class EvadeTitleScreen extends Screen {
             }
             if (tagH > 0) {
                 String tl = "Your game, sharper";
-                int tx = logoX + (lw - TitleArt.capsWidth(tl, Role.CAPS_SM, 1.6f)) / 2;
+                int tx = logoX + (lw - TitleArt.taglineWidth(tl, Role.CAPS_SM, 1.6f)) / 2;
                 Theme.fade = handed ? 1f : intro.p(380, 460);
                 // Classic remaps n800 to a dark panel grey; over the dark panorama it read at about 2:1 (CRITIQUE7).
-                TitleArt.caps(ctx, tl, tx, logoY + markSize + 4, Theme.square ? 0xFFB4B4B4 : Tokens.N800, Role.CAPS_SM, 1.6f);
+                TitleArt.tagline(ctx, tl, tx, logoY + markSize + 4, Theme.square ? 0xFFB4B4B4 : Tokens.N800, Role.CAPS_SM, 1.6f);
             }
         } finally {
             Theme.fade = base;
@@ -1317,7 +1317,7 @@ public class EvadeTitleScreen extends Screen {
         // The date sits in the header line, before the badge, the same place older releases show theirs (CRITIQUE4).
         int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
         // Only when it clears the header word (a narrow card keeps the badge alone).
-        if (l + 14 + TitleArt.capsWidth("What’s new", Role.CAPS, 1.0f) + 10 < px1 - 8 - dw)
+        if (l + 14 + TitleArt.capsWidth("What’s new", Role.CAPS) + 10 < px1 - 8 - dw)
             TitleArt.textMid(ctx, WhatsNew.DATE, px1 - 8 - dw, y + 16f, TitleArt.ink(Tokens.N600), Role.SMALL);
         for (Object[] it : newsItems) {
             String kind = (String) it[0], text = (String) it[1];
@@ -1352,7 +1352,7 @@ public class EvadeTitleScreen extends Screen {
 
     /** A card's header from x1 to x2: tracked caps in n700 and a fading hairline under it. */
     private static void header(GuiGraphics ctx, String title, int x1, int y, int x2) {
-        TitleArt.caps(ctx, title, x1, y + 12, TitleArt.ink(net.evadeclient.render.ui.Glass.text(Tokens.N700)), Role.CAPS, 1.0f);
+        TitleArt.caps(ctx, title, x1, y + 12, TitleArt.ink(net.evadeclient.render.ui.Glass.text(Tokens.N700)), Role.CAPS);
         if (TitleArt.classic()) Theme.fill(ctx, x1, y + 26, x2 - 4, y + 27, 0xFF8B8B8B);
         else if (TitleArt.gpu()) UiShape.shape(x1 - 4, y + 26, x2, y + 26 + 1f / Theme.deviceScale(ctx))
                 .mirror(0x12FFFFFF, 0x00FFFFFF, true, 0.35f).draw(ctx);
@@ -1438,7 +1438,7 @@ public class EvadeTitleScreen extends Screen {
             if (!TitleArt.classic()) Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x26FFFFFF, 5);
             int tx = fx + fs + 12;
             float mid = y + body / 2f;
-            TitleArt.caps(ctx, greeting, tx, Math.round(mid - 17), TitleArt.ink(Tokens.N700), Role.CAPS_SM, 1.4f);
+            TitleArt.caps(ctx, greeting, tx, Math.round(mid - 17), TitleArt.ink(Tokens.N700), Role.CAPS_SM);
             TitleArt.textMid(ctx, playerName, tx, mid - 1, TitleArt.ink(Tokens.N950), Role.STRONG);
             boolean ms = accountNote.startsWith("Microsoft");
             dot(ctx, tx + 2, mid + 12, 4, ms ? Tokens.OK : TitleArt.ink(Tokens.N600));
@@ -1470,7 +1470,7 @@ public class EvadeTitleScreen extends Screen {
         try {
             if (compactTeaser) {
                 // The compact row: you, small, then what you wear above the Wardrobe button.
-                TitleArt.caps(ctx, "Your look", tx, y + 10, TitleArt.ink(Tokens.N700), Role.CAPS_SM, 1.2f);
+                TitleArt.caps(ctx, "Your look", tx, y + 10, TitleArt.ink(Tokens.N700), Role.CAPS_SM);
                 if (!teaserLines.isEmpty()) TitleArt.text(ctx, teaserLines.get(0), tx, y + 20, TitleArt.ink(Tokens.N950), Role.SMALL);
             } else {
                 header(ctx, "Your look", tx, y, x + w - 10);

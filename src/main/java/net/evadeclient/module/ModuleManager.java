@@ -124,6 +124,7 @@ public class ModuleManager {
         register(new PingHud());
         register(new CoordsHud());
         register(new PotionHud());
+        register(new net.evadeclient.module.hud.TargetHud());
         register(new CompassHud());
         register(new ClockHud());
         register(new ServerHud());

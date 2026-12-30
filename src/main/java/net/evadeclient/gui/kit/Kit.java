@@ -188,7 +188,7 @@ public final class Kit {
         if (tipId != null) {
             if (!tipId.equals(shownTip)) { shownTip = tipId; tipSince = now; }
             long delay = instantTooltips ? 0 : 450;
-            float a = Motion.clamp01((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
+            float a = Motion.standard((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
             if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) a = 1f;
             Tooltip.boundsW = boundsW; Tooltip.boundsH = boundsH;
             try { if (a > 0) Tooltip.draw(this, tipText, tipSub, tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }

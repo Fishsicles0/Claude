@@ -277,6 +277,6 @@ site-src/, site/         evadeclient.com pages (built by scripts/build-pages.py)
 
 ## License
 
-Evade Client is released under the [MIT License](LICENSE). The bundled Inter font is under the SIL Open Font
-License ([src/main/resources/LICENSE-Inter-OFL.txt](src/main/resources/LICENSE-Inter-OFL.txt)).
+Evade Client is released under the [MIT License](LICENSE). The bundled Inter and JetBrains Mono fonts are under the SIL Open Font
+License ([Inter](src/main/resources/LICENSE-Inter-OFL.txt), [JetBrains Mono](src/main/resources/LICENSE-JetBrainsMono-OFL.txt)).
 Evade is not affiliated with Mojang or Microsoft.

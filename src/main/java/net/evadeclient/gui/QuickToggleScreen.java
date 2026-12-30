@@ -75,7 +75,7 @@ public final class QuickToggleScreen extends Screen {
     }
 
     private float appear() {
-        float a = Motion.clamp01((System.nanoTime() - opened) / 1e6f / Math.max(1, Motion.duration(Motion.DUR_FAST)));
+        float a = Motion.standard((System.nanoTime() - opened) / 1e6f / Math.max(1, Motion.duration(Motion.DUR_FAST)));
         return Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(a);
     }
 

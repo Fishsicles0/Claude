@@ -153,7 +153,7 @@ public abstract class EvadeDialog extends Screen {
         Motion.Level l = Motion.level();
         if (l == Motion.Level.OFF) return 1f;
         int d = l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK;
-        return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) d);
+        return Motion.standard((System.currentTimeMillis() - openedAt) / (float) d);
     }
 
     /** GUI px per design px this frame, and whether the window is in the compact tier ({@link PanelFit}). */

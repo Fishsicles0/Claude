@@ -71,7 +71,7 @@ public final class QuickPlayScreen extends Screen {
     private float fade() {
         Motion.Level l = Motion.level();
         if (l == Motion.Level.OFF) return 1f;
-        return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
+        return Motion.standard((System.currentTimeMillis() - openedAt) / (float) (l == Motion.Level.REDUCED ? Motion.DUR_REDUCED_MAX : Motion.DUR_QUICK));
     }
 
     @Override
@@ -252,14 +252,13 @@ public final class QuickPlayScreen extends Screen {
         float fd = Theme.fade;
         if (!on) Theme.fade = fd * 0.6f;
         try {
-            Surface.card(kit, id, x, y, x + w, y + CARD_H, false, on, null);
+            Surface.card(kit, id, x, y, x + w, y + CARD_H, false, null);
             // No per-card colour edge: the game's colour is said once, in the header (seven coloured slashes in one
             // view read as noise, and a red game colour became a second accent).
             kit.text(kit.ellipsize(m.label(), Role.STRONG, w - 36), x + 12, y + 12, Tokens.N950, Role.STRONG);
             kit.text("/" + m.command(), x + 12, y + 30, Tokens.N700, Role.SMALL);
             if (on && kit.hovered(id)) Icons.draw(ctx, "chevron_r", x + w - 16, y + CARD_H - 18, 8, Tokens.N800);
         } finally {
-            Surface.endCard(kit);
             Theme.fade = fd;
         }
         kit.hit(id, x, y, x + w, y + CARD_H, (b, px, py) -> clickMode(m, b, false), true);

@@ -50,7 +50,7 @@ public class Scoreboard extends HudElementModule {
     /** Vanilla never shows more than 15 lines. */
     private static final int VANILLA_MAX_LINES = 15;
     /** Panel insets with Vanilla Look off, in GUI pixels. */
-    private static final int PAD_X = 4, PAD_Y = 3;
+    private static final int PAD_X = 6, PAD_Y = 5;
 
     /** Vanilla's sidebar order: highest score first, then by name. */
     private static final Comparator<PlayerScoreEntry> ORDER = Comparator.comparing(PlayerScoreEntry::value).reversed()
@@ -74,7 +74,7 @@ public class Scoreboard extends HudElementModule {
             .describe("Show at most this many lines, from the top."));
     public final NumberSetting lineHeight = add(new NumberSetting("Line Height", 9, 8, 12, 1)
             .describe("Space per line in pixels. Vanilla uses 9."));
-    public final BooleanSetting vanillaLook = add(new BooleanSetting("Vanilla Look", true)
+    public final BooleanSetting vanillaLook = add(new BooleanSetting("Vanilla Look", false)
             .describe("Vanilla’s flat dark strips. Off: Evade’s panel, in the chosen Background Style."));
     public final BooleanSetting textShadow = add(new BooleanSetting("Text Shadow", false)
             .describe("Draw the sidebar’s text with a shadow."));
@@ -124,6 +124,7 @@ public class Scoreboard extends HudElementModule {
     public Scoreboard() {
         super("Scoreboard", "Hide or recolour the numbers, trim, restyle, move, resize or hide the sidebar.", Category.VISUALS,
                 -1, VANILLA_SPOT);
+        setEnabled(true);
         setVisible(true); // a tweak to vanilla's sidebar: listed in the module list like the other visual mods
         background.describe("Draw the sidebar’s background.");
         backgroundStyle.describe("The panel’s style with Vanilla Look off.");
@@ -264,10 +265,11 @@ public class Scoreboard extends HudElementModule {
         return clampY(Math.round(vanillaTop(win.getGuiScaledHeight()) / Hud.scale()), screenH);
     }
 
-    /** Left edge (GUI pixels) at vanilla's spot: 1 pixel from the right edge, scaled around it, kept on screen. */
+    /** Left edge (GUI pixels) at vanilla's spot: 1 pixel from the right edge (Evade's panel lines up with the widgets
+     *  above and below it instead), scaled around it, kept on screen. */
     private float vanillaLeft(int gw) {
         float s = scale.getFloat();
-        return Math.max(0, gw - (boxW + 1) * s);
+        return Math.max(0, gw - (vanillaLook.get() ? (boxW + 1) * s : boxW * s + net.evadeclient.hud.HudFlow.MARGIN * Hud.scale()));
     }
 
     /** Top edge (GUI pixels) at vanilla's spot: a third of the lines below the middle, scaled around it, kept on screen. */
@@ -406,12 +408,12 @@ public class Scoreboard extends HudElementModule {
         if (l.dividerY() >= 0)
             ctx.fill(PAD_X - 1, l.dividerY(), l.w() - PAD_X + 1, l.dividerY() + 1, Theme.alpha(0x22FFFFFF, Theme.hudOpacity));
         boolean shadow = textShadow.get();
-        if (l.title() != null) ctx.drawString(tr, l.title(), l.titleX(), l.titleY(), -1, shadow);
+        if (l.title() != null) net.evadeclient.hud.HudDraw.text(ctx, tr, l.title(), l.titleX(), l.titleY(), -1, shadow);
         Row[] rows = l.rows();
         for (int i = 0; i < rows.length; i++) {
             int y = l.rowsTop() + i * l.rowStep() + l.rowOffset();
-            ctx.drawString(tr, rows[i].name(), l.nameX(), y, -1, shadow);
-            if (rows[i].scoreWidth() > 0) ctx.drawString(tr, rows[i].score(), l.scoreRight() - rows[i].scoreWidth(), y, -1, shadow);
+            net.evadeclient.hud.HudDraw.text(ctx, tr, rows[i].name(), l.nameX(), y, -1, shadow);
+            if (rows[i].scoreWidth() > 0) net.evadeclient.hud.HudDraw.text(ctx, tr, rows[i].score(), l.scoreRight() - rows[i].scoreWidth(), y, -1, shadow);
         }
     }
 
@@ -460,8 +462,10 @@ public class Scoreboard extends HudElementModule {
     private Style sidebarFont() {
         var win = mc.getWindow();
         double gs = win == null ? 1 : Math.max(1, win.getGuiScale());
-        int g = (int) Math.round(gs * scale.getFloat());
-        return UiFont.style(UiFont.Role.BODY, Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, g)));
+        float k = (float) (gs * scale.getFloat());
+        int q = Math.round(k * 4f);
+        if (q < 5 || q > 15 || Math.abs(k * 4f - q) > 0.1f) q = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Math.round(k))) * 4;
+        return UiFont.styleQ(UiFont.Role.BODY, q);
     }
 
     /** {@code t} in {@code font} (children that only set a colour inherit it), or as is for the pixel font. */
