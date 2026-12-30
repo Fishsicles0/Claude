@@ -1,5 +1,5 @@
 /* /guides, the guide pages, and the box on /download that says what comes next. Loaded with the pages' "css:" line. */
-.g-crumb { margin-bottom: 14px !important; font-size: 15px !important; } .g-crumb a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .4); display: inline-block; padding: 6px 0; }
+.g-crumb { margin-bottom: 14px !important; font-size: 15px !important; } .g-crumb a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .4); display: inline-block; padding: 10px 0; }
 .g-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 .g-card { padding: 26px 24px 28px; } .g-card h2 { font: italic 900 24px/1.12 var(--display); letter-spacing: -.02em; }
 .g-card:first-child { grid-column: 1 / -1; }
