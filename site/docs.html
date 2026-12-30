@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs: launcher, menu, keybinds and HUD · Evade Client</title>
-<meta name="description" content="How to use Evade Client 3.8.10: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
+<meta name="description" content="How to use Evade Client 3.9.0: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
 <meta name="theme-color" content="#0b0708">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/docs">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
 <meta property="og:title" content="Docs: launcher, menu, keybinds and HUD · Evade Client">
-<meta property="og:description" content="How to use Evade Client 3.8.10: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
+<meta property="og:description" content="How to use Evade Client 3.9.0: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
 <meta property="og:url" content="https://evadeclient.com/docs">
 <meta property="og:image" content="https://evadeclient.com/assets/og.png?v=93348a85fc">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=93348a85fc">
-<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=bed743f670">
+<link rel="stylesheet" href="/assets/site.css?v=3f1dc2a902">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="docs">
@@ -45,7 +45,7 @@
       <a href="/changelog">Changelog</a>
     </div>
     <div class="nav-right">
-      <a href="/changelog" class="nav-ver" title="What's new in v3.8.10">v3.8.10</a>
+      <a href="/changelog" class="nav-ver" title="What's new in v3.9.0">v3.9.0</a>
       <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
@@ -143,16 +143,16 @@
 
       <div class="doc-sec rv" id="menu">
         <h2>The menu</h2>
-        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has 5 categories plus <b>All Mods</b>, <b>Edit HUD Layout</b>, <a href="#profiles"><b>Profiles</b></a> and <b>Settings</b>.</p>
+        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has <b>Mods</b>, <b>HUD Editor</b>, <b>Wardrobe</b>, <a href="#profiles"><b>Loadout Profiles</b></a>, <b>Waypoints</b> and <b>Performance &amp; Settings</b>, with tools such as <b>Keybinds</b> below them. Above the mods are tabs for each group, and a <b>PvP</b> tab with the ones people fight with.</p>
         <ul>
           <li><b>Left-click</b> a card to turn the mod on or off.</li>
           <li><b>Right-click</b> a card, or click its gear, to open its settings.</li>
-          <li><b>Start typing</b> anywhere to search all 128 mods.</li>
+          <li><b>Start typing</b> anywhere to search all 129 mods.</li>
           <li>On a mod's settings page, click <b>Toggle Key</b> and press a key to bind it. <span class="kbd">Esc</span> cancels; right-click, <span class="kbd">Delete</span> or <span class="kbd">Backspace</span> clears a key. Keys a mod uses while it's on, like <b>Zoom Key</b> or <b>Freelook Key</b>, are separate settings on the same page and bind the same way.</li>
           <li><b>Middle-click</b> a setting to put it back to its default, or click <b>Reset</b> to put the whole mod back.</li>
         </ul>
         <p>Every setting and its default is listed on the <a href="/features">features page</a>: open any mod to see them.</p>
-        <p><b>Three menu styles.</b> Under <b>Settings &rsaquo; GUI Style</b> you can switch between <b>List</b> (the default: spacious full-width rows with a description, keybind chip and settings), <b>Cards</b> (a grid of cards) and <b>Compact</b> (slim rows in two columns). The <b>All / Enabled</b> filter at the top right shows either every module or only the ones you have on. The controls are the same in all three.</p>
+        <p><b>Three layouts.</b> The buttons at the top right switch between <b>Cards</b> (two columns with a description, the one you start with), <b>List</b> (one mod per row) and <b>Compact</b> (slim rows in two columns). The two lists beside them show only the mods that are on, off, starred or recently changed, and sort them A to Z.</p>
       </div>
 
       <div class="doc-sec rv" id="keybinds">
@@ -163,11 +163,11 @@
 
       <div class="doc-sec rv" id="themes">
         <h2>Themes &amp; accent colours</h2>
-        <p>Open the menu's <b>Settings</b> page to restyle Evade. Changes show up instantly and restyle the menu and HUD together.</p>
+        <p>Open <b>Performance &amp; Settings</b> to restyle Evade. The change shows at once. The title screen, the pause menu and the HUD's panels stay dark in every theme, so you can read them over the game.</p>
         <ul>
-          <li><b>Theme:</b> <b>Modern</b> (the default dark glass), <b>Midnight</b> (deep navy), <b>OLED</b> (true black) or <b>Classic</b> (vanilla-style grey with square corners).</li>
-          <li><b>Accent Color:</b> Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours switches, highlights, the HUD's top edges and the HUD editor's guides.</li>
-          <li><b>GUI Style:</b> List, Cards or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
+          <li><b>Theme:</b> twelve colour themes: <b>Obsidian Dark</b> (the one you start with), Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED (true black), and the light ones: Clean Light, Frost and Blush. <b>Classic</b> brings back vanilla-style grey with square corners. Try them on the <a href="/#try">home page</a>.</li>
+          <li><b>Accent Color:</b> the colour that comes with the theme, your own, or Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours the switches, sliders and main buttons.</li>
+          <li><b>GUI Style:</b> Cards, List or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
           <li><b>Smooth Font:</b> the menu's clean Inter typeface (on), or the game's own pixel font (off).</li>
           <li>Press <span class="kbd">Ctrl</span>+<span class="kbd">F</span> anywhere in the menu to search. Search matches mod names, descriptions and setting names.</li>
         </ul>
@@ -176,12 +176,12 @@
 
       <div class="doc-sec rv" id="profiles">
         <h2>Profiles</h2>
-        <p>Open <b>Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
+        <p>Open <b>Loadout Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
         <ul>
           <li>Type a name and click <b>Create</b> to save your current setup as a new profile.</li>
           <li>Click <b>Use</b> on any profile to switch to it. Your current profile is saved first, so nothing is lost.</li>
           <li>The <b>×</b> deletes a profile (you can't delete the active one or your last one).</li>
-          <li><b>Copy code</b> puts a share code for that profile on your clipboard. A friend clicks <b>Import</b> to add it as a new profile.</li>
+          <li><b>Copy code</b> puts the whole setup on your clipboard as one code: your mods, settings and HUD, and the outfit you're wearing. A friend clicks <b>Import</b> to add it as a new profile.</li>
           <li>On a server, <b>Use on this server</b> links the profile to it: Evade switches to it automatically every time you join.</li>
         </ul>
         <p>Profiles live in <span class="mono">config/evade/profiles/</span>, one <span class="mono">.json</span> each.</p>
@@ -333,7 +333,7 @@
 
       <div class="doc-sec rv" id="hud">
         <h2>HUD editor</h2>
-        <p>Open the menu and click <b>Edit HUD Layout</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
+        <p>Open the menu and click <b>HUD Editor</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
         <p>Every HUD element can be styled on its own:</p>
         <ul>
           <li><b>Background Style:</b> Evade (dark glass with an accent edge), Solid, Glass or Outline, plus <b>Background Opacity</b>. Switch <b>Background</b> off for none.</li>
@@ -455,7 +455,7 @@ public final class SessionTimer extends AddonTextHud {
       <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.9.0 &middot; Minecraft 26.4.1, 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
