@@ -52,6 +52,26 @@ final class GameVersions {
             "For 1.21.5 servers",
             "All of Evade on Minecraft 1.21.5: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
             21, "Mar 2025", true);
+    static final Version V1_21_4 = new Version("1.21.4", "1.21", "OLDER",
+            "For 1.21.4 servers",
+            "All of Evade on Minecraft 1.21.4: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Dec 2024", true);
+    static final Version V1_21_1 = new Version("1.21.1", "1.21", "OLDER",
+            "For 1.21 and 1.21.1",
+            "All of Evade on Minecraft 1.21.1: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Aug 2024", true);
+    static final Version V1_20_6 = new Version("1.20.6", "1.20", "OLDER",
+            "For 1.20.5 and 1.20.6",
+            "All of Evade on Minecraft 1.20.6: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            21, "Apr 2024", true);
+    static final Version V1_20_4 = new Version("1.20.4", "1.20", "OLDER",
+            "For 1.20.3 and 1.20.4",
+            "All of Evade on Minecraft 1.20.4: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            17, "Dec 2023", true);
+    static final Version V1_20_1 = new Version("1.20.1", "1.20", "OLDER",
+            "For 1.20 and 1.20.1",
+            "All of Evade on Minecraft 1.20.1: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for it. The Wardrobe's material finishes need 1.21.11 or newer.",
+            17, "Jun 2023", true);
 
     static final Version LEGACY = new Version("1.8.9", "1.8", "CLASSIC PVP",
             "Classic PvP, lighter Evade",
@@ -59,7 +79,8 @@ final class GameVersions {
             8, "Dec 2015", false);
 
     /** Every version, newest first. */
-    static final List<Version> ALL = List.of(LATEST, V26_3, CLASSIC, V1_21_10, V1_21_8, V1_21_5, LEGACY);
+    static final List<Version> ALL = List.of(LATEST, V26_3, CLASSIC, V1_21_10, V1_21_8, V1_21_5,
+            V1_21_4, V1_21_1, V1_20_6, V1_20_4, V1_20_1, LEGACY);
 
     /** What a new instance (and every instance made before versions existed) is on. */
     static final Version DEFAULT = CLASSIC;

@@ -27,7 +27,7 @@ else
   echo "JDK25 not set: keeping the Minecraft 26.x builds in site/downloads as they are"
 fi
 # Evade for Minecraft 1.21.10 and older: one Gradle project (versions/older), one build per version.
-for V in 1.21.10 1.21.8 1.21.5; do
+for V in 1.21.10 1.21.8 1.21.5 1.21.4 1.21.1 1.20.6 1.20.4 1.20.1; do
   (cd versions/older && ./remap.sh "$V" >/dev/null && ./gradlew build "-Pmc=$V" --no-daemon -q -I init-mirror.gradle)
   cp "versions/older/build/$V/libs/evade-client-${VERSION}+mc$V.jar" "site/downloads/evade-client-$V-latest.jar"
 done
@@ -78,7 +78,7 @@ if ./gradlew :server-plugin:build --no-daemon -q; then
 fi
 # The builds for other Minecraft versions, newest first. "lite": the smaller client, which the pages describe apart.
 VERSIONS_JSON=""
-for V in 26.4.1 26.3 1.21.10 1.21.8 1.21.5 1.8.9; do
+for V in 26.4.1 26.3 1.21.10 1.21.8 1.21.5 1.21.4 1.21.1 1.20.6 1.20.4 1.20.1 1.8.9; do
   J=site/downloads/evade-client-$V-latest.jar
   [ -f "$J" ] || continue
   JV=$(unzip -p "$J" fabric.mod.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'].split('+')[0])")

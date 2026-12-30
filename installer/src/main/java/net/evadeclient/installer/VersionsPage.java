@@ -70,8 +70,8 @@ final class VersionsPage {
         int gx = v.CX, gw = v.CW - panelW - 20;
         GameVersions.Version f = focused();
         int n = GameVersions.ALL.size(), gap = 16;
-        int notesH = 132;
         int cols = gw >= 560 ? (n > 4 ? 3 : Math.min(n, 2)) : (n > 4 ? 2 : 1), rows = (n + cols - 1) / cols;
+        int notesH = rows > 3 ? -gap : 132; // four rows of versions need the room the notes take
         int tw = (gw - gap * (cols - 1)) / cols;
         int th = (H - 24 - top - notesH - gap - gap * (rows - 1)) / rows;
         int i = 0;
@@ -80,7 +80,7 @@ final class VersionsPage {
             i++;
         }
         int ny = top + rows * th + (rows - 1) * gap + gap;
-        notes(g, gx, ny, gw, H - 24 - ny);
+        if (notesH > 0) notes(g, gx, ny, gw, H - 24 - ny);
         details(g, f, gx + gw + 20, top, panelW, H - top - 24);
     }
 
