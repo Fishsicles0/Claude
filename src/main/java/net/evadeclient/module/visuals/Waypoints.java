@@ -1457,8 +1457,8 @@ public class Waypoints extends Module {
         StringBuilder b = new StringBuilder();
         if (name) {
             b.append(s.converted() ? "§7" : "").append(p.name());
-            if (s.converted()) b.append(" §8").append(NETHER.equals(p.dim()) ? "(N)" : "(OW)");
-            if (full && p.created() > 0 && isDeath(p)) b.append(" §8· ").append(age(p.created()));
+            if (s.converted()) b.append(" §7").append(NETHER.equals(p.dim()) ? "(N)" : "(OW)");
+            if (full && p.created() > 0 && isDeath(p)) b.append(" §7").append(age(p.created()));
             if (!full) return b.toString();
         }
         if (dist) {
@@ -1471,7 +1471,7 @@ public class Waypoints extends Module {
             if (dy != 0) b.append(b.isEmpty() ? "" : " ").append("§7").append(dy > 0 ? "▲" : "▼").append(Math.abs(dy));
         }
         if (showCoordinates.get() && !coordsHidden())
-            b.append(b.isEmpty() ? "" : " ").append("§8").append(s.x()).append(", ").append(s.y()).append(", ").append(s.z());
+            b.append(b.isEmpty() ? "" : " ").append("§7").append(s.x()).append(", ").append(s.y()).append(", ").append(s.z());
         return b.toString();
     }
 
@@ -1509,8 +1509,9 @@ public class Waypoints extends Module {
         } finally {
             m.popMatrix();
         }
-        var tr = mc.font;
+        // In the HUD's number font, on its own soft shadow so it reads on a bright sky too.
         String d = Math.round(s.distance()) + "m";
-        ctx.drawString(tr, d, Math.round(ax - tr.width(d) / 2f), Math.round(ay + 6), 0xFFFFFFFF);
+        net.evadeclient.hud.HudDraw.smallNumCentred(ctx, d, true, ax + 0.5f, ay + 6.5f, 0xA0000000);
+        net.evadeclient.hud.HudDraw.smallNumCentred(ctx, d, true, ax, ay + 6, 0xFFFFFFFF);
     }
 }

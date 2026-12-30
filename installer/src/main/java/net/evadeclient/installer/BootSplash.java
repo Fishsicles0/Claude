@@ -29,7 +29,7 @@ import java.io.InputStream;
 final class BootSplash {
     private BootSplash() {}
 
-    static final int DELAY_MS = 220;
+    static final int DELAY_MS = 700;
     private static final int W = 420, H = 300;
 
     private static JWindow window;

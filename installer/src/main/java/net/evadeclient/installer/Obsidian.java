@@ -217,33 +217,46 @@ final class Obsidian {
         @Override public void dispose() {}
         @Override public ColorModel getColorModel() { return ColorModel.getRGBdefault(); }
 
+        /** The last tile handed out: Java2D is done with it when it asks for the next one. */
+        private WritableRaster tile;
+
         @Override public Raster getRaster(int x, int y, int w, int h) {
-            WritableRaster r = getColorModel().createCompatibleWritableRaster(w, h);
+            WritableRaster r = tile;
+            if (r == null || r.getWidth() != w || r.getHeight() != h) tile = r = getColorModel().createCompatibleWritableRaster(w, h);
             int[] data = ((DataBufferInt) r.getDataBuffer()).getData();
+            float[] lut = this.lut;
             double m00 = inv.getScaleX(), m01 = inv.getShearX(), m02 = inv.getTranslateX();
             double m10 = inv.getShearY(), m11 = inv.getScaleY(), m12 = inv.getTranslateY();
-            float dx = p.x2 - p.x1, dy = p.y2 - p.y1;
+            boolean radial = p.radial;
+            float x1 = p.x1, y1 = p.y1, dx = p.x2 - x1, dy = p.y2 - y1;
             float len2 = dx * dx + dy * dy;
-            float irx = p.radial ? 1f / Math.max(1e-3f, p.x2) : 0, iry = p.radial ? 1f / Math.max(1e-3f, p.y2) : 0;
+            float irx = radial ? 1f / Math.max(1e-3f, p.x2) : 0, iry = radial ? 1f / Math.max(1e-3f, p.y2) : 0;
             int last = lut.length / 4 - 1;
+            // straight up and down (most of them): one colour per row, only the noise differs along it
+            boolean rows = !radial && dx == 0 && m10 == 0;
             int o = 0;
             for (int j = 0; j < h; j++) {
-                double py = y + j + 0.5;
+                double py = y + j + 0.5, noiseY = 0.00583715 * (y + j);
+                int k = 0;
                 for (int i = 0; i < w; i++) {
-                    double px = x + i + 0.5;
-                    float ux = (float) (m00 * px + m01 * py + m02), uy = (float) (m10 * px + m11 * py + m12);
-                    float t;
-                    if (p.radial) {
-                        float ax = (ux - p.x1) * irx, ay = (uy - p.y1) * iry;
-                        t = (float) Math.sqrt(ax * ax + ay * ay);
-                    } else t = len2 > 0 ? ((ux - p.x1) * dx + (uy - p.y1) * dy) / len2 : 0;
-                    if (t < 0) t = 0;
-                    else if (t > 1) t = 1;
-                    int k = Math.round(t * last) * 4;
-                    // interleaved gradient noise in [-0.5, 0.5): one value for every channel (no colour speckle)
-                    float n = ign(x + i, y + j) - 0.5f;
-                    int a = clamp8(lut[k] + n), rr = clamp8(lut[k + 1] + n), gg = clamp8(lut[k + 2] + n), bb = clamp8(lut[k + 3] + n);
-                    data[o++] = (a << 24) | (rr << 16) | (gg << 8) | bb;
+                    if (!rows || i == 0) {
+                        double px = x + i + 0.5;
+                        float ux = (float) (m00 * px + m01 * py + m02), uy = (float) (m10 * px + m11 * py + m12);
+                        float t;
+                        if (radial) {
+                            float ax = (ux - x1) * irx, ay = (uy - y1) * iry, d = ax * ax + ay * ay;
+                            t = d >= 1 ? 1 : (float) Math.sqrt(d);
+                        } else t = len2 > 0 ? ((ux - x1) * dx + (uy - y1) * dy) / len2 : 0;
+                        k = (int) ((t < 0 ? 0 : t > 1 ? 1 : t) * last + 0.5f) * 4;
+                    }
+                    float la = lut[k];
+                    if (la == 0) { data[o++] = 0; continue; } // nothing to see: the noise never lifts it
+                    // interleaved gradient noise in [-0.5, 0.5), as ign(): one value for every channel (no colour speckle)
+                    double v = 0.06711056 * (x + i) + noiseY;
+                    v -= x + i >= 0 && y + j >= 0 ? (int) v : Math.floor(v);
+                    v *= 52.9829189;
+                    float n = (float) (v - (int) v) - 0.5f;
+                    data[o++] = (clamp8(la + n) << 24) | (clamp8(lut[k + 1] + n) << 16) | (clamp8(lut[k + 2] + n) << 8) | clamp8(lut[k + 3] + n);
                 }
             }
             return r;
@@ -323,6 +336,74 @@ final class Obsidian {
     private static final Map<String, BufferedImage> GLOWS = new LinkedHashMap<>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 160; }
     };
+
+    // ------------------------------------------------------------------ layers
+
+    private record LayerKey(Object what, double w, double h, double sx, double sy, int px, int py, int iw, int ih, int mode, int theme) {}
+
+    /** Finished layers, the most recently drawn kept, up to {@link #LAYER_PIXELS} in all (32 MB). */
+    private static final Map<LayerKey, BufferedImage> LAYERS = new LinkedHashMap<>(64, 0.75f, true);
+    private static final long LAYER_PIXELS = 8_000_000;
+    private static long layerPixels;
+    /** Keys drawn once so far: only something drawn again the same way is worth keeping. */
+    private static final Map<LayerKey, Boolean> SEEN = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<LayerKey, Boolean> e) { return size() > 256; }
+    };
+
+    /**
+     * Paints something that looks the same from frame to frame (a card, a lit stage) once, and copies the finished
+     * pixels after that. {@code what} must hold everything {@code paint} depends on besides the box, the theme and the
+     * scale; {@code pad} is how far it reaches outside the box (shadows).
+     */
+    static void layer(Graphics2D g, Object what, double x, double y, double w, double h, double pad, java.util.function.Consumer<Graphics2D> paint) {
+        AffineTransform t = g.getTransform();
+        double sx = t.getScaleX(), sy = t.getScaleY();
+        boolean plain = t.getShearX() == 0 && t.getShearY() == 0 && sx > 0 && sy > 0
+                && (!(g.getComposite() instanceof java.awt.AlphaComposite c) || c.getAlpha() == 1f && c.getRule() == java.awt.AlphaComposite.SRC_OVER);
+        double dx = x * sx + t.getTranslateX(), dy = y * sy + t.getTranslateY();
+        int ox = (int) Math.floor(dx - pad * sx), oy = (int) Math.floor(dy - pad * sy);
+        int iw = (int) Math.ceil(dx + (w + pad) * sx) - ox, ih = (int) Math.ceil(dy + (h + pad) * sy) - oy;
+        if (!plain || iw <= 0 || ih <= 0 || (long) iw * ih > LAYER_PIXELS / 2) { paint.accept(g); return; }
+        // the box's place within its first pixel matters to its edges; where it is on the page doesn't
+        LayerKey key = new LayerKey(what, w, h, sx, sy, (int) Math.round((dx - Math.floor(dx)) * 64), (int) Math.round((dy - Math.floor(dy)) * 64),
+                iw, ih, ThemedGraphics.modeOf(g), LauncherTheme.generation());
+        BufferedImage img;
+        synchronized (LAYERS) {
+            img = LAYERS.get(key);
+            if (img == null && SEEN.put(key, true) == null) key = null;
+        }
+        if (key == null) { paint.accept(g); return; }
+        if (img == null) {
+            img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D b = ThemedGraphics.like(g, img.createGraphics());
+            b.setRenderingHints(g.getRenderingHints());
+            b.translate(-ox, -oy);
+            b.transform(t);
+            paint.accept(b);
+            b.dispose();
+            synchronized (LAYERS) {
+                BufferedImage old = LAYERS.put(key, img);
+                layerPixels += (long) iw * ih - (old == null ? 0 : (long) old.getWidth() * old.getHeight());
+                for (var it = LAYERS.values().iterator(); layerPixels > LAYER_PIXELS && it.hasNext(); ) {
+                    BufferedImage e = it.next();
+                    if (e == img) break;
+                    layerPixels -= (long) e.getWidth() * e.getHeight();
+                    it.remove();
+                }
+            }
+        }
+        Graphics2D q = (Graphics2D) g.create();
+        q.setTransform(new AffineTransform());
+        q.drawImage(img, ox, oy, null);
+        q.dispose();
+    }
+
+    /** Lets the kept pictures go (the window is hidden or minimised: a game may want the memory). */
+    static void dropLayers() {
+        synchronized (LAYERS) { LAYERS.clear(); SEEN.clear(); layerPixels = 0; }
+        synchronized (GLOWS) { GLOWS.clear(); }
+        synchronized (SHADOWS) { SHADOWS.clear(); }
+    }
 
     // ------------------------------------------------------------------ shadows
 
@@ -551,8 +632,17 @@ final class Obsidian {
      */
     static Shape surface(Graphics2D g, double x, double y, double w, double h, double r, Level lv, Color top, Color bottom, float lift) {
         Rectangle2D.Double s = snap(g, x, y, w, h);
-        if (lv != null) elevate(g, s.x, s.y, s.width, s.height, r, lv, lift);
         Shape shape = rr(s.x, s.y, s.width, s.height, r);
+        if (lv != null && (lift == 0 || lift == 1) && keyLight(s) == 0) {
+            double pad = Math.ceil(4 + Math.max(lv.ambientAlpha() > 0 ? 3.75 * lv.ambientSigma() + 1.25 * lv.ambientY() : 0,
+                    lv.contactAlpha() > 0 ? 3 * lv.contactSigma() + lv.contactY() : 0));
+            layer(g, java.util.Arrays.asList("surface", r, lv, top, bottom, lift), s.x, s.y, s.width, s.height, pad, b -> surface(b, s, shape, r, lv, top, bottom, lift));
+        } else surface(g, s, shape, r, lv, top, bottom, lift);
+        return shape;
+    }
+
+    private static void surface(Graphics2D g, Rectangle2D.Double s, Shape shape, double r, Level lv, Color top, Color bottom, float lift) {
+        if (lv != null) elevate(g, s.x, s.y, s.width, s.height, r, lv, lift);
         double dev = s.width * s.height * scale(g) * scale(g);
         if (bottom == null || bottom.equals(top)) g.setColor(top);
         else if (dev > 160_000) g.setColor(mix(top, bottom, .5f)); // big panels: flat (a 1-step gradient isn't worth a pass)
@@ -563,7 +653,6 @@ final class Obsidian {
             rim(g, shape, lv.rim() + 0.05f * lift);
             border(g, s.x, s.y, s.width, s.height, r, white(lv.border() + 0.03f * lift));
         }
-        return shape;
     }
 
     /** A sunken well (inputs, tracks): darker fill, a soft inner shade along the top edge, a faint hairline. */

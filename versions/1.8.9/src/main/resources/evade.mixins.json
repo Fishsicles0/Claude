@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "net.evadeclient.legacy.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "AchievementNotificationMixin",
+    "ArmorFeatureRendererMixin",
+    "CameraMixin",
+    "ChatHudMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "ClientPlayerEntityMixin",
+    "ClientPlayerInteractionManagerMixin",
+    "EntityRenderDispatcherMixin",
+    "GameRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameHudMixin",
+    "KeyBindingMixin",
+    "KeyboardInputMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftClientMixin",
+    "ParticleManagerMixin",
+    "PlayerInventoryMixin",
+    "PlayerListHudMixin",
+    "ScreenButtonsMixin",
+    "StuckArrowsFeatureRendererMixin",
+    "TextRendererMixin",
+    "WorldMixin",
+    "WorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

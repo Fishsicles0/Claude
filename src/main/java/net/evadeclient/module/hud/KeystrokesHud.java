@@ -25,6 +25,8 @@ public class KeystrokesHud extends HudElementModule {
     private static final int W = 0, A = 1, S = 2, D = 3, LMB = 4, RMB = 5, SPACE = 6, SNEAK = 7, SPRINT = 8;
     /** How long the Fill animation takes to fill a key on press, in seconds. */
     private static final float FILL_IN = 0.06f;
+    /** How long the Ripple takes to reach a key's edges, in seconds. */
+    private static final float RIPPLE_IN = 0.12f;
 
     /**
      * Short labels for keys whose names don't fit a key cap ("Left Shift" is "LShift"), by translation key so they
@@ -84,8 +86,8 @@ public class KeystrokesHud extends HudElementModule {
             "Key labels while pressed. Reset for the theme's text-on-accent colour."));
     private final BooleanSetting textShadow = add(new BooleanSetting("Text Shadow", true)
             .describe("Draws a dark drop shadow under the key labels."));
-    private final ModeSetting pressAnimation = add(new ModeSetting("Press Animation", "Fade", "Fade", "Instant", "Fill", "Shrink")
-            .describe("Fade lights a key at once and fades it out; Instant has no fade; Fill rises from the bottom "
+    private final ModeSetting pressAnimation = add(new ModeSetting("Press Animation", "Ripple", "Ripple", "Fade", "Instant", "Fill", "Shrink")
+            .describe("Ripple spreads from the middle of the key and fades out; Fade lights a key at once and fades it out; Instant has no fade; Fill rises from the bottom "
                     + "of the key; Shrink presses the key in a little."));
     private final NumberSetting fadeTime = add(new NumberSetting("Fade Time", 170, 0, 500, 10)
             .describe("Milliseconds a key takes to fade out after you let go. 0 turns it off at once."));
@@ -94,6 +96,8 @@ public class KeystrokesHud extends HudElementModule {
             .describe("Adds a pad under the keys with a dot that follows how fast and which way you move the mouse while looking around."));
 
     private final float[] fade = new float[9];
+    /** Ripple: how far it has spread in each key (0..1). It keeps its size while the key fades out. */
+    private final float[] spread = new float[9];
     /** Mouse Movement: the dot's offset (-1..1 each way), eased towards how fast the camera turns, and the last angles. */
     private float dotX, dotY, lastYaw, lastPitch;
     private boolean anglesKnown;
@@ -103,6 +107,9 @@ public class KeystrokesHud extends HudElementModule {
     /** Movement and jump key labels for the chosen Key Labels mode, refreshed once a tick. */
     private final String[] labels = {"W", "A", "S", "D", "Space"};
     private long labelsTick = -1;
+
+    @Override
+    protected boolean onePanel() { return false; }
 
     public KeystrokesHud() {
         super("Keystrokes", "Shows your movement keys, mouse and space presses.", -1, -54);
@@ -201,6 +208,7 @@ public class KeystrokesHud extends HudElementModule {
      */
     public boolean animatingNow() {
         for (float f : fade) if (f > 0f && f < 1f) return true;
+        if (pressAnimation.is("Ripple")) for (int i = 0; i < fade.length; i++) if (fade[i] > 0f && spread[i] < 1f) return true;
         if (mouseTracker.get() && (Math.abs(dotX) > 0.01f || Math.abs(dotY) > 0.01f || turning())) return true;
         long keys = pressedBits();
         // A key went down or up since it was last drawn: draw it live so its animation starts this frame.
@@ -301,7 +309,7 @@ public class KeystrokesHud extends HudElementModule {
             } else {
                 float t = fade[SPACE];
                 int in = shrinkInset(t, k);
-                box(ctx, left + in, y + in, width - 2 * in, small - 2 * in, t);
+                box(ctx, left + in, y + in, width - 2 * in, small - 2 * in, t, spread[SPACE]);
                 if (!shadowPass) {
                     // The dash takes the label colour, and the text-on-accent colour while pressed.
                     int bar = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
@@ -313,7 +321,7 @@ public class KeystrokesHud extends HudElementModule {
         }
         if (mouseTracker.get()) {
             int ph = k + small / 2;
-            box(ctx, left, y, width, ph, 0f);
+            box(ctx, left, y, width, ph, 0f, 1f);
             if (!shadowPass) {
                 int cxp = left + width / 2, cyp = y + ph / 2;
                 int faint = Theme.alpha(labelColor(), 0.25f);
@@ -338,7 +346,7 @@ public class KeystrokesHud extends HudElementModule {
         return roomy ? n + " CPS" : String.valueOf(n);
     }
 
-    private int labelColor() { return textColor.get() != 0 ? textColor.get() | 0xFF000000 : Theme.TEXT; }
+    private int labelColor() { return textColor.get() != 0 ? textColor.get() | 0xFF000000 : Theme.HUD_TEXT; }
 
     private int pressedLabelColor() { return pressedTextColor.get() != 0 ? pressedTextColor.get() | 0xFF000000 : Theme.ON_ACCENT; }
 
@@ -357,11 +365,11 @@ public class KeystrokesHud extends HudElementModule {
         float t = slot < 0 ? 0f : fade[slot];
         int in = shrinkInset(t, k);
         x += in; y += in; w -= 2 * in; h -= 2 * in;
-        box(ctx, x, y, w, h, t);
+        box(ctx, x, y, w, h, t, slot < 0 ? 1f : spread[slot]);
         if (shadowPass) return;
         int color = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
         boolean smallRow = h < k - 2 * in;
-        Component full = styled(label);
+        Component full = slot < 0 || Character.isDigit(label.charAt(0)) ? styledNum(label) : styled(label);
         if (!smallRow && mc.font.width(full) <= w - 4) {
             drawLabel(ctx, full, x + w / 2f, y + (h - 8) / 2f, 1f, color);
             return;
@@ -378,7 +386,7 @@ public class KeystrokesHud extends HudElementModule {
         float t = fade[slot];
         int in = shrinkInset(t, k);
         x += in; y += in; w -= 2 * in; h -= 2 * in;
-        box(ctx, x, y, w, h, t);
+        box(ctx, x, y, w, h, t, spread[slot]);
         if (shadowPass) return;
         int color = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
         // Label (8 px) over a 0.7-scale sub-label, centred together: 3 and 13 px down in a 22 px key.
@@ -387,7 +395,7 @@ public class KeystrokesHud extends HudElementModule {
         if (mc.font.width(main) <= w - 4) drawLabel(ctx, main, x + w / 2f, top, 1f, color);
         else drawLabel(ctx, styled(HudDraw.trim(label, Math.round((w - 3) / 0.7f), smoothFont.get())), x + w / 2f, top + 1, 0.7f, color);
         int subColor = Theme.lerpColor(Theme.alpha(labelColor(), 0.8f), pressedLabelColor(), t);
-        drawLabel(ctx, styled(sub), x + w / 2f, top + 10, 0.7f, subColor);
+        drawLabel(ctx, styledNum(sub), x + w / 2f, top + 10, 0.7f, subColor);
     }
 
     /** {@code text} centred on {@code cx} with its top at {@code top}, at {@code scale}. */
@@ -395,13 +403,14 @@ public class KeystrokesHud extends HudElementModule {
         var tr = mc.font;
         int tw = tr.width(text);
         if (scale == 1f) {
-            ctx.drawString(tr, text, Math.round(cx - tw / 2f), Math.round(top), color, textShadow.get());
+            if (textShadow.get() && !background.get()) HudDraw.shadowed(ctx, tr, text, Math.round(cx - tw / 2f), Math.round(top), color);
+            else HudDraw.text(ctx, tr, text, cx - tw / 2f, Math.round(top), color, textShadow.get() && !smoothFont.get());
             return;
         }
         ctx.pose().pushMatrix();
         ctx.pose().translate(cx, top);
         ctx.pose().scale(scale, scale);
-        ctx.drawString(tr, text, -tw / 2, 0, color, textShadow.get());
+        HudDraw.text(ctx, tr, text, -tw / 2f, 0, color, textShadow.get() && !smoothFont.get());
         ctx.pose().popMatrix();
     }
 
@@ -410,16 +419,17 @@ public class KeystrokesHud extends HudElementModule {
      * shadow. The background follows the widget's Background Style (shadow, fill, Glass rim, Outline border) without
      * the Evade style's accent edge, which would be busy on every key; a Key Color replaces the style's fill.
      */
-    private void box(GuiGraphics ctx, int x, int y, int w, int h, float t) {
+    private void box(GuiGraphics ctx, int x, int y, int w, int h, float t, float spread) {
         if (w <= 0 || h <= 0) return;
-        float bg = backgroundShown(t);
+        boolean ripple = pressAnimation.is("Ripple") && spread < 1f && t > 0f;
+        float bg = ripple ? background.get() ? 1f : 0f : backgroundShown(t);
         if (bg > 0f) {
             float saved = Theme.fade;
             Theme.fade = saved * bg;
             try {
                 int kc = keyColor.get();
                 if (shadowPass) HudDraw.panelShadow(ctx, x, y, w, h);
-                else if (kc != 0) Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(kc | 0xFF000000, 0.75f * Theme.hudOpacity), Theme.R_HUD);
+                else if (kc != 0) Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(kc | 0xFF000000, 0.75f * Theme.hudOpacity), Theme.hudRadius);
                 else HudDraw.panelBody(ctx, x, y, w, h, false);
             } finally {
                 Theme.fade = saved;
@@ -427,15 +437,24 @@ public class KeystrokesHud extends HudElementModule {
         }
         if (shadowPass || t <= 0) return;
         int pc = pressedColor.get() != 0 ? pressedColor.get() | 0xFF000000 : Theme.RED | 0xFF000000;
+        if (ripple) {
+            // A wash over the whole key at once (so a tap reads the frame it happens), and the ripple growing over it.
+            Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(pc, 0.50f * t), Theme.hudRadius);
+            float s = 0.25f + 0.75f * spread;
+            int rw = Math.max(2, Math.round(w * s)), rh = Math.max(2, Math.round(h * s));
+            int rx = x + (w - rw) / 2, ry = y + (h - rh) / 2;
+            Theme.round(ctx, rx, ry, rx + rw, ry + rh, Theme.alpha(pc, 0.70f * t), Math.min(rh / 2, Math.round(Theme.hudRadius + (1f - spread) * rh / 2f)));
+            return;
+        }
         if (pressAnimation.is("Fill")) {
             // Rises from the bottom edge; the fill is solid, its height is the animation.
             int fh = Math.round(h * t);
             if (fh <= 0) return;
             int corners = fh >= h ? Theme.ALL : Theme.BL | Theme.BR;
-            Theme.round(ctx, x, y + h - fh, x + w, y + h, Theme.alpha(pc, 0.85f), Math.min(Theme.R_HUD, fh / 2), corners);
+            Theme.round(ctx, x, y + h - fh, x + w, y + h, Theme.alpha(pc, 0.85f), Math.min(Theme.hudRadius, fh / 2), corners);
             return;
         }
-        Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(pc, 0.85f * t), Theme.R_HUD);
+        Theme.round(ctx, x, y, x + w, y + h, Theme.alpha(pc, 0.85f * t), Theme.hudRadius);
     }
 
     /**
@@ -492,11 +511,13 @@ public class KeystrokesHud extends HudElementModule {
     private void anim(int slot, boolean down, float dt) {
         float ms = fadeTime.getFloat();
         float prev = fade[slot];
+        if (down) spread[slot] = prev >= 1f ? Math.min(1f, spread[slot] + dt / RIPPLE_IN) : 0f;
+        else spread[slot] = prev <= 0f ? 0f : Math.min(1f, spread[slot] + dt / RIPPLE_IN);
         float v = switch (pressAnimation.get()) {
             case "Instant" -> down ? 1f : 0f;
             // Quick fill on press, drains over Fade Time on release.
             case "Fill" -> down ? Math.min(1f, prev + dt / FILL_IN) : Math.max(0f, prev - dt / Math.max(0.01f, ms / 1000f));
-            // Fade and Shrink: instant press, smooth release.
+            // Ripple, Fade and Shrink: instant press, smooth release.
             default -> down ? 1f : ms <= 0 ? 0f : Math.max(0f, prev - dt * 1000f / ms);
         };
         fade[slot] = v;

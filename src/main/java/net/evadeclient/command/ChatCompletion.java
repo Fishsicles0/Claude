@@ -71,6 +71,7 @@ public final class ChatCompletion {
         String rest = text.substring(argStart);
         return switch (word) {
             case "t", "toggle", "share" -> mods(argStart, rest);
+            case "loadout" -> rest.contains(" ") ? Result.NONE : options(argStart, rest, List.of("copy", "import"));
             case "bind" -> {
                 Tail t = afterModule(argStart, rest);
                 if (t == null) yield mods(argStart, rest);

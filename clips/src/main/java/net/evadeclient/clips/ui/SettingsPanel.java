@@ -480,17 +480,19 @@ public final class SettingsPanel extends JPanel {
         after.addChangeListener(e -> { s.autoClipAfter = (int) after.getValue(); s.save(); app.applyEventSettings(); });
         row("Seconds after the event", small(after));
         JComboBox<String> autoEdit = new JComboBox<>();
-        autoEdit.addItem("Off");
-        for (var p : net.evadeclient.clips.core.EditPresets.builtIns()) autoEdit.addItem(p.name);
-        for (var p : net.evadeclient.clips.core.EditPresets.mine()) autoEdit.addItem(p.name);
-        autoEdit.setSelectedItem(s.autoEditPreset.isBlank() ? "Off" : s.autoEditPreset);
-        if (autoEdit.getSelectedIndex() < 0) autoEdit.setSelectedIndex(0); // a saved preset that was deleted
+        fillAutoEdit(autoEdit, s.autoEditPreset);
         autoEdit.addActionListener(e -> { Object v = autoEdit.getSelectedItem(); s.autoEditPreset = v == null || "Off".equals(v) ? "" : v.toString(); s.save(); });
+        // Presets saved or deleted in the editor since: the list is made again each time it opens.
+        autoEdit.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { fillAutoEdit(autoEdit, s.autoEditPreset); }
+            @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {}
+            @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {}
+        });
         row("Auto-edit automatic clips", small(autoEdit));
-        check("When I stop playing, make a recap video of the session's automatic clips (3 or more)", s.autoRecap, v -> s.autoRecap = v);
-        check("Make that recap vertical, for Shorts and TikTok", s.autoRecapVertical, v -> s.autoRecapVertical = v);
         note("Puts the preset on every kill, ace and win clip as it's saved (slow-mo, zoom, hitmarkers at the moment), "
                 + "ready to post. The original is kept: Reset in the editor takes it off.");
+        check("When I stop playing, make a recap video of the session's automatic clips (3 or more)", s.autoRecap, v -> s.autoRecap = v);
+        check("Make that recap vertical, for Shorts and TikTok", s.autoRecapVertical, v -> s.autoRecapVertical = v);
         check("When Evade Client's Clips mod is off, auto-clip loud moments like fights and explosions",
                 s.liveHighlights, v -> s.liveHighlights = v);
         JComboBox<String> sens = new JComboBox<>(new String[]{"Low (only big moments)", "Medium", "High (more clips)"});
@@ -499,6 +501,16 @@ public final class SettingsPanel extends JPanel {
         row("Loud-moment sensitivity", small(sens));
         note("Every event also drops a named marker (\"Kill Steve\", \"Totem pop\", \"Death\") on the timeline of recordings and replays. "
                 + "Which events save a clip is set in Evade Client's Clips mod.");
+    }
+
+    /** Every preset there is now, with {@code chosen} selected ("Off" when it's blank or was deleted). */
+    static void fillAutoEdit(JComboBox<String> box, String chosen) {
+        javax.swing.DefaultComboBoxModel<String> m = new javax.swing.DefaultComboBoxModel<>();
+        m.addElement("Off");
+        for (var p : net.evadeclient.clips.core.EditPresets.builtIns()) m.addElement(p.name);
+        for (var p : net.evadeclient.clips.core.EditPresets.mine()) m.addElement(p.name);
+        m.setSelectedItem(chosen != null && m.getIndexOf(chosen) > 0 ? chosen : "Off");
+        box.setModel(m); // (swapping the list isn't a choice: it doesn't run the box's action)
     }
 
     private void integrationsSection(Settings s) {
@@ -688,14 +700,14 @@ public final class SettingsPanel extends JPanel {
             listening = false;
             capturedAt = System.currentTimeMillis();
             if (!Hotkeys.valid(name)) {
-                setText(get.get());
+                setText(shown(get.get()));
                 JOptionPane.showMessageDialog(SettingsPanel.this, "That key can't be used as a global hotkey. Try a function key (F1 to F12) or a letter with Ctrl, Alt or Shift.",
                         "Hotkeys", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             for (HotkeyBox other : hotkeyBoxes) {
                 if (other == this || !java.util.Arrays.equals(Hotkeys.parse(other.get.get()), Hotkeys.parse(name))) continue;
-                setText(get.get());
+                setText(shown(get.get()));
                 JOptionPane.showMessageDialog(SettingsPanel.this, name + " is already the hotkey for \"" + other.action + "\".", "Hotkeys", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }

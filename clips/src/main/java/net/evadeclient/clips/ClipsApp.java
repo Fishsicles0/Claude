@@ -64,10 +64,6 @@ public final class ClipsApp {
         }
     }
 
-    /**
-     * Takes the single-instance lock ({@code appdir/instance.lock}). False if another copy holds it. A lock that
-     * can't be taken for another reason (a read-only folder) doesn't stop the app.
-     */
     /** Lets go of the single-instance lock (used to test whether it's free). */
     public static void releaseInstanceLock() {
         try { if (instanceLock != null) instanceLock.release(); } catch (IOException ignored) { }
@@ -76,6 +72,10 @@ public final class ClipsApp {
         instanceChannel = null;
     }
 
+    /**
+     * Takes the single-instance lock ({@code appdir/instance.lock}). False if another copy holds it. A lock that
+     * can't be taken for another reason (a read-only folder) doesn't stop the app.
+     */
     public static boolean acquireInstanceLock() {
         try {
             Path f = Settings.appDir().resolve("instance.lock");

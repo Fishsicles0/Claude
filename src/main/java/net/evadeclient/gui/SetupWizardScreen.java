@@ -235,7 +235,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             boolean sel = s == chosen;
             String id = "style:" + s.name();
             try {
-                Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, true, () -> chosen = (chosen == s ? null : s));
+                Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, () -> chosen = (chosen == s ? null : s));
                 float lit = kit.anim(id + "#sel", sel ? 1f : 0f, Motion.SMOOTH);
                 picked(x, yy, x + cardW, yy + cardH, lit);
                 if (narrow) {
@@ -266,7 +266,6 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 }
                 if (lit > 0.01f) checkBadge(x + cardW - 14, yy + 14, lit);
             } finally {
-                Surface.endCard(kit);
                 Theme.fade = fd;
             }
             i++;
@@ -296,7 +295,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             boolean sel = name.equals(mode);
             String id = "mode:" + name;
             try {
-                Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, true, () -> pickMode(p, name));
+                Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, () -> pickMode(p, name));
                 float lit = kit.anim(id + "#pick", sel ? 1f : 0f, Motion.SMOOTH);
                 picked(x, yy, x + cardW, yy + cardH, lit);
                 gauge(ctx, x + cardW / 2f, yy + 40, 26, Float.parseFloat(MODES[i][2]), sel);
@@ -306,7 +305,6 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 14, yy + 92 + l * 11, Tokens.N700, Role.SMALL);
                 if (lit > 0.01f) checkBadge(x + cardW - 14, yy + 14, lit);
             } finally {
-                Surface.endCard(kit);
                 Theme.fade = fd;
             }
         }

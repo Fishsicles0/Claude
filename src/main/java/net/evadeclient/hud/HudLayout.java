@@ -70,7 +70,7 @@ public final class HudLayout {
 
     // ---- snapshots (undo) -----------------------------------------------------------------------------
 
-    /** Every widget's position, scale, visibility, lock and stack, as compact JSON. */
+    /** Every widget's position, scale, visibility, lock, card look and stack, as compact JSON. */
     public static String snapshot() {
         JsonObject root = new JsonObject();
         for (HudElementModule el : EvadeClient.modules.hudElements()) {
@@ -80,6 +80,8 @@ public final class HudLayout {
             o.addProperty("y", el.y);
             o.addProperty("s", el.scale.get());
             o.addProperty("l", el.locked.get());
+            o.addProperty("b", el.background.get());
+            o.addProperty("bs", el.backgroundStyle.get());
             if (HudStacks.inStack(el)) {
                 o.addProperty("g", el.stack.get());
                 o.addProperty("o", el.stackOrder.get());
@@ -100,6 +102,7 @@ public final class HudLayout {
             el.y = o.get("y").getAsInt();
             el.scale.set(o.get("s").getAsDouble());
             el.locked.set(o.get("l").getAsBoolean());
+            if (o.has("b")) { el.background.set(o.get("b").getAsBoolean()); el.backgroundStyle.set(o.get("bs").getAsString()); }
             el.stack.set(o.has("g") ? o.get("g").getAsString() : "");
             el.stackOrder.set(o.has("o") ? o.get("o").getAsDouble() : 0.0);
             boolean on = o.get("on").getAsBoolean();

@@ -63,13 +63,12 @@ public final class HudDraw {
     public static void panelBody(GuiGraphics ctx, int x, int y, int w, int h, boolean accentEdge) {
         if (w <= 0 || h <= 0) return;
         float o = Theme.hudOpacity;
-        int x2 = x + w, y2 = y + h, r = Theme.R_HUD;
+        int x2 = x + w, y2 = y + h, r = Theme.hudRadius;
         switch (Theme.hudStyle) {
             case "Solid" -> Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
             case "Obsidian" -> {
-                int ro = Theme.R_HUD_OBSIDIAN;
-                Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), ro);
-                obsidianRim(ctx, x + ro, y, x2 - ro, o);
+                Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
+                obsidianRim(ctx, x, y, x2, y2, r, o);
             }
             case "Glass" -> {
                 Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
@@ -106,11 +105,11 @@ public final class HudDraw {
             float o = Theme.hudOpacity;
             if (column > 0 && !"Outline".equals(Theme.hudStyle)) panelShadow(ctx, 0, 0, w, column);
             boolean obsidian = "Obsidian".equals(Theme.hudStyle);
-            int r = obsidian ? Theme.R_HUD_OBSIDIAN : Theme.R_HUD;
+            int r = Theme.hudRadius;
             int corners = (up == 0 ? Theme.TL | Theme.TR : 0) | (down == 0 ? Theme.BL | Theme.BR : 0);
             Theme.round(ctx, 0, y1, w, y2, Theme.hudFill(), r, corners);
             if (up == 0) {
-                if (obsidian) obsidianRim(ctx, r, 0, w - r, o);
+                if (obsidian) topRim(ctx, r, 0, w - r, o);
                 else if (!"Solid".equals(Theme.hudStyle)) Theme.fadeLine(ctx, r, 0, w - r, Theme.alpha(Theme.RED | 0xFF000000, Math.max(0.35f, o)));
             }
         } finally {
@@ -118,16 +117,38 @@ public final class HudDraw {
         }
     }
 
-    /** The Obsidian plate's specular top rim: one device pixel of white at 6%, between the rounded corners. */
-    public static void obsidianRim(GuiGraphics ctx, int x1, int y, int x2, float opacity) {
+    /**
+     * The Obsidian plate's inner highlight: a hairline all round, faint over a bright scene (the plate's own edge is
+     * plain there) and stronger in the dark, where a black plate would otherwise melt into the cave.
+     */
+    public static void obsidianRim(GuiGraphics ctx, int x1, int y1, int x2, int y2, int r, float opacity) {
+        Theme.hairline(ctx, x1, y1, x2, y2, Theme.alpha(0xFFFFFFFF, rimAlpha() * opacity), Math.min(r, 8));
+    }
+
+    private static float rimAlpha() {
+        return Theme.hudLight < 0f ? 0.08f : 0.13f - 0.06f * Math.min(1f, Theme.hudLight);
+    }
+
+    /** One device pixel of the highlight along the top only (joined columns share one outline). */
+    private static void topRim(GuiGraphics ctx, int x1, int y, int x2, float opacity) {
         if (x2 <= x1) return;
         var m = ctx.pose();
         float k = Math.max(1f, Theme.deviceScale(ctx));
         m.pushMatrix();
         m.translate(0, y);
         m.scale(1f, 1f / k);
-        Theme.fill(ctx, x1, 0, x2, 1, Theme.alpha(0xFFFFFFFF, 0.06f * opacity));
+        Theme.fill(ctx, x1, 0, x2, 1, Theme.alpha(0xFFFFFFFF, rimAlpha() * opacity));
         m.popMatrix();
+    }
+
+    /**
+     * Accent Bar: a slim rounded bar in the accent colour just inside the panel's edge, on the side of the screen the
+     * widget is anchored to.
+     */
+    public static void accentBar(GuiGraphics ctx, int x, int y, int w, int h, boolean right) {
+        if (h < 6 || w < 8) return;
+        int in = Math.min(4, h / 4), bx = right ? x + w - 3 : x + 1;
+        Theme.round(ctx, bx, y + in, bx + 2, y + h - in, Theme.alpha(Theme.RED | 0xFF000000, Math.max(0.6f, Theme.hudOpacity)), 1);
     }
 
     // ---- text in a widget's font ----------------------------------------------------------------------
@@ -155,7 +176,44 @@ public final class HudDraw {
         ctx.drawString(tr, t.copy().setStyle(t.getStyle().withColor((net.minecraft.network.chat.TextColor) null)), x, y,
                 Theme.alpha(0xFF000000, 0.35f * ((color >>> 24) / 255f)), false);
         m.popMatrix();
-        ctx.drawString(tr, t, x, y, color, false);
+        text(ctx, tr, t, x, y, color, false);
+    }
+
+    private static final org.joml.Vector2f AT = new org.joml.Vector2f();
+
+    /**
+     * HUD text with its origin moved to the nearest whole device pixel (glyph atlases are sampled nearest, so half a
+     * pixel off drops thin stems at 1.5 device pixels per unit).
+     */
+    public static void text(GuiGraphics ctx, net.minecraft.client.gui.Font tr, Component t, float x, float y, int color, boolean shadow) {
+        text(ctx, tr, t.getVisualOrderText(), x, y, color, shadow);
+    }
+
+    public static void text(GuiGraphics ctx, net.minecraft.client.gui.Font tr, net.minecraft.util.FormattedCharSequence t, float x, float y, int color, boolean shadow) {
+        var m = ctx.pose();
+        int gs = Theme.gs();
+        m.transformPosition(x, y + 7, AT); // the glyphs' baseline: at a half step of scale it isn't whole when y is
+        float k = Theme.deviceScale(ctx);
+        float dx = (Math.round(AT.x * gs) - AT.x * gs) / k, dy = (Math.round(AT.y * gs) - AT.y * gs) / k;
+        int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
+        dx += x - ix;
+        dy += y - iy;
+        if (Math.abs(dx) < 2e-3f && Math.abs(dy) < 2e-3f) { ctx.drawString(tr, t, ix, iy, color, shadow); return; }
+        m.pushMatrix();
+        m.translate(dx, dy);
+        ctx.drawString(tr, t, ix, iy, color, shadow);
+        m.popMatrix();
+    }
+
+    /** {@link #styled} for live numbers: JetBrains Mono, one width per digit, so a changing value never shifts. */
+    public static MutableComponent num(String s, boolean smooth) {
+        MutableComponent t = Component.literal(s);
+        return smooth ? t.setStyle(HudElementModule.monoStyle()) : t;
+    }
+
+    /** Width of {@code s} as {@link #num} draws it. */
+    public static int numWidth(String s, boolean smooth) {
+        return Minecraft.getInstance().font.width(num(s, smooth));
     }
 
     /** Width of {@code s} in the font {@link #styled} picks. */
@@ -168,6 +226,22 @@ public final class HudDraw {
     public static String trim(String s, int maxWidth, boolean smooth) {
         var tr = Minecraft.getInstance().font;
         return tr.getSplitter().plainHeadByWidth(s, Math.max(0, maxWidth), smooth ? HudElementModule.smoothStyle() : Style.EMPTY);
+    }
+
+    /**
+     * A number at 3/4 size, centred on {@code centerX}, in the mono raster made for that size (the full-size raster
+     * squeezed to 3/4 loses strokes).
+     */
+    public static void smallNumCentred(GuiGraphics ctx, String s, boolean smooth, float centerX, float y, int color) {
+        var tr = Minecraft.getInstance().font;
+        var m = ctx.pose();
+        m.pushMatrix();
+        m.translate(centerX, y);
+        m.scale(0.75f, 0.75f);
+        MutableComponent t = Component.literal(s);
+        if (smooth) t.setStyle(HudElementModule.hudMono(ctx));
+        text(ctx, tr, t, -tr.width(t) / 2f, 0, color, !smooth);
+        m.popMatrix();
     }
 
     // ---- items ------------------------------------------------------------------------------------------
@@ -203,7 +277,7 @@ public final class HudDraw {
         var tr = Minecraft.getInstance().font;
         ctx.renderItem(stack, x, y);
         ctx.renderItemDecorations(tr, stack, x, y, countText);
-        if (label != null && color != null) smallText(ctx, styled(label, smooth), x + 8, y + 17, color, 0);
+        if (label != null && color != null) smallNumCentred(ctx, label, smooth, x + 8, y + 17, color);
     }
 
     /** Fraction of durability left, 1 for items that can't be damaged. */
@@ -224,20 +298,8 @@ public final class HudDraw {
         ctx.pose().pushMatrix();
         ctx.pose().translate(centerX - w * s / 2f, y);
         ctx.pose().scale(s, s);
-        ctx.drawString(tr, text, 0, 0, color);
+        text(ctx, tr, text, 0, 0, color, true);
         ctx.pose().popMatrix();
-    }
-
-    /** Draws the four armour pieces in a row (helmet first). Returns the width used. */
-    public static int armorRow(GuiGraphics ctx, LivingEntity e, int x, int y, boolean percent) {
-        int dx = 0;
-        for (EquipmentSlot slot : ARMOR_TOP_DOWN) {
-            ItemStack s = e.getItemBySlot(slot);
-            if (!s.isEmpty()) itemWithDurability(ctx, s, x + dx, y, percent);
-            else Theme.round(ctx, x + dx + 3, y + 3, x + dx + 13, y + 13, 0x30FFFFFF, Theme.R_XS);
-            dx += 18;
-        }
-        return dx;
     }
 
     /**

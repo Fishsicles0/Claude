@@ -8,6 +8,7 @@ import net.evadeclient.util.UiFont.Role;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
@@ -19,23 +20,20 @@ import org.joml.Matrix3x2f;
 import java.util.function.Supplier;
 
 /**
- * An Evade main menu button, drawn to the kit's button spec (DESIGN 6.2) but kept a vanilla widget, so keyboard and
- * controller navigation and narration work like any vanilla button. Styles:
+ * A button of the main menu and the pause menu, drawn to the kit's button spec but kept a vanilla widget, so keyboard
+ * and controller navigation and narration work like any vanilla button. Styles:
  * <ul>
- *   <li>{@link Style#PRIMARY}: the one red call to action of the screen: a red500 to red700 gradient with a soft top
- *   sheen, a specular rim that follows the cursor, and an additive red glow rising under it on hover.</li>
- *   <li>{@link Style#SECONDARY}: raised dark glass (e3) with a hairline, the rim and a slanted red edge light that
- *   grows in from the left on hover.</li>
- *   <li>{@link Style#TILE}: a secondary in tile form: the icon over a short label (the row of utilities).</li>
+ *   <li>{@link Style#PRIMARY}: the call to action, in the accent, with a lit top edge.</li>
+ *   <li>{@link Style#SECONDARY}: a raised dark plate with a hairline and a lit top edge that follows the cursor.</li>
  *   <li>{@link Style#GHOST}: text only until hovered (Quit: red text on hover).</li>
- *   <li>{@link Style#ICON}: a square ghost icon button; {@link Style#LINK}: a small text link.</li>
+ *   <li>{@link Style#ICON}: a square icon button; {@link Style#CHIP}: a small pill; {@link Style#LINK}: a text link.</li>
  * </ul>
  * Hover runs on the kit's snappy spring (Reduced motion: critically damped; Off: instant), a press dips the button
- * half a device pixel for 90 ms, and keyboard focus draws the kit's red focus ring. Its tooltip text ({@link #tip})
- * is drawn by the screen above the button and read by narration as a hint.
+ * half a device pixel for 90 ms, and keyboard focus draws the kit's focus ring. Its tooltip text ({@link #tip}) is
+ * drawn by the screen above the button and read by narration as a hint.
  */
 public class TitleButton extends AbstractButton implements TitleTip {
-    public enum Style { PRIMARY, SECONDARY, TILE, GHOST, ICON, LINK, CHIP }
+    public enum Style { PRIMARY, SECONDARY, GHOST, ICON, LINK, CHIP }
 
     private static final int PRESS_MS = Motion.DUR_FAST + 40;
 
@@ -48,8 +46,6 @@ public class TitleButton extends AbstractButton implements TitleTip {
     private boolean center;
     private boolean danger;
     private String tip;
-    /** Sits on a card (Classic: dark ink on the light vanilla chrome). */
-    private boolean onCard;
     /** Parallax depth plane (design px of shift at the screen's edge; see {@link TitleScene#planeX}). */
     private float plane;
     /** Optional: a favicon drawn in the icon slot instead of the icon. */
@@ -59,6 +55,12 @@ public class TitleButton extends AbstractButton implements TitleTip {
     /** Optional: the colour of a status dot drawn before the trailing note (0 = none). */
     private java.util.function.IntSupplier trailingDot;
     private String prefix;
+    /** Optional: draws the inside of the button instead of its icon and label. */
+    private Content content;
+
+    /** The inside of a button, drawn over its surface ({@code h} is how hovered it is, 0..1). */
+    @FunctionalInterface
+    public interface Content { void draw(GuiGraphics ctx, int x1, int y1, int x2, int y2, float h); }
 
     private final Motion.Spring hover = new Motion.Spring(0f);
     private long lastFrame = System.nanoTime();
@@ -96,8 +98,38 @@ public class TitleButton extends AbstractButton implements TitleTip {
     /** Moves with parallax plane {@code depth} (see {@link TitleScene#planeX}). */
     public TitleButton plane(float depth) { this.plane = depth; return this; }
 
-    /** The button sits on a side card. */
-    public TitleButton onCard() { this.onCard = true; return this; }
+    /** The vanilla (or another mod's) button this one stands in for: its label, state and action (see {@link #standIn}). */
+    private AbstractWidget source;
+
+    /**
+     * A button that stands in for {@code source} on the pause menu: the same label, on or off state, tooltip and action,
+     * in this look. It keeps following the original, so a button that changes its own label or greys itself out still does.
+     */
+    public static TitleButton standIn(AbstractButton source, Style style, String icon) {
+        TitleButton b = new TitleButton(source.getX(), source.getY(), source.getWidth(), source.getHeight(), source.getMessage(), style, icon, null);
+        b.source = source;
+        b.label = plain(source.getMessage());
+        b.followSource();
+        return b;
+    }
+
+    private void followSource() {
+        active = source.active;
+        visible = source.visible;
+        if (!getMessage().equals(source.getMessage())) {
+            setMessage(source.getMessage());
+            label = plain(source.getMessage());
+            shownFor = -1;
+        }
+    }
+
+    /** The label without a leading symbol ("● Start recording"): the icon beside it says that already. */
+    private static String plain(Component c) {
+        String s = c.getString();
+        int i = 0;
+        while (i < s.length() && s.charAt(i) >= 0x2190 && s.charAt(i) <= 0x2BFF) i++;
+        return i == 0 ? s : s.substring(i).strip();
+    }
 
     /**
      * Whether the tip shows inside the button (a sub-line under the label on hover and focus) rather than as a
@@ -109,6 +141,8 @@ public class TitleButton extends AbstractButton implements TitleTip {
 
     /** Hover turns the label red (Quit). */
     public TitleButton danger() { this.danger = true; return this; }
+
+    public TitleButton content(Content c) { this.content = c; return this; }
 
     /** The tooltip (drawn by the screen above the button; narrated as a hint). */
     public TitleButton tip(String t) { this.tip = t; return this; }
@@ -138,7 +172,8 @@ public class TitleButton extends AbstractButton implements TitleTip {
     @Override
     public void onPress(InputWithModifiers input) {
         pressAt = Intro.now();
-        action.run();
+        if (source instanceof AbstractButton b) b.onPress(input);
+        else action.run();
     }
 
     @Override
@@ -152,7 +187,6 @@ public class TitleButton extends AbstractButton implements TitleTip {
         return switch (style) {
             case LINK -> 0f;
             case CHIP -> getHeight() / 2f;
-            case TILE -> Tokens.R_MD;
             case ICON -> Tokens.R_SM;
             default -> getHeight() >= 32 ? Tokens.R_MD : Tokens.R_SM;
         };
@@ -160,6 +194,7 @@ public class TitleButton extends AbstractButton implements TitleTip {
 
     @Override
     protected void renderContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+        if (source != null) followSource();
         long nowNs = System.nanoTime();
         float dt = Math.min(0.1f, (nowNs - lastFrame) / 1e9f);
         lastFrame = nowNs;
@@ -188,11 +223,12 @@ public class TitleButton extends AbstractButton implements TitleTip {
                 drawClassic(x1, y1, x2, y2, h, press, ctx);
             } else switch (style) {
                 case PRIMARY -> drawPrimary(ctx, x1, y1, x2, y2, h, press, mouseX);
-                case SECONDARY, TILE, CHIP -> drawSecondary(ctx, x1, y1, x2, y2, h, press, mouseX);
+                case SECONDARY, CHIP -> drawSecondary(ctx, x1, y1, x2, y2, h, press, mouseX);
                 case GHOST, ICON -> drawGhost(ctx, x1, y1, x2, y2, h, press);
                 case LINK -> { }
             }
-            drawContent(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
+            if (content != null) content.draw(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
+            else drawContent(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
             if (keyboardFocus && style != Style.LINK) focusRing(ctx, x1, y1, x2, y2, radius(), danger && style == Style.GHOST);
             else if (keyboardFocus) Theme.fill(ctx, (int) x1, (int) y2, (int) x2, (int) y2 + 1, Tokens.FOCUS_RING);
         } finally {
@@ -205,13 +241,12 @@ public class TitleButton extends AbstractButton implements TitleTip {
 
     private static boolean gpu() { return UiShape.available(); }
 
-    /** The kit focus ring: 2 device px of red400, 2 device px outside, with a soft glow. */
+    /** The kit focus ring: 2 device px, 2 device px outside. */
     static void focusRing(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, boolean danger) {
         int color = danger ? Tokens.DANGER : Tokens.FOCUS_RING;
         float k = Theme.deviceScale(ctx);
         float o = 4f / k;
         if (gpu()) {
-            if (Tokens.glows()) UiShape.glow(ctx, x1 - o, y1 - o, x2 + o, y2 + o, r + o, 1.5f, Theme.alpha(Tokens.A600, 0.40f));
             UiShape.shape(x1 - o, y1 - o, x2 + o, y2 + o).radius(r + o).border(color, 2).draw(ctx);
             return;
         }
@@ -231,39 +266,14 @@ public class TitleButton extends AbstractButton implements TitleTip {
             Theme.fadeLine(ctx, Math.round(x1 + 2), Math.round(y1), Math.round(x2 - 2), Theme.alpha(0xFFFFFFFF, 0.30f + 0.15f * h));
             return;
         }
-        // Light, not paint: an additive red bloom rising under the button as it is hovered, and a soft red ambient
-        // shadow below even at rest (the emissive CTA lights the glass it sits on).
-        if (Tokens.glows()) {
-            if (h > 0.01f) UiShape.glow(ctx, x1 + 2, y1 + 4, x2 - 2, y2 + 4, r, 10f, Theme.alpha(Tokens.A600, 0.34f * h));
-            UiShape.shape(x1 + 8, y2 - 6, x2 - 8, y2).radius(3).fill(Theme.alpha(Tokens.A700, 0.30f)).asGlow(6f, true).draw(ctx);
-        }
         UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, press ? 0.30f : 0.45f))
                 .asShadow(press ? 1f : 2f, press ? 0.5f : 2f, true).draw(ctx);
-        int top = press ? Tokens.A700 : Theme.lerpColor(Tokens.A500, Theme.lerpColor(Tokens.A500, 0xFFFFFFFF, 0.08f), h);
-        int bottom = press ? Tokens.A700 : Theme.lerpColor(Tokens.A700, Tokens.A600, h);
-        UiShape.shape(x1, y1, x2, y2).radius(r).vertical(top, bottom).border(Theme.alpha(Tokens.A300, 0.35f + 0.25f * h), 1).draw(ctx);
-        // Ignite: once, as the entrance settles, a slanted band of light crosses the call to action (the Evade motif).
-        if (intro != null && intro.full()) {
-            double t = intro.elapsed() - 1250;
-            if (t >= 0 && t <= 620) {
-                float p = Motion.standard((float) (t / 620));
-                float bx = x1 - 30 + (x2 - x1 + 60) * p;
-                ctx.enableScissor(Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2));
-                slant(ctx, bx - 9, y1 - 4, bx + 9, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.22f * (float) Math.sin(Math.PI * p)));
-                slant(ctx, bx + 12, y1 - 4, bx + 16, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.14f * (float) Math.sin(Math.PI * p)));
-                ctx.disableScissor();
-            }
-        }
-        if (!press) {
-            UiShape.shape(x1, y1, x2, y2).radius(r).linear(Theme.alpha(0xFFFFFFFF, 0.16f + 0.04f * h), 0x00FFFFFF, 0, y2 - y1, 0.5f)
-                    .rim(0.20f + 0.10f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.35f).draw(ctx);
-        }
+        int fill = press ? Tokens.A700 : Theme.lerpColor(Tokens.A600, Tokens.A500, h);
+        // One colour, a shade deeper at the foot, and a lit inner edge along the top.
+        UiShape.shape(x1, y1, x2, y2).radius(r).vertical(fill, press ? fill : Theme.lerpColor(fill, Tokens.A700, 0.45f))
+                .border(Theme.alpha(0xFFFFFFFF, 0.10f + 0.06f * h), 1)
+                .rim(press ? 0.08f : 0.26f + 0.08f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.5f).draw(ctx);
     }
-
-    private boolean glass;
-
-    /** Draw this (secondary) button as Evade Glass over the scene. Only for buttons on the backdrop, never on a card. */
-    public TitleButton glass() { glass = true; return this; }
 
     private void drawSecondary(GuiGraphics ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
         float r = radius();
@@ -271,35 +281,19 @@ public class TitleButton extends AbstractButton implements TitleTip {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
             return;
         }
-        if (glass && net.evadeclient.render.ui.Glass.on() && gpu() && !net.evadeclient.module.misc.TitleScreenModule.lightEffects()) {
-            // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
-            float lift = press ? 0.3f : h;
-            net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,
-                    net.evadeclient.gui.kit.GlassStyle.DOCK, lift, mouseX, h > 0.01f ? (y1 + y2) / 2f : y1 - 200, 0, 0);
-            if (h > 0.01f && style == Style.SECONDARY && !center) {
-                float bh = (y2 - y1 - 14) * h, cy = (y1 + y2) / 2f;
-                slant(ctx, x1 + 7, cy - bh / 2, x1 + 9, cy + bh / 2, Theme.alpha(Tokens.A500, h));
-            }
-            return;
-        }
-        // Glass over the panorama (reads as e3, translucent enough that the world glows through).
-        int fill = press ? Theme.alpha(Tokens.N200, 0.92f) : Theme.lerpColor(Theme.alpha(Tokens.N200, 0.80f), Theme.alpha(Tokens.N300, 0.90f), h);
+        // Dark enough to read on any panorama, with a little of the world showing through.
+        int fill = press ? Theme.alpha(Tokens.N200, 0.92f) : Theme.lerpColor(Theme.alpha(Tokens.N200, 0.86f), Theme.alpha(Tokens.N300, 0.94f), h);
         if (!gpu()) {
             Theme.shadow(ctx, Theme.SH_CARD, Math.round(x1), Math.round(y1 + 2), Math.round(x2), Math.round(y2 + 2), Theme.alpha(0xFF000000, 0.4f));
             Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), fill, Math.round(r));
             Theme.hairline(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2),
-                    Theme.lerpColor(0x1FFFFFFF, Theme.alpha(Tokens.A400, 0.7f), h), Math.round(r));
+                    Theme.lerpColor(0x1FFFFFFF, 0x3DFFFFFF, h), Math.round(r));
             return;
         }
         UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, 0.40f)).asShadow(press ? 1f : 2f + h, press ? 0.5f : 2f + h, true).draw(ctx);
         UiShape.shape(x1, y1, x2, y2).radius(r).fill(fill)
                 .border(Theme.alpha(0xFFFFFFFF, 0.08f + 0.05f * h), 1)
                 .rim(0.09f + 0.07f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.4f).draw(ctx);
-        // The Evade slant: a red edge light leaning in from the left edge as the button is hovered.
-        if (h > 0.01f && style == Style.SECONDARY && !center) {
-            float bh = (y2 - y1 - 12) * h, cy = (y1 + y2) / 2f;
-            slant(ctx, x1 + 5, cy - bh / 2, x1 + 7, cy + bh / 2, Theme.alpha(Tokens.A500, h));
-        }
     }
 
     /** Classic: vanilla's bevelled stone button (the primary keeps the Evade red, bevelled the same way). */
@@ -333,28 +327,13 @@ public class TitleButton extends AbstractButton implements TitleTip {
         else Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color, Math.round(r));
     }
 
-    /** A bar from (x1, y1) to (x2, y2) leaning 12 degrees forward (the Evade slant). */
-    public static void slant(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color) {
-        if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
-        var m = ctx.pose();
-        m.pushMatrix();
-        try {
-            float cy = (y1 + y2) / 2f, t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
-            m.translate(0, cy);
-            m.mul(new Matrix3x2f(1, 0, -t, 1, 0, 0));
-            UiShape.shape(x1, y1 - cy, x2, y2 - cy).radius(0.5f).fill(color).draw(ctx);
-        } finally {
-            m.popMatrix();
-        }
-    }
-
     // ------------------------------------------------------------------ content
 
     private Role role() {
         if (roleOverride != null) return roleOverride;
         return switch (style) {
             case LINK -> Role.SMALL;
-            case TILE, CHIP -> Role.LABEL;
+            case CHIP -> Role.LABEL;
             default -> getHeight() >= 32 ? Role.TITLE : Role.STRONG;
         };
     }
@@ -364,7 +343,6 @@ public class TitleButton extends AbstractButton implements TitleTip {
         return switch (style) {
             case LINK -> 7;
             case ICON -> Math.min(12, bh - 6);
-            case TILE -> bh >= 40 ? 16 : 13;
             case CHIP -> 10;
             default -> bh >= 32 ? 15 : bh >= 24 ? 12 : 11;
         };
@@ -373,7 +351,7 @@ public class TitleButton extends AbstractButton implements TitleTip {
     private void drawContent(GuiGraphics ctx, int x1, int y1, int x2, int y2, float h) {
         boolean primary = style == Style.PRIMARY;
         int textColor, iconColor;
-        if (TitleArt.classic() && active && !primary && !(style == Style.LINK && onCard)) {
+        if (TitleArt.classic() && active && !primary) {
             // Classic: vanilla's light text on its grey stone (#E0E0E0 on #6F6F6F, 4.6:1; white on hover).
             textColor = iconColor = style == Style.LINK ? Theme.lerpColor(0xFFB8B8B8, 0xFFFFFFFF, h)
                     : danger && h > 0.5f ? 0xFFFF7070 : Theme.lerpColor(0xFFE0E0E0, 0xFFFFFFFF, h);
@@ -382,12 +360,12 @@ public class TitleButton extends AbstractButton implements TitleTip {
         } else if (primary) {
             textColor = iconColor = Tokens.ON_ACCENT;
         } else if (style == Style.LINK) {
-            textColor = iconColor = Theme.lerpColor(onCard ? TitleArt.ink(Tokens.N700) : Tokens.N700, Tokens.A400, h);
+            textColor = iconColor = Theme.lerpColor(Tokens.N700, Tokens.N950, h);
         } else if (style == Style.GHOST || style == Style.ICON) {
             textColor = iconColor = Theme.lerpColor(Tokens.N800, danger ? Tokens.DANGER : Tokens.N950, h);
         } else {
             textColor = Theme.lerpColor(Tokens.N900, Tokens.N950, h);
-            iconColor = Theme.lerpColor(Tokens.N800, danger ? Tokens.DANGER : Tokens.A400, h);
+            iconColor = Theme.lerpColor(Tokens.N800, danger ? Tokens.DANGER : Tokens.N950, h);
         }
         int bh = y2 - y1;
         float cy = y1 + bh / 2f;
@@ -396,15 +374,6 @@ public class TitleButton extends AbstractButton implements TitleTip {
 
         if (style == Style.ICON) {
             TitleArt.icon(ctx, icon, x1 + (x2 - x1 - is) / 2, Math.round(cy - is / 2f), is, iconColor);
-            return;
-        }
-        if (style == Style.TILE) {
-            String s = ellipsized(role, x2 - x1 - 8);
-            int tw = TitleArt.width(s, role);
-            int gap = 5, block = is + gap + Math.round(role.capHeight(TitleArt.smooth()));
-            int iy = Math.round(cy - block / 2f);
-            TitleArt.icon(ctx, icon, x1 + (x2 - x1 - is) / 2, iy, is, iconColor);
-            TitleArt.textMid(ctx, s, x1 + (x2 - x1 - tw) / 2, iy + is + gap + role.capHeight(TitleArt.smooth()) / 2f, textColor, role);
             return;
         }
         if (style == Style.LINK) {
@@ -417,7 +386,7 @@ public class TitleButton extends AbstractButton implements TitleTip {
         int pad = Math.round(bh * (center ? 0.3f : 0.45f)); // centred: the group is centred anyway, so the label gets the room
         int gap = bh >= 32 ? 10 : 7;
         boolean hasIcon = icon != null || favicon != null;
-        boolean chevron = !center && bh >= 24;
+        boolean chevron = !center && bh >= 24 && (style == Style.PRIMARY || prefix != null);
         int prefixW = prefix == null ? 0 : TitleArt.width(prefix, role) + 4;
         int right = x2 - pad - (chevron ? 12 : 0);
         int room = right - (x1 + pad + (hasIcon ? is + gap : 0)) - prefixW;

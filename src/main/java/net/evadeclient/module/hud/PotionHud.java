@@ -33,8 +33,6 @@ public class PotionHud extends HudElementModule {
             .describe("Effects in a column, or side by side in a row."));
     private final ModeSetting sort = add(new ModeSetting("Sort", "Longest First", "Longest First", "Shortest First", "Name", "Helpful First")
             .describe("The order effects are listed in. Permanent effects count as the longest."));
-    private final BooleanSetting compact = add(new BooleanSetting("Compact", false)
-            .describe("One small line per effect: icon, name and time side by side."));
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
             .describe("The effect’s icon."));
     private final BooleanSetting showName = add(new BooleanSetting("Show Name", true)
@@ -66,6 +64,9 @@ public class PotionHud extends HudElementModule {
     /** The rows shown this tick, sorted (rebuilt once per tick, not every frame). */
     private List<Row> rows = List.of();
     private long rowsTick = -1;
+
+    @Override
+    protected int extraPad() { return 2; }
 
     public PotionHud() {
         super("Potion Effects", "Active effects with time remaining.", -1, -140);
@@ -168,7 +169,7 @@ public class PotionHud extends HudElementModule {
         for (MobEffectInstance e : effects) {
             String n = name(e);
             String t = !showDuration.get() ? "" : e.isInfiniteDuration() ? "**:**" : StringUtil.formatTickDuration(e.getDuration(), tickRate);
-            out.add(new Row(e, n, t, n.isEmpty() ? 0 : HudDraw.width(n, smooth), t.isEmpty() ? 0 : HudDraw.width(t, smooth)));
+            out.add(new Row(e, n, t, n.isEmpty() ? 0 : HudDraw.width(n, smooth), t.isEmpty() ? 0 : HudDraw.numWidth(t, smooth)));
         }
         if (preview) return out;
         rows = out;
@@ -200,9 +201,9 @@ public class PotionHud extends HudElementModule {
             case "Helpful/Harmful" -> switch (type.getCategory()) {
                 case BENEFICIAL -> Theme.OK;
                 case HARMFUL -> Theme.DANGER;
-                default -> Theme.TEXT;
+                default -> Theme.HUD_TEXT;
             };
-            default -> Theme.TEXT;
+            default -> Theme.HUD_TEXT;
         };
     }
 
@@ -265,7 +266,7 @@ public class PotionHud extends HudElementModule {
         boolean expiring = expiring(e);
         // The editor preview never blinks (an icon that is missing in a still reads as broken).
         boolean blinkOff = !preview && expiring && (System.currentTimeMillis() / 250) % 2 == 0;
-        int timeColor = expiring ? Theme.RED_BRIGHT : Theme.TEXT_DIM;
+        int timeColor = expiring ? Theme.RED_BRIGHT : net.evadeclient.util.Tokens.OBSIDIAN[13];
         boolean icon = showIcon.get();
         if (compact.get()) {
             int cx = x + 3;
@@ -274,10 +275,10 @@ public class PotionHud extends HudElementModule {
                 cx += 11;
             }
             if (r.nameW > 0) {
-                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.name, smooth), cx, y + 2, nameColor(e));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, styled(r.name), cx, y + 2, nameColor(e));
                 cx += r.nameW + 4;
             }
-            if (r.timeW > 0) net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
+            if (r.timeW > 0) net.evadeclient.hud.HudDraw.shadowed(ctx, tr, styledNum(r.time), cx, y + 2, timeColor);
             bar(ctx, e, x + 3, y + h - 1, w - 6, preview, mirror);
             return;
         }
@@ -289,12 +290,12 @@ public class PotionHud extends HudElementModule {
         int edge = x + w - (icon ? 25 : 4); // the right edge of mirrored text
         if (r.nameW > 0 && r.timeW > 0) {
             String nm = HudDraw.trim(r.name, maxW, smooth);
-            line(ctx, tr, nm, smooth, mirror, tx, edge, y + 2, nameColor(e));
-            line(ctx, tr, r.time, smooth, mirror, tx, edge, y + 11, timeColor);
+            line(ctx, tr, styled(nm), mirror, tx, edge, y + 2, nameColor(e));
+            line(ctx, tr, styledNum(r.time), mirror, tx, edge, y + 11, timeColor);
         } else if (r.nameW > 0) {
-            line(ctx, tr, HudDraw.trim(r.name, maxW, smooth), smooth, mirror, tx, edge, y + (h - 8) / 2, nameColor(e));
+            line(ctx, tr, styled(HudDraw.trim(r.name, maxW, smooth)), mirror, tx, edge, y + (h - 8) / 2, nameColor(e));
         } else if (r.timeW > 0) {
-            line(ctx, tr, r.time, smooth, mirror, tx, edge, y + (h - 8) / 2, timeColor);
+            line(ctx, tr, styledNum(r.time), mirror, tx, edge, y + (h - 8) / 2, timeColor);
         }
     }
 
@@ -318,9 +319,8 @@ public class PotionHud extends HudElementModule {
         return e == null ? -1 : remaining(e);
     }
 
-    private static void line(GuiGraphics ctx, net.minecraft.client.gui.Font tr, String text, boolean smooth, boolean mirror,
+    private static void line(GuiGraphics ctx, net.minecraft.client.gui.Font tr, net.minecraft.network.chat.Component t, boolean mirror,
                              int left, int right, int y, int color) {
-        var t = HudDraw.styled(text, smooth);
         net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, mirror ? right - tr.width(t) : left, y, color);
     }
 

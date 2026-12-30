@@ -190,10 +190,15 @@ public final class Keybinds {
      * Two game controls on one key are the game's own business and are flagged too.
      */
     public static boolean clash(Binding a, Binding b) {
+        if (menuOnly(a) != menuOnly(b)) return false;
         if (a.owner() == b.owner() || !a.bound() || !b.bound() || a.code() != b.code()) return false;
         if (a.game() || b.game()) return true;
         return a.mods() == b.mods();
     }
+
+    /** Minecraft 26.4's "repeat recipe or trade" key only works inside a crafting or trading screen, where Evade's keys don't. */
+    public static boolean menuOnly(KeyMapping kb) { return "key.repeatRecipeOrTrade".equals(kb.getName()); }
+    private static boolean menuOnly(Binding b) { return b.owner() instanceof KeyMapping kb && menuOnly(kb); }
 
     /** The bindings in {@code all} that clash with {@code b}. */
     public static List<Binding> conflicts(Binding b, List<Binding> all) {

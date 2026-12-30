@@ -172,6 +172,9 @@ final class Launcher {
 
         boolean isDefault() { return DEFAULT_ID.equals(id); }
 
+        /** False on 1.8.9: Evade is the only mod there, so the FPS mods, shaders and voice chat switches don't apply. */
+        boolean full() { return GameVersions.orDefault(mc).full(); }
+
         String profileKey() { return isDefault() ? InstallerCore.PROFILE_KEY : InstallerCore.PROFILE_KEY + "-" + id; }
 
         /** "Evade Client" for the untouched default instance (as the installer always named it), else "Evade Client — name". */
@@ -252,6 +255,7 @@ final class Launcher {
     /** Works out {@link Instance#pending} against the release on evadeclient.com (unknown while it's being checked). */
     static void check(Instance i, InstallerCore.Release r) {
         if (r != null && !r.minecraft().equals(i.mc)) return; // another version's list says nothing about this one
+        if (!i.full()) { i.pending = r == null ? null : InstallerCore.updateReason(i.dir, r, false, false, false); return; }
         i.pending = r == null ? null : InstallerCore.updateReason(i.dir, r, i.perf, i.voice, i.shaders, i.packs, i.lights, i.optional, i.shaderPacks);
     }
 
@@ -384,6 +388,13 @@ final class Launcher {
         if ("vanilla".equals(from)) src = s.minecraftDir();
         else for (Instance i : all) if (i.id.equals(from)) src = i.dir;
         if (src == null || src.equals(to.dir)) return;
+        boolean full = true; // the normal .minecraft: taken as a current version
+        for (Instance i : all) if (i.id.equals(from)) full = i.full();
+        if (full != to.full()) { // 1.8.9 and current versions write their settings differently: only the server list fits both
+            Path a = src.resolve("servers.dat");
+            if (Files.isRegularFile(a)) Files.copy(a, to.dir.resolve("servers.dat"), StandardCopyOption.REPLACE_EXISTING);
+            return;
+        }
         for (String f : SETTINGS_FILES) {
             Path a = src.resolve(f);
             if (Files.isRegularFile(a)) Files.copy(a, to.dir.resolve(f), StandardCopyOption.REPLACE_EXISTING);
@@ -398,6 +409,7 @@ final class Launcher {
         String name = uniqueName(all, src.name + " copy", null);
         String id = newId(mc, name);
         Instance i = new Instance(id, instancesRoot(mc).resolve(id), name);
+        i.mc = src.mc;
         i.memoryGb = src.memoryGb;
         i.perf = src.perf;
         i.shaders = src.shaders;
@@ -443,13 +455,15 @@ final class Launcher {
     static InstallerCore.Options options(Settings s, Instance i, boolean copySettings, boolean updateClips, boolean writeJava) {
         String java = null;
         if (writeJava) {
-            // The Java path in Settings is for Evade's 1.21.11 (Java 21). A newer Minecraft needs a newer Java, which
+            // The Java path in Settings is for Evade's 1.21.11 (Java 21). Another Minecraft needs another Java, which
             // the Minecraft Launcher brings itself, so those instances never get the override.
-            String want = s.javaPath == null || GameVersions.orDefault(i.mc).java() > 21 ? "" : s.javaPath.strip();
+            String want = s.javaPath == null || GameVersions.orDefault(i.mc).java() != 21 ? "" : s.javaPath.strip();
             // Blank removes only an override the launcher wrote itself; one the player set in the launcher stays.
             if (!want.isEmpty()) java = want;
             else if (i.javaDirWritten != null) java = "";
         }
+        if (!i.full()) return new InstallerCore.Options(s.minecraftDir(), i.dir, i.memoryGb, copySettings, false, false, updateClips, false,
+                i.profileKey(), i.profileName(), java, false, false, Set.of(), i.shaderPacks, i.mc);
         return new InstallerCore.Options(s.minecraftDir(), i.dir, i.memoryGb, copySettings, i.voice, i.perf, updateClips, i.shaders,
                 i.profileKey(), i.profileName(), java, i.packs, i.lights, i.optional, i.shaderPacks, i.mc);
     }

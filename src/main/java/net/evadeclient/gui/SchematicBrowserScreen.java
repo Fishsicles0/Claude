@@ -274,7 +274,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
             Cluster c = cl.get(i);
             int ly = y + HEAD_H + at[i][1] * ROW + 4, cby = ly + 14;
             if (at[i][1] != lastRow) {
-                Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(0xFFFFFFFF, 0.05f));
+                Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(Tokens.LINE, 0.05f));
                 lastRow = at[i][1];
             }
             if (c.label() != null) cluster(c.label(), at[i][0], ly);
@@ -324,8 +324,13 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
     private void step(Schematics m, int axis, int dir) {
         int d = dir * (shiftDown() ? 10 : 1);
         m.nudge(axis == 0 ? d : 0, axis == 1 ? d : 0, axis == 2 ? d : 0);
-        SearchField.set(kit, "pos:" + axis, String.valueOf(coord(m, axis)));
+        SearchField.set(kit, "pos:" + axis, shownCoord(m, axis));
         kit.text("pos:" + axis).all = kit.isFocused("pos:" + axis);
+    }
+
+    /** The number a position box shows: nothing while Streamer Mode hides coordinates. */
+    private static String shownCoord(Schematics m, int axis) {
+        return StreamerMode.hidesCoordinates() ? "" : String.valueOf(coord(m, axis));
     }
 
     private static int coord(Schematics m, int axis) {
@@ -347,7 +352,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
                 apply(m, i, false);
                 int d = (key == InputConstants.KEY_UP ? 1 : -1) * (shift ? 10 : 1);
                 m.nudge(i == 0 ? d : 0, i == 1 ? d : 0, i == 2 ? d : 0);
-                SearchField.set(kit, id, String.valueOf(coord(m, i)));
+                SearchField.set(kit, id, shownCoord(m, i));
                 axisTyped[i] = SearchField.text(kit, id);
                 axisRev[i] = m.placement().revision();
                 return true;
@@ -375,7 +380,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         BlockPos triple = Schematics.parseTriple(t, you);
         if (triple != null) {
             m.moveTo(triple);
-            for (int i = 0; i < 3; i++) SearchField.set(kit, "pos:" + i, String.valueOf(coord(m, i)));
+            for (int i = 0; i < 3; i++) SearchField.set(kit, "pos:" + i, shownCoord(m, i));
             return true;
         }
         int yours = axis == 0 ? you.getX() : axis == 1 ? you.getY() : you.getZ();
@@ -388,7 +393,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
             return false;
         }
         m.moveTo(new BlockPos(axis == 0 ? v : o.getX(), axis == 1 ? v : o.getY(), axis == 2 ? v : o.getZ()));
-        SearchField.set(kit, id, String.valueOf(coord(m, axis)));
+        SearchField.set(kit, id, shownCoord(m, axis));
         return true;
     }
 
@@ -419,7 +424,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         int w = Math.max(lw, vw) + 20;
         if (x + w > right) return x;
         Paint.rect(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(Tokens.N200, 0.85f));
-        Paint.ring(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f), 1);
+        Paint.ring(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.05f), 1);
         UiFont.caps(ctx, font, label, x + 10, y + 5, Tokens.N600, Role.CAPS_SM, 0.9f, smooth);
         kit.textCentredY(value, x + 10, y + 20, valueColor, Role.STRONG);
         return x + w + Tokens.S2;

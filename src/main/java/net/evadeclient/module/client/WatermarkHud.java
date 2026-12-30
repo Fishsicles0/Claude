@@ -32,7 +32,7 @@ public class WatermarkHud extends HudElementModule {
     /** Same spot as before it became a movable element: 4 px from the right edge, 3 px from the top. */
     public static final int DEFAULT_X = -5, DEFAULT_Y = 3;
     /** Space around the content when the background is on (more at the sides of text). */
-    private static final int PAD = 3, PAD_TEXT_X = 4;
+    private static final int PAD = 5, PAD_TEXT_X = 6;
     /** Watermark Size the other proportions are measured against (the logo's original height). */
     private static final float BASE_SIZE = 17f;
     /** The Text style's type size at Watermark Size 17, relative to the HUD font. */

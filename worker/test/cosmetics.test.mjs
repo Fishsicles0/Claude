@@ -503,6 +503,25 @@ await test("items dropped from the catalog disappear from me and players", async
   }
 });
 
+await test("catalog.json unreadable for a moment: outfits stay on, and with no catalog at all it's a 503, never an empty answer", async () => {
+  const env = makeEnv({ ADMIN_TOKEN: ADMIN });
+  const call = caller(env);
+  await call("/api/cosmetics/equip", post({ slot: "CAPE", id: "free_cape" }, { uuid: A }));
+  const good = env.ASSETS.fetch;
+  env.ASSETS.fetch = async () => new Response("oops", { status: 500 });
+  const was = now;
+  now += 61 * 1000; // the cached catalog is due
+  assert.deepEqual((await call("/api/cosmetics/me", { uuid: A })).body.equipped, { CAPE: { id: "free_cape" } });
+  assert.deepEqual((await call("/api/cosmetics/players?uuids=" + A)).body.players[A].equipped, { CAPE: { id: "free_cape" } });
+  cos.resetCatalogCache(); // a fresh worker that never read it
+  assert.equal((await call("/api/cosmetics/me", { uuid: A })).status, 503);
+  assert.equal((await call("/api/cosmetics/players?uuids=" + A)).status, 503);
+  env.ASSETS.fetch = good; // and it isn't remembered as empty
+  assert.equal((await call("/api/cosmetics/me", { uuid: A })).status, 200);
+  now = was;
+  cos.resetCatalogCache();
+});
+
 await test("free items (every cape): never sold, worn by any signed-in player, seen by others, kept on revokes", async () => {
   const env = makeEnv({ SHOP_MODE: "test", ADMIN_TOKEN: ADMIN });
   const call = caller(env, "https://shop.test");

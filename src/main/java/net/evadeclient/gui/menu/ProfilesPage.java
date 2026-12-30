@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Profiles: each one remembers its mods, settings, keybinds and HUD layout. A name field with Import and Create
  * (the page's one primary action) in the header, then a card per profile with a thumbnail of its HUD layout and a
- * one-line summary of what it holds: the active one carries an accent edge and
+ * one-line summary of what it holds: the active one is raised and
  * an ACTIVE badge; the others get Use. Copy code shares a profile, the server button links it to the server you are
  * on (it loads there by itself), and delete asks twice.
  */
@@ -79,7 +79,7 @@ public final class ProfilesPage {
         List<String> list = profiles.list();
         String active = profiles.active();
         MenuScroll scroll = host.scroll();
-        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 40, ch);
+        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 18 + starterHeight(list), ch);
         int si = scroll.px();
         k.ctx.enableScissor(cx - 12, cy, cx + cw + 12, cy + ch);
         scroll.push(k.ctx);
@@ -89,7 +89,9 @@ public final class ProfilesPage {
                 if (y + ROW_H < cy || y > cy + ch) continue;
                 row(k, list.get(i), list.get(i).equals(active), list.size(), cx, y, cw);
             }
-            dropZone(k, cx, cy + list.size() * (ROW_H + GAP) - si, cw);
+            int dy = cy + list.size() * (ROW_H + GAP) - si;
+            dropZone(k, cx, dy, cw);
+            starters(k, cx, dy + ROW_H + 18 + 16, cw, list);
         } finally {
             scroll.pop(k.ctx);
             k.ctx.disableScissor();
@@ -100,25 +102,23 @@ public final class ProfilesPage {
                 Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
 
         // Header: title and count, then the name field, Import and Create.
-        k.textCentredY("Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
-        Badge.draw(k, cx + k.width("Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
+        k.textCentredY("Loadout Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
+        Badge.draw(k, cx + k.width("Loadout Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         int right = host.headerRight();
         int cwid = Button.width(k, "Create", Button.Size.MD, "plus", false);
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
         int iw = Button.width(k, "Import", Button.Size.MD, null, false);
         Button.draw(k, "import", right - cwid - 6 - iw, top + 4, iw, Button.Size.MD, Button.Variant.SECONDARY, "Import", null, true, () -> {
-            var r = profiles.importProfile(Minecraft.getInstance().keyboardHandler.getClipboard());
-            if (r.ok()) Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true);
-            else Notifications.push(r.error().title, r.error().detail, false);
+            profiles.importAny(Minecraft.getInstance().keyboardHandler.getClipboard());
         });
-        k.tooltip("import", "Import a profile code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
+        k.tooltip("import", "Import a loadout code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
         int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false);
         Button.draw(k, "prof#history", right - cwid - 6 - iw - 6 - hw, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
         k.tooltip("prof#history", "Settings history", "Every change you made, with Undo, and how this profile was at the start of each day",
                 right - cwid - 6 - iw - 6 - hw, top + 4, right - cwid - 6 - iw - 6, top + 28);
         int fw = 200;
         SearchField.draw(k, FIELD, right - cwid - iw - hw - 18 - fw, top + 4, fw, "New profile name…", null, false);
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     /**
@@ -135,19 +135,55 @@ public final class ProfilesPage {
         float cy = y + h / 2f;
         Paint.circle(k.ctx, x + 30, cy, 28, Tokens.N200);
         Icons.draw(k.ctx, "plus", x + 22, Math.round(cy - 8), 16, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY("Paste a profile code or create one", x + 56, cy - 6, Tokens.N900, Role.STRONG);
+        k.textCentredY("Paste a loadout code or create a profile", x + 56, cy - 6, Tokens.N900, Role.STRONG);
         k.textCentredY("A profile per way you play: PvP, building, a server. Codes come from Copy code.", x + 56, cy + 8, Tokens.N700, Role.SMALL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, () -> {
             var profiles = EvadeClient.profiles;
             String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (clip != null && !clip.isBlank()) {
-                var r = profiles.importProfile(clip);
-                if (r.ok()) { Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true); return; }
+                profiles.importAny(clip);
+                return;
             }
             k.focus(FIELD, true);
         });
         k.tooltip(id, "Click to import a copied code", "With nothing copied, type a name above and press Create", x, y, x + w, y + h);
+    }
+
+    private static final int STARTER_H = 74;
+
+    /** The ready-made section: its gap, its label and one row of cards. */
+    private static int starterHeight(List<String> made) { return starters(made).isEmpty() ? 22 : 16 + 18 + STARTER_H + 8; }
+
+    /** The ready-made profiles you don't have yet: once made they're in the list like any other. */
+    private static List<net.evadeclient.gui.FirstRun.Starter> starters(List<String> made) {
+        return net.evadeclient.gui.FirstRun.STARTERS.stream().filter(s -> !made.contains(s.profile())).toList();
+    }
+
+    /** One card for each ready-made profile you don't have yet: a click makes it and switches to it. */
+    private void starters(Kit k, int x, int y, int w, List<String> made) {
+        var all = starters(made);
+        if (all.isEmpty()) return;
+        k.textCentredY("Ready-made", x, y + 6, Tokens.N700, Role.LABEL);
+        y += 18;
+        int gap = 8, of = net.evadeclient.gui.FirstRun.STARTERS.size(), cw = (w - gap * (of - 1)) / of;
+        for (int i = 0; i < all.size(); i++) {
+            var s = all.get(i);
+            int x1 = x + i * (cw + gap), x2 = x1 + cw, y2 = y + STARTER_H;
+            String id = "prof#starter" + i;
+            int st = k.state(id, x1, y, x2, y2, true);
+            float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Paint.surface(k.ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E2.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), 0, Float.NaN);
+            k.textCentredY(host.fit(s.label(), Role.STRONG, cw - 24), x1 + 12, y + 15, Tokens.N950, Role.STRONG);
+            var lines = k.wrap(s.blurb(), Role.SMALL, cw - 24, 2);
+            for (int l = 0; l < Math.min(2, lines.size()); l++) k.textCentredY(lines.get(l), x1 + 12, y + 30 + l * 11, Tokens.N700, Role.SMALL);
+            k.textCentredY("Use it", x1 + 12, y + 61, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x1, y, x2, y2, Tokens.R_MD, Tokens.FOCUS_RING);
+            k.hit(id, x1, y, x2, y2, () -> {
+                if (net.evadeclient.gui.FirstRun.use(s))
+                    net.evadeclient.util.Notifications.push("Loadout profile", net.evadeclient.util.Lang.fmt("{0} is on. Your other profiles are unchanged.", s.label()), true);
+            });
+        }
     }
 
     /** Create a profile from the field (or "Profile N" when it is blank) and switch to it. */
@@ -185,8 +221,9 @@ public final class ProfilesPage {
         float act = k.anim(id + "#a", active ? 1f : 0f);
         Paint.surface(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
         if (act > 0.01f) {
-            Paint.hgradient(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.55f * act), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-            Paint.slant(k.ctx, x + 5, y + 12, x + 7, y + ROW_H - 12, Theme.alpha(Tokens.A500, act));
+            // The active one is the raised plate, like the selected tab in the sidebar.
+            Paint.rect(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.N300, act));
+            Paint.ring(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.16f * act), 1);
         }
         k.hit(id, x, y, x + w, y + ROW_H, (b, mx, my) -> { }, false);
         float cy = y + ROW_H / 2f;
@@ -195,8 +232,8 @@ public final class ProfilesPage {
         int right = x + w - 12;
         // Right to left: Use (or the ACTIVE badge), delete, copy code, the server link.
         if (active) {
-            int bw = Badge.width(k, "ACTIVE");
-            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "ACTIVE", Badge.Tone.NEUTRAL);
+            int bw = Badge.width(k, "In use");
+            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "In use", Badge.Tone.NEUTRAL);
             right -= bw + 8;
         } else {
             int uw = Button.draw(k, id + "#use", right - 52, Math.round(cy - 12), 52, Button.Size.MD, Button.Variant.SECONDARY, "Use", null, true,
@@ -230,10 +267,10 @@ public final class ProfilesPage {
         }
         int cpw = Button.width(k, "Copy code", Button.Size.MD, null, false);
         Button.draw(k, id + "#copy", right - cpw, Math.round(cy - 12), cpw, Button.Size.MD, Button.Variant.GHOST, "Copy code", null, true, () -> {
-            String code = profiles.shareCode(name);
+            String code = profiles.loadoutCode(name);
             if (code != null) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(code);
-                Notifications.push("Code copied", "Share it; anyone can paste it into Import", true);
+                Notifications.push("Loadout code copied", "HUD, mod settings and your look. Anyone can paste it into Import.", true);
             }
         });
         right -= cpw + 6;
@@ -320,7 +357,7 @@ public final class ProfilesPage {
         int right = host.headerRight();
         int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
         Button.draw(k, "cmp#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> compare(null));
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void compareRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w, int colA, int colB) {
@@ -381,7 +418,7 @@ public final class ProfilesPage {
         }
 
         int ly = cy + 32, lh = ch - 32;
-        Paint.fadeLine(k.ctx, cx - 8, ly - 5, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, ly - 5, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
         MenuScroll scroll = host.scroll();
         scroll.clamp(Math.max(1, changes.size()) * (HROW_H + 4) + 20, lh);
         int si = scroll.px();
@@ -410,7 +447,7 @@ public final class ProfilesPage {
         int right = host.headerRight();
         int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
         Button.draw(k, "hist#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> showHistory(false));
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void historyRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w) {
@@ -456,8 +493,8 @@ public final class ProfilesPage {
     private static void thumbnail(Kit k, ProfileSummary.Info info, int x, int y, boolean active) {
         Paint.rect(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, Tokens.N150);
         // A faint horizon so it reads as a game screen, not an empty box.
-        Paint.rect(k.ctx, x + 1, y + THUMB_H * 0.58f, x + THUMB_W - 1, y + THUMB_H - 1, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.035f));
-        Paint.ring(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, active ? Theme.alpha(Tokens.A500, 0.8f) : Theme.alpha(0xFFFFFFFF, 0.10f), 1);
+        Paint.rect(k.ctx, x + 1, y + THUMB_H * 0.58f, x + THUMB_W - 1, y + THUMB_H - 1, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.035f));
+        Paint.ring(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, active ? Theme.alpha(Tokens.LINE, 0.30f) : Theme.alpha(Tokens.LINE, 0.10f), 1);
         if (info == null || info.boxes().isEmpty()) {
             Icons.draw(k.ctx, "profiles", x + (THUMB_W - 14) / 2, y + (THUMB_H - 14) / 2, 14, active ? Tokens.N950 : Tokens.N700);
             return;

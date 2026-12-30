@@ -63,6 +63,8 @@ public final class ApiPaste {
     private static String status;
     private static double progress = -1;
     private static boolean encoding;
+    /** Goes up on every cancel, server reset and new connection: a paste prepared before that is dropped, not sent. */
+    private static int generation;
 
     private ApiPaste() {}
 
@@ -106,6 +108,7 @@ public final class ApiPaste {
         status = null;
         progress = -1;
         encoding = false;
+        generation++;
     }
 
     static boolean handle(String type, JsonObject o) {
@@ -153,7 +156,7 @@ public final class ApiPaste {
         }
         if (count == 0) { done.accept("There's nothing to paste."); return false; }
         long max = maxBlocks > 0 ? maxBlocks : 10_000_000L;
-        if (count > max) { done.accept(String.format("That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
+        if (count > max) { done.accept(String.format(java.util.Locale.ROOT, "That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
         BlockPos o = p.origin();
         int id = nextId++;
         JsonObject begin = new JsonObject();
@@ -164,9 +167,10 @@ public final class ApiPaste {
         begin.addProperty("name", s.name);
         begin.add("palette", palette);
         encoding = true;
+        int gen = ++generation;
         progress = 0;
         status = "Getting the paste ready...";
-        done.accept(String.format("Sending %,d blocks to the server...", count));
+        done.accept(String.format(java.util.Locale.ROOT, "Sending %,d blocks to the server...", count));
         // The box in placed order, then the codec: off the game thread (a big build takes a few hundred ms).
         Placement snap = new Placement(s, p.file, p.origin());
         snap.setMirror(p.mirror());
@@ -174,10 +178,11 @@ public final class ApiPaste {
         Thread t = new Thread(() -> {
             try {
                 byte[] stream = PasteCodec.encode(placed(snap, remap));
-                mc.execute(() -> queue(id, begin, stream));
+                mc.execute(() -> { if (gen == generation) queue(id, begin, stream); });
             } catch (Throwable e) {
                 EvadeClient.LOG.warn("Server paste: couldn't prepare the schematic", e);
-                mc.execute(() -> { encoding = false; progress = -1; status = null;
+                mc.execute(() -> { if (gen != generation) return;
+                    encoding = false; progress = -1; status = null;
                     Notifications.push("Schematics", "Couldn't prepare the paste: " + e.getClass().getSimpleName(), false); });
             }
         }, "Evade server paste");
@@ -254,6 +259,7 @@ public final class ApiPaste {
     public static void cancel() {
         outgoing.clear();
         encoding = false;
+        generation++;
         if (allowed()) ClientPlayNetworking.send(new PastePayload(new byte[]{4}));
         progress = -1;
         status = "Paste cancelled.";

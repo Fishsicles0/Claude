@@ -28,6 +28,10 @@ public class NowPlayingHud extends TextHudModule {
 
     private boolean playDown, nextDown, prevDown;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public NowPlayingHud() {
         super("Now Playing", "The song playing on your PC (Spotify, browsers, any player) with media keys. Windows.", 4, 160);
     }

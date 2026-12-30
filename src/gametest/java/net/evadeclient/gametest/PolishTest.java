@@ -64,7 +64,18 @@ final class PolishTest {
                 if (b.getMessage().getString().equals("Evade Menu")) return b.getX() + "," + b.getY();
             return "none";
         });
-        check(!r.equals("none") && Integer.parseInt(r.split(",")[1]) < 60, "Pause menu: Evade Menu sits top left (" + r + ")");
+        check(!r.equals("none") && Integer.parseInt(r.split(",")[0]) < 160, "Pause menu: Evade Menu is in the left column (" + r + ")");
+        // With the setting off: the game's own layout, and Evade Menu in the corner.
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.set(false));
+        ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+        ctx.waitTicks(3);
+        boolean corner = ctx.computeOnClient(c -> {
+            for (var b : net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen))
+                if (b.getMessage().getString().equals("Evade Menu")) return b.getY() < 60 && !(b instanceof net.evadeclient.gui.title.TitleButton);
+            return false;
+        });
+        check(corner, "Pause menu: with Evade Pause Menu off, the game's layout stays with Evade Menu in the corner");
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.reset());
         // The HUD editor with no world draws no dock (only its hint): checked by the screenshot tour; here, it opens.
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);

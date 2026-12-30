@@ -35,7 +35,7 @@ public class CommandManager {
     /** Built-in command words. Module-owned command aliases must be accepted by {@link #isCommand} too. */
     public static final Set<String> COMMANDS = Set.of("help", "clips", "clip", "t", "toggle", "bind", "set",
             "waypoint", "waypoints", "wp", "modules", "list", "nick", "voice", "save", "load", "menu", "gui", "evade", "bench", "benchmark",
-            "binds", "keybinds", "reset", "profile", "profiles", "share", "import", "setup");
+            "binds", "keybinds", "reset", "profile", "profiles", "share", "import", "loadout", "setup");
 
     /** Set while re-sending an escaped ".." message, so it isn't parsed again. */
     private boolean resending;
@@ -183,6 +183,7 @@ public class CommandManager {
             case "reset" -> ExtraCommands.reset(a);
             case "profile", "profiles" -> ExtraCommands.profile(a);
             case "share" -> ExtraCommands.share(a);
+            case "loadout" -> ExtraCommands.loadout(a);
             case "import" -> ExtraCommands.importCode(a);
             case "setup" -> ExtraCommands.setup();
             case "save" -> { EvadeClient.config.save(); print("Config saved."); }
@@ -209,6 +210,7 @@ public class CommandManager {
         print("§d.reset <mod> [setting]§7 - put a mod's settings (or one setting) back to default");
         print("§d.profile§7 [list|load|save|new|delete] [name] - switch and manage profiles");
         print("§d.share <mod>§7 / §d.import <code>§7 - copy one mod's settings as a code, or apply one");
+        print("§d.loadout§7 [copy|import] - one code for your whole setup: mods, settings, HUD and cosmetics");
         print("§d.setup§7 - run the first-time setup again");
         print("§7Press §dTab§7 while typing a command to complete it");
         print("§d.menu§7 - open the Evade menu");

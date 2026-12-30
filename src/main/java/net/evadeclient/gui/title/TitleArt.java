@@ -26,7 +26,7 @@ public final class TitleArt {
 
     // ------------------------------------------------------------------ textures
 
-    static final Identifier GLOW = tex("glow"), VIGNETTE = tex("vignette"), RAMP_H = tex("ramp_h"), SHEEN = tex("sheen");
+    static final Identifier GLOW = tex("glow"), VIGNETTE = tex("vignette"), SHEEN = tex("sheen");
     private static final Identifier MARK_256 = tex("mark_256"), MARK_512 = tex("mark_512"), WORD_960 = tex("word_960");
     /** Icons that ship in textures/title (the rest come from the menu's nav set through {@link Icons}). */
     private static final String[] OWN = {"users", "clips", "power", "access", "play", "external"};
@@ -100,17 +100,6 @@ public final class TitleArt {
     }
 
     /**
-     * Text colour on a card: as given, except in Classic, where cards are vanilla's light chrome ({@code #C6C6C6}):
-     * the primary text token becomes {@code #202020} and every quieter one {@code #404040} (at least 5.9:1).
-     */
-    public static int ink(int color) {
-        if (!classic()) return color;
-        int a = color & 0xFF000000;
-        if (color == net.evadeclient.util.Tokens.N950 || color == net.evadeclient.util.Tokens.N900) return a | 0x202020;
-        return a | 0x404040;
-    }
-
-    /**
      * Text colour straight on the backdrop (version, footer links): as given, except in Classic, whose
      * text tokens are dark (for its light chrome): there, vanilla's light greys ({@code #E0E0E0} / {@code #A8A8A8}).
      */
@@ -147,8 +136,8 @@ public final class TitleArt {
         return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Theme.gs() * zoom));
     }
 
-    private static MutableComponent styled(String s, Role r) {
-        return Component.literal(s).setStyle(UiFont.style(r, fontG()));
+    private static Component styled(String s, Role r) {
+        return UiFont.laidOut(s, UiFont.style(r, fontG()));
     }
 
     /** {@code s} in role {@code r} with its top-left at (x, y), faded with {@link Theme#fade}. */
@@ -170,54 +159,41 @@ public final class TitleArt {
         try { m.translate(0, y - iy); text(ctx, s, x, iy, color, r); } finally { m.popMatrix(); }
     }
 
+    /** A number (ping, players, version) in JetBrains Mono, centred like {@link #textMid}. */
+    public static void monoMid(GuiGraphics ctx, String s, int x, float centreY, int color, Role r) {
+        if (s == null || s.isEmpty()) return;
+        if (!smooth()) { textMid(ctx, s, x, centreY, color, r); return; }
+        int c = Theme.fa(color);
+        if (c >>> 24 == 0) return;
+        float y = Theme.snap(ctx, centreY + r.capHeight(true) / 2f - r.baseline());
+        int iy = (int) Math.floor(y);
+        var m = ctx.pose();
+        m.pushMatrix();
+        try {
+            m.translate(0, y - iy);
+            ctx.drawString(Minecraft.getInstance().font, UiFont.laidOut(s, UiFont.mono(r, fontG())), x, iy, c, false);
+        } finally {
+            m.popMatrix();
+        }
+    }
+
+    public static int monoWidth(String s, Role r) {
+        if (s == null || s.isEmpty()) return 0;
+        return smooth() ? Minecraft.getInstance().font.width(UiFont.laidOut(s, UiFont.mono(r, fontG()))) : width(s, r);
+    }
+
     public static int width(String s, Role r) {
         if (s == null || s.isEmpty()) return 0;
         var tr = Minecraft.getInstance().font;
         return smooth() ? tr.width(styled(s, r)) : UiFont.width(tr, s, r, false);
     }
 
-    /** Tracked small caps (section headers): each letter at its advance plus {@code tracking}, snapped to a device pixel. */
-    public static void caps(GuiGraphics ctx, String s, int x, int y, int color, Role r, float tracking) {
-        if (s == null || s.isEmpty()) return;
-        var tr = Minecraft.getInstance().font;
-        if (!smooth()) { UiFont.caps(ctx, tr, s, x, y, color, r, tracking, false); return; }
-        int c = Theme.fa(color);
-        if (c >>> 24 == 0) return;
-        String up = s.toUpperCase(java.util.Locale.ROOT);
-        var m = ctx.pose();
-        float pen = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            Component ch = styled(new String(Character.toChars(cp)), r);
-            if (!Character.isWhitespace(cp)) {
-                m.pushMatrix();
-                try {
-                    m.translate(Theme.snap(ctx, x + pen), y);
-                    ctx.drawString(tr, ch, 0, 0, c, false);
-                } finally {
-                    m.popMatrix();
-                }
-            }
-            pen += tr.getSplitter().stringWidth(ch) + tracking;
-        }
+    /** A section label: sentence case, semibold, in the menu language (see {@link UiFont#sectionText}). */
+    public static void caps(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
+        if (s != null && !s.isEmpty()) text(ctx, UiFont.sectionText(s), x, y, color, r);
     }
 
-    public static int capsWidth(String s, Role r, float tracking) {
-        if (s == null || s.isEmpty()) return 0;
-        var tr = Minecraft.getInstance().font;
-        if (!smooth()) return UiFont.capsWidth(tr, s, r, tracking, false);
-        String up = s.toUpperCase(java.util.Locale.ROOT);
-        float pen = 0;
-        int n = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            pen += tr.getSplitter().stringWidth(styled(new String(Character.toChars(cp)), r));
-            n++;
-        }
-        return Math.round(pen + tracking * Math.max(0, n - 1));
-    }
+    public static int capsWidth(String s, Role r) { return s == null || s.isEmpty() ? 0 : width(UiFont.sectionText(s), r); }
 
     /** {@code s} cut to {@code max} GUI pixels in role {@code r}, with an ellipsis when it had to be cut. */
     public static String ellipsize(String s, int max, Role r) {
@@ -306,14 +282,6 @@ public final class TitleArt {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || dw <= 0 || dh <= 0) return;
         ctx.blit(RenderPipelines.GUI_TEXTURED, GLOW, cx - dw / 2, cy - dh / 2, 0, 0, dw, dh, 256, 256, 256, 256, c);
-    }
-
-    /** A horizontal ramp from {@code color} at x1 to clear at x2 (or mirrored when {@code flip}). */
-    public static void rampH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, boolean flip) {
-        int c = Theme.fa(color);
-        if (c >>> 24 == 0 || x2 <= x1 || y2 <= y1) return;
-        if (flip) ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 256, 0, x2 - x1, y2 - y1, -256, 4, 256, 4, c);
-        else ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 0, 0, x2 - x1, y2 - y1, 256, 4, 256, 4, c);
     }
 
     public static void vignette(GuiGraphics ctx, int w, int h, int color) {

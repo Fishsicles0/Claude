@@ -122,7 +122,9 @@ public final class Emotes {
         if (current.time(clock()) >= 0) CosmeticSync.sendEmote(null);
         current = null;
         Minecraft mc = Minecraft.getInstance();
-        if (switchedCamera && savedPerspective != null && mc.options != null) mc.options.setCameraType(savedPerspective);
+        // Only undo our own switch: a view the player picked meanwhile (F5) is theirs.
+        if (switchedCamera && savedPerspective != null && mc.options != null
+                && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) mc.options.setCameraType(savedPerspective);
         switchedCamera = false;
         savedPerspective = null;
     }
@@ -195,7 +197,9 @@ public final class Emotes {
 
     /** The emote to show on a preview model (the Wardrobe), looping from {@code since}. */
     public static Playing preview(CosmeticItem item, double since) {
-        if (item == null || item.emote() == null) return null;
+        if (item == null) return null;
+        CosmeticAssets.request(item); // an emote's moves come with its files
+        if (item.emote() == null) return null;
         Animation a = item.emote();
         return new Playing(item, a.loop ? a : loopOf(a), since);
     }

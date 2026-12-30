@@ -313,12 +313,6 @@ public final class Glass {
         return -1;
     }
 
-    /** Whether {@code pipeline} is one of the glass pipelines (any slot). */
-    public static boolean isGlass(RenderPipeline pipeline) {
-        for (RenderPipeline p : UiShape.PIPE_GLASS) if (p != null && pipeline == p) return true;
-        return false;
-    }
-
     /** Fills slot {@code slot}'s backdrop from {@code main} as it is now. No render pass may be open. */
     public static void capture(int slot, RenderTarget main) {
         captured[slot] = true;

@@ -272,8 +272,9 @@ public final class Notifications {
         boolean smooth = !Theme.square;
         float k = crispScale(net.evadeclient.hud.Hud.scale(), Theme.gs());
         int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
-        int maxW = Math.max(120, Math.min(MAX_W, sw - 16));
         boolean menu = mc.screen != null;
+        // In game a toast stays on its own side of the crosshair, however small the window is.
+        int maxW = Math.max(120, Math.min(MAX_W, menu ? sw - 16 : sw / 2 - net.evadeclient.hud.HudFlow.MARGIN - 20));
         // Below a screen's header close button when one is open (Evade screens put it in the top-right corner).
         // The safe lane: in game, the middle of the right edge; on a screen that tells us where its header ends
         // (screenTopInset), below that header; on any other screen, the bottom-right corner (16 px insets), stacking
@@ -307,6 +308,9 @@ public final class Notifications {
             // The title screens keep their copyright and version line along the bottom: the lane stops above it.
             boolean titleScreen = mc.screen instanceof net.evadeclient.gui.EvadeTitleScreen || mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
             if (bottomLane) top = sh - (titleScreen ? 40 : 16) - stackH + GAP - (live.size() > shown ? 20 : 0);
+            // Too narrow for a toast beside the title's buttons: it goes over the logo instead of covering one of them.
+            if (titleScreen && bottomLane) for (int i = live.size() - shown; i < live.size(); i++)
+                if (laneRight - ws[i] < (sw + TITLE_COLUMN) / 2) top = sh < 300 ? 8 : 44;
             // Docked to the bottom of the open panel: the stack ends 16 px above the window's bottom edge.
             if (menu && screenBottomInset >= 0) top = Math.round(screenBottomInset / k) - 16 - stackH + GAP - (live.size() > shown ? 20 : 0);
             CARDS.clear();
@@ -319,10 +323,10 @@ public final class Notifications {
                 // Entrance and exit: the card stays solid and slides. In game it glides in from beyond the screen's
                 // right edge and back out; in a menu (inside the window) it moves a short way. Only the first and last
                 // few frames fade, so it never shows as a washed-out, see-through card with ghostly text.
-                int dIn = Motion.duration(260), dOut = Motion.duration(200);
+                int dIn = Motion.duration(Motion.DUR_SLOW), dOut = Motion.duration(Motion.DUR_QUICK);
                 float pin = dIn == 0 ? 1 : Motion.clamp01(age / (float) dIn);
                 float pout = dOut == 0 ? (age < t.life ? 0 : 1) : Motion.clamp01(1 - (t.life - age) / (float) dOut);
-                float in = 1 - (1 - pin) * (1 - pin) * (1 - pin);   // ease-out cubic: fast, then settles
+                float in = Motion.standard(pin);
                 float out = pout * pout * pout;                        // ease-in cubic: leaves quickly
                 float travel = menu ? 16 : w + (sw - laneRight) + 4;
                 float slide = Motion.decorative() ? (1 - in) * travel + out * travel : 0;
@@ -420,6 +424,9 @@ public final class Notifications {
             m.popMatrix();
         }
     }
+
+    /** The width of the title screen's column of buttons, with a little air. */
+    private static final int TITLE_COLUMN = 264;
 
     /** The body role this frame (the legibility floor steps it up at a small device scale): measure with what is drawn. */
     private static Role measureRole = Role.SMALL;

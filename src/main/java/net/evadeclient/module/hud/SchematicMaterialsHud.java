@@ -49,6 +49,10 @@ public class SchematicMaterialsHud extends TextHudModule {
     private final List<Row> rows = new ArrayList<>();
     private float built;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public SchematicMaterialsHud() {
         super("Schematic Materials", "Your schematic at a glance: built %, blocks left, what's wrong, the items you need.", 4, 262);
     }

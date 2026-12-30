@@ -147,7 +147,9 @@ public final class MapStore {
             return;
         }
         if (mc.level != world) enter(mc.level);
+        boolean saved = persist;
         persist = mapping && WorldMap.saveToDisk() && exploredAllowed();
+        if (persist && !saved) adoptDisk();
         long start = System.nanoTime();
         drainResults();
         if (mapping) sampleQueued(start);
@@ -324,6 +326,15 @@ public final class MapStore {
         } catch (IOException e) {
             EvadeClient.LOG.warn("World Map: couldn't list {}", dir, e);
         }
+    }
+
+    /**
+     * Saving came on while in the world (Save To Disk ticked, or the server allows the map again): merge the regions
+     * mapped so far with the ones saved earlier, or the next save would write over them with only this visit's chunks.
+     */
+    private static void adoptDisk() {
+        listDisk();
+        for (MapRegion reg : regions.values()) if (!reg.loading && onDisk.contains(regionKey(reg.rx, reg.rz))) load(reg);
     }
 
     private static Path file(Path d, int rx, int rz) { return d.resolve("r." + rx + "." + rz + ".evmap"); }

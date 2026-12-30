@@ -4,6 +4,7 @@
   "package": "net.evadeclient.gametest.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "PassLogMixin",
     "TestScreenshotCloseMixin"
   ],
   "injectors": {

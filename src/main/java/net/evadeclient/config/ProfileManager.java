@@ -94,7 +94,8 @@ public class ProfileManager {
             a = back;
         }
         if (exists(a)) {
-            config.loadFrom(file(a));
+            boolean read = config.loadFrom(file(a));
+            if (!read && !config.loadedOk() && config.recover(a)) config.save();
         } else {
             // The active profile's file is gone: recreate it from config.json so it shows up in the list again.
             config.saveTo(file(a));
@@ -215,7 +216,7 @@ public class ProfileManager {
         }
         config.saveTo(file(active()));
         setActive(name);
-        config.apply(cfg);
+        config.apply(cfg, true);
         config.save();
         return true;
     }
@@ -249,20 +250,22 @@ public class ProfileManager {
     }
 
     /**
-     * A filesystem-safe profile name: letters, digits, spaces, dashes and underscores, trimmed, at most 24
+     * A filesystem-safe profile name: letters, digits, spaces, dots, dashes and underscores, trimmed, at most 24
      * characters. Names a profile can't have ("servers", "active", and names Windows reserves such as CON or
      * COM1) get " profile" added.
      */
     public static String sanitize(String name) {
         if (name == null) return "";
-        String s = name.replaceAll("[^A-Za-z0-9 _-]", "").trim();
-        if (s.length() > 24) s = s.substring(0, 24).trim();
+        String s = name.replaceAll("[^A-Za-z0-9 ._-]", "").replaceAll("\\.{2,}", ".");
+        if (s.length() > 24) s = s.substring(0, 24);
+        s = s.replaceAll("^[. ]+|[. ]+$", ""); // no hidden files, and Windows drops a dot or space at the end
         if (isReserved(s)) s = s + " profile";
         return s;
     }
 
     private static boolean isReserved(String name) {
         String n = name.toLowerCase(Locale.ROOT);
+        if (n.indexOf('.') > 0) n = n.substring(0, n.indexOf('.')); // "con.x" is reserved too
         return switch (n) {
             case "servers", "active", "con", "prn", "aux", "nul" -> true;
             default -> n.length() == 4 && (n.startsWith("com") || n.startsWith("lpt")) && n.charAt(3) >= '1' && n.charAt(3) <= '9';
@@ -365,10 +368,12 @@ public class ProfileManager {
     }
 
     /** The outcome of {@link #importProfile}: the new profile's name, or why there is none. */
-    public record ImportResult(String name, ImportError error) {
+    public record ImportResult(String name, ImportError error, net.evadeclient.cosmetics.Loadout look) {
         public boolean ok() { return error == null; }
+        /** Whether the code also carried cosmetics. */
+        public boolean hasLook() { return look != null && !look.isEmpty(); }
 
-        static ImportResult fail(ImportError error) { return new ImportResult(null, error); }
+        static ImportResult fail(ImportError error) { return new ImportResult(null, error, null); }
     }
 
     /**
@@ -376,7 +381,9 @@ public class ProfileManager {
      * and base64url-encoded. Keybinds and hidden settings (state a module remembers for you, such as the last
      * server joined) stay on this PC. Null if the profile can't be read.
      */
-    public String shareCode(String name) {
+    public String shareCode(String name) { return code(name, null); }
+
+    private String code(String name, net.evadeclient.cosmetics.Loadout look) {
         try {
             String clean = sanitize(name);
             if (clean.equals(active())) config.saveTo(file(clean)); // include unsaved tweaks
@@ -388,6 +395,7 @@ public class ProfileManager {
             json.addProperty("v", CODE_VERSION);
             json.addProperty("name", clean);
             json.add("config", sparse(cfg));
+            if (look != null && !look.isEmpty()) json.add("cosmetics", look.toJson());
             return CODE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(gzip(json.toString()));
         } catch (Exception e) {
             EvadeClient.LOG.warn("Couldn't make a share code for {}", name, e);
@@ -506,7 +514,68 @@ public class ProfileManager {
             return ImportResult.fail(ImportError.SAVE_FAILED);
         }
         invalidateList();
-        return new ImportResult(name, null);
+        return new ImportResult(name, null, net.evadeclient.cosmetics.Loadout.fromJson(json.get("cosmetics")));
+    }
+
+    // ------------------------------------------------------------------ loadout codes
+
+    /**
+     * One code for your whole setup: {@code name}'s mods, settings and HUD layout, plus the cosmetics you wear now.
+     * It is a profile code ({@link #shareCode}) with a "cosmetics" part, so an older Evade reads it too and just
+     * leaves the cosmetics out. Null if the profile can't be read.
+     */
+    public String loadoutCode(String name) { return code(name, net.evadeclient.cosmetics.Wardrobe.renderLoadout()); }
+
+    /**
+     * Reads whichever Evade code {@code text} holds (a loadout or profile, a HUD layout, a theme or one mod's
+     * settings), does what that code is for, and says how it went in a toast. A loadout or profile becomes a new
+     * profile, with a "Use it" button that switches to it and puts its cosmetics on. Render thread.
+     */
+    public boolean importAny(String text) {
+        if (text != null && !CODE_PREFIX_PATTERN.matcher(text).find()) {
+            int theme = text.toUpperCase(Locale.ROOT).indexOf("EVTH1:");
+            if (text.contains("EVHUD1:")) {
+                var r = net.evadeclient.hud.HudLayout.importCode(text);
+                if (r.ok()) config.save();
+                Notifications.push("HUD layout", r.ok() ? "HUD layout applied" : r.error(), r.ok());
+                return r.ok();
+            }
+            if (theme >= 0) {
+                String err = net.evadeclient.util.ThemeStudio.importCode(EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class),
+                        text.substring(theme).strip().split("\\s", 2)[0]);
+                Notifications.push("Theme", err == null ? "Theme applied" : err, err == null);
+                return err == null;
+            }
+            if (ModShare.looksLikeCode(text)) {
+                var r = ModShare.apply(text, null);
+                Notifications.push(r.ok() ? r.module().getName() : "Mod code", r.ok() ? "Settings applied" : r.error(), r.ok());
+                return r.ok();
+            }
+        }
+        ImportResult r = importProfile(text);
+        if (!r.ok()) {
+            Notifications.push(r.error().title, r.error().detail, false);
+            return false;
+        }
+        Notifications.push(r.hasLook() ? "Loadout imported" : "Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()),
+                Notifications.Level.SUCCESS, 10_000, List.of(new Notifications.Action("Later", () -> keepLook(r)),
+                        new Notifications.Action("Use it", () -> use(r))));
+        return true;
+    }
+
+    /** Switches to an imported loadout: its profile, and its cosmetics (items you don't have are left out). */
+    public boolean use(ImportResult r) {
+        if (!r.ok() || !switchTo(r.name())) return false;
+        if (r.hasLook()) {
+            keepLook(r);
+            net.evadeclient.cosmetics.Wardrobe.wear(r.look());
+        }
+        return true;
+    }
+
+    /** The imported look stays in the Wardrobe as an outfit with the profile's name (if an outfit slot is free). */
+    private static void keepLook(ImportResult r) {
+        if (r.hasLook()) net.evadeclient.cosmetics.Wardrobe.keepOutfit(r.name(), r.look());
     }
 
     /** The base64 pieces after a code's prefix, split where there was whitespace, up to the first other character. */
@@ -659,6 +728,9 @@ public class ProfileManager {
         }
         return links;
     }
+
+    /** servers.json was replaced (a cloud restore): read it again at the next use. */
+    void reloadLinks() { links = null; }
 
     private void saveLinks() {
         JsonObject obj = new JsonObject();

@@ -432,9 +432,9 @@ public class MinimapHud extends HudElementModule {
             int ty = top + s + 2 * PAD + 1;
             if (circle && background.get()) {
                 int fill = Theme.hudFill();
-                if ((fill >>> 24) != 0) Theme.round(ctx, (int) cx - tw / 2 - 3, ty - 2, (int) cx + (tw + 1) / 2 + 3, ty + 9, fill, Theme.R_HUD);
+                if ((fill >>> 24) != 0) Theme.round(ctx, (int) cx - tw / 2 - 3, ty - 2, (int) cx + (tw + 1) / 2 + 3, ty + 9, fill, Theme.hudRadius);
             }
-            ctx.drawString(mc.font, t, Math.round(cx - tw / 2f), ty, Theme.TEXT);
+            ctx.drawString(mc.font, t, Math.round(cx - tw / 2f), ty, Theme.HUD_TEXT);
         }
     }
 

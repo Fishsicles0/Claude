@@ -248,11 +248,15 @@ public final class CloudBackup {
         if (uuid == null) return CompletableFuture.failedFuture(new BackupException("No Minecraft account", 0));
         if (EvadeClient.config != null) EvadeClient.config.save(); // back up what's on screen
         char[] pass = passphrase.clone();
+        CloudSync.Opened[] opened = new CloudSync.Opened[1];
         return CompletableFuture.supplyAsync(() -> {
             try {
                 byte[] salt = new byte[16];
                 RANDOM.nextBytes(salt);
-                byte[] blob = encrypt(pack(collect(root())), pass, salt, ITERATIONS, uuid);
+                SecretKeySpec key = key(pass, salt, ITERATIONS);
+                Map<String, byte[]> files = collect(root());
+                byte[] blob = encrypt(pack(files), key, uuid);
+                opened[0] = new CloudSync.Opened(key, salt, ITERATIONS, files);
                 if (blob.length > MAX_BYTES) throw new BackupException("Your setup is " + blob.length / 1024 + " KB packed; cloud backup holds 256 KB. Delete unused profiles and try again", 413);
                 JsonObject b = new JsonObject();
                 b.addProperty("blob", Base64.getEncoder().encodeToString(blob));
@@ -269,6 +273,7 @@ public final class CloudBackup {
         }).thenCompose(b -> call("put", b)).thenApply(r -> {
             JsonObject b = r.getAsJsonObject("backup");
             noteInfo(b);
+            CloudSync.adopt(opened[0], b);
             return b.get("size").getAsInt();
         });
     }
@@ -281,18 +286,26 @@ public final class CloudBackup {
         String uuid = uuid();
         if (uuid == null) return CompletableFuture.failedFuture(new BackupException("No Minecraft account", 0));
         char[] pass = passphrase == null ? new char[0] : passphrase.clone();
+        CloudSync.Opened[] opened = new CloudSync.Opened[1];
+        JsonObject[] from = new JsonObject[1];
         return call("get", new JsonObject()).thenApply(r -> {
             try {
                 JsonObject info = r.getAsJsonObject("backup");
                 byte[] blob = Base64.getDecoder().decode(r.get("blob").getAsString());
                 byte[] salt = Base64.getDecoder().decode(info.get("salt").getAsString());
+                int iters = info.get("iters").getAsInt();
                 byte[] plain;
+                SecretKeySpec key;
                 try {
-                    plain = decrypt(blob, pass, salt, info.get("iters").getAsInt(), uuid);
+                    key = key(pass, salt, iters);
+                    plain = decrypt(blob, key, uuid);
                 } catch (GeneralSecurityException e) {
                     throw new BackupException("Wrong passphrase", 403);
                 }
-                return unpack(plain);
+                Map<String, byte[]> files = unpack(plain);
+                opened[0] = new CloudSync.Opened(key, salt, iters, files);
+                from[0] = info;
+                return files;
             } catch (IOException | RuntimeException e) {
                 if (e instanceof BackupException be) throw be;
                 throw new BackupException("The backup couldn’t be read: " + e.getMessage(), 0);
@@ -301,6 +314,7 @@ public final class CloudBackup {
             }
         }).thenApplyAsync(files -> {
             apply(files);
+            CloudSync.adopt(opened[0], from[0]);
             return files.size();
         }, EvadeClient.mc());
     }
@@ -315,6 +329,7 @@ public final class CloudBackup {
             throw new BackupException("Couldn’t write your files: " + e.getMessage(), 0);
         }
         if (EvadeClient.config != null && files.containsKey("config.json")) EvadeClient.config.load();
+        if (EvadeClient.profiles != null && files.containsKey("servers.json")) EvadeClient.profiles.reloadLinks();
         reloadWaypoints();
     }
 

@@ -84,7 +84,8 @@ public final class Logo {
     /** Accent mark followed by the white wordmark, vertically centred on the mark, faded with {@link Theme#fade}.
      *  Returns total width. */
     public static int lockup(GuiGraphics ctx, int x, int y, int markSize) {
-        int white = Theme.fa(0xFFFFFFFF);
+        // Dark letters on Clean Light's window (menus only: the HUD keeps light ones in every theme).
+        int white = Theme.fa(Tokens.light && UiFont.menuText ? Tokens.N950 : 0xFFFFFFFF);
         mark(ctx, x, y, markSize, Theme.fa(markTint()));
         int letter = Math.max(6, Math.round(markSize * 0.52f));
         int wx = x + markSize + Math.max(2, markSize / 6);
