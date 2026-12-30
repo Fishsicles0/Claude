@@ -56,6 +56,7 @@ public final class CosmeticAssets {
         final long bytes;
         /** When something last asked for it (Util.getMillis). */
         long used = Util.getMillis();
+        final long since = used;
 
         Loaded(State state, CosmeticModel model, Identifier thumb, String error, int thumbFrames, long bytes) {
             this.state = state; this.model = model; this.thumb = thumb; this.error = error; this.thumbFrames = thumbFrames; this.bytes = bytes;
@@ -76,6 +77,8 @@ public final class CosmeticAssets {
     /** Render thread. */
     private static int loading;
     private static long budget = BUDGET;
+    private static final long RETRY_MS = 2 * 60_000;
+    private static long retryMs = RETRY_MS;
 
     private static final Map<String, Loaded> LOADED = new ConcurrentHashMap<>();
     /** The item instance whose item.json data each loaded id was read into (the catalog can replace instances). */
@@ -132,6 +135,8 @@ public final class CosmeticAssets {
 
     private static Loaded load(CosmeticItem item) {
         Loaded l = LOADED.get(item.id);
+        // A download that failed (the internet dropped, the site was busy) is tried again now and then, not given up on.
+        if (l != null && l.state == State.FAILED && !item.bundled && Util.getMillis() - l.since > retryMs) l = null;
         if (l != null) {
             l.used = Util.getMillis();
             // The catalog may have replaced this item with a new instance (start-up merge, reload) for the same files:
@@ -254,6 +259,9 @@ public final class CosmeticAssets {
         return null;
     }
 
+    /** Test hook: how soon a failed download is tried again (-1 = as in the game). */
+    public static void retryForTest(long ms) { retryMs = ms < 0 ? RETRY_MS : ms; }
+
     private static void fail(CosmeticItem item, Throwable e) {
         EvadeClient.LOG.warn("Cosmetics: couldn't load {}: {}", item.id, e.toString());
         LOADED.put(item.id, new Loaded(State.FAILED, null, null, String.valueOf(e.getMessage())));
@@ -265,7 +273,7 @@ public final class CosmeticAssets {
         if (itemJson != null) {
             JsonObject o = JsonParser.parseString(new String(itemJson, StandardCharsets.UTF_8)).getAsJsonObject();
             if (o.has("fx") && o.get("fx").isJsonObject()) item.fx = o.getAsJsonObject("fx");
-            if (o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
+            if (item.emote == null && o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
             item.animation = AnimatedTexture.Spec.parse(o.get("animation"));
             if (o.has("physics") && o.get("physics").isJsonObject()) {
                 JsonObject ph = o.getAsJsonObject("physics");
