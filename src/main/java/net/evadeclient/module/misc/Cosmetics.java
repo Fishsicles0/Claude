@@ -46,6 +46,8 @@ public class Cosmetics extends Module {
             .describe("How far away, in blocks, other players' cosmetics are still drawn."));
     public final ModeSetting capeMotion = add(new ModeSetting("Cape Motion", "Rigid", "Rigid", "Cloth")
             .describe("Rigid swings a cape in one piece, like Minecraft's own. Cloth lets it bend and ripple with your speed and falls. Only how capes look to you."));
+    public final BooleanSetting capeOnElytra = add(new BooleanSetting("Cape On Elytra", true)
+            .describe("An elytra carries the art of the Evade cape worn with it, on you and on other Evade players."));
     public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", InputConstants.KEY_Y)
             .describe("Opens the emote wheel. Moving, attacking or taking damage ends an emote."));
     public final BooleanSetting otherCapes = add(new BooleanSetting("Other Capes", false)

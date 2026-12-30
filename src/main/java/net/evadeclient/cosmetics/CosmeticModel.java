@@ -158,6 +158,8 @@ public final class CosmeticModel {
     public final Identifier texture;
     /** The texture's frames (null until registered), and the optional full-bright glow layer (emissive.png). */
     AnimatedTexture tex, glow;
+    /** A cape's art as elytra wings, left and right (see {@link CapeElytra}; built the first time it is worn with one). */
+    ModelPart[] elytra;
     /** Bones in draw order: cut-out first, translucent after (blended over what's behind them). */
     final List<Bone> drawOrder = new ArrayList<>();
 
@@ -241,7 +243,7 @@ public final class CosmeticModel {
      * from the constructor's arguments, so a vanilla cuboid with its quads' UVs changed afterwards would be drawn with
      * box UVs from (0, 0) under Sodium (a cape's art sideways and wrapped round, v2.9.2).
      */
-    private ModelPart.Cube faceCuboid(float[] c, Faces f) {
+    ModelPart.Cube faceCuboid(float[] c, Faces f) {
         Set<Direction> dirs = EnumSet.noneOf(Direction.class);
         for (int i = 0; i < 6; i++) if (f.uv()[i] != null) dirs.add(DIR_ORDER[i]);
         // geometry from the game's own cuboid (UVs replaced below), so faces and normals match box-UV cubes exactly

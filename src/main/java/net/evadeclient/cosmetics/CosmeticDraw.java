@@ -76,6 +76,7 @@ public final class CosmeticDraw {
 
     /** Everything {@code d} shows on {@code model} (posed for this frame). */
     public static void player(RenderData d, PlayerModel model, AvatarRenderState s, PoseStack m, Sink sink, int light) {
+        if (d.capeElytra) CapeElytra.draw(d, s, m, sink, light);
         for (Slot slot : BODY_SLOTS) {
             if (!d.shows(slot)) continue;
             Loadout.Worn worn = d.loadout.get(slot);

@@ -37,7 +37,61 @@ final class CosmeticSystemTest {
         EvadeClient.LOG.info("[gametest] PASS: {}", what);
     }
 
+    /** An elytra carries the cape's art: standing, sneaking and gliding, and the game's own when the setting is off. */
+    private static void elytra(ClientGameTestContext ctx, UUID bot, int botId) {
+        String[] capes = {"evade_network_cloak", "hearthfire_cape", "neon_horizon"};
+        String[] poses = {"stand", "sneak", "glide"};
+        for (String cape : capes) for (String pose : poses) {
+            if (!cape.equals(capes[0]) && pose.equals("sneak")) continue;
+            ctx.runOnClient(c -> {
+                PlayerCosmetics.putForTest(bot, Loadout.EMPTY.with(Slot.CAPE, new Loadout.Worn(cape, -1)));
+                c.options.setCameraType(CameraType.FIRST_PERSON);
+                net.minecraft.world.entity.LivingEntity b = (net.minecraft.world.entity.LivingEntity) c.level.getEntity(botId);
+                net.minecraft.world.item.ItemStack wings = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
+                b.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, wings);
+                b.setShiftKeyDown(pose.equals("sneak"));
+                b.setPose(pose.equals("sneak") ? net.minecraft.world.entity.Pose.CROUCHING
+                        : pose.equals("glide") ? net.minecraft.world.entity.Pose.FALL_FLYING : net.minecraft.world.entity.Pose.STANDING);
+                ElytraFlag.set(b, pose.equals("glide"));
+                b.snapTo(c.player.getX(), c.player.getY() + (pose.equals("glide") ? 1 : 0), c.player.getZ() + 2.8, 8f, 0f);
+                b.xo = b.getX(); b.yo = b.getY(); b.zo = b.getZ();
+                b.setYBodyRot(8f); b.setYHeadRot(8f);
+            });
+            ctx.waitTicks(30);
+            check(ctx.computeOnClient(c -> { var d = CosmeticsEngine.dataFor(bot); return d != null && d.capeElytra; }),
+                    "Cosmetics: the elytra carries " + cape + " (" + pose + ")");
+            ctx.takeScreenshot("elytra-" + cape + "-" + pose);
+        }
+        ctx.runOnClient(c -> {
+            Cosmetics.get().capeOnElytra.set(false);
+            net.minecraft.world.entity.LivingEntity b = (net.minecraft.world.entity.LivingEntity) c.level.getEntity(botId);
+            b.setPose(net.minecraft.world.entity.Pose.STANDING);
+            ElytraFlag.set(b, false);
+        });
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(c -> !CosmeticsEngine.dataFor(bot).capeElytra), "Cosmetics: Cape On Elytra off leaves the game's own elytra");
+        ctx.takeScreenshot("elytra-setting-off");
+        ctx.runOnClient(c -> {
+            Cosmetics.get().capeOnElytra.set(true);
+            ((net.minecraft.world.entity.LivingEntity) c.level.getEntity(botId)).setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
+        });
+        ctx.waitTicks(2);
+    }
+
+    /** The gliding flag, which only the server sets in play. */
+    private static final class ElytraFlag {
+        static void set(net.minecraft.world.entity.LivingEntity e, boolean on) {
+            try {
+                for (Class<?> k = e.getClass(); k != null; k = k.getSuperclass())
+                    for (java.lang.reflect.Method m : k.getDeclaredMethods())
+                        if (m.getName().equals("setSharedFlag") && m.getParameterCount() == 2) { m.setAccessible(true); m.invoke(e, 7, on); return; }
+            } catch (ReflectiveOperationException x) { throw new AssertionError(x); }
+        }
+    }
+
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp, UUID bot, int botId) {
+        elytra(ctx, bot, botId);
+        if (Boolean.getBoolean("evade.elytraonly")) return;
         // ---- detail levels
         check(CosmeticLod.of(CosmeticLod.FULL, 10, 1) == CosmeticLod.FULL && CosmeticLod.of(CosmeticLod.FULL, 26, 1) == CosmeticLod.LITE
                 && CosmeticLod.of(CosmeticLod.LITE, 33, 1) == CosmeticLod.FROZEN, "Cosmetics: full, lite and frozen detail by distance");

@@ -56,6 +56,8 @@ public final class RenderData {
     public float petFloat;
     /** A chestplate (or other body armour model) is worn: back items sit a little further out. */
     public boolean chestArmour;
+    /** An elytra is worn over a cape: the wings carry the cape's art, and the game's plain ones are left out. */
+    public boolean capeElytra;
 
     public boolean shows(Slot s) { return (hidden & (1 << s.ordinal())) == 0 && loadout.get(s) != null && lod.draws(s); }
 

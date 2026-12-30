@@ -155,6 +155,8 @@ public final class CosmeticsEngine {
         d.lod = self ? CosmeticLod.FULL : CosmeticLod.of(d.lod, dist, wearers());
         if (d.lod != CosmeticLod.FROZEN) d.time = s.ageInTicks / 20f;
         if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
+        d.capeElytra = module.capeOnElytra.get() && d.shows(Slot.CAPE) && CapeElytra.worn(s)
+                && CapeElytra.wings(CosmeticsCatalog.get(l.get(Slot.CAPE).id())) != null;
         if (s.chestEquipment.has(DataComponents.GLIDER)) d.hide(Slot.CAPE).hide(Slot.WINGS).hide(Slot.BACK);
         d.emote = self ? Emotes.current() : d.lod == CosmeticLod.FROZEN ? null : CosmeticSync.emoteOf(p);
         net.minecraft.world.item.equipment.Equippable eq = s.chestEquipment.get(DataComponents.EQUIPPABLE);
@@ -212,6 +214,13 @@ public final class CosmeticsEngine {
 
     /** The latest per-frame data for a player (tests: motion state), or null. */
     public static RenderData dataFor(UUID player) { return DATA.get(player); }
+
+    /** Whether this player's elytra is drawn with their cape's art, in place of the game's. */
+    public static boolean drawsElytra(net.minecraft.client.renderer.entity.state.EntityRenderState s) {
+        if (!(s instanceof AvatarRenderState a)) return false;
+        RenderData d = data(a);
+        return d != null && d.capeElytra;
+    }
 
     public static RenderData data(AvatarRenderState s) {
         return ((FabricRenderState) s).getData(KEY);
