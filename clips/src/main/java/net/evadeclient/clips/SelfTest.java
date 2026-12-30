@@ -97,7 +97,7 @@ final class SelfTest {
             Thread.sleep(2500);
             CaptureEngine.testFreeBytes = 800_000_000L;
             boolean stopped = waitFor(() -> !engine.isRecording(), 12_000);
-            boolean saved = waitFor(() -> lib.all().size() == before + 1, 5_000);
+            boolean saved = waitFor(() -> lib.all().size() == before + 1 && !told.isEmpty(), 10_000); // the notice follows the saved clip
             check(stopped && saved && engine.isLive() && told.size() == 1 && told.get(0).contains("Recording stopped and saved"),
                     "a nearly full disk stops and saves the recording while replay keeps running (" + (told.isEmpty() ? "no notice" : told.get(0)) + ")");
             CaptureEngine.testFreeBytes = 300_000_000L;
@@ -529,7 +529,6 @@ final class SelfTest {
         if (!hadTag) replay.tags.remove("kill");
     }
 
-    /** Minecraft events → clips, and Minecraft-only game detection. */
     /**
      * The player's clock with a Windows-like sound card: its position moves in 20 ms steps and starts 150 ms after
      * the picture. A 60 fps clip must still come out as evenly spaced frames (it used to come out in bunches), and a
@@ -895,7 +894,20 @@ final class SelfTest {
         Library mlib = new Library(ms);
         mlib.load();
         CaptureEngine me = new CaptureEngine(ms, mlib);
-        CaptureSource.testGameInput = List.of("-f", "f32le", "-ar", "48000", "-ch_layout", "stereo", "-i", "tcp://127.0.0.1:" + stuck.getLocalPort());
+        CaptureSource.testGameInput = LoopbackAudio.testInput(stuck.getLocalPort()); // read the way the app reads Windows' sound
+        // The window asks the engine how it's doing all the time: that must never wait for a restart to finish.
+        java.util.concurrent.atomic.AtomicLong slowest = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.atomic.AtomicBoolean asking = new java.util.concurrent.atomic.AtomicBoolean(true);
+        Thread asker = new Thread(() -> {
+            while (asking.get()) {
+                long q = System.nanoTime();
+                me.isLive();
+                slowest.accumulateAndGet((System.nanoTime() - q) / 1_000_000, Math::max);
+                try { Thread.sleep(20); } catch (InterruptedException e) { return; }
+            }
+        }, "asker");
+        asker.setDaemon(true);
+        asker.start();
         try {
             me.start();
             long t0 = System.currentTimeMillis();
@@ -913,13 +925,28 @@ final class SelfTest {
                     String.format(java.util.Locale.ROOT, "a sound source that stops sending is left out and replays keep going (tracks %s, %.1f s buffered after %.0f s)",
                             me.tracks(), me.bufferedSeconds(), (System.currentTimeMillis() - t0) / 1000.0));
 
+            // A source that's silent from the very start (the server sends nothing to later connections): ffmpeg waits
+            // for it before recording anything, so there's no first piece to notice a stall by.
+            me.stop();
+            CaptureSource.clearPausedTracks();
+            CaptureEngine.startStallMs = 5000;
+            long ts = System.currentTimeMillis();
+            me.start();
+            while (System.currentTimeMillis() - ts < 40_000 && !(me.producing() && !me.tracks().contains("Game") && me.bufferedSeconds() >= 3)) Thread.sleep(250);
+            check(me.producing() && me.tracks().equals(List.of("Mic")) && me.bufferedSeconds() >= 3,
+                    String.format(java.util.Locale.ROOT, "a sound source that's silent from the start is left out and replays start (tracks %s, %.1f s buffered after %.0f s)",
+                            me.tracks(), me.bufferedSeconds(), (System.currentTimeMillis() - ts) / 1000.0));
+
             CaptureEngine.testMemoryCap = 1L << 20;
             long t1 = System.currentTimeMillis();
             while (System.currentTimeMillis() - t1 < 30_000 && me.problem().isEmpty()) Thread.sleep(250);
             check(me.memoryRestarts() == 3 && me.problem().contains("too much memory"),
                     "a recorder over its memory limit is restarted, and paused after the third time (" + me.memoryRestarts() + " restarts, \"" + me.problem() + "\")");
+            check(slowest.get() < 1500, "the window never waits on a capture restart (longest wait " + slowest.get() + " ms)");
         } finally {
+            asking.set(false);
             CaptureEngine.testMemoryCap = 0;
+            CaptureEngine.startStallMs = 20_000;
             CaptureSource.testGameInput = null;
             CaptureSource.clearPausedTracks();
             stuck.close();

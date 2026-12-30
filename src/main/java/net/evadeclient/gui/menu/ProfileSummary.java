@@ -80,7 +80,8 @@ public final class ProfileSummary {
             if (on && m instanceof HudElementModule h) {
                 hud++;
                 if (o.has("x") && o.has("y")) {
-                    int w = Math.max(4, h.scaledWidth()), ht = Math.max(4, h.scaledHeight());
+                    // Never bigger than the screen it is a picture of (a widget can be, in a tiny window).
+                    int w = Math.clamp(h.scaledWidth(), 4, Math.max(4, sw)), ht = Math.clamp(h.scaledHeight(), 4, Math.max(4, sh));
                     int x = o.get("x").getAsInt(), y = o.get("y").getAsInt();
                     int rx = x == HudElementModule.CENTER ? (sw - w) / 2 : x < 0 ? sw + x + 1 - w : x;
                     int ry = y < 0 ? sh + y + 1 - ht : y;

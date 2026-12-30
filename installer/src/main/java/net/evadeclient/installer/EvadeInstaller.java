@@ -38,6 +38,7 @@ public final class EvadeInstaller {
         if (a.contains("--screenshots")) { screenshots(Paths.get(arg(a, "--screenshots", "screenshots"))); return; }
         // Evade Clips' own test and tool modes still work from this file.
         if (!a.isEmpty() && List.of("--selftest", "--edittest", "--sizetest").contains(a.get(0))) { net.evadeclient.clips.ClipsApp.main(args); return; }
+        StartTrace.mark("main");
         // The splash covers everything up to the window (it appears only if that takes a moment). The tray start
         // with Windows stays silent.
         boolean splash = !a.contains("--minimized");

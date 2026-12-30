@@ -93,13 +93,18 @@ final class ProfileCheck {
         List<Path> dirs = new ArrayList<>();
         dirs.add(mc);
         for (Launcher.Instance i : all) if (i != selected) dirs.add(i.dir);
-        for (Path d : dirs) {
-            Path log = d.resolve("logs").resolve("latest.log");
-            try {
-                if (Files.isRegularFile(log) && Files.getLastModifiedTime(log).toMillis() > since && !same(d, selected.dir)) return d;
-            } catch (IOException ignored) { }
-        }
+        for (Path d : dirs) if (logSince(d, since) && !same(d, selected.dir)) return d;
         return null;
+    }
+
+    /** Whether the game in folder {@code dir} wrote its log after {@code since}. */
+    static boolean logSince(Path dir, long since) {
+        Path log = dir.resolve("logs").resolve("latest.log");
+        try {
+            return Files.isRegularFile(log) && Files.getLastModifiedTime(log).toMillis() > since;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     static boolean same(Path a, Path b) {

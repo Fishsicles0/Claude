@@ -133,18 +133,23 @@ ACTIVE = ' class="on" aria-current="page"'
 
 
 def mc_list(ver):
-    """The Minecraft versions this release is built for, newest first: "26.3 and 1.21.11"."""
-    others = sorted((ver.get("versions") or {}).keys(), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
+    """The Minecraft versions the full client is built for, newest first: "26.3 and 1.21.11". The smaller 1.8.9 client
+    ("lite") is left out: the pages say what it has where they name it."""
+    others = sorted((v for v, b in (ver.get("versions") or {}).items() if not b.get("lite")), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
     allv = sorted(set(others + [ver["minecraft"]]), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
     return " and ".join([", ".join(allv[:-1]), allv[-1]]) if len(allv) > 1 else allv[0]
 
 
-def mod_rows(ver):
+def mod_rows(ver, lite=False):
     """Download-page rows and checksum lines for the builds of Evade for other Minecraft versions ("versions")."""
     rows, sums = [], []
     for mc, b in sorted((ver.get("versions") or {}).items(), key=lambda kv: [int(x) for x in kv[0].split(".")], reverse=True):
+        if bool(b.get("lite")) != lite:
+            continue  # the smaller builds stand below the full ones
         f = b["file"]; name = f.rsplit("/", 1)[-1]; sid = "sha-mod-" + mc.replace(".", "-")
-        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.</small></div><span class="size">{mb(b.get("size", ""))}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
+        how = (f'The smaller Evade: menu, HUD and PvP mods. Needs Legacy Fabric, and no other mod.' if b.get("lite")
+               else f'Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.')
+        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>{how}</small></div><span class="size">{mb(b.get("size", ""))}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
         sums.append(f'    <div class="sum"><b>{name}<small>Evade Client v{b["version"]} for Minecraft {mc}</small></b><code id="{sid}">{b["sha256"]}</code><button class="copy" data-copy="#{sid}">Copy</button></div>')
     return "".join(r + "\n" for r in rows), "".join(r + "\n" for r in sums)
 
@@ -1111,7 +1116,8 @@ def main() -> None:
         "{{MC_PILLS}}": "".join(f'<li class="mono">{html.escape(v)}</li>' for v in re.split(r", | and ", mc_list(ver))),
         "{{LATEST}}": latest_releases(),
         "{{MCS_SHORT}}": mc_list(ver).replace(" and ", " + "),
-        "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_SUMS}}": mod_rows(ver)[1],
+        "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_ROWS_LITE}}": mod_rows(ver, True)[0],
+        "{{MOD_SUMS}}": mod_rows(ver)[1] + mod_rows(ver, True)[1],
         "{{SIZE_MOD}}": mb(ver["size"]), "{{SHA_MOD}}": ver["sha256"],
         "{{SIZE_EXE}}": mb(ver["installer"]["windows"]["size"]), "{{SHA_EXE}}": ver["installer"]["windows"]["sha256"],
         "{{SIZE_IJAR}}": mb(ver["installer"]["jar"]["size"]), "{{SHA_IJAR}}": ver["installer"]["jar"]["sha256"],

@@ -35,6 +35,8 @@ public class PlaytimeHud extends TextHudModule {
     private final StringSetting todayDate = add(new StringSetting("Playtime Date", "", "").hidden());
     private final NumberSetting todaySeconds = add(new NumberSetting("Playtime Today", 0, 0, 86_400, 1).hidden());
 
+    /** A gap between two ticks longer than this is the PC sleeping, not a slow moment. */
+    private static final long ASLEEP_SECONDS = 120;
     private ClientPacketListener sessionHandler;
     private long sessionStartMs, lastCountMs, nextReminderSec;
 
@@ -64,7 +66,10 @@ public class PlaytimeHud extends TextHudModule {
             todaySeconds.set(0.0);
         }
         long whole = (now - lastCountMs) / 1000;
-        if (whole > 0) {
+        if (whole > ASLEEP_SECONDS || whole < 0) { // the PC slept with the game open, or its clock was set: nobody played that
+            sessionStartMs += now - lastCountMs;
+            lastCountMs = now;
+        } else if (whole > 0) {
             todaySeconds.set(Math.min(86_400.0, todaySeconds.get() + whole));
             lastCountMs += whole * 1000;
         }

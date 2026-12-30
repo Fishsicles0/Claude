@@ -112,7 +112,7 @@ public final class Paint {
                 if (near > 0) { rimX = Math.max(0, Math.min(x2 - x1, keyX - x1)); rim = Math.max(rim, 0.06f + 0.10f * near); }
             }
             UiShape.Shape s = UiShape.shape(x1, y1, x2, y2).radius(r).fill(fill)
-                    .border(Theme.alpha(0xFFFFFFFF, e.border()), 1).rim(Math.min(0.24f, rim)).shade(e.shade());
+                    .border(Theme.alpha(Tokens.LINE, e.border()), 1).rim(Math.min(0.24f, rim)).shade(e.shade());
             if (!Float.isNaN(rimX)) s.rimAt(rimX);
             if (lit && Glass.mode() == Glass.Mode.FULL && proximity(x1, y1, x2, y2, keyX, keyY, 0f) > 0)
                 s.sheen(keyX - x1, keyY - y1, 110f, 0.04f);
@@ -124,7 +124,7 @@ public final class Paint {
         if (e.ambientAlpha() > 0)
             Theme.shadow(ctx, e.ambientSigma() >= 20 ? Theme.SH_WINDOW : Theme.SH_CARD, ix1, iy1, ix2, iy2, Theme.alpha(0xFF000000, e.ambientAlpha()));
         Theme.round(ctx, ix1, iy1, ix2, iy2, fill, ir);
-        if (e.border() > 0) Theme.hairline(ctx, ix1, iy1, ix2, iy2, Theme.alpha(0xFFFFFFFF, Math.max(0.08f, e.border() * 1.6f)), ir);
+        if (e.border() > 0) Theme.hairline(ctx, ix1, iy1, ix2, iy2, Theme.alpha(Tokens.LINE, Math.max(0.08f, e.border() * 1.6f)), ir);
         if (e.shade() < 0 && iy2 - iy1 > 3) Theme.fill(ctx, ix1 + ir, iy1, ix2 - ir, iy1 + 1, Theme.alpha(0xFF000000, 0.25f));
     }
 
@@ -176,74 +176,6 @@ public final class Paint {
         float d = (float) Math.sqrt(dx * dx + dy * dy);
         if (reach <= 0) return d <= 0 ? 1f : 0f;
         return Math.max(0f, 1f - d / reach);
-    }
-
-    // ------------------------------------------------------------------ ignite (CRITIQUE wow #5)
-
-    /** One running ignite: when it started, the row it sweeps, and where its embers start. */
-    private record Ignition(long start, int[] row, float ox, float oy, int seed) {}
-
-    /** Start the "ignite" on {@code row} (x1, y1, x2, y2): a module was switched on, or a cosmetic worn. */
-    public static void igniteStart(Kit k, String id, int[] row, float emberX, float emberY) {
-        if (Motion.level() == Motion.Level.OFF || row == null) return;
-        k.remember(id + "#ignite", new Ignition(System.currentTimeMillis(), row, emberX, emberY, id.hashCode()));
-    }
-
-    /**
-     * Draws a running ignite: a 12-degree slanted light band (the Evade motif) crossing the row left to right in 260 ms
-     * with 8 embers rising from the switch; under Reduced motion a 120 ms rim flash instead. Nothing once it is over.
-     */
-    public static void ignite(Kit k, String id) {
-        Ignition ig = k.mem(id + "#ignite", null);
-        if (ig == null) return;
-        GuiGraphics ctx = k.ctx;
-        long age = System.currentTimeMillis() - ig.start();
-        int[] r = ig.row();
-        boolean full = Motion.level() == Motion.Level.FULL;
-        long life = full ? 420 : 120;
-        if (age > life || !gpu()) { k.remember(id + "#ignite", null); return; }
-        if (!full) { // Reduced: a short accent rim flash
-            float env = 1f - age / (float) life;
-            UiShape.shape(r[0], r[1], r[2], r[3]).radius(Tokens.R_SM).border(Theme.alpha(Tokens.A400, 0.55f * env), 1.5f).draw(ctx);
-            return;
-        }
-        float p = Math.min(1f, age / 260f);
-        if (p < 1f) {
-            float ease = Motion.standard(p), env = (float) Math.sin(Math.PI * p);
-            float bw = 36f, bx = r[0] - bw + (r[2] - r[0] + bw * 2) * ease;
-            ctx.enableScissor(r[0], r[1], r[2], r[3]);
-            try {
-                float t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
-                var m = ctx.pose();
-                float cy = (r[1] + r[3]) / 2f;
-                m.pushMatrix();
-                try {
-                    m.translate(0, cy);
-                    m.mul(new Matrix3x2f(1, 0, -t, 1, 0, 0));
-                    UiShape.shape(bx, r[1] - cy - 4, bx + bw, r[3] - cy + 4)
-                            .mirror(Theme.alpha(0xFFFFFFFF, 0.10f * env), 0x00FFFFFF, true, 0.0f).draw(ctx);
-                    UiShape.shape(bx + bw * 0.42f, r[1] - cy - 4, bx + bw * 0.58f, r[3] - cy + 4)
-                            .mirror(Theme.alpha(Tokens.A400, 0.30f * env), Tokens.A400 & 0xFFFFFF, true, 0.0f).asGlow(1.5f, false).draw(ctx);
-                } finally {
-                    m.popMatrix();
-                }
-            } finally {
-                ctx.disableScissor();
-            }
-        }
-        // Embers: 8 sparks from the switch, rising and fading over 420 ms.
-        float tt = age / 1000f, life01 = age / (float) life;
-        java.util.Random rnd = new java.util.Random(ig.seed());
-        for (int i = 0; i < 8; i++) {
-            float ang = (float) (-Math.PI / 2 + (rnd.nextFloat() - 0.5f) * 2.2f);
-            float sp = 26f + rnd.nextFloat() * 34f;
-            float drag = (float) (1 - Math.exp(-3.2 * tt)) / 3.2f; // integrates v * exp(-3.2 t)
-            float ex = ig.ox() + (float) Math.cos(ang) * sp * drag, ey = ig.oy() + (float) Math.sin(ang) * sp * drag + 9f * tt * tt;
-            float d = 1.2f + rnd.nextFloat() * 1.3f;
-            float a = (1f - life01) * (0.6f + 0.4f * rnd.nextFloat());
-            UiShape.shape(ex - d / 2, ey - d / 2, ex + d / 2, ey + d / 2).radius(d / 2)
-                    .fill(Theme.alpha(Theme.lerpColor(Tokens.A300, 0xFFFFFFFF, 0.35f), a)).asGlow(0.9f, false).draw(ctx);
-        }
     }
 
     // ------------------------------------------------------------------ Evade Glass
@@ -305,7 +237,7 @@ public final class Paint {
                         // Lite has no edge vignette: over a light backdrop its inner shadow read as dark bands.
                         full ? s.innerShadow : 0f, Theme.alpha(0xFFFFFFFF, (full ? 1f : 0.4f) * s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
-                .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
+                .border(Theme.alpha(Tokens.LINE, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
         if (morph) g.morph(mdx, mdy, k);
         if (full) g.grain(0.010f);
         g.draw(ctx);
@@ -348,7 +280,7 @@ public final class Paint {
                 .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.5f * lift)), s.specular * (1f + 0.4f * lift),
                         s.innerShadow, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 1.2f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - ox, my - oy, net.evadeclient.gui.Motion.decorative() ? 0.4f + 0.6f * lift : 0f)
-                .border(Theme.alpha(0xFFFFFFFF, 0.10f + 0.08f * lift), 1);
+                .border(Theme.alpha(Tokens.LINE, 0.10f + 0.08f * lift), 1);
         if (full) g.grain(0.010f);
         g.draw(ctx);
         UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(Theme.alpha(0xFF000000, 0.18f))
@@ -404,19 +336,14 @@ public final class Paint {
     }
 
     /**
-     * The selected-item edge light: a 2 px accent bar on the left edge of a card or row, centred vertically and at
-     * most {@code 22} px tall, with the Evade slant. Kept short so the slant stays inside the item on tall cards
-     * (a full-height slanted bar leans out of them).
+     * The outline of an empty slot: dashed on small ones (a key chip with no key, an empty recent colour), and on big
+     * ones (a card, a drawer's header) a quiet rounded ring with no fill, since a square dashed box fits nothing here.
      */
-    public static void edgeLight(GuiGraphics ctx, float x, float y1, float y2, int color) {
-        float h = Math.min(22f, y2 - y1 - 12f);
-        if (h <= 2f) return;
-        float cy = (y1 + y2) / 2f;
-        slant(ctx, x + 3, cy - h / 2f, x + 5, cy + h / 2f, color);
-    }
-
-    /** A dashed rounded outline (empty slots: a key chip with no key, an empty recent colour). */
     public static void dashed(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
+        if (y2 - y1 >= 24 && x2 - x1 >= 60 && !Theme.square) {
+            ring(ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(color, 0.55f), 1);
+            return;
+        }
         int dash = 3, gap = 2;
         for (int x = x1 + 2; x < x2 - 2; x += dash + gap) {
             Theme.fill(ctx, x, y1, Math.min(x + dash, x2 - 2), y1 + 1, color);
@@ -428,29 +355,9 @@ public final class Paint {
         }
     }
 
-    /** A full-screen scrim: n0 from 0.55 at the top to 0.78 at the bottom with a faint accent tint, dithered. */
+    /** A full-screen scrim: n0 from 0.55 at the top to 0.78 at the bottom dithered. */
     public static void scrim(GuiGraphics ctx, int w, int h, float strength) {
-        int top = Theme.alpha(Tokens.N0, 0.55f * strength), bottom = Theme.alpha(Theme.lerpColor(Tokens.N0, Tokens.A900, 0.10f), 0.78f * strength);
+        int top = Theme.alpha(Tokens.N0, 0.55f * strength), bottom = Theme.alpha(Tokens.N0, 0.78f * strength);
         vgradient(ctx, 0, 0, w, h, 0, top, bottom);
     }
-
-    /**
-     * Hover tilt: a pseudo-rotation of at most 1.2 degrees toward the cursor for the card at (x1, y1)-(x2, y2), as a
-     * scale and shear about its centre. {@code h} is the hover spring (0..1). Push before drawing the card, then
-     * {@link #endTilt}. No tilt below Full motion; always pair the calls.
-     */
-    public static void beginTilt(Kit k, float x1, float y1, float x2, float y2, float h) {
-        var m = k.ctx.pose();
-        m.pushMatrix();
-        if (h <= 0.001f || !net.evadeclient.gui.Motion.decorative()) return;
-        float cx = (x1 + x2) / 2f, cy = (y1 + y2) / 2f;
-        float px = Math.max(-1, Math.min(1, (k.mx - cx) / Math.max(1f, (x2 - x1) / 2f)));
-        float py = Math.max(-1, Math.min(1, (k.my - cy) / Math.max(1f, (y2 - y1) / 2f)));
-        float sc = 1f + 0.012f * h;
-        m.translate(cx, cy);
-        m.mul(new Matrix3x2f(sc, 0.006f * px * h, 0.010f * py * h, sc, 0, 0));
-        m.translate(-cx, -cy);
-    }
-
-    public static void endTilt(Kit k) { k.ctx.pose().popMatrix(); }
 }

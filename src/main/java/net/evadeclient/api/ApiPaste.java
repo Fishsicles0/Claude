@@ -51,7 +51,7 @@ public final class ApiPaste {
      * The connection the server's "yes" came on. The permission lasts for that whole connection: a join event that
      * lands after the answer, a server "reset" or the server's channel list arriving late doesn't take it away.
      */
-    private static volatile Object allowedOn;
+    private static final net.evadeclient.util.Held<Object> allowedOn = new net.evadeclient.util.Held<>();
     /** When this client last asked the server again (a fresh hello), so pressing Paste can't spam it. */
     private static long askedAt;
     private static volatile long maxBlocks;
@@ -63,6 +63,8 @@ public final class ApiPaste {
     private static String status;
     private static double progress = -1;
     private static boolean encoding;
+    /** Goes up on every cancel, server reset and new connection: a paste prepared before that is dropped, not sent. */
+    private static int generation;
 
     private ApiPaste() {}
 
@@ -75,7 +77,7 @@ public final class ApiPaste {
         Minecraft mc = Minecraft.getInstance();
         Object conn = mc.getConnection();
         // Never in your own world: there the singleplayer paste is the one.
-        return allowed && conn != null && conn == allowedOn && !mc.hasSingleplayerServer();
+        return allowed && conn != null && conn == allowedOn.get() && !mc.hasSingleplayerServer();
     }
 
     /**
@@ -97,21 +99,22 @@ public final class ApiPaste {
 
     static void clear() {
         // Same connection (a late join event, a server reset): keep the server's answer. A new one starts without.
-        if (allowedOn != Minecraft.getInstance().getConnection()) {
+        if (allowedOn.get() != Minecraft.getInstance().getConnection()) {
             allowed = false;
-            allowedOn = null;
+            allowedOn.set(null);
             maxBlocks = 0;
         }
         outgoing.clear();
         status = null;
         progress = -1;
         encoding = false;
+        generation++;
     }
 
     static boolean handle(String type, JsonObject o) {
         if (type.equals("paste.allowed")) {
             allowed = o.has("allowed") && o.get("allowed").getAsBoolean();
-            allowedOn = allowed ? Minecraft.getInstance().getConnection() : null;
+            allowedOn.set(allowed ? Minecraft.getInstance().getConnection() : null);
             EvadeClient.LOG.info("Server API: this server {} schematic pastes", allowed ? "allows" : "doesn't allow");
             maxBlocks = (long) ApiJson.num(o, "max", 0);
             return true;
@@ -153,7 +156,7 @@ public final class ApiPaste {
         }
         if (count == 0) { done.accept("There's nothing to paste."); return false; }
         long max = maxBlocks > 0 ? maxBlocks : 10_000_000L;
-        if (count > max) { done.accept(String.format("That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
+        if (count > max) { done.accept(String.format(java.util.Locale.ROOT, "That's too many blocks for this server (%,d; it allows %,d).", count, max)); return false; }
         BlockPos o = p.origin();
         int id = nextId++;
         JsonObject begin = new JsonObject();
@@ -164,9 +167,10 @@ public final class ApiPaste {
         begin.addProperty("name", s.name);
         begin.add("palette", palette);
         encoding = true;
+        int gen = ++generation;
         progress = 0;
         status = "Getting the paste ready...";
-        done.accept(String.format("Sending %,d blocks to the server...", count));
+        done.accept(String.format(java.util.Locale.ROOT, "Sending %,d blocks to the server...", count));
         // The box in placed order, then the codec: off the game thread (a big build takes a few hundred ms).
         Placement snap = new Placement(s, p.file, p.origin());
         snap.setMirror(p.mirror());
@@ -174,10 +178,11 @@ public final class ApiPaste {
         Thread t = new Thread(() -> {
             try {
                 byte[] stream = PasteCodec.encode(placed(snap, remap));
-                mc.execute(() -> queue(id, begin, stream));
+                mc.execute(() -> { if (gen == generation) queue(id, begin, stream); });
             } catch (Throwable e) {
                 EvadeClient.LOG.warn("Server paste: couldn't prepare the schematic", e);
-                mc.execute(() -> { encoding = false; progress = -1; status = null;
+                mc.execute(() -> { if (gen != generation) return;
+                    encoding = false; progress = -1; status = null;
                     Notifications.push("Schematics", "Couldn't prepare the paste: " + e.getClass().getSimpleName(), false); });
             }
         }, "Evade server paste");
@@ -254,6 +259,7 @@ public final class ApiPaste {
     public static void cancel() {
         outgoing.clear();
         encoding = false;
+        generation++;
         if (allowed()) ClientPlayNetworking.send(new PastePayload(new byte[]{4}));
         progress = -1;
         status = "Paste cancelled.";

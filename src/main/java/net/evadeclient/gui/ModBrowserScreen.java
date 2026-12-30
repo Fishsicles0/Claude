@@ -109,6 +109,7 @@ public class ModBrowserScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     private int total;
     private boolean loading, loadingMore;
+    private double moreRetryAt = Double.NEGATIVE_INFINITY;
     private String error;
     /** Bumped by each new search, so a slow older reply is dropped. */
     private int searchGen;
@@ -266,11 +267,13 @@ public class ModBrowserScreen extends Screen {
             if (page.offset() != hits.size()) return;
             hits.addAll(page.hits());
             if (offset == 0) featureFirst();
-            total = page.total();
+            // an empty page is the end, whatever the total says: asking again would never stop
+            total = page.hits().isEmpty() ? hits.size() : page.total();
         }, msg -> {
             if (gen != searchGen) return;
             loading = loadingMore = false;
             if (!more) error = msg;
+            else moreRetryAt = now() + 5000; // offline: not a new request every frame while the list is at its end
         });
     }
 
@@ -603,7 +606,7 @@ public class ModBrowserScreen extends Screen {
             else renderInstalled(ctx);
 
             // footer: the safety note
-            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 16, wy + wh - 22, wx + ww - 16, Theme.alpha(0xFFFFFFFF, 0.06f));
+            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 16, wy + wh - 22, wx + ww - 16, Theme.alpha(Tokens.LINE, 0.06f));
             Icons.draw(ctx, "info", wx + 16, wy + wh - 16, 9, Tokens.N600);
             text(ctx, ellipsize(Role.SMALL, WARNING, ww - 46), wx + 30, wy + wh - 15, Tokens.N700, Role.SMALL);
             renderPopup(ctx);
@@ -612,14 +615,6 @@ public class ModBrowserScreen extends Screen {
             Theme.fade = base;
             m.popMatrix();
         }
-    }
-
-    /** A window shadow (or halo) with its middle filled too, as the menu draws it (the window body is translucent). */
-    private static void windowShadow(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
-        Theme.Shadow s = Theme.SH_WINDOW;
-        Theme.shadow(ctx, s, x1, y1, x2, y2, color);
-        int in = s.slice() - s.pad();
-        Theme.fill(ctx, x1 + in, y1 + in, x2 - in, y2 - in, color);
     }
 
     private void renderTop(GuiGraphics ctx) {
@@ -640,7 +635,7 @@ public class ModBrowserScreen extends Screen {
             boolean on = tab == Tab.BROWSE && t == type, hv = hover(x - 8, y, x + w + 8, y + 26);
             float onA = animate("type:" + t, on ? 1 : 0, 18), hvA = animate("typeH:" + t, hv ? 1 : 0, 22);
             text(ctx, label, x, y + 7, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hvA), Tokens.N950, onA), Role.STRONG);
-            if (onA > 0.01f) net.evadeclient.gui.kit.Paint.slant(ctx, x, uy, x + w, uy + 2, Theme.alpha(Tokens.A500, onA));
+            if (onA > 0.01f) net.evadeclient.gui.kit.Paint.pill(ctx, x, uy, x + w, uy + 1.5f, Theme.alpha(Tokens.N950, onA));
             hot(x - 8, y, x + w + 8, y + 26, () -> { if (tab != Tab.BROWSE) tab = Tab.BROWSE; switchType(t); });
             x += w + 20;
         }
@@ -663,14 +658,13 @@ public class ModBrowserScreen extends Screen {
             net.evadeclient.gui.kit.Paint.pill(ctx, bxx, y + 6, bxx + bw, y + 18, Tokens.N250);
             text(ctx, count, bxx + 5, y + 9, Tokens.N800, Role.TINY);
         }
-        if (onA > 0.01f) net.evadeclient.gui.kit.Paint.slant(ctx, ix, uy, ix + width(Role.STRONG, inst), uy + 2, Theme.alpha(Tokens.A500, onA));
+        if (onA > 0.01f) net.evadeclient.gui.kit.Paint.pill(ctx, ix, uy, ix + width(Role.STRONG, inst), uy + 1.5f, Theme.alpha(Tokens.N950, onA));
         hot(ix - 20, y, ix + iw + 8, y + 26, () -> { if (tab != Tab.INSTALLED) { tab = Tab.INSTALLED; rescan(false); } });
-        net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 8, wy + 44, wx + ww - 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 8, wy + 44, wx + ww - 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void renderRestartBanner(GuiGraphics ctx, int x1, int y, int x2) {
         net.evadeclient.gui.kit.Paint.surface(ctx, x1, y, x2, y + 22, Tokens.R_SM, Tokens.E2.noAmbient().withFill(Tokens.ACCENT_SURFACE), 0, Float.NaN);
-        net.evadeclient.gui.kit.Paint.slant(ctx, x1 + 1, y + 5, x1 + 3, y + 17, Tokens.A500);
         Icons.draw(ctx, "reset", x1 + 8, y + 5, 12, Tokens.A400);
         text(ctx, "Restart Minecraft to load new mods", x1 + 26, y + 7, Theme.TEXT, Role.STRONG);
         String more = "Changes in the mods folder only take effect on the next start";
@@ -784,7 +778,7 @@ public class ModBrowserScreen extends Screen {
         } else if (hits.isEmpty()) {
             centered(ctx, query.isBlank() ? "Nothing here" : "No " + noun(type) + " match \u201C" + ellipsize(Role.BODY, query, 200) + "\u201D", x, x + w, y + 30, Tokens.N700, Role.BODY);
         }
-        if (!loading && !loadingMore && error == null && hits.size() < total && s.target >= s.max - 160) search(true);
+        if (!loading && !loadingMore && error == null && now() >= moreRetryAt && hits.size() < total && s.target >= s.max - 160) search(true);
     }
 
     /** A loading placeholder row: a shimmer band crossing a neutral skeleton (still under reduced motion). */
@@ -805,8 +799,8 @@ public class ModBrowserScreen extends Screen {
         boolean hv = hover(x, y, x + w, y + HERO_H);
         float h = animate("hero", hv ? 1 : 0, 14);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
-        // Neutral card (CRITIQUE3): the eyebrow's slant tick is the only accent; the tab underline keeps the red.
-        if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(0xFFFFFFFF, 0.06f * h), 1f);
+        // Neutral card (CRITIQUE3): the Install button is the only accent.
+        if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(Tokens.LINE, 0.06f * h), 1f);
         // The icon on its own raised tile: 12 above and below, the card is its content plus 24.
         net.evadeclient.gui.kit.Paint.surface(ctx, x + 12, y + 12, x + 92, y + 92, 16, Tokens.E3.noAmbient().withFill(Tokens.N250), h, Float.NaN);
         // One frame (CRITIQUE4): the icon fills its tile edge to edge, masked to the tile's corners in the card colour.
@@ -849,10 +843,10 @@ public class ModBrowserScreen extends Screen {
         int fill = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Tokens.E2.noAmbient().withFill(fill), h, mouseX - x);
         // Hover: the lifted fill plus a white rim, so the row under the cursor reads at a glance.
-        if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.06f * h), 1f);
+        if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.06f * h), 1f);
         if (on > 0.01f) {
-            net.evadeclient.gui.kit.Paint.hgradient(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.8f * on), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-            net.evadeclient.gui.kit.Paint.slant(ctx, x + 4, y + 12, x + 6, y + ROW - 12, Theme.alpha(Tokens.A500, on));
+            net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.7f * on));
+            net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.14f * on), 1f);
         }
         hot(x, y, x + w, y + ROW, () -> select(hit));
         iconMask = fill;
@@ -1125,7 +1119,7 @@ public class ModBrowserScreen extends Screen {
             centered(ctx, "Installing...  " + prog, x, x + w, y + 8, Theme.TEXT, Role.STRONG);
             return y + 24;
         }
-        if (isInstalled(pid) && plan == null) {
+        if (type != ContentType.DATA_PACK && isInstalled(pid) && plan == null) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.alpha(Theme.OK, 0.12f), Theme.alpha(Theme.OK, 0.6f));
             centered(ctx, "Installed", x, x + w, y + 8, Theme.OK, Role.STRONG);
             return y + 24;
@@ -1187,7 +1181,8 @@ public class ModBrowserScreen extends Screen {
         }
         String world = type == ContentType.DATA_PACK ? datapackWorld : null;
         String pid = hit.projectId();
-        if (isInstalled(pid) || ContentInstaller.present(type, world, v)) {
+        // a data pack goes into one world: having it in another doesn't make it installed in this one
+        if (type != ContentType.DATA_PACK && isInstalled(pid) || ContentInstaller.present(type, world, v)) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.alpha(Theme.OK, 0.12f), Theme.alpha(Theme.OK, 0.6f));
             centered(ctx, "Installed", x, x + w, y + 8, Theme.OK, Role.STRONG);
             y += 24;
@@ -1436,7 +1431,7 @@ public class ModBrowserScreen extends Screen {
             if (iconMask != 0 && net.evadeclient.gui.kit.Paint.gpu()) {
                 float r = Math.max(4, size * 0.17f);
                 net.evadeclient.render.ui.UiShape.shape(x - 4, y - 4, x + size + 4, y + size + 4).radius(r + 4).borderGui(iconMask | 0xFF000000, 4.5f).draw(ctx);
-                net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + size, y + size, r, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+                net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + size, y + size, r, Theme.alpha(Tokens.LINE, 0.08f), 1);
             }
             return;
         }
@@ -1495,17 +1490,8 @@ public class ModBrowserScreen extends Screen {
         var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, Theme.snap(ctx, fy - iy));
-        net.evadeclient.gui.kit.Paint.pill(ctx, right - 4, iy, right, iy + th, Theme.alpha(0xFFFFFFFF, 0.18f));
+        net.evadeclient.gui.kit.Paint.pill(ctx, right - 4, iy, right, iy + th, Theme.alpha(Tokens.LINE, 0.18f));
         m.popMatrix();
-    }
-
-    /** A horizontal gradient from {@code from} (left) to {@code to} (right). */
-    private static void fadeH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int from, int to) {
-        int w = x2 - x1;
-        for (int i = 0; i < w; i++) {
-            float t = (i + 0.5f) / w;
-            Theme.fill(ctx, x1 + i, y1, x1 + i + 1, y2, Theme.lerpColor(from, to, t));
-        }
     }
 
     // ------------------------------------------------------------------ hit areas and clips

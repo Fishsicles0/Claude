@@ -50,6 +50,8 @@ public abstract class HudElementModule extends Module {
      * elements stacked on this one at their default spots close the gap. Preview renders always count as shown.
      */
     protected boolean empty;
+    /** Whether the last {@link #renderScaled} had nothing to draw (never after a preview one). */
+    public boolean drewNothing() { return empty; }
 
     public final NumberSetting scale = add(new NumberSetting("Scale", 1.0, 0.5, 2.5, 0.05)
             .describe("How big the widget is drawn. You can also scroll over it in the HUD editor to resize it."));
@@ -60,6 +62,14 @@ public abstract class HudElementModule extends Module {
                     .describe("Look of the panel: Obsidian (calm dark plate), Evade (with a red top edge), Solid, Glass (frosted) or Outline (border only)."));
     public final NumberSetting opacity = add(new NumberSetting("Background Opacity", 100, 10, 100, 5)
             .describe("How see-through the panel is. Lower lets more of the game show through."));
+    public final BooleanSetting adaptive = add(new BooleanSetting("Adaptive Background", true)
+            .describe("The panel gets denser over bright sky and snow and lighter in the dark, so the text always reads."));
+    public final NumberSetting radius = add(new NumberSetting("Corner Radius", Theme.R_HUD_OBSIDIAN, 0, 12, 1)
+            .describe("How round the panel’s corners are. 0 is square."));
+    public final BooleanSetting accentBar = add(new BooleanSetting("Accent Bar", false)
+            .describe("A slim bar in your accent colour on the panel’s outer edge."));
+    public final BooleanSetting compact = add(new BooleanSetting("Compact", false)
+            .describe("Tighter padding and only the main value: no labels, no extra lines."));
     public final BooleanSetting hideInMenus = add(new BooleanSetting("Hide In Menus", false)
             .describe("Hides it while a menu or inventory is open. Chat doesn’t count."));
     public final BooleanSetting combatOnly = add(new BooleanSetting("Only In Combat", false)
@@ -89,6 +99,8 @@ public abstract class HudElementModule extends Module {
 
     /** The smooth font for the element being drawn (set around {@link #render} by {@link #renderScaled}). */
     private static Style currentSmooth;
+    /** JetBrains Mono for the element being drawn, set with {@link #currentSmooth}. */
+    private static Style currentMono;
 
     /**
      * Test hook: while non-null, every element records the background style it was drawn with (name to style),
@@ -112,14 +124,101 @@ public abstract class HudElementModule extends Module {
         return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Math.round(Theme.deviceScale(ctx))));
     }
 
-    /** The smooth HUD font for text drawn under {@code ctx}'s current matrix (see {@link #smoothRaster}). */
+    /**
+     * {@link #smoothRaster} in quarters (4 = 1x): widgets drawn at 1.25, 1.5 or 1.75 device pixels per unit (small
+     * windows, a Scale of 75%) get the font made for exactly that size instead of a bigger one squeezed.
+     */
+    public static int smoothQuarters(GuiGraphics ctx) {
+        float k = Theme.deviceScale(ctx);
+        int q = Math.round(k * 4f);
+        return q >= 5 && q <= 15 && Math.abs(k * 4f - q) < 0.1f ? q : smoothRaster(ctx) * 4;
+    }
+
+    /** The smooth HUD font for text drawn under {@code ctx}'s current matrix (see {@link #smoothQuarters}). */
     public static Style hudFont(GuiGraphics ctx) {
-        return UiFont.style(UiFont.Role.BODY, smoothRaster(ctx));
+        return UiFont.styleQ(UiFont.Role.BODY, smoothQuarters(ctx));
+    }
+
+    /** {@link #hudFont} in JetBrains Mono, for live numbers. */
+    public static Style hudMono(GuiGraphics ctx) {
+        return UiFont.monoQ(UiFont.Role.BODY, smoothQuarters(ctx));
     }
 
     /** The smooth font for the widget being drawn right now, or {@link #UI_FONT} outside a widget's render. */
     public static Style smoothStyle() {
         return currentSmooth != null ? currentSmooth : UI_FONT;
+    }
+
+    /** The widget's font for live numbers (JetBrains Mono at the same raster as {@link #smoothStyle}). */
+    public static Style monoStyle() {
+        return currentMono != null ? currentMono : UiFont.mono(UiFont.Role.BODY, 4);
+    }
+
+    /**
+     * Room (HUD units) added around the content of widgets that draw to their own edges, so every panel has the same
+     * 4 to 5 units (8 to 10 pixels at 1080p) of padding. Text widgets pad themselves.
+     */
+    protected int extraPad() { return 0; }
+
+    /** Whether the widget is one panel (an Accent Bar can sit on its edge); Keystrokes is a group of keys. */
+    protected boolean onePanel() { return true; }
+
+    /** Whether the accent bar is drawn now. */
+    protected final boolean barShown() { return accentBar.get() && background.get() && onePanel(); }
+
+    private int grow() { return background.get() ? (compact.get() ? 0 : extraPad()) + (barShown() && extraPad() > 0 ? 2 : 0) : 0; }
+
+    // ---- Adaptive Background ---------------------------------------------------------------------------
+
+    private final net.evadeclient.hud.PlateLight light = new net.evadeclient.hud.PlateLight();
+
+    /** The brightness step in use (part of the HUD cache's key: a new step redraws the widget). */
+    public int lightStep() { return light.step(); }
+
+    /** Follows the brightness behind the widget; every frame before the HUD is drawn, free between readings. */
+    public void followLight(int screenW, int screenH) {
+        if (!adaptive.get() || !background.get() || !"Obsidian".equals(backgroundStyle.get())) { light.off(); return; }
+        float x1 = resolveX(screenW) + layoutDx, y1 = resolveY(screenH) + layoutDy;
+        light.follow(x1 / screenW, y1 / screenH, (x1 + scaledWidth()) / screenW, (y1 + scaledHeight()) / screenH);
+    }
+
+    protected final float lightNow() { return light.value(); }
+
+    /** Sets the Theme's HUD state for this widget's own look. */
+    protected final void look(GuiGraphics ctx, float lightNow) {
+        Theme.hudStyle = backgroundStyle.get();
+        Theme.hudOpacity = opacity.getFloat() / 100f;
+        Theme.hudRadius = radius.getInt();
+        Theme.hudLight = lightNow;
+        Theme.hudGrow = grow();
+        boolean smooth = smoothFont.get();
+        currentSmooth = smooth ? hudFont(ctx) : null;
+        currentMono = smooth ? hudMono(ctx) : null;
+    }
+
+    protected static void resetLook() {
+        Theme.hudStyle = "Evade";
+        Theme.hudOpacity = 1f;
+        Theme.hudRadius = Theme.R_HUD_OBSIDIAN;
+        Theme.hudLight = -1f;
+        Theme.hudGrow = 0;
+    }
+
+    /** How much padding on each side {@link #width} and {@link #height} hold now. */
+    private int padded;
+
+    /** {@link #render} with {@link #extraPad} around it and the accent bar over it. */
+    private void renderPadded(GuiGraphics ctx, boolean preview) {
+        int g = grow();
+        // A widget with nothing to draw keeps its last size, so last frame's padding comes off before this one's goes on.
+        width -= 2 * padded;
+        height -= 2 * padded;
+        padded = 0;
+        render(ctx, g, g, preview);
+        width += 2 * g;
+        height += 2 * g;
+        padded = g;
+        if (barShown() && !empty) net.evadeclient.hud.HudDraw.accentBar(ctx, 0, 0, width, height, x < 0 && x != CENTER);
     }
 
     protected HudElementModule(String name, String description, int defaultX, int defaultY) {
@@ -160,19 +259,17 @@ public abstract class HudElementModule extends Module {
         ctx.pose().pushMatrix();
         ctx.pose().translate(left + layoutDx, top + layoutDy);
         ctx.pose().scale(s, s);
-        Theme.hudStyle = backgroundStyle.get();
-        Theme.hudOpacity = opacity.getFloat() / 100f;
+        Style outerSmooth = currentSmooth, outerMono = currentMono;
+        look(ctx, light.value());
         if (STYLE_PROBE != null) STYLE_PROBE.put(getName(), Theme.hudStyle);
-        Style outerSmooth = currentSmooth;
-        currentSmooth = smoothFont.get() ? hudFont(ctx) : null;
         empty = false;
         try {
-            render(ctx, 0, 0, preview);
+            renderPadded(ctx, preview);
         } finally {
             currentSmooth = outerSmooth;
+            currentMono = outerMono;
             if (preview) empty = false;
-            Theme.hudStyle = "Evade";
-            Theme.hudOpacity = 1f;
+            resetLook();
             ctx.pose().popMatrix();
         }
     }
@@ -188,19 +285,17 @@ public abstract class HudElementModule extends Module {
     public boolean renderPreview(GuiGraphics ctx, float x, float y, float fit) {
         float s = scale.getFloat() * fit;
         // On its own here: the width it shares with a column of widgets in game (HudFlow) doesn't apply.
-        int keepMin = layoutMinWidth, keepW = width, keepH = height;
+        int keepMin = layoutMinWidth, keepW = width, keepH = height, keepPad = padded;
         layoutMinWidth = 0;
         ctx.pose().pushMatrix();
         ctx.pose().translate(x, y);
         ctx.pose().scale(s, s);
-        Theme.hudStyle = backgroundStyle.get();
-        Theme.hudOpacity = opacity.getFloat() / 100f;
-        Style outerSmooth = currentSmooth;
-        currentSmooth = smoothFont.get() ? hudFont(ctx) : null;
+        Style outerSmooth = currentSmooth, outerMono = currentMono;
+        look(ctx, adaptive.get() ? 0.6f : -1f); // over the preview's painted sky
         boolean menuText = net.evadeclient.util.UiFont.menuText;
         net.evadeclient.util.UiFont.menuText = false; // the widget's own colours, as in game
         try {
-            render(ctx, 0, 0, true);
+            renderPadded(ctx, true);
             return true;
         } catch (RuntimeException e) {
             return false;
@@ -210,11 +305,12 @@ public abstract class HudElementModule extends Module {
             previewH = height;
             width = keepW;
             height = keepH;
+            padded = keepPad;
             currentSmooth = outerSmooth;
+            currentMono = outerMono;
             net.evadeclient.util.UiFont.menuText = menuText;
             empty = false;
-            Theme.hudStyle = "Evade";
-            Theme.hudOpacity = 1f;
+            resetLook();
             ctx.pose().popMatrix();
         }
     }
@@ -288,6 +384,32 @@ public abstract class HudElementModule extends Module {
         }
         return t;
     }
+
+    /** {@link #styled} for live numbers (JetBrains Mono while Smooth Font is on). */
+    protected net.minecraft.network.chat.MutableComponent styledNum(String s) {
+        Style font = smoothFont.get() ? monoStyle() : null;
+        if (numCache == null) numCache = new java.util.HashMap<>();
+        if (!java.util.Objects.equals(font, numCacheFont) || numCache.size() >= 64) {
+            numCache.clear();
+            numCacheFont = font;
+        }
+        net.minecraft.network.chat.MutableComponent t = numCache.get(s);
+        if (t == null) numCache.put(s, t = net.evadeclient.hud.HudDraw.num(s, font != null));
+        return t;
+    }
+
+    /**
+     * Drops the text kept between frames. A laid-out Text remembers the language table it was laid out with, so after
+     * a resource pack or language change every old one would keep a whole table (about 1 MB) in memory; and a pack can
+     * bring its own font, with other letter widths.
+     */
+    public void forgetText() {
+        styledCache = null;
+        numCache = null;
+    }
+
+    private java.util.Map<String, net.minecraft.network.chat.MutableComponent> numCache;
+    private Style numCacheFont;
 
     public int scaledWidth() { return Math.round(width * scale.getFloat()); }
     public int scaledHeight() { return Math.round(height * scale.getFloat()); }

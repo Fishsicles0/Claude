@@ -185,6 +185,13 @@ public final class ShaderSwitch {
         };
     }
 
+    /** Whether Iris is already set to {@code choice} (so applying it would only reload the shaders for nothing). */
+    public static boolean alreadyOn(String choice) {
+        if (!irisLoaded()) return false;
+        if (choice.equals("Off")) return !enabled();
+        return enabled() && packFor(choice).isPresent() && packFor(choice).equals(selectedPack());
+    }
+
     /**
      * Applies a choice: "Off", "Evade Shaders", "Photon" or "Complementary". Returns a message for the player (what
      * happened, or why nothing could).

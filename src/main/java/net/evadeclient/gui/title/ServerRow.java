@@ -1,6 +1,7 @@
 package net.evadeclient.gui.title;
 
 import net.evadeclient.gui.Motion;
+import net.evadeclient.gui.kit.PingBars;
 import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
@@ -17,13 +18,10 @@ import net.minecraft.resources.Identifier;
 import java.util.function.Consumer;
 
 /**
- * One server in the main menu's "Continue playing" card: favicon, name and live status (players online, ping), with
- * a Join chip that slides in on hover or focus. Clicking (or Enter) joins it. Narration reads "Join {name}" and the
- * status.
+ * One recent server on the main menu: favicon, name, players, and its ping as milliseconds and live bars. Hovering (or
+ * keyboard focus) turns the bars into Join; clicking or Enter joins it. Narration reads "Join {name}" and the status.
  */
 public class ServerRow extends AbstractButton implements TitleTip {
-    private static final Identifier UNKNOWN = Identifier.withDefaultNamespace("textures/misc/unknown_server.png");
-
     private final RecentServers.Entry entry;
     private final Consumer<RecentServers.Entry> join;
     private final Intro intro;
@@ -42,11 +40,16 @@ public class ServerRow extends AbstractButton implements TitleTip {
     public ServerRow plane(float depth) { this.plane = depth; return this; }
     private String name;
     private int nameFor = -1;
+    private final String initial;
+    private long pingFor = -1;
+    private String pingText = "";
 
     public ServerRow(int x, int y, int w, int h, RecentServers.Entry entry, Consumer<RecentServers.Entry> join,
                      Intro intro, double delayMs) {
         super(x, y, w, h, Component.literal("Join " + entry.name()));
         this.entry = entry;
+        String n = entry.name();
+        this.initial = n.isEmpty() ? "?" : new String(Character.toChars(Character.toUpperCase(n.codePointAt(0))));
         this.join = join;
         this.intro = intro;
         this.delayMs = delayMs;
@@ -79,51 +82,60 @@ public class ServerRow extends AbstractButton implements TitleTip {
         m.pushMatrix();
         try {
             Theme.fade = base * in * this.alpha;
-            m.translate(Theme.snap(ctx, (intro.moves() ? 12f * (1f - in) : 0f) + TitleScene.planeX(plane)), Theme.snap(ctx, TitleScene.planeY(plane)));
+            m.translate(Theme.snap(ctx, TitleScene.planeX(plane)), Theme.snap(ctx, (intro.moves() ? 8f * (1f - in) : 0f) + TitleScene.planeY(plane)));
             int x1 = getX(), y1 = getY(), x2 = x1 + getWidth(), y2 = y1 + getHeight();
-            if (h > 0.01f) {
-                if (UiShape.available()) {
-                    UiShape.shape(x1, y1, x2, y2).radius(Tokens.R_SM).fill(Theme.alpha(Tokens.N250, 0.80f * h))
-                            .border(Theme.alpha(0xFFFFFFFF, 0.07f * h), 1).rim(0.10f * h).rimAt(mouseX - x1).draw(ctx);
-                    TitleButton.slant(ctx, x1 + 3, y1 + 7 + (1f - h) * 6, x1 + 5, y2 - 7 - (1f - h) * 6, Theme.alpha(Tokens.A500, h));
-                } else {
-                    Theme.round(ctx, x1, y1, x2, y2, Theme.alpha(0xFF1E1E26, 0.85f * h), 4);
-                    Theme.hairline(ctx, x1, y1, x2, y2, Theme.alpha(Theme.RED_BRIGHT, 0.55f * h), 4);
-                }
+            if (TitleArt.classic()) {
+                TitleArt.bevel(ctx, x1, y1, x2, y2, Theme.lerpColor(0xFF6F6F6F, 0xFF8B8BA0, h), 0xFFA8A8A8, TitleArt.C_DARK, true, false);
+            } else if (UiShape.available()) {
+                UiShape.shape(x1, y1, x2, y2).radius(Tokens.R_MD)
+                        .fill(Theme.lerpColor(Theme.alpha(Tokens.N200, 0.86f), Theme.alpha(Tokens.N300, 0.94f), h))
+                        .border(Theme.alpha(0xFFFFFFFF, 0.08f + 0.05f * h), 1)
+                        .rim(0.09f + 0.07f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.4f).draw(ctx);
+            } else {
+                Theme.round(ctx, x1, y1, x2, y2, Theme.lerpColor(Theme.alpha(Tokens.N200, 0.86f), Theme.alpha(Tokens.N300, 0.94f), h), 6);
+                Theme.hairline(ctx, x1, y1, x2, y2, 0x1FFFFFFF, 6);
             }
-            int fs = Math.min(20, getHeight() - 6);
-            int fx = x1 + 8, fy = y1 + (getHeight() - fs) / 2;
+            int fs = Math.min(24, getHeight() - 12);
+            int fx = x1 + (getHeight() - fs) / 2, fy = y1 + (getHeight() - fs) / 2;
             Identifier fav = entry.favicon();
-            Theme.round(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0xFF0A0A0D, 3);
-            ctx.blit(RenderPipelines.GUI_TEXTURED, fav != null ? fav : UNKNOWN, fx, fy, 0, 0, fs, fs, 64, 64, 64, 64,
-                    Theme.fa(active ? 0xFFFFFFFF : 0x80FFFFFF));
-            Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x1FFFFFFF, 3);
+            if (fav != null) {
+                ctx.blit(RenderPipelines.GUI_TEXTURED, fav, fx, fy, 0, 0, fs, fs, 64, 64, 64, 64, Theme.fa(active ? 0xFFFFFFFF : 0x80FFFFFF));
+                Theme.hairline(ctx, fx, fy, fx + fs, fy + fs, 0x1FFFFFFF, 2);
+            } else {
+                // No picture from the server yet: its first letter, not the game's grey placeholder.
+                Theme.round(ctx, fx, fy, fx + fs, fy + fs, Theme.alpha(0xFFFFFFFF, 0.07f), 4);
+                TitleArt.textMid(ctx, initial, fx + (fs - TitleArt.width(initial, Role.STRONG)) / 2, fy + fs / 2f, Tokens.N800, Role.STRONG);
+            }
 
-            int tx = fx + fs + 8;
-            int chipW = 34;
-            int room = x2 - 6 - tx - Math.round(chipW * h);
+            // Right: the ping, as a number and bars; Join takes their place on hover.
+            var state = entry.info.state();
+            boolean answered = state == net.minecraft.client.multiplayer.ServerData.State.SUCCESSFUL && entry.info.ping > 0;
+            int cy = (y1 + y2) / 2, right = x2 - 12;
+            if (entry.info.ping != pingFor) { pingFor = entry.info.ping; pingText = pingFor + " ms"; }
+            int pingW = PingBars.WIDTH + (answered ? 6 + TitleArt.monoWidth(pingText, Role.SMALL) : 0);
+            int joinW = TitleArt.width("Join", Role.STRONG) + 12;
+            float still = Theme.fade;
+            if (h < 0.99f) {
+                Theme.fade = still * (1f - h);
+                PingBars.draw(ctx, right - PingBars.WIDTH, cy, state, entry.info.ping);
+                if (answered) TitleArt.monoMid(ctx, pingText, right - pingW, cy, TitleArt.onDark(Tokens.N800), Role.SMALL);
+            }
+            if (h > 0.01f) {
+                Theme.fade = still * h;
+                int jx = right - joinW + Math.round((1f - h) * -4f);
+                TitleArt.textMid(ctx, "Join", jx, cy, Tokens.N950, Role.STRONG);
+                TitleArt.icon(ctx, "chevron_r", right - 8, cy - 4, 8, Tokens.N950);
+            }
+            Theme.fade = still;
+
+            int tx = fx + fs + 10, room = right - Math.max(pingW, joinW) - 10 - tx;
             if (room != nameFor) {
-                name = TitleArt.ellipsize(entry.name(), Math.max(10, room), Role.BODY);
+                name = TitleArt.ellipsize(entry.name(), Math.max(10, room), Role.STRONG);
                 nameFor = room;
             }
-            int cy = (y1 + y2) / 2;
-            TitleArt.textMid(ctx, name, tx, cy - 5, TitleArt.ink(active ? Tokens.N950 : Tokens.N600), Role.BODY);
-            TitleButton.dot(ctx, tx + 2, cy + 6, 4, active ? entry.dot() : Tokens.N600);
-            TitleArt.textMid(ctx, entry.status(), tx + 8, cy + 6, TitleArt.ink(Tokens.N700), Role.SMALL);
-
-            if (h > 0.01f) {
-                float b = Theme.fade;
-                Theme.fade = b * h;
-                int cx2 = x2 - 6 + Math.round((1f - h) * 6f), cx1 = cx2 - chipW;
-                // A secondary chip (the screen's one red fill is Singleplayer): glass with a red play glyph.
-                if (UiShape.available()) UiShape.shape(cx1, cy - 7, cx2, cy + 7).pill().fill(Tokens.N350)
-                        .border(Theme.alpha(Tokens.A400, 0.45f), 1).rim(0.12f).draw(ctx);
-                else Theme.pill(ctx, cx1, cy - 7, cx2, cy + 7, Tokens.N350);
-                TitleArt.icon(ctx, "play", cx1 + 6, cy - 3, 7, Tokens.A400);
-                TitleArt.textMid(ctx, "Join", cx1 + 15, cy, Tokens.N950, Role.SMALL);
-                Theme.fade = b;
-            }
-            if (keyboardFocus) TitleButton.focusRing(ctx, x1, y1, x2, y2, Tokens.R_SM, false);
+            TitleArt.textMid(ctx, name, tx, cy - 6, TitleArt.onDark(active ? Tokens.N950 : Tokens.N600), Role.STRONG);
+            TitleArt.textMid(ctx, TitleArt.ellipsize(entry.players(), Math.max(10, room), Role.SMALL), tx, cy + 7, TitleArt.onDark(Tokens.N700), Role.SMALL);
+            if (keyboardFocus) TitleButton.focusRing(ctx, x1, y1, x2, y2, Tokens.R_MD, false);
         } finally {
             Theme.fade = base;
             m.popMatrix();

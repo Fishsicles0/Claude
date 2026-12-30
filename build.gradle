@@ -42,6 +42,12 @@ java {
 }
 
 jar { from("LICENSE") { rename { "${it}_${project.base.archivesName.get()}" } } }
+// Development and test runs stop at a hook that doesn't fit, so we notice. In the jar players get, a hook that another
+// mod has taken over is skipped instead: that one detail is missing, and the game still starts (-PstrictHooks: as in tests).
+jar {
+    inputs.property("strictHooks", project.hasProperty("strictHooks"))
+    if (!project.hasProperty("strictHooks")) filesMatching("evade.mixins.json") { filter { it.replace('"defaultRequire": 1', '"defaultRequire": 0') } }
+}
 
 // In-game tests: `xvfb-run ./gradlew runClientGameTest` launches Minecraft, builds a world, checks what the
 // modules, HUD, menu, commands and profiles do (and that no module crashed during the run), and saves
@@ -61,6 +67,8 @@ fabricApi {
 // only the per-tick wait for in-flight packets is skipped.
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+    // `-PgameArgs="-Xmx4G -XX:+UseZGC"`: JVM arguments for the game only (memory and collector comparisons)
+    if (project.hasProperty('gameArgs')) vmArgs(project.findProperty('gameArgs').toString().trim().split('\\s+'))
     // `-Pfootage` films gameplay for the Evade Clips screenshots instead of testing (scripts/film-footage.sh)
     // `-PmenuShot` only opens the menu in each theme and screenshots it (quick look at GUI changes)
     if (project.hasProperty('menuShot')) vmArg "-Devade.menushot=true"
@@ -80,5 +88,38 @@ afterEvaluate {
         loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
             vmArg "-Dfabric.addMods=${testMods.collect { it.absolutePath }.join(File.pathSeparator)}"
         }
+    }
+}
+
+// The same in-game tests in the game players get: the finished Evade jar in a normal Minecraft (not the development one),
+// next to whatever mods are in libs/prod-mods. Finds clashes with other mods that the development game hides or invents.
+//   JAVA_TOOL_OPTIONS=-Devade.stabilityonly=true xvfb-run -a ./gradlew runProdGameTest
+configurations { prodTestMods { transitive = false } }
+dependencies {
+    prodTestMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    prodTestMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_version)
+}
+tasks.register("gametestDevJar", Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = "gametest-dev"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+tasks.register("gametestJar", net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = tasks.named("gametestDevJar").flatMap { it.archiveFile }
+    classpath.from sourceSets.gametest.compileClasspath
+    archiveClassifier = "gametest"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+    addNestedDependencies = false
+}
+tasks.register("runProdGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from tasks.named("remapJar").flatMap { it.archiveFile }, tasks.named("gametestJar").flatMap { it.archiveFile }, configurations.prodTestMods
+    mods.from fileTree(dir: project.findProperty("prodMods") ?: "libs/prod-mods", include: "*.jar")
+    jvmArgs.addAll "-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true", "-Xmx4g"
+    runDir = layout.buildDirectory.dir("run/prodGameTest")
+    useXVFB = false
+    doFirst {
+        def d = layout.buildDirectory.dir("run/prodGameTest").get().asFile
+        d.mkdirs()
+        new File(d, "eula.txt").text = "eula=true\n"
     }
 }

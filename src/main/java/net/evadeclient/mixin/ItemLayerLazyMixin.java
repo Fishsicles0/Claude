@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * the item state actually adds a layer; then a real one takes its place. Reading an empty state (its first layer's
  * defaults) still works, as vanilla does.
  */
-@Mixin(ItemStackRenderState.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = ItemStackRenderState.class, priority = 500)
 public abstract class ItemLayerLazyMixin {
     @Shadow private ItemStackRenderState.LayerRenderState[] layers;
     @Shadow private int activeLayerCount;
@@ -28,7 +29,8 @@ public abstract class ItemLayerLazyMixin {
     @Redirect(method = "<init>", at = @At(value = "NEW",
             target = "net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState"), require = 0)
     private ItemStackRenderState.LayerRenderState evade$firstLayer(ItemStackRenderState outer) {
-        if (evade$making || Performance.active() == null) return outer.new LayerRenderState();
+        // 26.4 makes one while registries load, before the game object: touching Performance then would break every mod.
+        if (evade$making || net.minecraft.client.Minecraft.getInstance() == null || Performance.active() == null) return outer.new LayerRenderState();
         ItemStackRenderState.LayerRenderState p = evade$placeholder;
         if (p == null) {
             evade$making = true;

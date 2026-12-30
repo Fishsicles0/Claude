@@ -1,6 +1,7 @@
 package net.evadeclient.module.client;
 
 import com.google.gson.JsonObject;
+import net.evadeclient.util.Theme;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.hud.HudDraw;
 import net.evadeclient.module.HudElementModule;
@@ -152,7 +153,7 @@ public class ArmorHud extends HudElementModule {
     /** Items already warned about ("slot|item id"); re-armed once seen above Warn Below % + 5. */
     private final Set<String> warned = new HashSet<>();
     /** The player {@link #warned} belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private LocalPlayer alertPlayer;
+    private final net.evadeclient.util.Held<LocalPlayer> alertPlayer = new net.evadeclient.util.Held<>();
 
     /** An item slot on the panel: what's in it, its label (or null), the label's colour and its count text. */
     private record SlotView(EquipmentSlot slot, ItemStack stack, @Nullable String label, int color,
@@ -160,6 +161,9 @@ public class ArmorHud extends HudElementModule {
 
     /** A supply cell: icon, count label, its colour and its width (icon, gap, label, padding). */
     private record Cell(ItemStack icon, Component label, int color, int width) {}
+
+    @Override
+    protected int extraPad() { return 2; }
 
     public ArmorHud() {
         super("Armor HUD", "Shows your armour durability and supplies.", -1, -24);
@@ -180,7 +184,7 @@ public class ArmorHud extends HudElementModule {
     @Override
     protected void onDisable() {
         warned.clear();
-        alertPlayer = null;
+        alertPlayer.set(null);
     }
 
     // ---- low durability alerts ------------------------------------------------------------------------------
@@ -189,8 +193,8 @@ public class ArmorHud extends HudElementModule {
     public void onTick() {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) return;
-        if (p != alertPlayer) {
-            alertPlayer = p;
+        if (p != alertPlayer.get()) {
+            alertPlayer.set(p);
             warned.clear();
         }
         float threshold = warnBelow.getFloat();
@@ -347,7 +351,7 @@ public class ArmorHud extends HudElementModule {
             width = Math.max(width, tr.width(hint) + 6);
         }
 
-        if (background.get()) HudDraw.panel(ctx, left, top, width, height);
+        if (background.get()) Theme.hudBox(ctx, left, top, width, height);
 
         // Low durability warning.
         boolean anyWarn = false;
@@ -370,7 +374,7 @@ public class ArmorHud extends HudElementModule {
             if (!under && s.label != null) {
                 Component label = HudDraw.styled(s.label, smooth);
                 int lx = side.equals("Left") ? left + 3 + maxLabelW - labelW[i] : x + 20;
-                ctx.drawString(tr, label, lx, y + 4, s.color);
+                net.evadeclient.hud.HudDraw.text(ctx, tr, label, lx, y + 4, s.color, true);
             }
         }
 
@@ -378,11 +382,11 @@ public class ArmorHud extends HudElementModule {
             Cell c = cells.get(i);
             int x = left + at[i][0], y = top + at[i][1];
             ctx.renderItem(c.icon, x, y);
-            ctx.drawString(tr, c.label, x + 18, y + 5, c.color);
+            net.evadeclient.hud.HudDraw.text(ctx, tr, c.label, x + 18, y + 5, c.color, true);
         }
 
         // Absorption time for gapple timing, as its own line along the bottom of the panel.
-        if (hint != null) ctx.drawString(tr, hint, left + 3, top + hintY, 0xFFFFAA00);
+        if (hint != null) net.evadeclient.hud.HudDraw.text(ctx, tr, hint, left + 3, top + hintY, 0xFFFFAA00, true);
     }
 
     /**

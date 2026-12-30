@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "evade",
+  "version": "${version}",
+  "name": "Evade Client",
+  "description": "Evade for Minecraft 1.8.9: a server-safe client with a clean menu, a full HUD and PvP mods.",
+  "authors": ["Evade"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": ["evade.mixins.json"],
+  "icon": "assets/evade/icon.png",
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.8.9",
+    "java": ">=8"
+  }
+}

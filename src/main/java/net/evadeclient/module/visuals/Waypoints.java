@@ -229,7 +229,7 @@ public class Waypoints extends Module {
     private boolean refusedNoticeShown, saveErrorShown;
     private final List<String> pendingWarnings = new ArrayList<>();
 
-    private ClientLevel keyWorld;
+    private final net.evadeclient.util.Held<ClientLevel> keyWorld = new net.evadeclient.util.Held<>();
     private String key;
     private String trimmedKey;
     private int trimmedKeep = -1;
@@ -254,7 +254,7 @@ public class Waypoints extends Module {
 
     private List<Shown> shown = List.of();
     private long shownTick = Long.MIN_VALUE;
-    private ClientLevel shownWorld;
+    private final net.evadeclient.util.Held<ClientLevel> shownWorld = new net.evadeclient.util.Held<>();
     private boolean shownDirty = true;
     /** {@link ApiWaypoints#version()} the shown list was built with. */
     private int shownServerVersion = -1;
@@ -395,8 +395,8 @@ public class Waypoints extends Module {
      * worlds share ("New World"). Cached per world; the target is dropped when the key changes.
      */
     private String worldKey() {
-        if (key == null || mc.level != keyWorld) {
-            keyWorld = mc.level;
+        if (key == null || mc.level != keyWorld.get()) {
+            keyWorld.set(mc.level);
             String k = computeKey();
             if (!k.equals(key)) {
                 target = null;
@@ -542,11 +542,11 @@ public class Waypoints extends Module {
     public List<Shown> visible() {
         if (mc.player == null || mc.level == null) return List.of();
         long tick = EvadeClient.ticks;
-        if (!shownDirty && tick == shownTick && shownWorld == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
+        if (!shownDirty && tick == shownTick && shownWorld.get() == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
         shownDirty = false;
         shownServerVersion = ApiWaypoints.version();
         shownTick = tick;
-        shownWorld = mc.level;
+        shownWorld.set(mc.level);
 
         String here = dim();
         double max = maxDistance.get(), min = hideWithin.get();
@@ -659,6 +659,13 @@ public class Waypoints extends Module {
     }
 
     // ------------------------------------------------------------------ deaths
+
+    @Override
+    protected void onWorldLeft() {
+        // Whatever comes next is a new connection, which starts this afresh anyway.
+        deathSession = null;
+        deathPlayer = null;
+    }
 
     /**
      * Saves a death the moment you die (at your own position), then moves it to the exact spot the server reports
@@ -1457,8 +1464,8 @@ public class Waypoints extends Module {
         StringBuilder b = new StringBuilder();
         if (name) {
             b.append(s.converted() ? "§7" : "").append(p.name());
-            if (s.converted()) b.append(" §8").append(NETHER.equals(p.dim()) ? "(N)" : "(OW)");
-            if (full && p.created() > 0 && isDeath(p)) b.append(" §8· ").append(age(p.created()));
+            if (s.converted()) b.append(" §7").append(NETHER.equals(p.dim()) ? "(N)" : "(OW)");
+            if (full && p.created() > 0 && isDeath(p)) b.append(" §7").append(age(p.created()));
             if (!full) return b.toString();
         }
         if (dist) {
@@ -1471,7 +1478,7 @@ public class Waypoints extends Module {
             if (dy != 0) b.append(b.isEmpty() ? "" : " ").append("§7").append(dy > 0 ? "▲" : "▼").append(Math.abs(dy));
         }
         if (showCoordinates.get() && !coordsHidden())
-            b.append(b.isEmpty() ? "" : " ").append("§8").append(s.x()).append(", ").append(s.y()).append(", ").append(s.z());
+            b.append(b.isEmpty() ? "" : " ").append("§7").append(s.x()).append(", ").append(s.y()).append(", ").append(s.z());
         return b.toString();
     }
 
@@ -1509,8 +1516,9 @@ public class Waypoints extends Module {
         } finally {
             m.popMatrix();
         }
-        var tr = mc.font;
+        // In the HUD's number font, on its own soft shadow so it reads on a bright sky too.
         String d = Math.round(s.distance()) + "m";
-        ctx.drawString(tr, d, Math.round(ax - tr.width(d) / 2f), Math.round(ay + 6), 0xFFFFFFFF);
+        net.evadeclient.hud.HudDraw.smallNumCentred(ctx, d, true, ax + 0.5f, ay + 6.5f, 0xA0000000);
+        net.evadeclient.hud.HudDraw.smallNumCentred(ctx, d, true, ax, ay + 6, 0xFFFFFFFF);
     }
 }

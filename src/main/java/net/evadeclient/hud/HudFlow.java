@@ -122,10 +122,26 @@ public final class HudFlow {
                 }
                 if (!moved) break;
             }
+            // 3b. Still on another widget (pushed back and forth between the sidebar and a column) or off the screen:
+            // the nearest free spot above or below, if there is one.
+            if (overlapsAny(i) || ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN) {
+                int best = Integer.MIN_VALUE;
+                for (int j = -1; j < i; j++) {
+                    int top = j < 0 ? oy : ry[j], bottom = j < 0 ? oy + oh : ry[j] + rh[j];
+                    if (j < 0 && !obs) continue;
+                    for (int side = 0; side < 2; side++) {
+                        ry[i] = side == 0 ? bottom + GAP : top - GAP - rh[i];
+                        if (ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN || overlapsAny(i)) continue;
+                        if (best == Integer.MIN_VALUE || Math.abs(ry[i] - startY) < Math.abs(best - startY)) best = ry[i];
+                    }
+                }
+                ry[i] = best == Integer.MIN_VALUE ? startY + dy - startDy : best;
+                dy = startDy + ry[i] - startY;
+            }
             // 4. Sideways fallback: when the column is too tall for the window (the vertical push would leave the
             // screen, or it still overlaps), keep the widget's own row and step it sideways, towards the screen centre,
             // past every widget it overlaps.
-            if (narrow && (ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN || overlapsAny(i))) {
+            if (narrow && el.x != HudElementModule.CENTER && (ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN || overlapsAny(i))) {
                 ry[i] = startY;
                 dy = startDy;
                 boolean right = el.x < 0;

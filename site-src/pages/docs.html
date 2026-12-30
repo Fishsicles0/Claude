@@ -75,7 +75,7 @@ nav: docs
 
       <div class="doc-sec rv" id="menu">
         <h2>The menu</h2>
-        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has {{CATS}} categories plus <b>All Mods</b>, <b>Edit HUD Layout</b>, <a href="#profiles"><b>Profiles</b></a> and <b>Settings</b>.</p>
+        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has <b>Mods</b>, <b>HUD Editor</b>, <b>Wardrobe</b>, <a href="#profiles"><b>Loadout Profiles</b></a>, <b>Waypoints</b> and <b>Performance &amp; Settings</b>, with tools such as <b>Keybinds</b> below them. Above the mods are tabs for each group, and a <b>PvP</b> tab with the ones people fight with.</p>
         <ul>
           <li><b>Left-click</b> a card to turn the mod on or off.</li>
           <li><b>Right-click</b> a card, or click its gear, to open its settings.</li>
@@ -84,7 +84,7 @@ nav: docs
           <li><b>Middle-click</b> a setting to put it back to its default, or click <b>Reset</b> to put the whole mod back.</li>
         </ul>
         <p>Every setting and its default is listed on the <a href="/features">features page</a>: open any mod to see them.</p>
-        <p><b>Three menu styles.</b> Under <b>Settings &rsaquo; GUI Style</b> you can switch between <b>List</b> (the default: spacious full-width rows with a description, keybind chip and settings), <b>Cards</b> (a grid of cards) and <b>Compact</b> (slim rows in two columns). The <b>All / Enabled</b> filter at the top right shows either every module or only the ones you have on. The controls are the same in all three.</p>
+        <p><b>Three layouts.</b> The buttons at the top right switch between <b>Cards</b> (two columns with a description, the one you start with), <b>List</b> (one mod per row) and <b>Compact</b> (slim rows in two columns). The two lists beside them show only the mods that are on, off, starred or recently changed, and sort them A to Z.</p>
       </div>
 
       <div class="doc-sec rv" id="keybinds">
@@ -95,11 +95,11 @@ nav: docs
 
       <div class="doc-sec rv" id="themes">
         <h2>Themes &amp; accent colours</h2>
-        <p>Open the menu's <b>Settings</b> page to restyle Evade. Changes show up instantly and restyle the menu and HUD together.</p>
+        <p>Open <b>Performance &amp; Settings</b> to restyle Evade. The change shows at once. The title screen, the pause menu and the HUD's panels stay dark in every theme, so you can read them over the game.</p>
         <ul>
-          <li><b>Theme:</b> <b>Modern</b> (the default dark glass), <b>Midnight</b> (deep navy), <b>OLED</b> (true black) or <b>Classic</b> (vanilla-style grey with square corners).</li>
-          <li><b>Accent Color:</b> Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours switches, highlights, the HUD's top edges and the HUD editor's guides.</li>
-          <li><b>GUI Style:</b> List, Cards or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
+          <li><b>Theme:</b> twelve colour themes: <b>Obsidian Dark</b> (the one you start with), Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED (true black), and the light ones: Clean Light, Frost and Blush. <b>Classic</b> brings back vanilla-style grey with square corners. Try them on the <a href="/#try">home page</a>.</li>
+          <li><b>Accent Color:</b> the colour that comes with the theme, your own, or Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours the switches, sliders and main buttons.</li>
+          <li><b>GUI Style:</b> Cards, List or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
           <li><b>Smooth Font:</b> the menu's clean Inter typeface (on), or the game's own pixel font (off).</li>
           <li>Press <span class="kbd">Ctrl</span>+<span class="kbd">F</span> anywhere in the menu to search. Search matches mod names, descriptions and setting names.</li>
         </ul>
@@ -108,12 +108,12 @@ nav: docs
 
       <div class="doc-sec rv" id="profiles">
         <h2>Profiles</h2>
-        <p>Open <b>Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
+        <p>Open <b>Loadout Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
         <ul>
           <li>Type a name and click <b>Create</b> to save your current setup as a new profile.</li>
           <li>Click <b>Use</b> on any profile to switch to it. Your current profile is saved first, so nothing is lost.</li>
           <li>The <b>×</b> deletes a profile (you can't delete the active one or your last one).</li>
-          <li><b>Copy code</b> puts a share code for that profile on your clipboard. A friend clicks <b>Import</b> to add it as a new profile.</li>
+          <li><b>Copy code</b> puts the whole setup on your clipboard as one code: your mods, settings and HUD, and the outfit you're wearing. A friend clicks <b>Import</b> to add it as a new profile.</li>
           <li>On a server, <b>Use on this server</b> links the profile to it: Evade switches to it automatically every time you join.</li>
         </ul>
         <p>Profiles live in <span class="mono">config/evade/profiles/</span>, one <span class="mono">.json</span> each.</p>
@@ -265,7 +265,7 @@ nav: docs
 
       <div class="doc-sec rv" id="hud">
         <h2>HUD editor</h2>
-        <p>Open the menu and click <b>Edit HUD Layout</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
+        <p>Open the menu and click <b>HUD Editor</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
         <p>Every HUD element can be styled on its own:</p>
         <ul>
           <li><b>Background Style:</b> Evade (dark glass with an accent edge), Solid, Glass or Outline, plus <b>Background Opacity</b>. Switch <b>Background</b> off for none.</li>

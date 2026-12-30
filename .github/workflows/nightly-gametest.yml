@@ -1,6 +1,7 @@
 # Nightly in-game test: starts Minecraft with Evade (and the mods the launcher can add, from Modrinth) under a
-# virtual screen, builds a world and runs the full client gametest (about 400 checks, ~15 minutes). The PASS count
-# goes in the run summary; screenshots and the log are kept for a week. Needs no secrets.
+# virtual screen, builds a world and runs the full client gametest (about 2,500 checks) as two halves side by side.
+# Every failed check is listed, not only the first. The counts go in the run summary; screenshots and the log are
+# kept for a week. Needs no secrets.
 name: Nightly in-game test
 
 on:
@@ -15,6 +16,15 @@ jobs:
   gametest:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      fail-fast: false # one half's failure must not hide the other's
+      matrix:
+        half: [1, 2, stability]
+        include:
+          - { half: 1, flags: -Devade.half=1 }
+          - { half: 2, flags: -Devade.half=2 }
+          # Rejoining, worlds, dimensions, pack reloads, broken packs and kicks, over and over: nothing may pile up.
+          - { half: stability, flags: -Devade.stabilityonly=true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,17 +32,21 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Virtual screen and software OpenGL
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-utils libgl1-mesa-dri
+      # ffmpeg: the replay tests render videos and check them with ffprobe.
+      - name: Virtual screen, software OpenGL and ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-utils libgl1-mesa-dri ffmpeg
       - name: Mods the launcher can add (downloaded from Modrinth, never bundled)
         run: python3 scripts/fetch-test-mods.py
-      # Start-up and memory budgets compare against this machine type's recent runs (ReliabilityV25Test).
+      # Start-up and memory budgets compare against this machine type's recent runs (ReliabilityV25Test, first half).
       - uses: actions/cache@v4
+        if: matrix.half == 1
         with:
           path: build/run/clientGameTest/evade-test-budgets.json
           key: gametest-budgets-${{ github.run_id }}
           restore-keys: gametest-budgets-
       - name: Run the in-game test
+        env:
+          JAVA_TOOL_OPTIONS: ${{ matrix.flags }} -Devade.keepgoing=true
         run: |
           set -o pipefail
           xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon 2>&1 | tee gametest.log
@@ -40,9 +54,9 @@ jobs:
         if: always()
         run: |
           pass=$(grep -c '\[gametest\] PASS:' gametest.log || true)
-          fail=$(grep -m1 'FAILED:' gametest.log || true)
+          fail=$(grep -E '\[gametest\] FAIL:|AssertionError' gametest.log | cut -c1-300 | sort -u | head -40 || true)
           {
-            echo "## In-game test"
+            echo "## In-game test, part ${{ matrix.half }}"
             echo "**${pass} checks passed**"
             if [ -n "$fail" ]; then echo; echo '```'; echo "$fail"; echo '```'; fi
             grep -m1 'Start-up:' gametest.log | sed 's/.*Start-up:/Start-up:/' || true
@@ -50,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gametest-${{ github.run_number }}
+          name: gametest-${{ github.run_number }}-half${{ matrix.half }}
           retention-days: 7
           path: |
             gametest.log

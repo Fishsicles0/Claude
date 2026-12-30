@@ -197,10 +197,16 @@ public final class CaptureSource {
             }
             default -> {
                 // The Minecraft window, and nothing else.
+                List<Rectangle> mons = List.of();
+                int idx = -1;
                 if (Ffmpeg.WINDOWS && useDdagrab()) {
+                    Rectangle at = window == null ? null : window.rect();
+                    mons = Screens.duplicable();
+                    if (!mons.isEmpty()) idx = duplicationIndex(at, mons);
+                    else idx = monitorIndex(at, mons = monitors(), primaryMonitorIndex());
+                }
+                if (idx >= 0) {
                     // Desktop Duplication of the monitor Minecraft is on: captures fullscreen and is far cheaper than GDI.
-                    List<Rectangle> mons = monitors();
-                    int idx = monitorIndex(window == null ? null : window.rect(), mons, primaryMonitorIndex());
                     // ddagrab paces itself with Sleep(), which on Windows wakes on the 15.6 ms timer tick: asked for 60 fps,
                     // each 16.7 ms wait rounds up to two ticks (31 ms), so only ~32 real frames a second reached the
                     // clip and the rest were repeats (choppy motion even at 145 game FPS). Grabbing at a rate whose
@@ -212,7 +218,7 @@ public final class CaptureSource {
                     srcH = mons.get(Math.min(idx, mons.size() - 1)).height;
                     dda = true;
                 } else if (Ffmpeg.WINDOWS) {
-                    // Fallback: the Minecraft window itself, through GDI.
+                    // Fallback (or a screen on another graphics card): the Minecraft window itself, through GDI.
                     a.addAll(List.of("-f", "gdigrab", "-framerate", String.valueOf(fps), "-draw_mouse", s.captureCursor ? "1" : "0",
                             "-i", "title=" + (window != null ? window.title() : MINECRAFT_WINDOW)));
                     vf = "crop=trunc(iw/2)*2:trunc(ih/2)*2";
@@ -440,6 +446,9 @@ public final class CaptureSource {
         return r.width < 64 || r.height < 64 ? null : new Rectangle(r.x, r.y, even(r.width), even(r.height));
     }
 
+    /** Set once {@link WindowList} has failed, so that is logged one time only. */
+    private static volatile boolean directBroken;
+
     /** The Minecraft window on Windows: its exact title (what GDI capture needs) and its area in pixels, if known. */
     public record Window(String title, Rectangle rect) {}
 
@@ -470,6 +479,14 @@ public final class CaptureSource {
      */
     static Window findWindow(String text) throws IOException {
         String want = text == null || text.isBlank() ? MINECRAFT_WINDOW : text.trim();
+        try {
+            Window direct = pickWindow(WindowList.read(), want, ProcessHandle.current().pid());
+            if (direct != null) return direct;
+        } catch (Throwable t) {
+            if (!directBroken) System.err.println("[clips] couldn't list windows directly, asking PowerShell: " + t);
+            directBroken = true;
+        }
+        // Nothing found (or it didn't work): asked again the slow way before saying Minecraft isn't open.
         // Encoded, so no quoting of the script can go wrong on the way to PowerShell.
         String encoded = java.util.Base64.getEncoder().encodeToString(WINDOW_LIST.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
         String out = Ffmpeg.capture(List.of(powershell(), "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded), 15);
@@ -548,6 +565,24 @@ public final class CaptureSource {
         return fallback;
     }
 
+    /**
+     * The screen Desktop Duplication should record for a Minecraft window at {@code window}, among {@code outputs} (see
+     * {@link Screens}): the one showing most of it, the main one when its place isn't known, or -1 when it's on none of
+     * them (a screen plugged into another graphics card, which can't be recorded this way).
+     */
+    static int duplicationIndex(Rectangle window, List<Rectangle> outputs) {
+        int best = -1;
+        long bestArea = 0;
+        for (int i = 0; i < outputs.size(); i++) {
+            Rectangle o = outputs.get(i);
+            if (window == null) { if (o.contains(0, 0)) return i; continue; } // the main screen starts at 0,0
+            Rectangle x = o.intersection(window);
+            long area = x.isEmpty() ? 0 : (long) x.width * x.height;
+            if (area > bestArea) { bestArea = area; best = i; }
+        }
+        return window == null ? 0 : best;
+    }
+
     private static String powershell() {
         String root = System.getenv("SystemRoot");
         if (root != null) {
@@ -620,12 +655,7 @@ public final class CaptureSource {
 
     private static String defaultSystemAudio(Map<String, String> devices) {
         if (Ffmpeg.WINDOWS || Ffmpeg.MAC) {
-            for (Map.Entry<String, String> e : devices.entrySet()) {
-                String n = e.getKey().toLowerCase(Locale.ROOT);
-                if (n.contains("stereo mix") || n.contains("what u hear") || n.contains("virtual-audio-capturer")
-                        || n.contains("cable output") || n.contains("blackhole") || n.contains("loopback") || n.contains("wave out"))
-                    return e.getValue();
-            }
+            for (Map.Entry<String, String> e : devices.entrySet()) if (playsDesktopSound(e.getKey())) return e.getValue();
             return null;
         }
         return "@DEFAULT_MONITOR@";
@@ -636,13 +666,27 @@ public final class CaptureSource {
     }
 
     private static String defaultMic(Map<String, String> devices) {
-        if (Ffmpeg.WINDOWS || Ffmpeg.MAC) {
-            for (Map.Entry<String, String> e : devices.entrySet()) {
-                String n = e.getKey().toLowerCase(Locale.ROOT);
-                if (n.contains("microphone") || n.contains("mic")) return e.getValue();
-            }
-            return devices.isEmpty() ? null : devices.values().iterator().next();
+        return Ffmpeg.WINDOWS || Ffmpeg.MAC ? pickMic(devices) : "default";
+    }
+
+    /** Whether this input carries what the speakers play (Stereo Mix, a virtual cable) rather than a microphone. */
+    private static boolean playsDesktopSound(String device) {
+        String n = device.toLowerCase(Locale.ROOT);
+        return n.contains("stereo mix") || n.contains("what u hear") || n.contains("virtual-audio-capturer")
+                || n.contains("cable output") || n.contains("blackhole") || n.contains("loopback") || n.contains("wave out");
+    }
+
+    /**
+     * The device to use as the microphone: one called that, or else the first that could be one. Never one that carries
+     * the desktop's sound: with no microphone plugged in, that put the game's sound in the clip twice. Null if there's none.
+     */
+    static String pickMic(Map<String, String> devices) {
+        String other = null;
+        for (Map.Entry<String, String> e : devices.entrySet()) {
+            if (playsDesktopSound(e.getKey())) continue;
+            if (e.getKey().toLowerCase(Locale.ROOT).replace("microsoft", "").contains("mic")) return e.getValue();
+            if (other == null) other = e.getValue();
         }
-        return "default";
+        return other;
     }
 }

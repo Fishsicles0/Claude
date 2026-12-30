@@ -146,6 +146,16 @@ final class Screenshots {
         v.status = "Downloading Lithium 0.15.0";
         v.play = LauncherView.Play.LAUNCHED;
         save(v, out, "07-home-press-play");
+        v.signInOffered = v.signedIn = v.startedDirectly = true;
+        save(v, out, "07b-home-started-directly");
+        v.play = LauncherView.Play.IDLE;
+        save(v, out, "07c-account-signed-in");
+        v.openPopupFor("account-menu");
+        save(v, out, "07d-account-menu");
+        v.closeOverlays();
+        v.signedIn = v.startedDirectly = false;
+        { String n = v.playerName; v.playerName = null; save(v, out, "07e-account-sign-in"); v.signingIn = true; save(v, out, "07f-account-browser"); v.signingIn = false; v.playerName = n; }
+        v.signInOffered = false;
         v.play = LauncherView.Play.NO_LAUNCHER;
         save(v, out, "08-home-no-launcher");
         v.play = LauncherView.Play.ERROR;
@@ -161,6 +171,8 @@ final class Screenshots {
         v.hovered = "ver:" + GameVersions.LATEST.id();
         save(v, out, "10w-versions-latest");
         v.hovered = null;
+        v.versions.focus = GameVersions.LEGACY.id();
+        save(v, out, "10x-versions-1.8.9");
         v.versions.focus = null;
 
         // ---- instances
@@ -169,6 +181,7 @@ final class Screenshots {
         pvp.dirty = true;
         save(v, out, "10-instances");
         pvp.dirty = false;
+        { String was = pvp.mc; pvp.mc = GameVersions.LEGACY.id(); save(v, out, "10y-instances-1.8.9"); pvp.mc = was; }
         v.openModalForShots("create", "Survival");
         save(v, out, "11-instances-new");
         v.closeOverlays();
@@ -516,7 +529,11 @@ final class Screenshots {
                 new Mods.Hit("mOgUt4GM", "modmenu", "Mod Menu", "Prospector", "Adds a mod menu to view the list of mods you have installed.", 98_301_559, 0x5A6B7C));
     }
 
+    /** {@code -Devade.shots.match=<regex>}: only the shots whose whole name matches (quick checks). */
+    private static final String MATCH = System.getProperty("evade.shots.match", ".*");
+
     static void save(LauncherView v, Path dir, String name) throws Exception {
+        if (!name.matches(MATCH)) return;
         for (int i = 0; i < 40; i++) v.snapshot(1f);
         ImageIO.write(v.snapshot(Screenshots.SCALE), "png", dir.resolve(name + ".png").toFile());
     }

@@ -147,6 +147,25 @@ final class ExtraCommands {
         return null;
     }
 
+    // ---- .loadout ---------------------------------------------------------
+
+    static void loadout(String[] a) {
+        String sub = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "copy";
+        switch (sub) {
+            case "copy", "share" -> {
+                String code = EvadeClient.profiles.loadoutCode(EvadeClient.profiles.active());
+                if (code == null) throw new CommandError("Couldn't make a loadout code.");
+                Minecraft.getInstance().keyboardHandler.setClipboard(code);
+                print("Copied your loadout (mods, settings, HUD and cosmetics, " + code.length() + " characters). Keybinds stay private.");
+            }
+            case "import", "paste" -> {
+                String text = CommandManager.join(a, 2, a.length);
+                EvadeClient.profiles.importAny(text.isEmpty() ? Minecraft.getInstance().keyboardHandler.getClipboard() : text);
+            }
+            default -> throw new CommandError("Usage: .loadout [copy|import] [code]");
+        }
+    }
+
     // ---- .share / .import -------------------------------------------------
 
     static void share(String[] a) {
@@ -163,6 +182,7 @@ final class ExtraCommands {
     static void importCode(String[] a) {
         String text = CommandManager.join(a, 1, a.length);
         if (text.isEmpty()) text = Minecraft.getInstance().keyboardHandler.getClipboard();
+        if (!ModShare.looksLikeCode(text)) { EvadeClient.profiles.importAny(text); return; } // a loadout, profile, HUD or theme code
         ModShare.Result r = ModShare.apply(text, null);
         if (!r.ok()) throw new CommandError(r.error() + ".");
         print("Applied the code to §d" + r.module().getName() + "§7.");

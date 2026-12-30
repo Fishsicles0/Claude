@@ -1,4 +1,4 @@
-<div class="sim" id="sim" data-theme="obsidian" data-open="true" data-key="{{KEY:sim-mods.json}}" data-mods="/assets/mods.json?v={{MODS_KEY}}" style="--acc:#e11d2e">
+<div class="sim" id="sim" data-theme="obsidian" data-open="true" data-key="{{KEY:sim-mods.json}}" data-mods="/assets/mods.json?v={{MODS_KEY}}">
   <div class="sim-stage" id="simStage" role="region" aria-label="Try Evade's menu and HUD">
     <picture class="sim-world" aria-hidden="true">
       <source media="(max-width: 760px)" srcset="/assets/sim-world-phone.avif" type="image/avif">
@@ -27,9 +27,9 @@
         </div>
         <div class="sim-cats" id="simCats">
           <div class="cat-row" role="group" aria-label="Groups">
-            <button type="button" aria-pressed="true" data-cat="all">All</button><button type="button" aria-pressed="false" data-cat="hud">HUD</button><button type="button" aria-pressed="false" data-cat="visuals">Visuals</button><button type="button" aria-pressed="false" data-cat="mods">Controls</button><button type="button" aria-pressed="false" data-cat="server">Server-facing</button><button type="button" aria-pressed="false" data-cat="misc">Misc</button>
+            <button type="button" aria-pressed="true" data-cat="all">All</button><button type="button" aria-pressed="false" data-cat="pvp">PvP</button><button type="button" aria-pressed="false" data-cat="hud">HUD</button><button type="button" aria-pressed="false" data-cat="visuals">Visuals</button><button type="button" aria-pressed="false" data-cat="mods">Controls</button><button type="button" aria-pressed="false" data-cat="server">Server-facing</button><button type="button" aria-pressed="false" data-cat="misc">Misc</button>
           </div>
-          <label class="sim-show"><span class="sr-only">Show</span><select id="simShow"><option value="all">All</option><option value="on">On</option><option value="off">Off</option><option value="fav">Favourites</option><option value="recent">Recently modified</option></select></label>
+          <label class="sim-show"><span class="sr-only">Show</span><select id="simShow"><option value="all">All</option><option value="on">On</option><option value="off">Off</option><option value="fav">Favourites</option><option value="recent">Recently changed</option></select></label>
         </div>
         <div class="sim-body" id="simBody" role="tabpanel" aria-label="Mods" tabindex="-1">
           <div class="mcs">{{SIM_CARDS}}</div>
@@ -41,9 +41,9 @@
   </div>
   <div class="sim-bar">
     <button type="button" class="sim-key" id="simToggle" aria-expanded="true" aria-controls="simWin"><span class="kbd">Right Shift</span><span id="simToggleTxt">Close the menu</span></button>
+    <span class="sim-tn">Theme<b id="simTheme">Obsidian Dark</b></span>
     <div class="sim-themes" role="radiogroup" aria-label="Menu theme">
-      <button type="button" role="radio" aria-checked="true" data-theme-set="obsidian">Obsidian Dark</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="light">Clean Light</button>
+      <button type="button" role="radio" aria-checked="true" data-theme-set="obsidian" aria-label="Obsidian Dark" title="Obsidian Dark" style="--a:#09090b;--c:#e11d2e"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="graphite" aria-label="Graphite" title="Graphite" style="--a:#1a1c1f;--c:#3b82f6"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="slate" aria-label="Slate" title="Slate" style="--a:#1d2837;--c:#e3b341"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="midnight" aria-label="Midnight" title="Midnight" style="--a:#0d1220;--c:#e11d2e"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="crimson" aria-label="Crimson" title="Crimson" style="--a:#170608;--c:#e11d2e"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="ember" aria-label="Ember" title="Ember" style="--a:#170e09;--c:#f0802b"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="forest" aria-label="Forest" title="Forest" style="--a:#07120b;--c:#3fbf7a"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="mono" aria-label="Mono" title="Mono" style="--a:#050505;--c:#f4f4f5"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="oled" aria-label="OLED" title="OLED" style="--a:#000000;--c:#e11d2e"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="light" aria-label="Clean Light" title="Clean Light" style="--a:#f4f5f7;--c:#e11d2e"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="frost" aria-label="Frost" title="Frost" style="--a:#e6f2fd;--c:#2563eb"><i></i></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="blush" aria-label="Blush" title="Blush" style="--a:#fdebee;--c:#c7355f"><i></i></button>
     </div>
-    <p>This is the next version's menu, running in your browser. v{{VERSION}} has the same mods.</p>
   </div>
 </div>

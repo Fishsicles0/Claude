@@ -1,10 +1,17 @@
 /* The menu and HUD people can try on the home page (site-src/sim.html, sim.js). Sizes and colours follow the client. */
-.sim { --w-bg: #0d0f15; --w-side: #0a0c11; --w-card: #11141c; --w-hover: #1c202c; --w-line: rgba(255, 255, 255, .07); --w-in: #151822; --w-ctl: #232836;
-  --w-text: #f4f5f7; --w-mut: #a3a6b2; --w-faint: #868a98; --w-red: #ff5566; --w-r: 12px; position: relative; }
-.sim[data-theme="light"] { --w-bg: #f4f5f7; --w-side: #eceef2; --w-card: #fff; --w-hover: #f8f9fb; --w-line: rgba(6, 7, 10, .1); --w-in: #fff; --w-ctl: #c9cdd8;
-  --w-text: #0d0f15; --w-mut: #4b4f5c; --w-faint: #636878; --w-red: #b8142a; }
-.sim[data-theme="midnight"] { --w-bg: #0a0d16; --w-side: #0c1020; --w-card: #131a2a; --w-hover: #1a2236; --w-line: #26304a; --w-in: #0e1322; --w-ctl: #29344f; }
-.sim[data-theme="oled"] { --w-bg: #000; --w-side: #000; --w-card: #0b0b0b; --w-hover: #151515; --w-line: #222; --w-in: #050505; --w-ctl: #2a2a2a; --w-faint: #8b8b8b; }
+/* The client's own twelve themes (util/Tokens.java); sim.js picks --ink and --knob to suit the accent. */
+.sim { --w-bg: #09090b; --w-side: #070709; --w-card: #121215; --w-hover: #19191d; --w-line: rgba(255, 255, 255, .08); --w-in: #0f0f12; --w-ctl: #404043; --w-text: #fafafa; --w-mut: #a1a1aa; --w-faint: #a1a1aa; --own: #e11d2e; --w-r: 12px; --acc: var(--own); --ink: #fff; --knob: #fff; position: relative; }
+.sim[data-theme="graphite"] { --w-bg: #1a1c1f; --w-side: #141618; --w-card: #26272b; --w-hover: #2f3134; --w-line: rgba(255, 255, 255, .08); --w-in: #222427; --w-ctl: #505155; --w-text: #fafafb; --w-mut: #afb1b4; --w-faint: #afb1b4; --own: #3b82f6; }
+.sim[data-theme="slate"] { --w-bg: #1d2837; --w-side: #171f2b; --w-card: #283545; --w-hover: #313e50; --w-line: rgba(255, 255, 255, .08); --w-in: #253141; --w-ctl: #525c6a; --w-text: #f8fafe; --w-mut: #abb7c7; --w-faint: #abb7c7; --own: #e3b341; }
+.sim[data-theme="midnight"] { --w-bg: #0d1220; --w-side: #0a0e19; --w-card: #141b2c; --w-hover: #1a2236; --w-line: rgba(255, 255, 255, .08); --w-in: #121828; --w-ctl: #414755; --w-text: #f3f5f9; --w-mut: #8a93aa; --w-faint: #8a93aa; --own: #e11d2e; }
+.sim[data-theme="crimson"] { --w-bg: #170608; --w-side: #120506; --w-card: #230e10; --w-hover: #2c1617; --w-line: rgba(255, 255, 255, .08); --w-in: #1f0c0e; --w-ctl: #4f3d3f; --w-text: #fef9f9; --w-mut: #bea8a8; --w-faint: #bea8a8; --own: #e11d2e; }
+.sim[data-theme="ember"] { --w-bg: #170e09; --w-side: #120b07; --w-card: #221812; --w-hover: #2b2019; --w-line: rgba(255, 255, 255, .08); --w-in: #1f150f; --w-ctl: #4e4540; --w-text: #fcf9f8; --w-mut: #b7aba5; --w-faint: #b7aba5; --own: #f0802b; }
+.sim[data-theme="forest"] { --w-bg: #07120b; --w-side: #050e09; --w-card: #101d14; --w-hover: #17251c; --w-line: rgba(255, 255, 255, .08); --w-in: #0d1a11; --w-ctl: #3e4942; --w-text: #f8fbf9; --w-mut: #a5b2a9; --w-faint: #a5b2a9; --own: #3fbf7a; }
+.sim[data-theme="mono"] { --w-bg: #050505; --w-side: #040404; --w-card: #0e0e0e; --w-hover: #161616; --w-line: rgba(255, 255, 255, .08); --w-in: #0b0b0b; --w-ctl: #3d3d3d; --w-text: #fafafa; --w-mut: #aeaeae; --w-faint: #aeaeae; --own: #f4f4f5; }
+.sim[data-theme="oled"] { --w-bg: #000000; --w-side: #000000; --w-card: #0a0a0c; --w-hover: #121215; --w-line: rgba(255, 255, 255, .08); --w-in: #070708; --w-ctl: #39393b; --w-text: #f5f5f7; --w-mut: #8d8d96; --w-faint: #8d8d96; --own: #e11d2e; }
+.sim[data-theme="light"] { --w-bg: #f4f5f7; --w-side: #edeef0; --w-card: #ffffff; --w-hover: #e9ebf0; --w-line: rgba(13, 15, 21, .12); --w-in: #ffffff; --w-ctl: #c0c1c2; --w-text: #0d0f15; --w-mut: #5a5f6e; --w-faint: #5a5f6e; --own: #e11d2e; }
+.sim[data-theme="frost"] { --w-bg: #e6f2fd; --w-side: #dfebf5; --w-card: #fafdff; --w-hover: #e1edf8; --w-line: rgba(7, 19, 28, .12); --w-in: #fafdff; --w-ctl: #bbc0c4; --w-text: #07131c; --w-mut: #4d6071; --w-faint: #4d6071; --own: #2563eb; }
+.sim[data-theme="blush"] { --w-bg: #fdebee; --w-side: #f5e4e7; --w-card: #fffbfc; --w-hover: #f8e6e9; --w-line: rgba(27, 12, 16, .12); --w-in: #fffbfc; --w-ctl: #c4bdbf; --w-text: #1b0c10; --w-mut: #70565b; --w-faint: #70565b; --own: #c7355f; }
 .sim button { font: inherit; }
 .sim-stage { position: relative; isolation: isolate; overflow: hidden; height: clamp(600px, 56vw, 716px); border-radius: var(--r-lg); border: 1px solid var(--stroke); background: #1b2530; user-select: none; -webkit-user-select: none; }
 .sim-world img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .22s var(--ease), filter .22s; transform: scale(var(--zoom, 1)); filter: var(--grade, none); }
@@ -39,7 +46,7 @@
 .sim-cats { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 6px; }
 .sim-cats[hidden] { display: none; }
 .cat-row { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.cat-row button { flex: none; height: 44px; padding: 0 11px; border-radius: 8px; color: var(--w-mut); font-weight: 520; font-size: 13.5px; }
+.cat-row button { flex: none; min-width: 44px; height: 44px; padding: 0 11px; border-radius: 8px; color: var(--w-mut); font-weight: 520; font-size: 13.5px; }
 .cat-row button:hover { color: var(--w-text); } .cat-row button[aria-pressed="true"] { color: var(--w-text); background: var(--w-hover); box-shadow: inset 0 0 0 1px var(--w-line); }
 .sim-show select { height: 44px; max-width: 124px; padding: 0 8px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--w-mut); font: 500 13.5px var(--body); cursor: pointer; }
 .sim-show select:hover { color: var(--w-text); } .sim-show option { color: #f4f5f7; background: #151822; }
@@ -58,8 +65,8 @@
 .mc small { display: block; color: var(--w-faint); font-size: 12.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc small mark, .mc b mark { background: none; color: var(--w-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--acc); }
 .mc .sw, .sim .sw { flex: none; position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--w-ctl); transition: background .16s; }
-.sim .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); transition: transform .16s var(--ease-back); }
-.sim [aria-checked="true"] > .sw { background: var(--acc); } .sim [aria-checked="true"] > .sw::after { transform: translateX(16px); }
+.sim .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); transition: transform .16s var(--ease-back), background .16s; }
+.sim [aria-checked="true"] > .sw { background: var(--acc); } .sim [aria-checked="true"] > .sw::after { transform: translateX(16px); background: var(--knob); }
 .mc-g { flex: none; width: 44px; display: grid; place-items: center; color: var(--w-faint); border-radius: var(--w-r); } .mc-g:hover { color: var(--w-text); } .mc-g .si { transform: scale(.85); }
 .sim-none { padding: 48px 12px; text-align: center; color: var(--w-mut); } .sim-none b { display: block; color: var(--w-text); font-size: 17px; margin-bottom: 6px; }
 .sim-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--w-hover); box-shadow: inset 0 0 0 1px var(--w-line); color: var(--w-text); font-weight: 560; }
@@ -119,12 +126,18 @@ button.set-row { width: 100%; text-align: left; }
 .hp .grip { display: none; } .sim.editing .hp .grip { display: block; position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; } .hp .grip::after { content: ""; position: absolute; left: 9px; top: 9px; width: 10px; height: 10px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #06070a; }
 .snap { position: absolute; background: var(--acc); pointer-events: none; } .snap-x { top: 0; bottom: 0; width: 1px; } .snap-y { left: 0; right: 0; height: 1px; } .snap[hidden] { display: none; }
 .sim-edit { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); box-shadow: var(--shadow); } .sim-edit[hidden] { display: none; }
-.sim-edit span { padding: 0 10px; min-width: 214px; font-size: 12.5px; color: var(--w-mut); } .sim-edit button { min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 580; font-size: 14px; background: var(--w-hover); } .sim-edit .pri { background: var(--red); color: #fff; }
+.sim-edit span { padding: 0 10px; min-width: 214px; font-size: 12.5px; color: var(--w-mut); } .sim-edit button { min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 580; font-size: 14px; background: var(--w-hover); } .sim-edit .pri { background: var(--acc); color: var(--ink); }
 .sim-toast { position: absolute; right: 20px; bottom: 20px; max-width: calc(100% - 40px); padding: 12px 16px; border-radius: 10px; background: #0d0f15; color: #f4f5f7; border: 1px solid var(--stroke-2); font-size: 14px; line-height: 1.4; box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); transition: opacity .18s, transform .22s var(--ease); pointer-events: none; } .sim-toast.show { opacity: 1; transform: none; }
 
 .sim-bar { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; padding: 16px 4px 0; } .sim-bar p { margin-left: auto; color: var(--faint); font-size: 13.5px; }
 .sim-key { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--muted); font-size: 14.5px !important; } .sim-key:hover { color: var(--text); } .sim-key .kbd { padding: 5px 10px; }
-.sim-themes { display: flex; padding: 3px; border-radius: 12px; background: var(--elev); box-shadow: inset 0 0 0 1px var(--stroke); } .sim-themes button { min-height: 44px; padding: 0 14px; border-radius: 9px; color: var(--muted); font-weight: 540; font-size: 14px; } .sim-themes button[aria-checked="true"] { color: var(--text); background: var(--elev-3); }
+.sim-themes { display: flex; flex-wrap: wrap; margin: 0 -6px; } .sim-themes button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; }
+.sim-themes i, .chips .th i { display: block; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(115deg, var(--a) 50%, var(--c) 50.5%); box-shadow: 0 0 0 1px var(--stroke-2); transition: box-shadow .16s; }
+.sim-themes button:hover i { box-shadow: 0 0 0 1px var(--muted); } .sim-themes button[aria-checked="true"] i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+.sim-tn { min-width: 118px; color: var(--muted); font-size: 14.5px; } .sim-tn b { display: block; color: var(--text); font-weight: 600; }
+.chips .th { display: flex; align-items: center; gap: 9px; } .chips .th i { width: 18px; height: 18px; box-shadow: 0 0 0 1px var(--w-line); }
+.tg { display: grid; grid-template-columns: 40px 1fr auto; gap: 4px 12px; align-items: center; min-width: 206px; font-family: var(--body); } .tg i { width: 40px; height: 40px; background: url(sim-target.png) 0 0 / 87.3px 40px; image-rendering: pixelated; } .tg em { font: 500 12px var(--mono); color: #c4c7d1; }
+.tg span { grid-column: 2 / -1; display: flex; gap: 8px; } .tg u { width: 24px; height: 24px; border-radius: 4px; background: rgba(255, 255, 255, .12); } .tg .a0, .tg .a1 { background: url(sim-target.png) -44px 2px no-repeat; } .tg .a1 { background-position: -70px 0; }
 
 @media (max-width: 1000px) { .sim-win { grid-template-columns: 64px minmax(0, 1fr); } .sim-side button { font-size: 0; gap: 0; padding: 0; justify-content: center; } }
 @media (max-width: 760px) {
@@ -139,6 +152,6 @@ button.set-row { width: 100%; text-align: left; }
   .wd { grid-template-columns: minmax(0, 1fr); } .wd-look { position: static; display: grid; grid-template-columns: 96px 1fr; gap: 0 12px; text-align: left; align-items: center; } .wd-look img { width: 96px; height: 96px; margin: 0; grid-row: span 3; }
   .set-row select, .set-row input[type="text"] { max-width: 150px; font-size: 16px; }
   .sim-edit { left: 8px; right: 8px; bottom: 8px; transform: none; } .sim-edit span { flex: 1; min-width: 0; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
-  .hp { font-size: 12px; padding: 7px 9px; } .ar, .cd { min-width: 136px; gap: 5px; } .mk::before { height: 56px; } .sim-toast { left: 16px; right: 16px; bottom: auto; top: 16px; max-width: none; } .sim-bar { padding: 12px 0 0; gap: 10px 8px; } .sim-bar p { padding: 0 8px; } .sim-bar p { margin: 0; } .sim-bar .kbd { display: none; } .sim-key { padding: 0 14px; border-radius: 10px; background: var(--elev-2); color: var(--text); }
+  .hp { font-size: 12px; padding: 7px 9px; } .ar, .cd { min-width: 136px; gap: 5px; } .mk::before { height: 56px; } .sim-toast { left: 16px; right: 16px; bottom: auto; top: 16px; max-width: none; } .sim-bar { padding: 12px 0 0; gap: 10px 8px; } .sim-bar p { padding: 0 8px; } .sim-bar p { margin: 0; } .sim-bar .kbd { display: none; } .sim-themes { width: 100%; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; } .sim-key { padding: 0 14px; border-radius: 10px; background: var(--elev-2); color: var(--text); }
 }
-@media (max-width: 400px) { .sim-themes button { padding: 0 11px; font-size: 13.5px; } .sim-key { padding: 0 12px; font-size: 13.5px !important; } }
+@media (max-width: 400px) { .sim-key { padding: 0 12px; font-size: 13.5px !important; } }

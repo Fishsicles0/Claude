@@ -389,7 +389,8 @@ public final class Placeholders {
         };
         if (!known) return null;
         if (p == null || w == null) return "-";
-        boolean hidden = p.isReducedDebugInfo();
+        // Streamer Mode: a custom text widget must not give away what the Coordinates widget hides.
+        boolean hidden = p.isReducedDebugInfo() || net.evadeclient.module.misc.StreamerMode.hidesCoordinates();
         switch (name) {
             case "x": return hidden ? "?" : Integer.toString(Mth.floor(p.getX()));
             case "y": return hidden ? "?" : Integer.toString(Mth.floor(p.getY()));
@@ -485,7 +486,7 @@ public final class Placeholders {
             if (entry.isLan()) return "LAN World";
             // Streamer Mode: the name from your server list, never the address.
             if (net.evadeclient.module.misc.StreamerMode.hidesServerAddress())
-                return entry.name == null || entry.name.isBlank() ? "Multiplayer" : entry.name.strip();
+                return net.evadeclient.module.misc.StreamerMode.serverName(entry, "Multiplayer");
             String a = entry.ip == null ? "" : entry.ip.strip();
             if (a.endsWith(":25565")) a = a.substring(0, a.length() - 6);
             return a.isEmpty() ? "Multiplayer" : a;

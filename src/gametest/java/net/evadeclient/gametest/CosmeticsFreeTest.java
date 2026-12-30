@@ -125,7 +125,9 @@ public final class CosmeticsFreeTest {
         ctx.runOnClient(c -> Cosmetics.get().setEnabled(true));
         ctx.waitTicks(5);
         long me = count("GET me");
-        check(me == 1, "Cosmetics: turning the mod on asks for your cosmetics once " + CALLS);
+        // the cape picked while the mod was off is sent now, and the answer to that is asked for once
+        check(List.copyOf(CALLS).equals(List.of("GET me", "POST equip", "GET me")),
+                "Cosmetics: turning the mod on asks for your cosmetics once and saves what you picked meanwhile " + CALLS);
         ctx.waitTicks(60);
         check(count("GET me") == me, "Cosmetics: no timed /me poll while the mod is on " + CALLS);
 

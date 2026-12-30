@@ -33,12 +33,15 @@ public abstract class ClientWorldParticlesMixin {
         if (perf != null && perf.skipParticle(effect, x, y, z)) ci.cancel();
     }
 
+    //#if MC1218
+    //#else
     /** Particles "Hide Explosions": also skip the debris cloud an explosion throws out (hundreds of puffs a tick). */
     @Inject(method = "trackExplosionEffects", at = @At("HEAD"), cancellable = true)
     private void evade$hideExplosionDebris(Vec3 center, float radius, int blockCount, WeightedList<ExplosionParticleInfo> particles,
                                            CallbackInfo ci) {
         if (Particles.hidesExplosions()) ci.cancel();
     }
+    //#endif
 
     /** Particles "Hide Mining Particles": no cracks fly off the block you're breaking (the crack overlay stays). */
     //#if MC26

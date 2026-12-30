@@ -26,7 +26,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
  */
 public class TitleScreenModule extends Module {
     public final BooleanSetting lastServerButton = add(new BooleanSetting("Last Server Button", true)
-            .describe("A button that joins the last server you played on again, in one click."));
+            .describe("On small windows, a button that joins the last server you played on. Bigger ones list your recent servers."));
     public final net.evadeclient.setting.ModeSetting background = add(new net.evadeclient.setting.ModeSetting("Background", "Panorama",
             "Panorama", "Evade Animated", "Evade Grid", "Solid Color", "Custom Image")
             .describe("Behind the menu: the game’s panorama, Evade’s animated or plain backdrop, one colour, or your own picture."));
@@ -44,21 +44,23 @@ public class TitleScreenModule extends Module {
     public final BooleanSetting blur = add(new BooleanSetting("Blur Panorama", false)
             .describe("Softens the panorama with the game’s menu blur (its strength is Menu Background Blur in Accessibility)."));
     public final BooleanSetting sidePanels = add(new BooleanSetting("Side Panels", true)
-            .describe("Cards beside the buttons on wide screens: your account, servers to continue on and what’s new in Evade."));
+            .describe("Beside and under the buttons when there’s room: you and your friends, what’s new, your look and your recent servers."));
     public final BooleanSetting serverStatus = add(new BooleanSetting("Server Status", true)
-            .describe("Pings the servers in Continue playing for players online and ping, like the server list does."));
+            .describe("Pings your recent servers for players online and ping, like the server list does."));
     public final BooleanSetting serverList = add(new BooleanSetting("Evade Server List", true)
             .describe("Multiplayer opens Evade's server list: search, sort by ping or players, favourites on top. Off: the game's list."));
+    public final BooleanSetting pauseMenu = add(new BooleanSetting("Evade Pause Menu", true)
+            .describe("The Escape menu in the same look, down the left so the game stays in view. Every button is still there. Off: the game's layout."));
     public final BooleanSetting showVersion = add(new BooleanSetting("Show Version", true)
             .describe("Minecraft and Evade versions in the bottom corner."));
     public final BooleanSetting embers = add(new BooleanSetting("Drifting Embers", true)
-            .describe("Soft red embers drifting slowly up over the background."));
+            .describe("Soft motes of light drifting slowly up over the background."));
     public final BooleanSetting parallax = add(new BooleanSetting("Parallax", true)
             .describe("The panorama and embers shift gently with your mouse, for a sense of depth."));
     public final BooleanSetting cosmeticsPreview = add(new BooleanSetting("Wardrobe Preview", true)
-            .describe("On wide screens, a small turning preview of you in your equipped cosmetics, with a Wardrobe button."));
+            .describe("When there’s room, you in your equipped cosmetics beside the buttons, with a Wardrobe button."));
     public final BooleanSetting friendsOnline = add(new BooleanSetting("Friends Online", true)
-            .describe("Shows which of your Evade friends are online on the account card (when Friends is on)."));
+            .describe("Shows which of your Evade friends are online, under your name (when Friends is on)."));
     public final net.evadeclient.setting.ModeSetting effects = add(new net.evadeclient.setting.ModeSetting("Menu Effects", "Auto",
             "Auto", "Full", "Light")
             .describe("Light draws fewer layers, embers and a still preview for weaker graphics. Auto picks Light on built-in graphics."));
@@ -161,7 +163,7 @@ public class TitleScreenModule extends Module {
             m.setEnabled(true);
             // It was off in that config (the old default, or your choice): say so once, with the way back.
             net.evadeclient.util.Notifications.push("Title Screen",
-                    "Meet the new Evade main menu. Prefer the vanilla one? Turn off Title Screen in the Evade menu.",
+                    "This is Evade’s main menu. For the vanilla one, turn off Title Screen in the Evade menu.",
                     net.evadeclient.util.Notifications.Level.INFO, 12_000);
         }
         if (EvadeClient.config != null) EvadeClient.config.save();

@@ -206,6 +206,9 @@ public final class ReplayFile {
             zip.putNextEntry(s);
             Files.copy(stream, zip);
             zip.closeEntry();
+        } catch (IOException e) {
+            try { Files.deleteIfExists(tmp); } catch (IOException ignored) {} // a full disk: don't leave half a replay on it
+            throw e;
         }
         Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }

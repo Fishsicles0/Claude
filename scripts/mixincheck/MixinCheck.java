@@ -45,6 +45,7 @@ public class MixinCheck {
                 checked++;
                 if (findField(target, strip(f.name, sh), null) == null)
                     report(where, "@Shadow field " + f.name + " not in " + target);
+                else if (findField(target, strip(f.name, sh), f.desc) == null) report(where, "@Shadow field " + f.name + " isn't a " + f.desc + " in " + target);
             }
         }
         for (MethodNode m : mx.methods) {
@@ -55,16 +56,22 @@ public class MixinCheck {
                     checked++;
                     String n = strip(m.name, an);
                     if (findMethod(target, n, m.desc) == null && findMethod(target, n, null) == null) report(where, "@Shadow method " + n + m.desc + " not in " + target);
+                    else if (findMethod(target, n, m.desc) == null) report(where, "@Shadow method " + n + " has other arguments than " + m.desc + " in " + target);
                 } else if (d.equals("Lorg/spongepowered/asm/mixin/gen/Accessor;")) {
                     checked++;
                     String n = (String) val(an, "value");
                     if (n == null) n = derive(m.name);
                     if (findField(target, n, null) == null) report(where, "@Accessor " + n + " not in " + target);
+                    else {
+                        String t = m.desc.startsWith("()") ? m.desc.substring(2) : m.desc.substring(1, m.desc.indexOf(')'));
+                        if (findField(target, n, t) == null) report(where, "@Accessor " + n + " isn't a " + t + " in " + target);
+                    }
                 } else if (d.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;")) {
                     checked++;
                     String n = (String) val(an, "value");
                     if (n == null) n = derive(m.name);
                     if (findMethod(target, n, null) == null) report(where, "@Invoker " + n + " not in " + target);
+                    else if (!n.equals("<init>") && findMethod(target, n, m.desc) == null) report(where, "@Invoker " + n + " has other arguments than " + m.desc + " in " + target);
                 } else {
                     Object meth = val(an, "method");
                     if (!(meth instanceof List<?> ml)) continue;
@@ -98,7 +105,7 @@ public class MixinCheck {
             if (tgt == null || tgt.isEmpty() || value == null) continue;
             if (!(value.equals("INVOKE") || value.equals("FIELD") || value.equals("INVOKE_ASSIGN") || value.equals("NEW"))) continue;
             checked++;
-            if (value.equals("NEW")) { String cls = tgt.startsWith("L") ? tgt.substring(1, tgt.length() - (tgt.endsWith(";") ? 1 : 0)) : tgt; if (cls.contains("(")) continue; if (!classes.containsKey(cls) && !cls.startsWith("java/")) report(where, "@At NEW " + tgt); continue; }
+            if (value.equals("NEW")) { String cls = tgt.startsWith("L") ? tgt.substring(1, tgt.length() - (tgt.endsWith(";") ? 1 : 0)) : tgt; if (cls.contains("(")) continue; if (!classes.containsKey(cls) && !cls.startsWith("java/") && !cls.startsWith("org/joml/")) report(where, "@At NEW " + tgt); continue; }
             int semi = tgt.indexOf(';');
             if (!tgt.startsWith("L") || semi < 0) continue;
             String owner = tgt.substring(1, semi), rest = tgt.substring(semi + 1);
@@ -146,13 +153,16 @@ public class MixinCheck {
         String kind = an.desc.substring(an.desc.lastIndexOf('/') + 1).replace(";", "");
         if (kind.equals("Inject")) {
             Type[] tp = Type.getArgumentTypes(target.desc);
-            if (hp.length == 1) return; // CallbackInfo only
+            if (hp.length == 1 || hp.length > 1 && hp[0].getClassName().contains(".callback.CallbackInfo")) return; // CallbackInfo only (or then locals)
             for (int i = 0; i < tp.length; i++) {
                 if (i >= hp.length || !hp[i].equals(tp[i])) {
                     report(where, "@Inject " + h.name + h.desc + " doesn't take " + target.name + target.desc + "'s arguments");
                     return;
                 }
             }
+            // what follows the target's arguments starts with the callback: anything else is an argument the target lost
+            if (hp.length > 0 && (hp.length <= tp.length || !hp[tp.length].getClassName().contains(".callback.CallbackInfo")))
+                report(where, "@Inject " + h.name + h.desc + " takes more than " + target.name + target.desc + "'s arguments");
         } else if (kind.equals("WrapOperation")) {
             for (Object at : atList(an)) {
                 AnnotationNode a = (AnnotationNode) at;

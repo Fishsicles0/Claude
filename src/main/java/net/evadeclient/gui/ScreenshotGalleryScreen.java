@@ -336,7 +336,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
             y += Math.round((1 - a) * 8);
             int index = i;
             try {
-                Surface.card(kit, "card:" + s.file(), x, y, x + cardW, y + cardH, false, !overlay && Motion.decorative(),
+                Surface.card(kit, "card:" + s.file(), x, y, x + cardW, y + cardH, false,
                         overlay ? null : () -> openView(index));
                 Paint.rect(ctx, x + 4, y + 4, x + cardW - 4, y + 4 + thumbH, Tokens.R_SM, 0xFF000000);
                 Tex t = thumb(s);
@@ -355,7 +355,6 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                 kit.textCentredY(ellipsize(s.name(), Role.STRONG, cardW - 16), x + 8, y + thumbH + 16, Tokens.N950, Role.STRONG);
                 kit.textCentredY(ellipsize(when(s) + "  ·  " + size(s.size()), Role.SMALL, cardW - 16), x + 8, y + thumbH + 28, Tokens.N700, Role.SMALL);
             } finally {
-                Surface.endCard(kit);
                 Theme.fade = f;
             }
         }

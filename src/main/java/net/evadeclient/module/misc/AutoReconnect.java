@@ -345,6 +345,12 @@ public class AutoReconnect extends Module {
         });
     }
 
+    /** The server as shown on screen: its server list name instead of the address while Streamer Mode hides addresses. */
+    private static String where() {
+        if (!StreamerMode.hidesServerAddress()) return last.ip;
+        return last.name == null || last.name.isBlank() || last.name.strip().equalsIgnoreCase(last.ip.strip()) ? "the server" : last.name.strip();
+    }
+
     /** The countdown (or why there isn't one) drawn on the disconnect screen. */
     public static void renderOverlay(GuiGraphics ctx, int width) {
         AutoReconnect ar = instance();
@@ -356,7 +362,7 @@ public class AutoReconnect extends Module {
         int color = 0xFFAAAAAA;
         float bar = -1;
         if (force) {
-            s = "Reconnecting to " + last.ip + "…";
+            s = "Reconnecting to " + where() + "…";
             color = ar.countdownColor.get();
         } else if (skipReason != null) {
             s = "Auto reconnect skipped: " + skipReason;
@@ -368,7 +374,7 @@ public class AutoReconnect extends Module {
             if (disconnectedAt < 0 || ar.countdownStyle.is("Hidden")) return;
             long wait = ar.waitMillis();
             long left = Math.max(0, wait - (System.currentTimeMillis() - disconnectedAt));
-            s = "Reconnecting to " + last.ip + " in " + String.format(Locale.ROOT, "%.1f", left / 1000.0) + "s"
+            s = "Reconnecting to " + where() + " in " + String.format(Locale.ROOT, "%.1f", left / 1000.0) + "s"
                     + (attempts > 0 ? " (attempt " + (attempts + 1) + (max > 0 ? "/" + max : "") + ")" : "");
             color = ar.countdownColor.get();
             if (ar.countdownStyle.is("Text + Bar")) bar = wait <= 0 ? 0 : Math.min(1f, left / (float) wait);
@@ -395,15 +401,16 @@ public class AutoReconnect extends Module {
         String name = value.substring(0, bar).strip();
         if (address.isEmpty() || !ServerAddress.isValidAddress(address)) return;
         if (name.isEmpty()) name = address;
+        String serverName = name;
+        if (StreamerMode.hidesServerAddress()) name = StreamerMode.serverName(new ServerData(name, address, ServerData.Type.OTHER), "last server");
         Minecraft mc = EvadeClient.mc();
         Font tr = mc.font;
         String prefix = "Rejoin ";
         int room = TITLE_W - 8 - tr.width(prefix);
         String shown = tr.width(name) <= room ? name : tr.plainSubstrByWidth(name, room - tr.width("…")).strip() + "…";
-        String serverName = name;
         Screens.getButtons(screen).add(Button.builder(Component.literal(prefix + shown), b -> rejoin(screen, mc, serverName, address))
                 .bounds(TITLE_X, TITLE_Y, TITLE_W, 20)
-                .tooltip(Tooltip.create(Component.literal("Join " + serverName + " (" + address + ") again"))).build());
+                .tooltip(Tooltip.create(Component.literal(StreamerMode.hidesServerAddress() ? "Join your last server again" : "Join " + serverName + " (" + address + ") again"))).build());
     }
 
     /** Connects to {@code address}, with its server list entry (and resource pack choice) when it has one. */

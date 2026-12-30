@@ -133,11 +133,14 @@ public class CooldownHud extends HudElementModule {
     /** Each cooldown active last tick and its full length in ticks, to spot the ones that just finished. */
     private Map<Identifier, Integer> lastTotals = Map.of();
     /** The player the state here belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private LocalPlayer lastPlayer;
+    private final net.evadeclient.util.Held<LocalPlayer> lastPlayer = new net.evadeclient.util.Held<>();
     private final Map<Identifier, ItemStack> iconCache = new LinkedHashMap<>();
     /** Each effect's longest duration since it was (re)applied, so its bar runs from full to empty. */
     private final Map<Holder<MobEffect>, Integer> maxSeen = new HashMap<>();
     private final Map<Holder<MobEffect>, Integer> effectLast = new HashMap<>();
+
+    @Override
+    protected int extraPad() { return 2; }
 
     public CooldownHud() {
         super("Cooldowns", "Timers for pearls, wind charges, spears, gapples and more.", CENTER, DEFAULT_Y);
@@ -175,7 +178,7 @@ public class CooldownHud extends HudElementModule {
     private void forget() {
         lastTotals = Map.of();
         justReady.clear();
-        lastPlayer = null;
+        lastPlayer.set(null);
         iconCache.clear();
         maxSeen.clear();
         effectLast.clear();
@@ -188,9 +191,9 @@ public class CooldownHud extends HudElementModule {
         LocalPlayer p = mc.player;
         if (p == null) return;
         Map<Identifier, Cooldowns.Cooldown> active = Cooldowns.activeCached();
-        if (p != lastPlayer) {
+        if (p != lastPlayer.get()) {
             // A new player entity: cooldowns that vanished went with the old one, they didn't finish.
-            lastPlayer = p;
+            lastPlayer.set(p);
             lastTotals = totals(active);
             justReady.clear();
             iconCache.clear();
@@ -400,7 +403,7 @@ public class CooldownHud extends HudElementModule {
         var tr = mc.font;
         width = rowWidth.getInt();
         height = rows.size() * 20 + 3;
-        if (background.get()) HudDraw.panel(ctx, left, top, width, height);
+        if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int y = top + 3;
         for (Row r : rows) {
             boolean dim = r.expiring && blinkOff;
@@ -408,8 +411,8 @@ public class CooldownHud extends HudElementModule {
             Component label = HudDraw.styled(label(r), smooth);
             int lw = tr.width(label);
             Component name = HudDraw.styled(HudDraw.trim(r.name, width - 30 - lw, smooth), smooth);
-            ctx.drawString(tr, name, left + 22, y + 1, r.ready() ? ColorUtil.TEXT : textColor(r, ColorUtil.TEXT, dim));
-            ctx.drawString(tr, label, left + width - 4 - lw, y + 1, textColor(r, ColorUtil.TEXT, dim));
+            net.evadeclient.hud.HudDraw.text(ctx, tr, name, left + 22, y + 1, r.ready() ? ColorUtil.TEXT : textColor(r, ColorUtil.TEXT, dim), true);
+            net.evadeclient.hud.HudDraw.text(ctx, tr, label, left + width - 4 - lw, y + 1, textColor(r, ColorUtil.TEXT, dim), true);
             if (!r.ready()) HudDraw.bar(ctx, left + 22, y + 12, width - 26, 3, fraction(r, partial), barColor(r, partial));
             y += 20;
         }
@@ -422,14 +425,14 @@ public class CooldownHud extends HudElementModule {
         for (Row r : rows) textW = Math.max(textW, HudDraw.width(stable(label(r)), smooth));
         width = 22 + Math.max(textW, 20) + 4;
         height = rows.size() * 18 + 4;
-        if (background.get()) HudDraw.panel(ctx, left, top, width, height);
+        if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int y = top + 3;
         for (Row r : rows) {
             boolean dim = r.expiring && blinkOff;
             if (!dim) drawIcon(ctx, r, left + 3, y);
             Component label = HudDraw.styled(label(r), smooth);
             int lw = tr.width(label);
-            ctx.drawString(tr, label, left + width - 4 - lw, y + 2, textColor(r, ColorUtil.TEXT, dim));
+            net.evadeclient.hud.HudDraw.text(ctx, tr, label, left + width - 4 - lw, y + 2, textColor(r, ColorUtil.TEXT, dim), true);
             if (!r.ready()) HudDraw.bar(ctx, left + 22, y + 12, width - 26, 3, fraction(r, partial), barColor(r, partial));
             y += 18;
         }
@@ -439,7 +442,7 @@ public class CooldownHud extends HudElementModule {
     private void renderIcons(GuiGraphics ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
         width = rows.size() * 18 + 4;
         height = 30;
-        if (background.get()) HudDraw.panel(ctx, left, top, width, height);
+        if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             int x = left + 3 + i * 18, y = top + 3;

@@ -146,8 +146,13 @@ public final class MapStore {
             if (world != null) leave(false, !blocked());
             return;
         }
-        if (mc.level != world) enter(mc.level);
+        if (mc.level != world) {
+            if (!connected()) return; // disconnecting: the world is about to go, don't start mapping it again
+            enter(mc.level);
+        }
+        boolean saved = persist;
         persist = mapping && WorldMap.saveToDisk() && exploredAllowed();
+        if (persist && !saved) adoptDisk();
         long start = System.nanoTime();
         drainResults();
         if (mapping) sampleQueued(start);
@@ -155,6 +160,16 @@ public final class MapStore {
         enforceMemory();
         statNanos += System.nanoTime() - start;
         statTicks++;
+    }
+
+    private static boolean connected() {
+        var c = mc.getConnection();
+        return c != null && c.getConnection().isConnected();
+    }
+
+    /** You left the world: save and forget it, so neither the map nor the world stays in memory at the title screen. */
+    public static void worldLeft() {
+        if (world != null || !regions.isEmpty()) leave(false, !blocked());
     }
 
     /** A new world or dimension: save the old one, then start on this one with every chunk already loaded queued. */
@@ -324,6 +339,15 @@ public final class MapStore {
         } catch (IOException e) {
             EvadeClient.LOG.warn("World Map: couldn't list {}", dir, e);
         }
+    }
+
+    /**
+     * Saving came on while in the world (Save To Disk ticked, or the server allows the map again): merge the regions
+     * mapped so far with the ones saved earlier, or the next save would write over them with only this visit's chunks.
+     */
+    private static void adoptDisk() {
+        listDisk();
+        for (MapRegion reg : regions.values()) if (!reg.loading && onDisk.contains(regionKey(reg.rx, reg.rz))) load(reg);
     }
 
     private static Path file(Path d, int rx, int rz) { return d.resolve("r." + rx + "." + rz + ".evmap"); }

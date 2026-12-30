@@ -9,6 +9,7 @@ import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.EmptyState;
 import net.evadeclient.gui.kit.Paint;
+import net.evadeclient.gui.kit.PingBars;
 import net.evadeclient.gui.kit.Segmented;
 import net.evadeclient.gui.title.TitleArt;
 import net.evadeclient.util.Icons;
@@ -37,7 +38,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.network.EventLoopGroupHolder;
-import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,7 +63,6 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     private static final List<String> SORTS = List.of("Your order", "Ping", "Players", "Name");
     private static final ExecutorService PINGS = Executors.newFixedThreadPool(3, new ThreadFactoryBuilder()
             .setNameFormat("Evade Server Pinger #%d").setDaemon(true).build());
-    private static final Identifier UNKNOWN = Identifier.withDefaultNamespace("textures/misc/unknown_server.png");
     private static String sort = SORTS.get(0);
     private static final String NO_PROFILE = "No profile";
 
@@ -80,6 +79,63 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     /** Test hook: how many rows the list shows now. */
     public int lastShown;
 
+    /**
+     * The first line of a server's message of the day, in Evade's font with the server's own colours (made readable on
+     * the theme). Cut into runs of one colour once, then drawn from that until the message, width or theme changes.
+     */
+    private static final class Motd {
+        private record Run(String text, int color, int x) {}
+
+        private Component of;
+        private int room, ground;
+        private List<Run> runs = List.of();
+
+        void draw(GuiGraphics ctx, net.minecraft.client.gui.Font font, Component motd, int x, float mid, int room, boolean smooth) {
+            if (motd != of || room != this.room || ground != Tokens.N100) {
+                of = motd;
+                this.room = room;
+                ground = Tokens.N100;
+                build(ctx, font, smooth);
+            }
+            int y = Math.round(net.evadeclient.util.UiFont.centredY(Role.SMALL, mid, smooth));
+            for (Run r : runs) net.evadeclient.util.UiFont.draw(ctx, font, r.text, x + r.x, y, r.color, Role.SMALL, smooth);
+        }
+
+        private void build(GuiGraphics ctx, net.minecraft.client.gui.Font font, boolean smooth) {
+            List<Run> out = new ArrayList<>();
+            StringBuilder sb = new StringBuilder();
+            int[] color = {Tokens.N800}, x = {0};
+            boolean[] started = {false};
+            Runnable flush = () -> {
+                if (sb.isEmpty() || x[0] >= room) return;
+                String t = sb.toString();
+                sb.setLength(0);
+                int w = net.evadeclient.util.UiFont.width(ctx, font, t, Role.SMALL, smooth);
+                while (x[0] + w > room && !t.isEmpty()) {
+                    t = t.substring(0, t.offsetByCodePoints(t.length(), -1));
+                    w = net.evadeclient.util.UiFont.width(ctx, font, t, Role.SMALL, smooth);
+                }
+                if (!t.isEmpty()) out.add(new Run(t, color[0], x[0]));
+                x[0] += w;
+            };
+            net.minecraft.util.StringDecomposer.iterateFormatted(of, net.minecraft.network.chat.Style.EMPTY, (i, style, cp) -> {
+                if (cp == '\n') return !started[0];
+                if (!started[0] && Character.isWhitespace(cp)) return true; // centred with spaces for the game's font
+                started[0] = true;
+                int c = style.getColor() == null ? Tokens.N800 : Tokens.readable(0xFF000000 | style.getColor().getValue());
+                if (Tokens.contrast(c, Tokens.N100) < Tokens.TEXT_CONTRAST) c = Tokens.N800; // white on paper, black on black
+                if (c != color[0]) {
+                    flush.run();
+                    color[0] = c;
+                }
+                sb.appendCodePoint(cp);
+                return true;
+            });
+            flush.run();
+            runs = out;
+        }
+    }
+
     /** One server: its entry, favicon texture and when it was pinged. */
     private static final class Row {
         final ServerData info;
@@ -88,6 +144,17 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         byte[] uploaded;
         boolean hasIcon;
         long pingedAt;
+        final Motd motd = new Motd();
+        private String initial, initialOf;
+
+        String initial() {
+            String n = name().strip();
+            if (!n.equals(initialOf)) {
+                initialOf = n;
+                initial = n.isEmpty() ? "?" : new String(Character.toChars(Character.toUpperCase(n.codePointAt(0))));
+            }
+            return initial;
+        }
 
         Row(ServerData info, int index, FaviconTexture icon) {
             this.info = info;
@@ -95,7 +162,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             this.icon = icon;
         }
 
-        String name() { return info.name == null || info.name.isBlank() ? info.ip : info.name; }
+        String name() { return net.evadeclient.module.misc.StreamerMode.serverName(info, "Server"); }
     }
 
     public ServerBrowserScreen(Screen parent) {
@@ -119,12 +186,14 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     protected String subtitle() {
         int n = list == null ? 0 : list.size(), online = 0;
         for (Row r : rows.values()) if (r.info.state() == ServerData.State.SUCCESSFUL) online++;
-        return n == 0 ? "Your multiplayer servers" : n + " server" + (n == 1 ? "" : "s") + (online > 0 ? " · " + online + " online" : "");
+        return n == 0 ? "Your multiplayer servers" : n + " server" + (n == 1 ? "" : "s") + (online > 0 ? ", " + online + " online" : "");
     }
 
     @Override
     protected void init() {
         super.init();
+        var title = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class);
+        if (title != null) recent = title.recentServerEntries();
         if (list == null) load();
         else pingAll(false);
         if (lanDetector == null) {
@@ -277,7 +346,32 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
 
     // ------------------------------------------------------------------ what shows
 
+    /** The address as shown on screen (Streamer Mode can keep it off your stream). */
+    private static String shownAddress(ServerData s) {
+        return net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Address hidden by Streamer Mode" : s.ip;
+    }
+
     private static boolean favourite(ServerData s) { return MenuState.isFavouriteServer(s.ip); }
+
+    /** 0 favourites, 1 joined lately (only in your own order, with nothing searched), 2 the rest. */
+    private int group(Row r) {
+        if (favourite(r.info)) return 0;
+        return sort.equals(SORTS.get(0)) && search.isBlank() && recentAt(r.info) >= 0 ? 1 : 2;
+    }
+
+    /** Whether the list is split into groups at all (one plain list needs no heading). */
+    private boolean grouped() {
+        for (Row r : order) if (group(r) != 2) return true;
+        return false;
+    }
+
+    /** The servers joined lately, newest first (read once per visit). */
+    private List<String[]> recent = List.of();
+
+    private int recentAt(ServerData s) {
+        for (int i = 0; i < Math.min(3, recent.size()); i++) if (recent.get(i)[1].equalsIgnoreCase(s.ip)) return i;
+        return -1;
+    }
 
     /** The rows that match the search, favourites first, then in the chosen order. */
     private List<Row> shown() {
@@ -298,7 +392,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             case "Name" -> Comparator.comparing((Row r) -> r.name().toLowerCase(Locale.ROOT));
             default -> Comparator.comparingInt(r -> r.index);
         };
-        out.sort(Comparator.comparing((Row r) -> !favourite(r.info)).thenComparing(by).thenComparingInt(r -> r.index));
+        out.sort(Comparator.comparingInt(this::group).thenComparingInt(r -> group(r) == 1 ? recentAt(r.info) : 0).thenComparing(by).thenComparingInt(r -> r.index));
         return out;
     }
 
@@ -326,23 +420,23 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             boolean none = search.isBlank();
             int h = EmptyState.draw(kit, "empty", cx + cw / 2, y + 30, none ? "server" : "search",
                     none ? "No servers yet" : "Nothing matches “" + search.strip() + "”",
-                    none ? "Add a server by its address to see who's online and join in one click." : "Try part of the name or the address.",
+                    none ? "Add one by its address to see who’s online and join in one click." : "Try part of the name or the address.",
                     none ? "Add server" : null, this::add);
             y += h + 60;
             return renderLan(ctx, y, mx, my) - top;
         }
-        int favs = 0;
-        for (Row r : order) if (favourite(r.info)) favs++;
-        int i = 0;
+        // Favourites, then the servers you joined last, then the rest: each server shows once.
+        int i = 0, group = -1;
         for (Row r : order) {
-            if (i == 0 && favs > 0) {
-                if (inView(y, 20)) section("FAVOURITES", String.valueOf(favs), cx, y - 2);
-                y += 20;
+            int g = group(r);
+            if (g != group && grouped()) {
+                int n = 0;
+                for (Row o : order) if (group(o) == g) n++;
+                int lead = group < 0 ? 0 : 6;
+                if (inView(y, 20 + lead)) section(g == 0 ? "Favourites" : g == 1 ? "Jump back in" : "All servers", String.valueOf(n), cx, y - 2 + lead);
+                y += 20 + lead;
             }
-            if (i == favs && favs > 0) {
-                if (inView(y, 20)) section("ALL SERVERS", String.valueOf(order.size() - favs), cx, y + 4);
-                y += 26;
-            }
+            group = g;
             if (inView(y, ROW_H)) {
                 float a = enter(i), fd = Theme.fade;
                 Theme.fade = fd * a;
@@ -357,7 +451,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     /** Worlds opened to LAN on this network (found the way the game's list finds them); returns the y below. */
     private int renderLan(GuiGraphics ctx, int y, int mx, int my) {
         if (lan.isEmpty()) return y;
-        if (inView(y, 20)) section("ON YOUR NETWORK", String.valueOf(lan.size()), cx, y + 4);
+        if (inView(y, 20)) section("On your network", String.valueOf(lan.size()), cx, y + 4);
         y += 26;
         for (LanServer l : lan) {
             if (inView(y, ROW_H)) {
@@ -416,15 +510,21 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         // Favicon.
         int fx = sx + 20, fy = Math.round(mid - FAV / 2f);
         Paint.rect(ctx, fx - 1, fy - 1, fx + FAV + 1, fy + FAV + 1, Tokens.R_XS, Tokens.N100);
-        ctx.blit(RenderPipelines.GUI_TEXTURED, r.hasIcon ? r.icon.textureLocation() : UNKNOWN, fx, fy, 0, 0, FAV, FAV, 64, 64, 64, 64,
-                Theme.fa(0xFFFFFFFF));
+        if (r.hasIcon) {
+            ctx.blit(RenderPipelines.GUI_TEXTURED, r.icon.textureLocation(), fx, fy, 0, 0, FAV, FAV, 64, 64, 64, 64, Theme.fa(0xFFFFFFFF));
+        } else {
+            // No picture from the server: its first letter, as on the main menu.
+            String letter = r.initial();
+            kit.textCentredY(letter, fx + (FAV - width(letter, Role.TITLE)) / 2, mid, Tokens.N800, Role.TITLE);
+        }
 
         // Right side: players, ping, and Join on hover / focus / selection.
         int right = cx + cw - 10;
-        boolean showJoin = h > 0.02f || focus || sel;
+        boolean quick = group(r) == 1; // joined lately: Join is always there
+        boolean showJoin = h > 0.02f || focus || sel || quick;
         if (showJoin) {
             float fd = Theme.fade;
-            Theme.fade = fd * Math.max(h, focus || sel ? 1f : 0f);
+            Theme.fade = fd * Math.max(h, focus || sel || quick ? 1f : 0f);
             try {
                 right = button("join:" + id, "Join", null, right, Math.round(mid - 10), SECONDARY, b -> join(s)) - Tokens.S4;
             } finally {
@@ -434,8 +534,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         right = drawPing(ctx, s, right, mid) - Tokens.S4;
         String players = playersText(s);
         if (!players.isEmpty()) {
-            int pw = width(players, Role.SMALL);
-            kit.textCentredY(players, right - pw, mid, Tokens.N800, Role.SMALL);
+            int pw = mono(ctx, players, right, mid, Tokens.N700);
             right -= pw + Tokens.S4;
         }
         // The Evade profile this server switches to when you join (per-server profiles), picked right here.
@@ -482,12 +581,11 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         if (s.state() == ServerData.State.PINGING || s.state() == ServerData.State.INITIAL) {
             kit.textCentredY("Pinging…", tx, mid + 8, Tokens.N600, Role.SMALL);
         } else if (s.state() == ServerData.State.UNREACHABLE) {
-            kit.textCentredY(ellipsize(s.ip, Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
+            kit.textCentredY(ellipsize(shownAddress(s), Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
         } else if (motd != null && !motd.getString().isBlank()) {
-            List<FormattedCharSequence> lines = font.split(motd, room);
-            if (!lines.isEmpty()) ctx.drawString(font, lines.get(0), tx, Math.round(mid + 3), Theme.fa(Tokens.N800), false);
+            r.motd.draw(ctx, font, motd, tx, mid + 8, room, smooth);
         } else {
-            kit.textCentredY(ellipsize(s.ip, Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
+            kit.textCentredY(ellipsize(shownAddress(s), Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
         }
         if (hv && s.playerList != null && !s.playerList.isEmpty() && s.state() == ServerData.State.SUCCESSFUL) {
             StringBuilder who = new StringBuilder();
@@ -497,37 +595,19 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         }
     }
 
-    /** Five ping bars and the milliseconds; returns the left edge. */
+    /** The milliseconds and the live signal bars; returns the left edge. */
     private int drawPing(GuiGraphics ctx, ServerData s, int right, float mid) {
-        int bars;
-        int col;
-        String ms;
-        switch (s.state()) {
-            case SUCCESSFUL -> {
-                long p = s.ping;
-                bars = p < 0 ? 0 : p < 150 ? 5 : p < 300 ? 4 : p < 600 ? 3 : p < 1000 ? 2 : 1;
-                col = bars >= 4 ? Tokens.OK : bars == 3 ? Tokens.WARN : Tokens.DANGER;
-                ms = p >= 0 ? p + " ms" : "";
-            }
-            case UNREACHABLE -> { bars = 0; col = Tokens.DANGER; ms = ""; }
-            case INCOMPATIBLE -> { bars = 0; col = Tokens.WARN; ms = ""; }
-            default -> {
-                float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 180.0);
-                bars = 0; col = Theme.alpha(Tokens.N600, 0.4f + 0.5f * pulse); ms = "";
-            }
-        }
-        int bw = 3, gap = 2, x = right - (5 * bw + 4 * gap);
-        for (int b = 0; b < 5; b++) {
-            int bh = 4 + b * 2;
-            int bx = x + b * (bw + gap);
-            Paint.rect(ctx, bx, Math.round(mid + 6 - bh), bx + bw, Math.round(mid + 6), 1, b < bars ? col : Theme.alpha(Tokens.N500, 0.5f));
-        }
-        if (!ms.isEmpty()) {
-            int w = width(ms, Role.SMALL);
-            kit.textCentredY(ms, x - Tokens.S3 - w, mid, Tokens.N700, Role.SMALL);
-            return x - Tokens.S3 - w;
-        }
-        return x;
+        int x = right - PingBars.WIDTH;
+        PingBars.draw(ctx, x, mid, s.state(), s.ping);
+        if (s.state() != ServerData.State.SUCCESSFUL || s.ping < 0) return x;
+        return x - Tokens.S3 - mono(ctx, s.ping + " ms", x - Tokens.S3, mid, Tokens.N800);
+    }
+
+    /** A number in the mono font, right-aligned at {@code right}; returns its width. */
+    private int mono(GuiGraphics ctx, String s, int right, float mid, int color) {
+        int w = net.evadeclient.util.UiFont.tabularWidth(font, s, Role.SMALL, smooth);
+        net.evadeclient.util.UiFont.drawTabular(ctx, font, s, right - w, Math.round(net.evadeclient.util.UiFont.centredY(Role.SMALL, mid, smooth)), color, Role.SMALL, smooth);
+        return w;
     }
 
     private static String playersText(ServerData s) {
@@ -579,7 +659,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
 
     private void toggleFavourite(ServerData s) {
         boolean on = MenuState.toggleFavouriteServer(s.ip);
-        Notifications.push(s.name == null || s.name.isBlank() ? s.ip : s.name, on ? "Added to favourites" : "Removed from favourites", on);
+        Notifications.push(s.name == null || s.name.isBlank() ? shownAddress(s) : s.name, on ? "Added to favourites" : "Removed from favourites", on);
     }
 
     /** Joins {@code s}, coming back here if the connection fails. */
@@ -630,6 +710,12 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
                     MenuState.toggleFavouriteServer(was);
                     MenuState.toggleFavouriteServer(s.ip);
                 }
+                var pm = EvadeClient.profiles;
+                String linked = was.equals(s.ip) || pm == null ? null : pm.linkedProfile(was);
+                if (linked != null) { // the profile this server switches to follows its new address too
+                    pm.linkServer(was, null);
+                    pm.linkServer(s.ip, linked);
+                }
                 load();
                 pingAll(true);
             }
@@ -656,8 +742,8 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         selected = null;
         load();
         final int index = at;
-        String name = s.name == null || s.name.isBlank() ? s.ip : s.name;
-        Notifications.push("Deleted " + name, s.ip, Notifications.Level.INFO, 6000, List.of(new Notifications.Action("Undo", () -> restore(s, index))));
+        String name = s.name == null || s.name.isBlank() ? shownAddress(s) : s.name;
+        Notifications.push("Deleted " + name, shownAddress(s), Notifications.Level.INFO, 6000, List.of(new Notifications.Action("Undo", () -> restore(s, index))));
     }
 
     private void restore(ServerData s, int index) {
@@ -676,7 +762,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     private void copyAddress() {
         if (selected == null || minecraft == null) return;
         minecraft.keyboardHandler.setClipboard(selected.ip);
-        Notifications.push("Address copied", selected.ip, true);
+        Notifications.push("Address copied", shownAddress(selected), true);
     }
 
     private void openClassic() {
@@ -738,6 +824,19 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
 
     /** Test hook: show a LAN world as if it had been found on the network. */
     public void lanForTest(String motd, String address) { lan = List.of(new LanServer(motd, address)); }
+
+    /** Test hook: every server but the last answers, each slower than the one before. */
+    public void answerForTest() {
+        int n = 0;
+        for (Row r : order) {
+            ServerData s = r.info;
+            if (++n == order.size()) { s.setState(ServerData.State.UNREACHABLE); continue; }
+            s.ping = 18L * n * n;
+            s.players = new net.minecraft.network.protocol.status.ServerStatus.Players(5000, 1284 / n, List.of());
+            s.motd = Component.literal("   \u00a7c\u00a7lSeason 4\u00a7r \u00a77is live \u00a7f\u00bb \u00a7eNew map \u00a70and events\nplay now");
+            s.setState(ServerData.State.SUCCESSFUL);
+        }
+    }
 
     /** Test hook: set the sort. */
     public static void sortForTest(String s) { sort = s; }

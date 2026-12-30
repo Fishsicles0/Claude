@@ -82,7 +82,11 @@ public final class CosmeticFx {
         if (mc.player == null || mc.level == null || !(packet instanceof ClientboundDamageEventPacket d)) return;
         if (d.sourceCauseId() != mc.player.getId()) return;
         Entity e = mc.level.getEntity(d.entityId());
-        if (e instanceof Player p && p != mc.player) hitAt.put(p.getUUID(), System.currentTimeMillis());
+        if (e instanceof Player p && p != mc.player) {
+            hitAt.put(p.getUUID(), System.currentTimeMillis());
+            // killed in one shot: the death comes in the same tick, before tick() ever saw them alive
+            if (!p.isDeadOrDying()) wasAlive.putIfAbsent(p.getUUID(), true);
+        }
         else if (e instanceof net.minecraft.world.entity.LivingEntity && e != mc.player) mobHit(e.getId());
     }
 

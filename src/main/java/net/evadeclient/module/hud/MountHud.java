@@ -64,9 +64,9 @@ public class MountHud extends TextHudModule {
         return null;
     }
 
-    /** Horses, donkeys, mules, skeleton and zombie horses: anything with a jump strength. */
+    /** Horses, donkeys, mules, camels, skeleton and zombie horses (every living thing has a jump strength, players included). */
     public static boolean isJumpingMount(LivingEntity e) {
-        return attr(e, Attributes.JUMP_STRENGTH) != null;
+        return e instanceof net.minecraft.world.entity.animal.equine.AbstractHorse && attr(e, Attributes.JUMP_STRENGTH) != null;
     }
 
     private static AttributeInstance attr(LivingEntity e, Holder<Attribute> a) {
@@ -147,8 +147,9 @@ public class MountHud extends TextHudModule {
         for (String l : lines) w = Math.max(w, font.width(l));
         w += 12;
         int h = lines.size() * 11 + 9;
-        g.fill(left, top, left + w, top + h, 0xE0101014);
-        g.fill(left, top, left + 2, top + h, Theme.RED);
+        Theme.hudStyle = "Obsidian";
+        net.evadeclient.hud.HudDraw.panel(g, left, top, w, h, false);
+        Theme.hudStyle = "Evade";
         int y = top + 5;
         for (String l : lines) {
             int cut = l.indexOf(':') + 1;
@@ -158,16 +159,19 @@ public class MountHud extends TextHudModule {
         }
     }
 
+    /** Better Mount HUD does the same two fixes itself; both at once would lift the hearts twice. */
+    private static final boolean DONE_BY_OTHER = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettermounthud");
+
     /** True while the hunger bar should stay on screen with a mount's hearts above it. */
     public static boolean keepHungerNow() {
         MountHud m = active();
-        return m != null && m.keepHunger.get();
+        return m != null && !DONE_BY_OTHER && m.keepHunger.get();
     }
 
     /** True while the XP bar should stay instead of an idle jump bar. */
     public static boolean keepXpNow() {
         MountHud m = active();
-        return m != null && m.keepXp.get();
+        return m != null && !DONE_BY_OTHER && m.keepXp.get();
     }
 
     /** Whether an entity is a mount the HUD shows (tests). */

@@ -82,6 +82,10 @@ public class ServerHud extends TextHudModule {
         Part(String text) { this(text, 0); }
     }
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public ServerHud() {
         super("Server Address", "The server you’re playing on.", 4, 200);
         registerListeners();

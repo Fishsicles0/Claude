@@ -54,7 +54,11 @@ public final class InstallerCore {
     public static final String SITE = System.getProperty("evade.siteBase", System.getProperty("evade.site", "https://evadeclient.com"));
     public static final String PROFILE_KEY = "evade-client", PROFILE_NAME = "Evade Client";
     public static final String VERSION_ID = "evade-client-" + MC_VERSION;
-    private static final String FABRIC_META_ROOT = "https://meta.fabricmc.net/v2/versions/loader/";
+    private static final String FABRIC_META_ROOT = "https://meta.fabricmc.net/v2/versions/loader/",
+            LEGACY_META_ROOT = "https://meta.legacyfabric.net/v2/versions/loader/";
+
+    /** Where Fabric's loader for {@code mc} is listed: Legacy Fabric keeps the old versions. */
+    static String loaderMeta(String mc) { return (GameVersions.orDefault(mc).full() ? FABRIC_META_ROOT : LEGACY_META_ROOT) + mc; }
     /**
      * The Minecraft version the launcher's pages are showing (the selected instance's; see {@link GameVersions}): what
      * Modrinth searches, add-ons and mod checks are for. Installs never read it: they take the version from their release.
@@ -329,11 +333,17 @@ public final class InstallerCore {
 
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private final HttpClient http = HttpClient.newBuilder()
-            .proxy(ProxySelector.getDefault())
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+    private HttpClient http;
+
+    /** Made on first use: it takes a tenth of a second, which the window shouldn't wait for. */
+    private synchronized HttpClient http() {
+        if (http == null) http = HttpClient.newBuilder()
+                .proxy(ProxySelector.getDefault())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(15))
+                .build();
+        return http;
+    }
 
     // ------------------------------------------------------------------ locations
 
@@ -389,10 +399,11 @@ public final class InstallerCore {
         JsonObject site;
         try {
             // never a cached copy; signature (when enabled) and never-older checks in ReleaseManifest
-            site = ReleaseManifest.fetch(http, SITE);
+            site = ReleaseManifest.fetch(http(), SITE);
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
+        MsAuth.approved = Boolean.getBoolean("evade.msauth") || "true".equals(str(site, "microsoftSignIn")); // the site's switch
         JsonObject build = buildFor(site, mc);
         tested = testedMods(site, mc);
         if (build == null) throw new IOException("Evade for Minecraft " + mc + " isn't out yet");
@@ -404,19 +415,20 @@ public final class InstallerCore {
 
         String loader = null;
         try {
-            for (JsonElement e : getJson(FABRIC_META_ROOT + mc).getAsJsonArray()) {
+            for (JsonElement e : getJson(loaderMeta(mc)).getAsJsonArray()) {
                 JsonObject l = e.getAsJsonObject().getAsJsonObject("loader");
                 if (l.get("stable").getAsBoolean()) { loader = l.get("version").getAsString(); break; }
             }
         } catch (IOException | RuntimeException e) {
-            throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
+            throw new IOException("Couldn't reach Fabric (" + host(loaderMeta(mc)) + ")", e);
         }
         if (loader == null) throw new IOException("No stable Fabric Loader found for " + mc);
 
+        boolean full = GameVersions.orDefault(mc).full(); // false: Evade is the only mod (1.8.9)
         String query = "?game_versions=" + enc("[\"" + mc + "\"]") + "&loaders=" + enc("[\"fabric\"]");
         JsonObject api = null;
         String apiVersion = null, apiUrl = null, apiSha = null, apiFile = null;
-        try {
+        if (full) try {
             JsonArray versions = getJson(MODRINTH + query).getAsJsonArray();
             for (JsonElement e : versions) {
                 JsonObject v = e.getAsJsonObject();
@@ -437,20 +449,20 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException("Couldn't reach Modrinth (Fabric API)", e);
         }
-        if (api == null || apiUrl == null || apiFile == null) throw new IOException("No Fabric API release found for " + mc);
+        if (full && (api == null || apiUrl == null || apiFile == null)) throw new IOException("No Fabric API release found for " + mc);
 
         ModFile voice = null;
-        try { voice = latestOnModrinth("Simple Voice Chat", SVC + query); } catch (Exception e) { /* optional: install without voice chat */ }
+        if (full) try { voice = latestOnModrinth("Simple Voice Chat", SVC + query); } catch (Exception e) { /* optional: install without voice chat */ }
 
-        java.util.List<ModFile> perf = modsWithLibraries(PERF, query);
-        java.util.List<ModFile> packFeatures = modsWithLibraries(PACK_FEATURES, query);
-        java.util.List<ModFile> lightsList = modsWithLibraries(new String[][]{DYNAMIC_LIGHTS}, query);
+        java.util.List<ModFile> perf = full ? modsWithLibraries(PERF, query) : java.util.List.of();
+        java.util.List<ModFile> packFeatures = full ? modsWithLibraries(PACK_FEATURES, query) : java.util.List.of();
+        java.util.List<ModFile> lightsList = full ? modsWithLibraries(new String[][]{DYNAMIC_LIGHTS}, query) : java.util.List.of();
         // LambDynamicLights only needs Fabric API; anything more (a library we couldn't add) leaves it out.
         ModFile dynamicLights = lightsList.size() == 1 ? lightsList.get(0) : null;
 
         // Shaders (optional): Iris, the exact Sodium build it asks for, and the shader packs the player can tick (ShaderPacks).
         ModFile iris = null, irisSodium = null, pack = null;
-        try { iris = latestOnModrinth("Iris", "https://api.modrinth.com/v2/project/iris/version" + query); } catch (Exception e) { /* no shaders */ }
+        if (full) try { iris = latestOnModrinth("Iris", "https://api.modrinth.com/v2/project/iris/version" + query); } catch (Exception e) { /* no shaders */ }
         if (iris != null) {
             String sodiumVersion = iris.requiredVersions().get(SODIUM_ID);
             try {
@@ -504,7 +516,7 @@ public final class InstallerCore {
         }
         // Optional extras (off by default): each group is only offered when all its mods and their libraries were found.
         java.util.Map<String, java.util.List<ModFile>> optional = new java.util.LinkedHashMap<>();
-        for (OptionalMods.Group g : OptionalMods.GROUPS) {
+        if (full) for (OptionalMods.Group g : OptionalMods.GROUPS) {
             java.util.List<ModFile> files = modsWithLibraries(g.mods(), query, g.newest());
             Set<String> got = new HashSet<>();
             for (ModFile f : files) got.add(f.name());
@@ -772,7 +784,7 @@ public final class InstallerCore {
         if (pinnedOrUrl == null || pinnedOrUrl.isBlank()) throw new IOException("No checksum is listed for ffmpeg, so it wasn't downloaded");
         if (ReleaseManifest.sha256(pinnedOrUrl)) return pinnedOrUrl.strip();
         if (!pinnedOrUrl.startsWith("https://")) throw new IOException("ffmpeg's checksum address isn't https");
-        HttpResponse<String> sha = http.send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> sha = http().send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
         String first = sha.statusCode() == 200 ? sha.body().strip().split("\\s+")[0] : "";
         if (!ReleaseManifest.sha256(first)) throw new IOException("ffmpeg's checksum couldn't be fetched, so ffmpeg wasn't downloaded");
         return first;
@@ -818,9 +830,9 @@ public final class InstallerCore {
         p.update(0.05, "Setting up Fabric Loader " + r.loaderVersion());
         JsonObject profile;
         try {
-            profile = getJson(FABRIC_META_ROOT + r.minecraft() + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
+            profile = getJson(loaderMeta(r.minecraft()) + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
         } catch (IOException | RuntimeException e) {
-            throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
+            throw new IOException("Couldn't reach Fabric (" + host(loaderMeta(r.minecraft())) + ")", e);
         }
         String versionId = versionId(r.minecraft());
         profile.addProperty("id", versionId);
@@ -832,14 +844,20 @@ public final class InstallerCore {
             Path aside = staging.resolve("old");
 
             // 2. Fabric API and Evade Client: both downloaded and hash-checked first, then swapped in together.
-            Path api = staging.resolve(safeName(r.fabricApiFile()));
-            p.update(0.15, "Downloading Fabric API " + r.fabricApiVersion());
-            download(r.fabricApiUrl(), api, r.fabricApiSha512(), "SHA-512", 0.15, 0.55, p);
+            List<Path> core = new ArrayList<>();
+            if (r.fabricApiUrl() != null) {
+                Path api = staging.resolve(safeName(r.fabricApiFile()));
+                p.update(0.15, "Downloading Fabric API " + r.fabricApiVersion());
+                download(r.fabricApiUrl(), api, r.fabricApiSha512(), "SHA-512", 0.15, 0.55, p);
+                core.add(api);
+            }
             Path evade = staging.resolve(safeName("evade-client-" + r.evadeVersion() + ".jar"));
             p.update(0.55, "Downloading Evade Client v" + r.evadeVersion());
             download(r.evadeUrl(), evade, r.evadeSha256(), "SHA-256", 0.55, 0.75, p);
-            swapIn(mods, aside, List.of(api, evade), n -> n.startsWith("evade-client") || n.startsWith("fabric-api"));
-            Set<String> placed = new HashSet<>(List.of(lower(api.getFileName().toString()), lower(evade.getFileName().toString())));
+            core.add(evade);
+            swapIn(mods, aside, core, n -> n.startsWith("evade-client") || n.startsWith("fabric-api"));
+            Set<String> placed = new HashSet<>();
+            for (Path f : core) placed.add(lower(f.getFileName().toString()));
 
             Path versionDir = mc.resolve("versions").resolve(versionId);
             Files.createDirectories(versionDir);
@@ -854,7 +872,8 @@ public final class InstallerCore {
             // 4. Carry over the player's settings and server list the first time.
             if (o.copySettings()) {
                 p.update(0.83, "Copying your settings");
-                for (String f : new String[]{"options.txt", "servers.dat"}) {
+                // 1.8.9 writes its options another way (key numbers, not names): only the server list carries over.
+                for (String f : GameVersions.orDefault(o.minecraft()).full() ? new String[]{"options.txt", "servers.dat"} : new String[]{"servers.dat"}) {
                     Path src = mc.resolve(f), dst = game.resolve(f);
                     if (Files.exists(src) && !Files.exists(dst)) Files.copy(src, dst);
                 }
@@ -1281,15 +1300,79 @@ public final class InstallerCore {
         return updateReason(gameDir, r, perf, voice, shaders, packs, lights, optional, null);
     }
 
+    /**
+     * What's wrong with the files Evade put in the mods folder (a power cut or a failing drive can leave a jar cut
+     * short, and Minecraft then won't start), or null. Mods the player added, removed or switched off are their own.
+     */
+    static String brokenFile(Path gameDir, JsonObject marker) {
+        Set<String> ours = new HashSet<>();
+        if (marker.has("addedFiles") && marker.get("addedFiles").isJsonArray())
+            for (JsonElement f : marker.getAsJsonArray("addedFiles")) if (f.isJsonPrimitive()) ours.add(lower(f.getAsString()));
+        boolean evade = false;
+        String damaged = null;
+        try (Stream<Path> s = Files.list(gameDir.resolve("mods"))) {
+            for (Path f : s.toList()) {
+                String n = lower(f.getFileName().toString());
+                boolean own = n.startsWith("evade-client");
+                evade |= own;
+                if (n.endsWith(".jar") && (own || n.startsWith("fabric-api-") || ours.contains(n)) && !wholeJar(f)) damaged = f.getFileName().toString();
+            }
+        } catch (IOException e) {
+            if (!(e instanceof java.nio.file.NoSuchFileException)) return null; // can't tell
+        }
+        if (!evade) return "Evade Client's file is missing from the mods folder";
+        return damaged == null ? null : damaged + " is damaged";
+    }
+
+    /** True when {@code e} came from a server or the connection, not from the files on this PC. */
+    static boolean connectionTrouble(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.ConnectException || t instanceof java.net.UnknownHostException
+                    || t instanceof java.nio.channels.UnresolvedAddressException) return true;
+            String m = String.valueOf(t.getMessage());
+            if (t instanceof IOException && (m.startsWith("Couldn't reach ") || m.startsWith("Couldn't download ") || m.startsWith("The download from "))) return true;
+        }
+        return false;
+    }
+
+    /** True when an instance has a finished install whose files are whole, so it can start without downloading anything. */
+    static boolean playable(Path mc, Path gameDir, String minecraft) {
+        JsonObject m = readMarker(gameDir);
+        if (m == null || !minecraft.equals(str(m, "minecraft")) || brokenFile(gameDir, m) != null) return false;
+        String id = versionId(minecraft);
+        return readJsonObject(mc.resolve("versions").resolve(id).resolve(id + ".json")).has("mainClass");
+    }
+
+    /** True unless the file is certainly not a complete jar: it starts like one, and its table of contents is there and fits. */
+    static boolean wholeJar(Path f) {
+        try (var ch = java.nio.channels.FileChannel.open(f)) {
+            long size = ch.size();
+            if (size < 22) return false;
+            int n = (int) Math.min(size, 22 + 0xFFFF);
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(n).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            while (b.hasRemaining() && ch.read(b, size - n + b.position()) > 0) { }
+            for (int i = n - 22; i >= 0; i--) {
+                if (b.getInt(i) != 0x06054b50) continue;
+                long table = b.getInt(i + 12) & 0xFFFFFFFFL, at = b.getInt(i + 16) & 0xFFFFFFFFL;
+                if (at == 0xFFFFFFFFL || at + table <= size - n + i) return true;
+            }
+            return false;
+        } catch (IOException e) {
+            return true; // busy or not readable right now: not known to be damaged
+        }
+    }
+
     /** {@code shaderPacks}: the {@link ShaderPacks} keys ticked (null: the defaults). */
     static String updateReason(Path gameDir, Release r, boolean perf, boolean voice, boolean shaders, boolean packs, boolean lights,
                                Set<String> optional, Set<String> shaderPacks) {
         JsonObject m = readMarker(gameDir);
         if (m == null) return "Evade Client isn't installed in this instance yet";
         if (r == null) return null;
+        String broken = brokenFile(gameDir, m);
+        if (broken != null) return broken;
         if (!r.evadeVersion().equals(str(m, "evade"))) return "Evade Client v" + r.evadeVersion() + " is out";
         if (!r.loaderVersion().equals(str(m, "loader"))) return "Fabric Loader " + r.loaderVersion() + " is out";
-        if (!r.fabricApiVersion().equals(str(m, "fabricApi"))) return "Fabric API " + shortVersion(r.fabricApiVersion()) + " is out";
+        if (r.fabricApiVersion() != null && !r.fabricApiVersion().equals(str(m, "fabricApi"))) return "Fabric API " + shortVersion(r.fabricApiVersion()) + " is out";
         if (voice && r.voiceChat() != null && !r.voiceChat().version().equals(str(m, "voiceChat"))) return "Simple Voice Chat " + r.voiceChat().version() + " is out";
         if (perf && r.performance() != null) {
             Set<String> have = new HashSet<>();
@@ -1704,9 +1787,20 @@ public final class InstallerCore {
         return p != null && p.isJsonObject() ? p.getAsJsonObject() : null;
     }
 
+    /** True for a file with nothing in it but blanks or zero bytes. */
+    private static boolean emptied(Path f) throws IOException {
+        for (byte b : Files.readAllBytes(f)) if (b != 0 && !Character.isWhitespace(b)) return false;
+        return true;
+    }
+
     private static void addProfile(Path file, boolean createIfMissing, Options o) throws IOException {
         JsonObject root;
-        if (Files.exists(file)) {
+        Path saved = file.resolveSibling(file.getFileName() + ".evade-backup");
+        if (Files.exists(file) && emptied(file)) {
+            // A power cut can leave the list empty. Nothing in it is left to lose: start from Evade's copy, or a new list.
+            root = readJsonObject(saved);
+            if (root.size() == 0) root.addProperty("version", 3);
+        } else if (Files.exists(file)) {
             try {
                 JsonElement parsed = JsonParser.parseString(Files.readString(file));
                 if (!parsed.isJsonObject()) throw new IOException("not a JSON object");
@@ -1716,8 +1810,7 @@ public final class InstallerCore {
                         + "Open the Minecraft Launcher once, close it, and try again.", e);
             }
             // Keep a backup the first time we touch the player's launcher config.
-            Path backup = file.resolveSibling(file.getFileName() + ".evade-backup");
-            if (!Files.exists(backup)) Files.copy(file, backup);
+            if (!Files.exists(saved)) Files.copy(file, saved);
         } else if (createIfMissing) {
             root = new JsonObject();
             root.add("settings", new JsonObject());
@@ -1935,14 +2028,17 @@ public final class InstallerCore {
 
     static void writeAtomic(Path file, byte[] content) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(tmp, content);
+        // on the disk before it takes the old file's place: a power cut would otherwise leave an empty file
+        try (var ch = java.nio.channels.FileChannel.open(tmp, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING)) {
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(content);
+            while (b.hasRemaining()) ch.write(b);
+            ch.force(true);
+        }
         move(tmp, file);
     }
 
     private static void writeAtomic(Path file, String content, java.nio.charset.Charset cs) throws IOException {
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, content, cs);
-        move(tmp, file);
+        writeAtomic(file, content.getBytes(cs));
     }
 
     static JsonObject readJsonObject(Path f) {
@@ -1979,15 +2075,19 @@ public final class InstallerCore {
 
     /** A page as text (HTTP 200 only). */
     String getText(String url) throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
-        return res.body();
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        // the request's own time limit ends once the headers arrive: a page that stops halfway needs its own
+        try (InputStream in = stallGuard(res.body(), PAGE_STALL_MS)) {
+            if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
+    /** A page (a version list, news) is given up on when nothing arrives for this long. */
+    static long PAGE_STALL_MS = 15_000;
+
     JsonElement getJson(String url) throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
-        return JsonParser.parseString(res.body());
+        return JsonParser.parseString(getText(url));
     }
 
     void download(String url, Path target, String expectedHash, String algo,
@@ -2007,7 +2107,7 @@ public final class InstallerCore {
         if (!allowedDownload(url)) throw new IOException("Won't download " + target.getFileName() + " from " + host(url) + " (not an allowed host)");
         if (expectedHash == null || expectedHash.isBlank())
             throw new IOException("No checksum is listed for " + target.getFileName() + ", so it wasn't downloaded");
-        HttpResponse<InputStream> res = http.send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
         if (res.statusCode() != 200) {
             try { res.body().close(); } catch (IOException ignored) {}
             throw new IOException("Couldn't download " + target.getFileName() + " from " + host(url) + " (HTTP " + res.statusCode()
@@ -2029,7 +2129,7 @@ public final class InstallerCore {
                         in.close();
                         if (label != null) p.update(total > 0 ? from + (to - from) * Math.min(1.0, done / (double) total) : from, "Paused · " + label);
                         while (paused) Thread.sleep(150);
-                        in = resume(url, done);
+                        in = resumePatiently(url, done);
                         continue;
                     }
                     n = in.read(buf);
@@ -2037,7 +2137,7 @@ public final class InstallerCore {
                     // A dropped connection carries on from where it stopped (a few times) instead of starting over.
                     if (paused || done > 0 && resumes++ < 3) {
                         try { in.close(); } catch (IOException ignored) {}
-                        if (!paused) in = resume(url, done);
+                        if (!paused) in = resumePatiently(url, done);
                         continue;
                     }
                     throw e;
@@ -2061,6 +2161,7 @@ public final class InstallerCore {
             }
         } catch (IOException e) {
             Files.deleteIfExists(tmp);
+            if (diskFull(target, e)) throw new IOException("There isn't enough space on the drive for " + target.getFileName() + ". Free some up and try again.", e);
             throw new IOException("The download from " + host(url) + " stopped (" + e.getMessage() + "). Check your connection and try again.", e);
         } finally {
             try { in.close(); } catch (IOException ignored) {}
@@ -2073,6 +2174,25 @@ public final class InstallerCore {
         move(tmp, target);
     }
 
+    /** True when {@code e} is a full drive (Windows, Linux and macOS each word it their own way). */
+    static boolean diskFull(Path at, IOException e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+        if (m.contains("no space left") || m.contains("not enough space") || m.contains("quota exceeded")) return true;
+        try { return Files.getFileStore(at.getParent()).getUsableSpace() < 1 << 20; } catch (IOException | RuntimeException x) { return false; }
+    }
+
+    /** How long to wait before each new try at carrying on (Wi-Fi often needs a few seconds to come back). */
+    static long[] RESUME_WAITS = {0, 1000, 3000, 6000};
+
+    private InputStream resumePatiently(String url, long from) throws IOException, InterruptedException {
+        IOException last = null;
+        for (long wait : RESUME_WAITS) {
+            if (wait > 0) Thread.sleep(wait);
+            try { return resume(url, from); } catch (IOException e) { last = e; }
+        }
+        throw last;
+    }
+
     /** Pause / Resume on the install screen: downloads stop between reads and carry on from the same byte. */
     static volatile boolean paused;
 
@@ -2083,7 +2203,7 @@ public final class InstallerCore {
     InputStream resume(String url, long from) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT).header("Range", "bytes=" + from + "-")
                 .timeout(Duration.ofSeconds(60)).GET().build();
-        HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(req, HttpResponse.BodyHandlers.ofInputStream());
         InputStream in = stallGuard(res.body(), STALL_MS);
         if (res.statusCode() == 206) return in;
         if (res.statusCode() == 200) { in.skipNBytes(from); return in; }

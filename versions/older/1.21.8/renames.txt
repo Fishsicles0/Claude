@@ -1,0 +1,197 @@
+# What 1.21.8 (and every version below it) calls differently from 1.21.10. Same format as 1.21.10/renames.txt; blocks are
+# "//#if MC1218".
+
+# ---- keys, characters and clicks arrive as bare numbers (net.evadeclient.older.KeyEvent and friends)
+re: net\.minecraft\.client\.input\. => net.evadeclient.older.
+@ColorPicker.java,SettingsPage.java re: boolean keyPressed\(int k0_.* (\w+) = new .*$ => boolean keyPressed(KeyEvent $1) {
+@ColorPicker.java,SettingsPage.java re: boolean charTyped\(char k0_.* (\w+) = new .*$ => boolean charTyped(CharacterEvent $1) {
+re: \b(boolean) (keyPressed|keyReleased)\((?:net\.evadeclient\.older\.)?KeyEvent (\w+)\) \{ => $1 $2(int k0_, int s0_, int m0_) { net.evadeclient.older.KeyEvent $3 = new net.evadeclient.older.KeyEvent(k0_, s0_, m0_);
+re: \bboolean charTyped\((?:net\.evadeclient\.older\.)?CharacterEvent (\w+)\) \{ => boolean charTyped(char k0_, int m0_) { net.evadeclient.older.CharacterEvent $1 = new net.evadeclient.older.CharacterEvent(k0_, m0_);
+re: \bboolean mouseClicked\((?:net\.evadeclient\.older\.)?MouseButtonEvent (\w+), boolean (\w+)\) \{ => boolean mouseClicked(double x0_, double y0_, int b0_) { net.evadeclient.older.MouseButtonEvent $1 = net.evadeclient.older.MouseButtonEvent.of(x0_, y0_, b0_); boolean $2 = $1.doubled(this);
+re: \bboolean mouseReleased\((?:net\.evadeclient\.older\.)?MouseButtonEvent (\w+)\) \{ => boolean mouseReleased(double x0_, double y0_, int b0_) { net.evadeclient.older.MouseButtonEvent $1 = net.evadeclient.older.MouseButtonEvent.of(x0_, y0_, b0_);
+re: \bboolean mouseDragged\((?:net\.evadeclient\.older\.)?MouseButtonEvent (\w+), => boolean mouseDragged(double x0_, double y0_, int b0_,
+re: (boolean mouseDragged\(double x0_, .*\) \{)$ => $1 net.evadeclient.older.MouseButtonEvent click = net.evadeclient.older.MouseButtonEvent.of(x0_, y0_, b0_);
+re: super\.(keyPressed|keyReleased)\((\w+)\) => super.$1($2.key(), $2.scancode(), $2.modifiers())
+re: super\.charTyped\((\w+)\) => super.charTyped((char) $1.codepoint(), $1.modifiers())
+re: super\.mouseClicked\((\w+), \w+\) => super.mouseClicked($1.x(), $1.y(), $1.button())
+re: super\.mouseReleased\(scaled\(click\)\) => super.mouseReleased(scaled(click).x(), scaled(click).y(), click.button())
+re: super\.mouseReleased\((\w+)\) => super.mouseReleased($1.x(), $1.y(), $1.button())
+re: super\.mouseDragged\(scaled\(click\), => super.mouseDragged(scaled(click).x(), scaled(click).y(), click.button(),
+re: super\.mouseDragged\((\w+), => super.mouseDragged($1.x(), $1.y(), $1.button(),
+re: \bonPress\(InputWithModifiers \w+\) => onPress()
+re: \(MouseButtonEvent (\w+), boolean (\w+), CallbackInfoReturnable<Boolean> (\w+)\) \{ => (double x0_, double y0_, int b0_, CallbackInfoReturnable<Boolean> $3) { MouseButtonEvent $1 = MouseButtonEvent.of(x0_, y0_, b0_);
+re: \(KeyEvent (\w+), CallbackInfoReturnable<Boolean> (\w+)\) \{ => (int k0_, int s0_, int m0_, CallbackInfoReturnable<Boolean> $2) { KeyEvent $1 = new KeyEvent(k0_, s0_, m0_);
+@InventorySearchMixin.java re: keyPressed\(event\) => keyPressed(k0_, s0_, m0_)
+@KeybindInputMixin.java re: \(long window, int action, KeyEvent input, CallbackInfo ci\) \{ => (long window, int key, int scancode, int action, int mods, CallbackInfo ci) {
+@KeybindInputMixin.java re: input\.key\(\) => key
+@KeybindMouseInputMixin.java,MouseMixin.java re: \(long window, MouseButtonInfo input, int action, CallbackInfo ci\) => (long window, int button0, int action, int mods, CallbackInfo ci)
+@KeybindMouseInputMixin.java,MouseMixin.java re: input\.button\(\) => button0
+@KeybindMouseInputMixin.java,MouseMixin.java re: method = "onButton" => method = "onPress"
+@EvadeClient.java re: \(s, click\) -> !Notifications\.mouseClicked\(click\.x\(\), click\.y\(\)\) => (s, mx, my, mb) -> !Notifications.mouseClicked(mx, my)
+re: InputConstants\.MOD_SHIFT => 1
+re: \.getWindow\(\)\.handle\(\) => .getWindow().getWindow()
+re: InputConstants\.isKeyDown\((\w+(?:\.\w+\(\))*)\.getWindow\(\), => InputConstants.isKeyDown($1.getWindow().getWindow(),
+re: \b(?:minecraft|mc|client|Minecraft\.getInstance\(\))\.has(Shift|Alt|Control)Down\(\) => net.minecraft.client.gui.screens.Screen.has$1Down()
+
+# ---- skins: plain picture ids
+re: net\.minecraft\.world\.entity\.player\.PlayerSkin => net.minecraft.client.resources.PlayerSkin
+re: net\.minecraft\.world\.entity\.player\.PlayerModelType => net.minecraft.client.resources.PlayerSkin.Model
+re: \bPlayerModelType\b => net.minecraft.client.resources.PlayerSkin.Model
+re: \.(?:body|texture)\(\)\.texturePath\(\) => .texture()
+re: new ClientAsset\.ResourceTexture\((CUSTOM_ID), \w+\) => $1, null
+re: new ClientAsset\.ResourceTexture\(ResourceLocation\.withDefaultNamespace\("(entity/player/\w+/\w+)"\)\) => ResourceLocation.withDefaultNamespace("textures/$1.png"), null
+@OtherCapes.java re: ClientAsset\.Texture t = new ClientAsset\.ResourceTexture\(e\.tex, e\.tex\) => net.minecraft.resources.ResourceLocation t = e.tex
+@SkinLibrary.java re: original\.body\(\) instanceof ClientAsset\.DownloadedTexture => original.textureUrl() != null
+@SkinLibrary.java re: new ClientAsset\.ResourceTexture\(tex, tex\), original\.cape\(\), original\.elytra\(\) => tex, null, original.capeTexture(), original.elytraTexture()
+re: new PlayerSkin\(original\.(?:body|texture)\(\), => new PlayerSkin(original.texture(), original.textureUrl(),
+re: original\.(cape|elytra)\(\) => original.$1Texture()
+re: \.getProfile\(\)\.(id|name)\(\) => .getProfile().get$1()
+re: \.getProfile\(\)\.getid\( => .getProfile().getId(
+re: \.getProfile\(\)\.getname\( => .getProfile().getName(
+
+# ---- renamed classes
+AvatarRenderState -> PlayerRenderState
+AvatarRenderer -> PlayerRenderer
+ManageServerScreen -> EditServerScreen
+re: new (?:net\.minecraft\.network\.chat\.)?FontDescription\.Resource\((.*?\))\)(?=[;)]) => $1
+@EvadeIcons.java re: \bFontDescription\b => ResourceLocation
+
+# ---- things are drawn straight into buffers (no submit queue)
+re: net\.minecraft\.client\.renderer\.SubmitNodeCollector => net.minecraft.client.renderer.MultiBufferSource
+SubmitNodeCollector -> MultiBufferSource
+re: net/minecraft/client/renderer/SubmitNodeCollector; => net/minecraft/client/renderer/MultiBufferSource;
+re: net\.minecraft\.world\.entity\.Avatar\b => net.minecraft.client.player.AbstractClientPlayer
+re: net/minecraft/world/entity/Avatar; => net/minecraft/client/player/AbstractClientPlayer;
+@StuckArrowsMixin.java,CosmeticsPlayerRendererMixin.java Avatar -> AbstractClientPlayer
+re: \bPlayerRenderer<\?> => PlayerRenderer
+@CosmeticsEngine.java,SkinLayers3D.java re: public void submit\(PoseStack => public void render(PoseStack
+@SkinLayers3D.java re: q\.submitCustomGeometry\(m, type, \(pose, vc\) -> emit\(pose, vc, mesh, light, overlay\)\) => emit(m.last(), q.getBuffer(type), mesh, light, overlay)
+@CosmeticDraw.java re: queue\.submitModelPart\(part, m, layer, light, OverlayTexture\.NO_OVERLAY, null, false, glint, color, null, 0\) => part.render(m, net.minecraft.client.renderer.entity.ItemRenderer.getFoilBuffer(queue, layer, true, glint), light, OverlayTexture.NO_OVERLAY, color)
+@LivingEntityRendererMixin.java re: net/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/state/CameraRenderState; => net/minecraft/client/renderer/MultiBufferSource;I
+@LivingEntityRendererMixin.java re: (original\.call\(layer, pose, collector, light, state, yRot, xRot\);) => net.evadeclient.older.DrawnMob.now = state; try { $1 } finally { net.evadeclient.older.DrawnMob.now = null; }
+@SignTextDistanceMixin.java re: \(SignRenderState state, PoseStack pose, MultiBufferSource collector, boolean front, => (net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.entity.SignText text, PoseStack pose, MultiBufferSource collector, int light, int lineHeight, int lineWidth, boolean front,
+@SignTextDistanceMixin.java re: import .*SignRenderState; => ""
+@SignTextDistanceMixin.java re: state\.blockPos => pos
+@NametagsStyleMixin.java,NametagsShadowMixin.java re: net\.minecraft\.client\.renderer\.feature\.NameTagFeatureRenderer => net.minecraft.client.renderer.entity.EntityRenderer
+@NametagsStyleMixin.java re: NameTagFeatureRenderer\.Storage\.class => EntityRenderer.class
+@NametagsStyleMixin.java re: method = "add" => method = "renderNameTag"
+@NametagsShadowMixin.java re: NameTagFeatureRenderer\.class => EntityRenderer.class
+@NametagsShadowMixin.java re: method = "render" => method = "renderNameTag"
+@ItemEntityRendererMixin.java re: Lnet/minecraft/client/renderer/state/CameraRenderState;\) => I)
+@ItemEntityRendererMixin.java re: submitMultipleFromCount => renderMultipleFromCount
+@CosmeticsHeldItemFeatureMixin.java re: MultiBufferSource;III\)V => MultiBufferSource;II)V
+@CosmeticsHeldItemFeatureMixin.java re: int outline, Operation<Void> original => Operation<Void> original
+@CosmeticsHeldItemFeatureMixin.java re: light, overlay, outline\) => light, overlay)
+@InGameOverlayRendererMixin.java re: float tickProgress, MultiBufferSource queue, => float tickProgress,
+@GameRendererMixin.java,HeldItemRendererMixin.java re: renderHandsWithItems\(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource; => renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource\$BufferSource;
+@GameRendererMixin.java re: MultiBufferSource queue, LocalPlayer => MultiBufferSource.BufferSource queue, LocalPlayer
+@WeatherRenderingMixin.java re: \(MultiBufferSource consumers, Vec3 pos, WeatherRenderState state, => (net.minecraft.world.level.Level level, MultiBufferSource consumers, int ticks, float tickDelta, Vec3 pos,
+@WeatherRenderingMixin.java re: import .*WeatherRenderState; => ""
+@EntityOutlineSkipMixin.java re: @Local\(argsOnly = true\) LevelRenderState state => @Local(argsOnly = true, ordinal = 1) boolean glowing
+@EntityOutlineSkipMixin.java re: !state\.haveGlowingEntities => !glowing
+@EntityOutlineSkipMixin.java re: import .*LevelRenderState; => ""
+@EntityRenderManagerMixin.java re: method = "submit" => method = "render(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V"
+@EntityRenderManagerMixin.java re: net\.minecraft\.client\.renderer\.state\.CameraRenderState camera, double x => double x
+@EntityRenderManagerMixin.java re: net\.minecraft\.client\.renderer\.MultiBufferSource queue, => net.minecraft.client.renderer.MultiBufferSource queue, int light, net.minecraft.client.renderer.entity.EntityRenderer<?, ?> renderer,
+re: import net\.minecraft\.client\.renderer\.state\.BlockOutlineRenderState; => import net.evadeclient.older.BlockOutlineRenderState;
+re: net\.minecraft\.world\.entity\.ItemOwner => net.minecraft.world.entity.LivingEntity
+ItemOwner -> LivingEntity
+@ShinyPots.java re: held\.asLivingEntity\(\) == => held ==
+@ParticleManagerAccessor.java,Performance.java re: import net\.minecraft\.client\.particle\.ParticleGroup; => import java.util.Queue;
+@ParticleManagerAccessor.java,Performance.java re: ParticleGroup<\?> => Queue<net.minecraft.client.particle.Particle>
+@DamageParticleMixin.java re: super\(world, x, y, z, sprite\) => super(world, x, y, z)
+@PaperDollHud.java re: ^\s*state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ""
+@HudCache.java re: ^(\s*)mc\.gameRenderer\.getSubmitNodeStorage\(\), mc\.gameRenderer\.getFeatureRenderDispatcher\(\), => $1
+
+# ---- interface elements get their depth
+re: public void buildVertices\(VertexConsumer vertices\) => public void buildVertices(VertexConsumer vertices, float depth_)
+@Crosshair.java,MinimapHud.java,MapDraw.java re: addVertexWith2DPose\(pose, v\[i\], v\[i \+ 1\]\) => addVertexWith2DPose(pose, v[i], v[i + 1], depth_)
+@UiShape.java re: corner\(vertices, b, => corner(vertices, depth_, b,
+@UiShape.java re: void corner\(VertexConsumer v, => void corner(VertexConsumer v, float depth_,
+@UiShape.java re: addVertexWith2DPose\(pose, x, y\) => addVertexWith2DPose(pose, x, y, depth_)
+
+# ---- small ones
+re: \.body\(\)\.texturePath\(\) => .texture()
+re: import net\.minecraft\.network\.chat\.(?:FontDescription|ResourceLocation); => ""
+@EvadeIcons.java re: ^import net\.minecraft\.network\.chat\.FontDescription; => ""
+re: (\w+(?:\.\w+)*)\.getSkinManager\(\)\.createLookup\((.*), false\)(;|\)\);) => net.evadeclient.older.Skins.lookup($1.getSkinManager(), $2)$3
+re: \.services\(\)\.sessionService\(\) => .getMinecraftSessionService()
+re: mc\.disconnectFromWorld\( => net.evadeclient.older.Worlds.leave(mc, 
+re: mc\.level\.getRespawnData\(\)\.globalPos\(\) => GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, mc.level.getSharedSpawnPos())
+@ServerBrowserScreen.java re: new EditServerScreen\(this, Component\.translatable\("[\w.]+"\), => new EditServerScreen(this,
+re: new ChatScreen\((.*), false\) => new ChatScreen($1)
+re: (\w+(?:\.icon)?)\.isClosed\(\) => ((net.evadeclient.mixin.FaviconClosedAccessor) $1).evade\$closed()
+@Performance.java re: state\.appearsGlowing\(\) => state.appearsGlowing
+@Performance.java re: sounds\.updateSourceVolume\(SoundSource\.MASTER\) => sounds.updateSourceVolume(SoundSource.MASTER, net.minecraft.client.Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER))
+@Performance.java re: import net\.minecraft\.world\.entity\.decoration\.Mannequin; => ""
+@Performance.java re: \|\| e instanceof Mannequin => ""
+@KeyClashNotice.java re: "minecraft"\.equals\(kb\.getCategory\(\)\.id\(\)\.getNamespace\(\)\) => java.util.Set.of(KeyMapping.CATEGORY_MOVEMENT, KeyMapping.CATEGORY_MISC, KeyMapping.CATEGORY_MULTIPLAYER, KeyMapping.CATEGORY_GAMEPLAY, KeyMapping.CATEGORY_INVENTORY, KeyMapping.CATEGORY_INTERFACE, KeyMapping.CATEGORY_CREATIVE).contains(kb.getCategory())
+@Keybinds.java re: kb\.getCategory\(\)\.label\(\) => net.minecraft.network.chat.Component.translatable(kb.getCategory())
+@BannerPreviewComponent.java re: private BannerFlagModel model; => private net.minecraft.client.model.geom.ModelPart model;
+@BannerPreviewComponent.java re: model = new BannerFlagModel\((.*)\); => model = $1.getChild("flag");
+@CosmeticModel.java re: v\.world([XYZ])\(\) => v.pos().$1() / 16f
+@CosmeticModel.java re: v\.pos\(\)\.X\(\) => v.pos().x()
+@CosmeticModel.java re: v\.pos\(\)\.Y\(\) => v.pos().y()
+@CosmeticModel.java re: v\.pos\(\)\.Z\(\) => v.pos().z()
+@SkinLayers3D.java re: \b([abc])\.([xyz])\(\) => $1.pos().$2()
+@PackScreenAccessor.java re: PackSelectionModel\.EntryBase focused => ""
+re: evade\$updatePackLists\(null\) => evade\$updatePackLists()
+@PackEntryMixin.java re: GuiGraphics ctx, int mouseX, int mouseY, boolean hovered, float delta, => GuiGraphics ctx, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float delta,
+@PackEntryMixin.java re: self\.getContentRight\(\) - tr\.width\("★"\) - 2, self\.getContentY\(\) \+ 1 => left + width - tr.width("★") - 6, top + 1
+@EvadeMenu.java re: StringUtil\.isAllowedChatCharacter\(cp\) => StringUtil.isAllowedChatCharacter((char) cp)
+@SettingsPage.java re: StringUtil::isAllowedChatCharacter => c_ -> StringUtil.isAllowedChatCharacter((char) c_)
+@EvadeTitleScreen.java re: @Override public boolean canInterruptWithAnotherScreen => public boolean canInterruptWithAnotherScreen
+@ItemCounterHud.java re: \s*\|\| s\.is\(Items\.COPPER_TORCH\) => ""
+@ArmorHud.java re: , Items\.COPPER_TORCH => ""
+re: InputConstants\.MOD_SUPER => 8
+re: InputConstants\.MOD_ALT => 4
+@TitleButton.java re: b\.onPress\(input\) => b.onPress()
+@ReplayPlayer.java re: new CommonListenerCookie\(new LevelLoadTracker\(\), camera => new CommonListenerCookie(camera
+@ReplayPlayer.java re: import .*(LevelLoadTracker|ClientboundCodeOfConductPacket); => ""
+@ReplayPlayer.java re: \|\| p instanceof ClientboundCodeOfConductPacket => ""
+@ReplayPlayer.java re: null, Map\.of\(\), ServerLinks\.EMPTY, => null, Map.of(), ServerLinks.EMPTY);
+@ReplayPlayer.java re: ^\s*new HashMap<>\(\), false\); => ""
+@StreamerMode.java re: net\.minecraft\.client\.gui\.components\.debug\.DebugScreenEntries\.(\w+) => net.minecraft.resources.ResourceLocation.withDefaultNamespace("$1".toLowerCase())
+re: mc\.debugEntries != null && mc\.debugEntries\.isOverlayVisible\(\) => mc.getDebugOverlay().showDebugScreen()
+re: mc\.debugEntries\.isOverlayVisible\(\) => mc.getDebugOverlay().showDebugScreen()
+@Crosshair.java re: mc\.debugEntries\.isCurrentlyEnabled\(DebugScreenEntries\.THREE_DIMENSIONAL_CROSSHAIR\) => mc.getDebugOverlay().showDebugScreen() && !mc.player.isReducedDebugInfo() && !mc.options.reducedDebugInfo().get()
+@Crosshair.java re: import .*DebugScreenEntries; => ""
+@ClientWorldParticlesMixin.java re: import .*ExplosionParticleInfo; => ""
+@ClientWorldParticlesMixin.java re: @Inject\(method = "addBreakingBlockEffect", .* => ""
+@FramePhasesMixin.java re: import .*PacketProcessor; => ""
+@SkinLibrary.java re: original\.texture\(\) instanceof ClientAsset\.DownloadedTexture => original.textureUrl() != null
+@SkinLibrary.java re: new ClientAsset\.ResourceTexture\(tex, tex\), => tex, null,
+re: \.getGameProfile\(\)\.id\(\) => .getGameProfile().getId()
+re: \.getGameProfile\(\)\.name\(\) => .getGameProfile().getName()
+re: \bsender\.id\(\) => sender.getId()
+@PlayerCards.java re: p\.id\(\) == null \|\| p\.name\(\) == null \|\| p\.name\(\)\.isBlank\(\) \|\| isYou\(p\.id\(\)\) => p.getId() == null || p.getName() == null || p.getName().isBlank() || isYou(p.getId())
+@PlayerCards.java re: new Player\(p\.id\(\), p\.name\(\)\) => new Player(p.getId(), p.getName())
+@NickHider.java re: see\(p\.id\(\), p\.name\(\)\) => see(p.getId(), p.getName())
+"SignTextDistanceMixin", -> "SignTextDistanceMixin", "BlockCrackMixin", "FaviconClosedAccessor",
+
+# ---- mixin targets that moved or lost an argument
+@InGameOverlayRendererMixin.java re: MultiBufferSource consumers, TextureAtlasSprite sprite, => MultiBufferSource consumers,
+@ClearGlassMixin.java re: Lcom/mojang/blaze3d/platform/NativeImage;Ljava/util/Optional;Ljava/util/List;\)V => Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/server/packs/resources/ResourceMetadata;)V
+@ClearGlassMixin.java re: NativeImage image, Optional<\?> animation, => NativeImage image,
+@ClearGlassMixin.java re: List<\?> metadata, => net.minecraft.server.packs.resources.ResourceMetadata metadata,
+@ReplayGameRendererMixin.java re: Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f; => Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;
+@GameRendererMixin.java re: LevelRenderer;tick\(Lnet/minecraft/client/Camera;\)V => LevelRenderer;tickParticles(Lnet/minecraft/client/Camera;)V
+@ClientWorldParticlesMixin.java re: @Mixin\(ClientLevel\.class\) => @Mixin(net.minecraft.client.renderer.LevelRenderer.class)
+@ClientWorldParticlesMixin.java re: "doAddParticle\( => "addParticle(
+
+# ---- the in-game tests
+re: \b(s|map|sc|screen|c\.screen)\.(mouseClicked|mouseReleased|mouseDragged|keyPressed|charTyped)\((new (?:net\.evadeclient\.older\.)?(?:MouseButtonEvent|KeyEvent)\(|typed\() => OlderInput.$2($1, $3
+@PcFixesTest.java re: \bb\.onClick\(new => OlderInput.mouseClicked(b, new
+re: InputConstants\.getKey\(new net\.evadeclient\.older\.KeyEvent\((.*?), 0, 0\)\) => InputConstants.getKey($1, 0)
+re: \.(ChatScreen)\("", false\) => .ChatScreen("")
+re: \bc\.particleEngine\.clearParticles\(\) => OlderInput.clearParticles(c.particleEngine)
+@EvadeClientGameTest.java re: c\.level\.addBreakingBlockEffect\(pos, => c.particleEngine.crack(pos,
+@EvadeClientGameTest.java re: c\.debugEntries\.setOverlayVisible\(false\); => if (c.getDebugOverlay().showDebugScreen()) c.getDebugOverlay().toggleOverlay();
+@SettingsFixesTest.java re: "minecraft"\.equals\(kb\.getCategory\(\)\.id\(\)\.getNamespace\(\)\) => kb.getCategory().startsWith("key.categories.")
+@AuditTest.java re: new net\.minecraft\.server\.players\.NameAndId\((.*?\(\))\) => $1
+@Footage.java re: EntityType\.MANNEQUIN => EntityType.ARMOR_STAND
+re: \.capeTexture\(\)\.texturePath\(\) => .capeTexture()
+re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
+@TitleScreenTest.java re: \b(last|w)\.onPress\(new net\.evadeclient\.older\.KeyEvent\(.*?\)\) => $1.onPress()
+@FlightTest.java re: net\.fabricmc\.fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents => net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+@FlightTest.java re: \.START_MAIN\.register => .START.register

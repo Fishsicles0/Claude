@@ -104,7 +104,7 @@ public class Replay extends Module {
     public void onHud(GuiGraphics ctx, float tickDelta) {
         if (!indicator.get() || !ReplayRecorder.recording() || GameUi.hudHidden()) return;
         int secs = ReplayRecorder.recordedTicks() / 20;
-        String text = (ReplayRecorder.paused() ? "PAUSED " : "REC ") + String.format("%d:%02d", secs / 60, secs % 60);
+        String text = (ReplayRecorder.paused() ? "PAUSED " : "REC ") + String.format(java.util.Locale.ROOT, "%d:%02d", secs / 60, secs % 60);
         int w = mc.font.width(text) + 18;
         // Top right, under any widget there (it was drawn over the EVADE watermark).
         int x = ctx.guiWidth() - w - 6, y = net.evadeclient.hud.HudFlow.clearBelow(ctx.guiWidth() - w - 6, 6, w, 14);

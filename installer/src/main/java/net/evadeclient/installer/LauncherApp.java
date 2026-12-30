@@ -61,7 +61,9 @@ final class LauncherApp implements LauncherView.Actions {
     /** Started by a desktop shortcut (--play): close again once the Minecraft Launcher has the instance. */
     boolean closeAfterQuickPlay;
 
-    LauncherApp(App clips, String clipsNote, boolean blocked) {
+    /** {@code clipsLater}: Clips is still starting and arrives through {@link #clipsStarted}. */
+    LauncherApp(App clips, String clipsNote, boolean blocked, boolean clipsLater) {
+        view.clipsStarting = clipsLater;
         view.clipsNote = clipsNote;
         view.clipsBlocked = blocked;
         view.actions = this;
@@ -78,14 +80,83 @@ final class LauncherApp implements LauncherView.Actions {
         if (clips != null) attach(clips);
     }
 
+    /** Clips finished starting after the window opened (null: it couldn't start). */
+    void clipsStarted(App app) {
+        view.clipsStarting = false;
+        if (app == null) {
+            view.clipsNote = "Evade Clips couldn't start. Restart the launcher to try again.";
+            view.repaint();
+            return;
+        }
+        attach(app);
+        app.toast = new net.evadeclient.clips.ui.Toast();
+        app.showWindow = this::showWindow;
+        installTray();
+        if (view.page == LauncherView.Page.CLIPS) pageShown(LauncherView.Page.CLIPS);
+        view.repaint();
+        Thread warm = new Thread(LauncherApp::warmClips, "clips-warm-up");
+        warm.setDaemon(true);
+        warm.setPriority(Thread.MIN_PRIORITY);
+        warm.start();
+    }
+
+    /**
+     * Loads the code Clips' pages are made of ahead of time, so the first click on Clips doesn't hold the window up.
+     * Only classes and a text document of its own: no part of the window is touched from here.
+     */
+    private static void warmClips() {
+        try {
+            Thread.sleep(1500); // the first page's pictures and lists go first
+            ClassLoader cl = LauncherApp.class.getClassLoader();
+            for (String part : new String[]{"clips.ui.LibraryPanel", "clips.ui.RecordPanel", "clips.ui.EditorPanel", "clips.ui.SettingsPanel",
+                    "clips.ui.Timeline", "clips.ui.VideoPlayer", "clips.ui.SetupCheck", "clips.core.CaptureSource", "clips.core.EditSpec", "clips.core.EditPresets"})
+                warm(cl, "net.evadeclient." + part);
+            for (String c : new String[]{"JMenuItem", "JMenu", "JCheckBox", "JToggleButton", "JScrollPane", "JPopupMenu", "JComboBox", "JList", "JSlider",
+                    "JTabbedPane", "JSpinner", "JFormattedTextField", "JProgressBar", "JToolTip", "BoxLayout"}) warm(cl, "javax.swing." + c);
+            for (String c : new String[]{"ComboBox", "PopupMenu", "List", "Label", "Viewport", "ScrollBar", "Button", "ScrollPane", "ToggleButton", "CheckBox",
+                    "Slider", "TabbedPane", "Spinner", "FormattedTextField", "ProgressBar"}) warm(cl, "com.formdev.flatlaf.ui.Flat" + c + "UI");
+            for (String c : new String[]{"BlockView", "InlineView", "ParagraphView", "ImageView"}) warm(cl, "javax.swing.text.html." + c);
+            // the first formatted text reads Java's own style sheet and page grammar
+            var kit = new javax.swing.text.html.HTMLEditorKit();
+            kit.read(new java.io.StringReader("<html><body width=100>Evade<br><b>Clips</b></body></html>"), kit.createDefaultDocument(), 0);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception | LinkageError e) {
+            System.err.println("Clips warm-up: " + e); // it opens the slower way
+        }
+    }
+
+    private static void warm(ClassLoader cl, String name) {
+        try { Class.forName(name, true, cl); } catch (ClassNotFoundException | LinkageError ignored) { }
+    }
+
+    /** Waits (at most {@code ms}) until the window has been painted once, so start-up work doesn't slow it down. */
+    void awaitFirstPaint(long ms) {
+        try { view.painted.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
     /** Wires the built-in Clips into the launcher (at start, or once the old separate app was closed). */
     private void attach(App app) {
         clips = app;
         view.clips = app;
         app.onNotice((title, body, error) -> SwingUtilities.invokeLater(() -> view.notice(title, body, error)));
         app.screenshotSources = () -> ContentPage.screenshotSources(view);
-        app.engine.onStatus(st -> SwingUtilities.invokeLater(view::repaint));
-        if (frame != null) addClipsPages();
+        // Clips reports four times a second; the window only shows its state and the recording's length
+        Object[] shown = new Object[1];
+        app.engine.onStatus(st -> SwingUtilities.invokeLater(() -> {
+            Object now = List.of(st.state(), st.recording(), st.recording() ? (int) st.recordingSeconds() : 0, app.settings.replayEnabled, String.valueOf(st.message()));
+            if (now.equals(shown[0])) return;
+            shown[0] = now;
+            view.repaint();
+        }));
+        clips.window = frame;
+        clips.openEditor = c -> SwingUtilities.invokeLater(() -> {
+            addClipsPages();
+            if (c == null) { clipsPages.editor.close(); clipsPage("library"); return; }
+            showClips();
+            clipsPages.editor.open(c);
+            clipsPage("editor");
+        });
     }
 
     /**
@@ -155,7 +226,6 @@ final class LauncherApp implements LauncherView.Actions {
     void showClips() {
         showWindow();
         view.showPage(LauncherView.Page.CLIPS);
-        pageShown(LauncherView.Page.CLIPS);
     }
 
     private void createFrame() {
@@ -178,7 +248,7 @@ final class LauncherApp implements LauncherView.Actions {
         }
         view.setOpaque(!perPixel);
         view.roundCorners = perPixel;
-        if (clips != null) addClipsPages();
+        if (clips != null) clips.window = frame;
         // Ctrl+1 … 6 switch pages and Alt+1 … 4 open Clips' pages (ViewExtras.installKeys).
         view.setUiScale(screenScale());
         frame.pack();
@@ -210,6 +280,7 @@ final class LauncherApp implements LauncherView.Actions {
         }
     }
 
+    /** Builds Clips' pages the first time they're needed (they take a moment, so opening the launcher doesn't wait for them). */
     private void addClipsPages() {
         if (clipsPages != null || clips == null) return;
         clipsPages = new ClipsPages(clips);
@@ -218,13 +289,18 @@ final class LauncherApp implements LauncherView.Actions {
         clipsPages.onPageChanged(p -> { view.clipsPage = p; view.repaint(); });
         view.clipsHost = clipsPages;
         view.add(clipsPages);
-        clips.window = frame;
-        clips.openEditor = c -> SwingUtilities.invokeLater(() -> {
-            if (c == null) { clipsPages.editor.close(); clipsPage("library"); return; }
-            showClips();
-            clipsPages.editor.open(c);
-            clipsPage("editor");
-        });
+    }
+
+    /** Start-up, off the UI thread: gets the window's backdrop drawn while the rest loads. */
+    static void drawAhead() {
+        Thread t = new Thread(() -> {
+            try {
+                double dpi = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getDefaultTransform().getScaleX();
+                LauncherView.drawBackgroundAhead(dpi * screenScale(), perPixelTranslucency());
+            } catch (RuntimeException | Error e) { /* the window draws it itself */ }
+        }, "backdrop-start");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static boolean perPixelTranslucency() {
@@ -268,6 +344,7 @@ final class LauncherApp implements LauncherView.Actions {
         if (!keepsRunning()) { quit(); return; }
         if (frame != null) frame.setVisible(false);
         if (clipsPages != null) clipsPages.hidden();
+        Obsidian.dropLayers();
         view.clipsPage = "library";
         if (clips != null && !clips.settings.shownTrayHint) {
             tray.displayMessage("Evade is still running", "Instant replay keeps going. Right-click the tray icon to quit.", TrayIcon.MessageType.INFO);
@@ -441,6 +518,7 @@ final class LauncherApp implements LauncherView.Actions {
                         if (i.installed != null && i.pending != null && notified.add(i.id + "|" + i.pending))
                             view.notice("Update ready for " + i.name, i.pending + ". Press Play to update.", false);
                     }
+                    if (MsAuth.approved != view.signInOffered) loadProfile(); // the site's switch for Microsoft sign-in
                     if (playWhenReleased) { playWhenReleased = false; play(); }
                 });
             } catch (Exception e) {
@@ -488,11 +566,80 @@ final class LauncherApp implements LauncherView.Actions {
     }
 
     /** The Minecraft Launcher's signed-in player (name and skin face) for the profile card. */
+    final MsAuth account = new MsAuth(MsAuth.Endpoints.LIVE, new SecretStore(Launcher.dataDir().resolve("account.json")));
+    private volatile boolean stopSignIn;
+
+    /** Microsoft's sign-in page in the browser; on its own thread, since the player can take minutes there. */
+    @Override public void signIn() {
+        if (view.signingIn || !MsAuth.approved) return;
+        view.signingIn = true;
+        stopSignIn = false;
+        view.repaint();
+        Thread t = new Thread(() -> {
+            String msg;
+            boolean ok = false;
+            try {
+                MsAuth.Session s = account.signIn(url -> {
+                    if (!EvadeInstaller.openPath(url)) ui(() -> view.toast("Couldn't open your browser. Set a default browser in Windows and try again."));
+                }, () -> stopSignIn);
+                msg = "Signed in as " + s.name() + ". Play now starts Minecraft directly.";
+                ok = true;
+            } catch (MsAuth.AuthException e) {
+                msg = e.getMessage();
+            } catch (Exception e) {
+                msg = "Sign-in didn't finish. " + EvadeInstaller.friendly(e);
+            }
+            String m = msg;
+            boolean done = ok;
+            ui(() -> {
+                view.signingIn = false;
+                view.toast(m);
+                loadProfile();
+                if (done) showWindow();
+            });
+        }, "microsoft-sign-in");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @Override public void cancelSignIn() { stopSignIn = true; }
+
+    @Override public void signOut() {
+        account.signOut();
+        view.toast("Signed out. Play opens the Minecraft Launcher again.");
+        loadProfile();
+    }
+
+    /**
+     * Starts the game itself for a signed-in player. False (with the reason in {@code skipped}) when that didn't work:
+     * the Minecraft Launcher then does it, as it does for everyone not signed in here.
+     */
+    private boolean startDirectly(Launcher.Instance i, List<String> skipped, InstallerCore.Progress p) {
+        try {
+            MsAuth.Session who = account.session();
+            com.google.gson.JsonObject prof = InstallerCore.readProfile(settings.minecraftDir(), i.profileKey());
+            DirectLaunch d = new DirectLaunch(settings.minecraftDir(), Launcher.dataDir().resolve("java"), p);
+            DirectLaunch.start(d.prepare(InstallerCore.versionId(i.mc), i.dir, prof != null ? prof : new com.google.gson.JsonObject(), who), i.dir);
+            return true;
+        } catch (MsAuth.AuthException e) {
+            if (e.signInAgain) { account.signOut(); loadProfile(); }
+            skipped.add(e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            skipped.add(EvadeInstaller.friendly(e));
+        }
+        return false;
+    }
+
     private void loadProfile() {
         Path mc = settings.minecraftDir();
         work.submit(() -> {
-            Profile.Account a = Profile.read(mc);
+            boolean own = MsAuth.approved && account.signedIn(), offer = MsAuth.approved;
+            Profile.Account mine = own ? account.account() : null, a = mine != null ? mine : Profile.read(mc);
             ui(() -> {
+                view.signInOffered = offer;
+                view.signedIn = mine != null;
                 view.playerName = a != null ? a.name() : null;
                 view.playerUuid = a != null ? a.uuid() : null;
                 view.playerFace = null;
@@ -665,6 +812,9 @@ final class LauncherApp implements LauncherView.Actions {
     private final java.util.Set<String> notified = new java.util.HashSet<>();
     private static final long RELEASE_MAX_AGE = 60_000, RECHECK_EVERY = 10 * 60_000;
 
+    /** Play doesn't wait longer than this for a fresh version list (a dead connection can take minutes to say so). */
+    private static final long CHECK_BEFORE_PLAY_MS = 8_000;
+
     @Override public void play() {
         Launcher.Instance i = view.selected();
         if (i == null || busy) return;
@@ -676,7 +826,9 @@ final class LauncherApp implements LauncherView.Actions {
             String mc = i.mc;
             work.submit(() -> {
                 InstallerCore.Release fresh = null;
-                try { fresh = core.fetchRelease(mc); } catch (Exception e) { /* offline: play with what we have */ }
+                // offline, or no answer in a few seconds: play with what we have
+                java.util.concurrent.Future<InstallerCore.Release> ask = work.submit(() -> core.fetchRelease(mc));
+                try { fresh = ask.get(CHECK_BEFORE_PLAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (Exception e) { ask.cancel(true); }
                 InstallerCore.Release f = fresh;
                 if (f != null) releases.put(mc, f);
                 ui(() -> {
@@ -803,6 +955,7 @@ final class LauncherApp implements LauncherView.Actions {
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();
                     // a stale release list (the site moved to a newer client) fails the hash check: refetch it once and retry
                     InstallerCore.Options opts = Launcher.options(settings, i, copySettings, ffmpeg, true);
+                    try {
                     skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), () -> core.fetchRelease(i.mc), fresh -> ui(() -> {
                         releases.put(fresh.minecraft(), fresh);
                         view.release = fresh;
@@ -813,6 +966,12 @@ final class LauncherApp implements LauncherView.Actions {
                         loadNews();
                     })));
                     i.dirty = false;
+                    } catch (java.io.IOException e) {
+                        // The connection failed, not the PC: the version that's installed is untouched, so play that.
+                        if (setupOnly || !InstallerCore.connectionTrouble(e) || !InstallerCore.playable(settings.minecraftDir(), i.dir, i.mc)) throw e;
+                        System.err.println("Update put off: " + e.getMessage());
+                        skipped.add("The update couldn't be downloaded, so this is the version you had. Evade tries again next time");
+                    }
                     if (ffmpeg && net.evadeclient.clips.core.Ffmpeg.available()) {
                         net.evadeclient.clips.core.Ffmpeg.configure(clips.settings.ffmpegPath);
                         clips.fireFfmpegChanged();
@@ -831,7 +990,8 @@ final class LauncherApp implements LauncherView.Actions {
                 // The profile, last used now, so the Minecraft Launcher preselects this instance.
                 InstallerCore.Options o = Launcher.options(settings, i, false, false, true);
                 // An already-open Minecraft Launcher keeps its old selection (it would start the wrong profile).
-                if (!setupOnly && !EvadeInstaller.closeIdleMinecraftLauncher())
+                boolean direct = !setupOnly && MsAuth.approved && account.signedIn();
+                if (!setupOnly && !direct && !EvadeInstaller.closeIdleMinecraftLauncher())
                     skipped.add("The Minecraft Launcher was already running a game: pick \"" + o.profileName() + "\" in it");
                 InstallerCore.writeProfiles(o);
                 try { game.applyExtras(i); } catch (Exception e) { skipped.add("This instance's own Java, window and icon settings weren't applied"); }
@@ -858,9 +1018,28 @@ final class LauncherApp implements LauncherView.Actions {
                     view.skipped = List.copyOf(skipped);
                     reloadInstances();
                 });
-                boolean ok = EvadeInstaller.openLauncher();
+                boolean started = false;
+                if (direct) {
+                    started = startDirectly(i, skipped, new InstallerCore.Progress() {
+                        @Override public void update(double f, String msg) {
+                            if (msg == null) return;
+                            boolean big = msg.startsWith("Downloading"); // files to fetch: show them like an update
+                            ui(() -> {
+                                if (big && view.play == LauncherView.Play.LAUNCHING) { view.play = LauncherView.Play.UPDATING; view.progress = 0; view.shownProgress = 0; view.meter.reset(); }
+                                else if (!big && view.play == LauncherView.Play.UPDATING) view.play = LauncherView.Play.LAUNCHING;
+                                view.progress = f;
+                                view.status = msg;
+                            });
+                        }
+                        @Override public void bytes(long n) { view.meter.add(n); }
+                    });
+                    if (!started) EvadeInstaller.closeIdleMinecraftLauncher();
+                }
+                boolean itself = started, ok = started || EvadeInstaller.openLauncher();
                 ui(() -> {
                     busy = false;
+                    view.startedDirectly = itself;
+                    view.skipped = List.copyOf(skipped);
                     view.play = ok ? LauncherView.Play.LAUNCHED : LauncherView.Play.NO_LAUNCHER;
                     if (ok && settings.closeOnPlay && skipped.isEmpty()) {
                         javax.swing.Timer t = new javax.swing.Timer(2500, e -> { if (view.play == LauncherView.Play.LAUNCHED) closeAfterPlay(); });
@@ -1215,6 +1394,7 @@ final class LauncherApp implements LauncherView.Actions {
     // ------------------------------------------------------------------ clips
 
     @Override public void clipsPage(String id) {
+        addClipsPages();
         if (clipsPages == null) return;
         clipsPages.show(id);
         view.clipsPage = clipsPages.page();
@@ -1224,6 +1404,7 @@ final class LauncherApp implements LauncherView.Actions {
     @Override public void pageShown(LauncherView.Page p) {
         if (p == LauncherView.Page.GAME) game.pageShown();
         if (p != LauncherView.Page.CLIPS || clips == null || frame == null) return;
+        addClipsPages();
         if (clipsPages != null) SwingUtilities.invokeLater(() -> { if (clipsPages.isShowing()) clipsPages.focusLibrary(); });
         // Windows without ffmpeg: offer it once (Clips can't record or edit without it).
         if (InstallerCore.WINDOWS && !ffmpegOffered && !clips.ffmpegDownloading && !net.evadeclient.clips.core.Ffmpeg.available()) {

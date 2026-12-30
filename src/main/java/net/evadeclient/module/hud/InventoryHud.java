@@ -69,14 +69,17 @@ public class InventoryHud extends HudElementModule {
     private final long[] changedAt = new long[SLOTS];
     /** False until a snapshot was taken this enable / in this world, so the first one never lights anything. */
     private boolean snapshotValid;
-    private Object snapshotWorld;
+    private final net.evadeclient.util.Held<Object> snapshotWorld = new net.evadeclient.util.Held<>();
 
     /** Free slots among the 36, counted once a tick. */
     private int free = SLOTS;
     private long freeTick = Long.MIN_VALUE;
 
+    @Override
+    protected int extraPad() { return 2; }
+
     public InventoryHud() {
-        super("Inventory Viewer", "Your inventory on screen.", 4, -1);
+        super("Inventory Viewer", "Your inventory on screen.", 4, CENTER);
         Arrays.fill(snapshot, ItemStack.EMPTY);
     }
 
@@ -102,7 +105,7 @@ public class InventoryHud extends HudElementModule {
             return;
         }
         Inventory inv = p.getInventory();
-        if (mc.level != snapshotWorld) {
+        if (mc.level != snapshotWorld.get()) {
             snapshotValid = false;
             Arrays.fill(changedAt, 0L);
         }
@@ -117,7 +120,7 @@ public class InventoryHud extends HudElementModule {
             snapshot[i] = cur.copy();
         }
         snapshotValid = true;
-        snapshotWorld = mc.level;
+        snapshotWorld.set(mc.level);
     }
 
     /** A pickup: an empty slot filled, a stack that grew, or a different item in the slot. */
@@ -177,7 +180,7 @@ public class InventoryHud extends HudElementModule {
         int nFree = freeSlots(inv);
         if (nFree == 0 && flashWhenFull.get()) {
             float pulse = 0.5f + 0.5f * (float) Math.sin(now / 150.0);
-            Theme.stroke(ctx, left, top, left + width, top + height, Theme.alpha(warnColor.get() | 0xFF000000, pulse), Theme.R_HUD);
+            Theme.stroke(ctx, left, top, left + width, top + height, Theme.alpha(warnColor.get() | 0xFF000000, pulse), Theme.hudRadius);
         }
 
         var tr = mc.font;
@@ -220,7 +223,7 @@ public class InventoryHud extends HudElementModule {
             int y = top + 3 + bodyH;
             if (freeMode.equals("Text")) {
                 String label = nFree == 0 ? "Full" : nFree + " free";
-                ctx.drawString(tr, styled(label), gridLeft, y + 1, isLow ? warn : Theme.TEXT, true);
+                net.evadeclient.hud.HudDraw.text(ctx, tr, styled(label), gridLeft, y + 1, isLow ? warn : Theme.HUD_TEXT, true);
             } else {
                 float used = (SLOTS - nFree) / (float) SLOTS;
                 int barLeft = left + 3, barW = width - 6;

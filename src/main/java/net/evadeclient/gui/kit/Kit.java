@@ -71,6 +71,13 @@ public final class Kit {
     private final Map<String, Motion.Spring> springs = new HashMap<>();
     private final Map<String, Object> memory = new HashMap<>();
     private final Map<String, TextState> texts = new HashMap<>();
+    /** Test hook: the centre of control {@code id} as last drawn (design px), or null. */
+    public double[] centreForTest(String id) {
+        for (Hit h : lastHits.isEmpty() ? hits : lastHits) if (h.id().equals(id)) return new double[]{(h.x1() + h.x2()) / 2.0, (h.y1() + h.y2()) / 2.0};
+        for (Hit h : hits) if (h.id().equals(id)) return new double[]{(h.x1() + h.x2()) / 2.0, (h.y1() + h.y2()) / 2.0};
+        return null;
+    }
+
     /** This frame's hits while it is drawn; after {@link #end()} the frame's complete list. */
     private List<Hit> hits = new ArrayList<>(), lastHits = new ArrayList<>();
     private boolean frameOpen;
@@ -188,10 +195,10 @@ public final class Kit {
         if (tipId != null) {
             if (!tipId.equals(shownTip)) { shownTip = tipId; tipSince = now; }
             long delay = instantTooltips ? 0 : 450;
-            float a = Motion.clamp01((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
+            float a = Motion.standard((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
             if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) a = 1f;
             Tooltip.boundsW = boundsW; Tooltip.boundsH = boundsH;
-            try { if (a > 0) Tooltip.draw(this, tipText, tipSub, tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }
+            try { if (a > 0) Tooltip.draw(this, net.evadeclient.util.Lang.tr(tipText), tipSub == null ? null : net.evadeclient.util.Lang.tr(tipSub), tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }
         } else {
             shownTip = null;
         }

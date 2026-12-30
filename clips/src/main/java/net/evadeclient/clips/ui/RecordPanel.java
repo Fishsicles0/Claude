@@ -119,7 +119,8 @@ public final class RecordPanel extends JPanel {
     /** "New capture settings apply when this recording stops". */
     private final JLabel restartNote = Theme.label(" ", 12f, false, Theme.DIM);
     private boolean pendingNote;
-    private final JPanel recent = new JPanel(new GridLayout(1, 4, 14, 0));
+    private final JPanel recent = new JPanel();
+    private int recentCols = 4;
     private String recentKey = "";
     private final Timer restartLater;
     private boolean loading;
@@ -167,7 +168,7 @@ public final class RecordPanel extends JPanel {
                 boolean wasLive = app.engine.isLive();
                 app.engine.restart();
                 if (wasLive && app.settings.showToast && app.toast != null)
-                    SwingUtilities.invokeLater(() -> app.toast.show("Capture restarted with new settings", "The replay buffer was cleared", false));
+                    SwingUtilities.invokeLater(() -> app.toast.show("Capture restarted with new settings", "Your last moments are still saved", false));
             } catch (Exception ex) { app.notify("Capture restart failed", ex.getMessage(), true); }
         }, "capture-restart").start());
         restartLater.setRepeats(false);
@@ -242,7 +243,8 @@ public final class RecordPanel extends JPanel {
         int side = Math.max(26, (viewportWidth - MAX_W) / 2);
         Theme.pad(body, ClipsApp.hosted ? 18 : 22, side, 30, side);
         hero.setCompact(viewportWidth - 2 * side < 860);
-        recent.setLayout(new GridLayout(1, viewportWidth - 2 * side < 700 ? 2 : 4, 14, 0));
+        recentCols = viewportWidth - 2 * side < 700 ? 2 : 4;
+        layoutRecent();
         body.revalidate();
     }
 
@@ -558,6 +560,13 @@ public final class RecordPanel extends JPanel {
         return c;
     }
 
+    /** Always the same columns, so one capture is a card and not a picture stretched over the whole page. */
+    private void layoutRecent() {
+        // 0 rows: with a row count GridLayout ignores the columns and fills the width with whatever is there
+        boolean cards = recent.getComponentCount() > 0 && recent.getComponent(0) instanceof Thumb;
+        recent.setLayout(new GridLayout(0, cards ? recentCols : 1, 14, 14));
+    }
+
     private void refreshRecent() {
         List<Clip> list = new ArrayList<>();
         for (Clip c : app.library.query("", "all", null, "newest")) {
@@ -567,9 +576,10 @@ public final class RecordPanel extends JPanel {
         }
         // The library changes often (every new thumbnail): rebuild only when what's listed changed.
         StringBuilder key = new StringBuilder(app.settings.hotkeySaveClip).append(app.minecraftRunning());
-        for (Clip c : list) key.append('|').append(c.id).append(c.title).append(c.duration).append(Theme.ago(c.created));
+        for (Clip c : list) key.append('|').append(c.id).append(c.title).append(c.duration).append(Theme.ago(c.created)).append(pictureKey(c));
         if (key.toString().equals(recentKey)) return;
         recentKey = key.toString();
+        thumbs.keySet().retainAll(list.stream().map(this::pictureKey).toList());
         recent.removeAll();
         for (Clip c : list) recent.add(new Thumb(c));
         if (list.isEmpty()) {
@@ -577,21 +587,30 @@ public final class RecordPanel extends JPanel {
                     : App.NEED_MINECRAFT, 12.5f, false, Theme.FAINT);
             recent.add(empty);
         }
+        layoutRecent();
         recent.revalidate();
         recent.repaint();
     }
 
+    /** The latest captures' pictures, by {@link #pictureKey}. */
     private final Map<String, Image> thumbs = new HashMap<>();
+
+    /** The clip and the version of its picture: a thumbnail that's just been made, or a new cover, is read again. */
+    private String pictureKey(Clip c) {
+        return c.id + "@" + app.library.thumb(c).toFile().lastModified();
+    }
 
     /** A latest capture: its picture with the length on it, its name and when; a click opens it in the editor. */
     private final class Thumb extends JPanel {
         final Clip clip;
+        final String picture;
         boolean hover;
 
         Thumb(Clip c) {
             setOpaque(false);
             clip = c;
-            setPreferredSize(new Dimension(200, 170));
+            picture = pictureKey(c);
+            setPreferredSize(new Dimension(200, 198)); // the whole 16:9 picture at the page's full width
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setFocusable(true);
             setToolTipText("Open in the editor");
@@ -606,14 +625,15 @@ public final class RecordPanel extends JPanel {
                     if (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_SPACE) app.openEditor.accept(clip);
                 }
             });
-            if (!thumbs.containsKey(c.id)) {
-                thumbs.put(c.id, null);
+            if (!thumbs.containsKey(picture)) {
+                thumbs.put(picture, null);
                 background.submit(() -> {
                     try {
                         Path p = app.library.thumb(c);
                         BufferedImage img = Files.exists(p) ? ImageIO.read(p.toFile()) : null;
-                        if (img != null) SwingUtilities.invokeLater(() -> { thumbs.put(c.id, img); repaint(); });
-                        else SwingUtilities.invokeLater(() -> thumbs.remove(c.id));
+                        // the whole row: this card may have been replaced by a new one meanwhile
+                        if (img != null) SwingUtilities.invokeLater(() -> { thumbs.put(picture, img); recent.repaint(); });
+                        else SwingUtilities.invokeLater(() -> thumbs.remove(picture));
                     } catch (Exception ignored) { }
                 });
             }
@@ -626,7 +646,7 @@ public final class RecordPanel extends JPanel {
             RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w, ih, 12, 12);
             g.setColor(Theme.CARD_HI);
             g.fill(shape);
-            Image img = thumbs.get(clip.id);
+            Image img = thumbs.get(picture);
             if (img != null) {
                 g.setClip(shape);
                 // cover the frame, centred
@@ -836,12 +856,18 @@ public final class RecordPanel extends JPanel {
     private void selectDevice(JComboBox<String> box, String id) {
         if (id == null || id.isBlank()) { box.setSelectedIndex(0); return; }
         for (Map.Entry<String, String> e : devices.entrySet()) if (e.getValue().equals(id)) { box.setSelectedItem(e.getKey()); return; }
-        box.setSelectedIndex(0);
+        // Unplugged right now: it stays chosen (picking Default here would forget it at the next change of any setting).
+        String gone = (id.length() > 40 ? "Your device" : id) + NOT_CONNECTED;
+        box.addItem(gone);
+        box.setSelectedItem(gone);
     }
 
-    private String deviceId(JComboBox<String> box) {
+    private static final String NOT_CONNECTED = " (not connected)";
+
+    private String deviceId(JComboBox<String> box, String saved) {
         Object sel = box.getSelectedItem();
         if (sel == null || box.getSelectedIndex() <= 0) return "";
+        if (sel.toString().endsWith(NOT_CONNECTED)) return saved;
         return devices.getOrDefault(sel.toString(), "");
     }
 
@@ -871,14 +897,14 @@ public final class RecordPanel extends JPanel {
             s.captureCursor = cursor.isSelected();
             s.recordSystemAudio = sysAudio.isSelected();
             s.gameAudioSeparate = gameOnly.isSelected();
-            if (devicesLoaded) s.systemAudioDevice = deviceId(sysDevice);
+            if (devicesLoaded) s.systemAudioDevice = deviceId(sysDevice, s.systemAudioDevice);
             s.recordMic = mic.isSelected();
-            if (devicesLoaded) s.micDevice = deviceId(micDevice);
+            if (devicesLoaded) s.micDevice = deviceId(micDevice, s.micDevice);
             s.micVolume = micVol.getValue() / 100.0;
             s.micNoiseRemoval = micClean.isSelected();
             s.keepUp = keepUp.isSelected();
             s.recordVoice = voice.isSelected();
-            if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice);
+            if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice, s.voiceDevice);
             s.save();
             updateEnabled();
             refreshPresets();

@@ -32,7 +32,7 @@ public final class SettingLayout {
     public static final List<String> SHARED = List.of("Look", "Text", "Visibility");
 
     private static final String HUD_SHARED = """
-            Look: Scale, Background, Background Style<Background, Background Opacity<Background, Smooth Font
+            Look: Compact, Scale, Background, Background Opacity<Background, Adaptive Background<Background, Corner Radius<Background, Accent Bar<Background, Background Style<Background, Smooth Font
             Text: Text Color, Chroma, Text Shadow, Brackets, Text Align, Label/Value Colors, Value Color<Label/Value Colors
             Visibility: Hide In Menus, Only In Combat, Locked, Stack Order
             """;
@@ -141,6 +141,9 @@ public final class SettingLayout {
                 Expiring: Blink When Expiring, Blink Below<Blink When Expiring
                 Filters: Hide Permanent, Hide Beacon Effects
                 """);
+        mod("Target HUD", """
+                Card: Show Distance, Show Armor, Show Server Health, Keep For
+                """);
         mod("Reach Display", """
                 Display: Show, Decimals, Suffix, Label, Players Only
                 Fading: Dim After (s), Hide When Idle, Hide After (s)
@@ -244,7 +247,7 @@ public final class SettingLayout {
                 Voice: Record Voice Chat, Record My Voice<Record Voice Chat
                 """);
         mod("Title Screen", """
-                Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version
+                Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version, Evade Pause Menu
                 Background: Background, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
                 Accessibility: Reduce Motion
                 """);

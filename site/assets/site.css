@@ -546,6 +546,7 @@ html:not(.js) .mod { cursor: default; }
 .accents { margin-top: 18px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .accents i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
 @media (max-width: 860px) { .clips-row, .trio, .quad { grid-template-columns: 1fr; } }
+.quad.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (max-width: 860px) { .quad.six { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .quad.six figcaption { padding: 10px 12px; font-size: 13px; } }
 .foot-bottom a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* A pair of call-to-action buttons under a section */

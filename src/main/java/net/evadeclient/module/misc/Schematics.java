@@ -598,7 +598,7 @@ public class Schematics extends Module {
 
     private void tickBody() {
         ClientLevel world = mc.level;
-        if (world == null || mc.player == null) return;
+        if (world == null || mc.player == null) { flushStore(); return; }
         String key = currentWorldKey();
         if (!key.equals(worldKey)) {
             worldKey = key;
@@ -979,11 +979,23 @@ public class Schematics extends Module {
                 store = Files.isRegularFile(f) ? JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
             } catch (IOException | RuntimeException e) {
                 store = new JsonObject();
+                keepDamagedStore(e);
             }
             if (!store.has("last") || !store.get("last").isJsonObject()) store.add("last", new JsonObject());
             if (!store.has("placements") || !store.get("placements").isJsonObject()) store.add("placements", new JsonObject());
         }
         return store;
+    }
+
+    /** A placements file that can't be read is about to be replaced: keep a copy beside it. */
+    private static void keepDamagedStore(Exception why) {
+        Path f = storeFile();
+        EvadeClient.LOG.warn("Couldn't read the schematic placements; keeping a copy as {}.corrupt", f.getFileName(), why);
+        try {
+            Files.copy(f, f.resolveSibling(f.getFileName() + ".corrupt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            EvadeClient.LOG.warn("Couldn't keep a copy of it", e);
+        }
     }
 
     private void rememberPlacement() {
@@ -997,6 +1009,7 @@ public class Schematics extends Module {
         p.addProperty("rotation", placement.rotation());
         p.addProperty("mirror", placement.mirror());
         JsonObject placements = store().getAsJsonObject("placements");
+        placements.remove(worldKey + "|" + placement.file); // back in as the newest, so the one in use is never dropped
         placements.add(worldKey + "|" + placement.file, p);
         // Keep the file small: drop the oldest entries past 200.
         while (placements.size() > 200) placements.remove(placements.keySet().iterator().next());
@@ -1023,6 +1036,8 @@ public class Schematics extends Module {
     /** On joining a world (or turning on): bring back the schematic you had placed here. */
     private void restoreForWorld() {
         placement = null;
+        loading = null; // a file still loading for the last world must not land in this one
+        clearHistory();
         verifierPass.clear();
         materialsChanged();
         corner1 = corner2 = null;
@@ -1072,7 +1087,7 @@ public class Schematics extends Module {
             case "info" -> {
                 if (placement == null) { CommandManager.print("No schematic loaded. §d.schem list§7 shows your files."); return; }
                 BlockPos o = placement.origin();
-                CommandManager.print("§f" + placement.schematic.name + "§7 (" + placement.schematic.format + ") at " + o.getX() + ", " + o.getY() + ", " + o.getZ()
+                CommandManager.print("§f" + placement.schematic.name + "§7 (" + placement.schematic.format + ") at " + spot(o)
                         + ", turned " + placement.rotation() * 90 + "°, mirror " + Placement.mirrorName(placement.mirror()));
             }
             case "list", "ls" -> {
@@ -1093,7 +1108,7 @@ public class Schematics extends Module {
                 BlockPos p = look ? lookedAt() : mc.player.blockPosition();
                 if (p == null) throw new CommandError("Look at a block first.");
                 moveTo(p);
-                CommandManager.print("Placed at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
+                CommandManager.print("Placed at " + spot(p) + ".");
             }
             case "at", "moveto", "goto", "setpos" -> {
                 need();
@@ -1101,13 +1116,13 @@ public class Schematics extends Module {
                 BlockPos p = parseTriple(a[2] + " " + a[3] + " " + a[4], mc.player.blockPosition());
                 if (p == null) throw new CommandError("Usage: .schem at <x> <y> <z> (whole numbers, or ~ / ~5 from where you stand)");
                 moveTo(p);
-                CommandManager.print("Lowest corner at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
+                CommandManager.print("Lowest corner at " + spot(p) + ".");
             }
             case "back", "putback", "saved" -> {
                 need();
                 if (!putBack()) throw new CommandError("This file doesn't say where it was saved (Evade's own saves and WorldEdit .schem files do).");
                 BlockPos o = placement.origin();
-                CommandManager.print("Back where it was saved: " + o.getX() + ", " + o.getY() + ", " + o.getZ() + ".");
+                CommandManager.print("Back where it was saved: " + spot(o) + ".");
             }
             case "move", "nudge" -> {
                 need();
@@ -1115,7 +1130,7 @@ public class Schematics extends Module {
                 try { nudge(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); }
                 catch (NumberFormatException e) { throw new CommandError("Usage: .schem move <x> <y> <z> (whole numbers)"); }
                 BlockPos o = placement.origin();
-                CommandManager.print("Moved to " + o.getX() + ", " + o.getY() + ", " + o.getZ() + ".");
+                CommandManager.print("Moved to " + spot(o) + ".");
             }
             case "rotate", "turn" -> {
                 need();
@@ -1179,7 +1194,7 @@ public class Schematics extends Module {
                 BlockPos p = look ? lookedAtBlock() : mc.player.blockPosition();
                 if (p == null) throw new CommandError("Look at a block first.");
                 setCorner(which, p);
-                CommandManager.print("Corner " + which + " at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
+                CommandManager.print("Corner " + which + " at " + spot(p) + ".");
             }
             case "save" -> {
                 if (a.length < 3) throw new CommandError("Usage: .schem save <name> [nbt]");
@@ -1225,6 +1240,11 @@ public class Schematics extends Module {
             }
             default -> throw new CommandError("Unknown: .schem " + sub + ". Try .help for the list.");
         }
+    }
+
+    /** Coordinates for a chat line; Streamer Mode hides them. */
+    private static String spot(BlockPos p) {
+        return StreamerMode.hidesCoordinates() ? "(hidden by Streamer Mode)" : p.getX() + ", " + p.getY() + ", " + p.getZ();
     }
 
     private void need() {

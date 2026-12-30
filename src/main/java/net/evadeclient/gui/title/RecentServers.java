@@ -65,9 +65,8 @@ public final class RecentServers {
         }
 
         public String name() {
-            if (info.name != null && !info.name.isBlank()) return info.name;
             // Streamer Mode's Hide Server Address: never put a raw address on the title screen.
-            return net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Server" : info.ip;
+            return net.evadeclient.module.misc.StreamerMode.serverName(info, "Server");
         }
 
         /** Status line: "Pinging…", "1.2K online · 38 ms", "Offline", "Needs 1.21.4". */
@@ -99,18 +98,15 @@ public final class RecentServers {
             return shortText;
         }
 
-        /** Status dot colour: green online, amber incompatible, red offline, grey (pulsing) while pinging. */
+        /** The line under a recent server's name: players online, or why there are none. */
+        public String players() {
+            String s = status();
+            return shortText.isEmpty() ? s : shortText;
+        }
+
+        /** Status dot colour: green online, amber incompatible, red offline, grey while pinging. */
         public int dot() {
-            return switch (info.state()) {
-                case SUCCESSFUL -> Theme.OK;
-                case INCOMPATIBLE -> Theme.WARN;
-                case UNREACHABLE -> Theme.DANGER;
-                default -> {
-                    if (!live) yield Theme.TEXT_FAINT;
-                    float p = 0.5f + 0.5f * (float) Math.sin(Intro.now() / 180.0);
-                    yield Theme.alpha(0xFF8A8A96, 0.35f + 0.5f * p);
-                }
-            };
+            return net.evadeclient.gui.kit.PingBars.colour(info.state(), 0);
         }
 
         void syncIcon() {

@@ -270,9 +270,6 @@ public final class UiShape {
     /** Tests and diagnostics: draw every shape with the texture fallback while {@code on}. */
     public static void forceFallback(boolean on) { forced = on; }
 
-    /** Whether the fallback is forced (see {@link #forceFallback}). */
-    public static boolean fallbackForced() { return forced; }
-
     /** Enter / leave a scope (nestable) in which {@link #available()} is false: the HUD keeps the cheap texture path. */
     public static void legacyScope(boolean enter) {
         legacyDepth = Math.max(0, legacyDepth + (enter ? 1 : -1));
