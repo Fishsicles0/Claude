@@ -60,10 +60,32 @@ final class DesignTest {
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
         if (part("knob")) knob(ctx);
+        if (part("small")) small(ctx);
         if (part("accent")) accent(ctx);
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    /** Every menu page in a very small window, in English and in the two languages with the longest words. */
+    private static void small(ClientGameTestContext ctx) {
+        try {
+            size(ctx, 854, 480, 2);
+            for (String lang : new String[]{"en", "de", "ru"}) {
+                ctx.runOnClient(c -> { net.evadeclient.util.Lang.forceForTest(lang); EvadeMenu.openAllForTest(); });
+                ctx.setScreen(EvadeMenu::new);
+                ctx.waitTicks(10);
+                shot(ctx, "small-" + lang + "-mods");
+                for (String page : new String[]{"Profiles", "Settings"}) {
+                    click(ctx, "nav:" + page);
+                    ctx.waitTicks(8);
+                    shot(ctx, "small-" + lang + "-" + page.toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+        } finally {
+            ctx.runOnClient(c -> net.evadeclient.util.Lang.forceForTest(""));
+            size(ctx, 1920, 1080, 2);
+        }
     }
 
     /** A switch's knob a moment before it settles: its two halves almost on one spot must still make a round knob. */
