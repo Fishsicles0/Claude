@@ -166,4 +166,4 @@ re: \bThread\.startVirtualThread\( => net.evadeclient.older.J17.start(
 re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @DesignTest.java re: \bd\.setState\( => net.evadeclient.older.ServerState.set(d, 
 @SchematicsTest.java re: net\.fabricmc\.fabric\.api\.networking\.v1\.ServerPlayNetworking\.registerGlobalReceiver\((net\.evadeclient\.api\.\w+\.(\w+))\.ID, => Old1204.onServer($1.ID, $1.CODEC, net.evadeclient.api.ServerApi.ApiPayload.CODEC,
-@evade.mixins.json re: "ClearGlassMixin", => "ClearGlassMixin", "FontSizeLoadMixin", "FontSizeMixin", "FontPlaceMixin", "FontOversampleAccessor",
+@evade.mixins.json re: "ClearGlassMixin", => "ClearGlassMixin", "FontSizeLoadMixin", "FontSizeMixin", "FontPlaceMixin", "FontOversampleAccessor", "CrispGlyphImageMixin",
