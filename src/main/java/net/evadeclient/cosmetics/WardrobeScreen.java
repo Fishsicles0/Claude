@@ -246,7 +246,7 @@ public final class WardrobeScreen extends Screen {
         idle += (want - idle) * (1f - (float) Math.exp(-dt * (want == 0 ? 18 : 1.6)));
     }
 
-    /** The stage: an r.xl plate, a lit floor in the worn item's rarity, the turning model and its shadow. */
+    /** The stage: an r.xl plate, a lit floor in the worn item's rarity (neutral with nothing worn), the turning model and its shadow. */
     private void stage(GuiGraphics ctx, int x1, int y1, int x2, int y2, float time) {
         sx1 = x1; sy1 = y1; sx2 = x2; sy2 = y2;
         { // a solid stage, as in 2.9 (Evade Glass only on the showpieces)
@@ -256,7 +256,7 @@ public final class WardrobeScreen extends Screen {
         Loadout shown = previewLoadout();
         CosmeticItem subject = previewing();
         CosmeticItem lit = subject != null ? subject : wornIn(slot);
-        int floor = lit != null ? lit.rarity.color : Tokens.A600;
+        int floor = lit != null ? lit.rarity.color : Tokens.N700;
         // The lit floor: an elliptical light pool and a thin ring, then a soft contact shadow under the feet.
         float fw = (x2 - x1) * 0.42f;
         // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).

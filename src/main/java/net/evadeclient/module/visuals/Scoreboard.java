@@ -59,7 +59,7 @@ public class Scoreboard extends HudElementModule {
     private static final Pattern SERVER_ADDRESS =
             Pattern.compile("(?i)^\\s*(www\\.|play\\.|mc\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z][a-z0-9-]*\\s*$");
 
-    public final ModeSetting numbers = add(new ModeSetting("Numbers", "Hidden", "Hidden", "Auto", "Shown")
+    public final ModeSetting numbers = add(new ModeSetting("Numbers", "Auto", "Hidden", "Auto", "Shown")
             .describe("The score numbers on the right. Auto hides them when they only count the lines down "
                     + "(15, 14, 13...). Text a server puts there instead always stays."));
     public final BooleanSetting recolorNumbers = add(new BooleanSetting("Recolor Numbers", false)

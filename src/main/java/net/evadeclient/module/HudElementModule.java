@@ -202,12 +202,20 @@ public abstract class HudElementModule extends Module {
         Theme.hudGrow = 0;
     }
 
+    /** How much padding on each side {@link #width} and {@link #height} hold now. */
+    private int padded;
+
     /** {@link #render} with {@link #extraPad} around it and the accent bar over it. */
     private void renderPadded(GuiGraphics ctx, boolean preview) {
         int g = grow();
+        // A widget with nothing to draw keeps its last size, so last frame's padding comes off before this one's goes on.
+        width -= 2 * padded;
+        height -= 2 * padded;
+        padded = 0;
         render(ctx, g, g, preview);
         width += 2 * g;
         height += 2 * g;
+        padded = g;
         if (barShown() && !empty) net.evadeclient.hud.HudDraw.accentBar(ctx, 0, 0, width, height, x < 0 && x != CENTER);
     }
 
@@ -275,7 +283,7 @@ public abstract class HudElementModule extends Module {
     public boolean renderPreview(GuiGraphics ctx, float x, float y, float fit) {
         float s = scale.getFloat() * fit;
         // On its own here: the width it shares with a column of widgets in game (HudFlow) doesn't apply.
-        int keepMin = layoutMinWidth, keepW = width, keepH = height;
+        int keepMin = layoutMinWidth, keepW = width, keepH = height, keepPad = padded;
         layoutMinWidth = 0;
         ctx.pose().pushMatrix();
         ctx.pose().translate(x, y);
@@ -295,6 +303,7 @@ public abstract class HudElementModule extends Module {
             previewH = height;
             width = keepW;
             height = keepH;
+            padded = keepPad;
             currentSmooth = outerSmooth;
             currentMono = outerMono;
             net.evadeclient.util.UiFont.menuText = menuText;

@@ -431,7 +431,7 @@ public final class SettingsPage {
         Paint.rect(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, 0xFF2B3A52);
         k.ctx.fillGradient(bx1 + 1, by1 + 1, bx2 - 1, by2 - (by2 - by1) / 4, 0xFF35507A, 0xFF7C93AE);
         k.ctx.fillGradient(bx1 + 1, by2 - (by2 - by1) / 4, bx2 - 1, by2 - 1, 0xFF4E7A35, 0xFF33521F);
-        Paint.ring(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        Paint.ring(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.08f), 1);
         boolean on = hud.isEnabled();
         float hs = Math.max(0.05f, hud.scale.getFloat());
         float ww = Math.max(1, hud.previewW * hs), wh = Math.max(1, hud.previewH * hs);

@@ -274,7 +274,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
             Cluster c = cl.get(i);
             int ly = y + HEAD_H + at[i][1] * ROW + 4, cby = ly + 14;
             if (at[i][1] != lastRow) {
-                Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(0xFFFFFFFF, 0.05f));
+                Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(Tokens.LINE, 0.05f));
                 lastRow = at[i][1];
             }
             if (c.label() != null) cluster(c.label(), at[i][0], ly);
@@ -424,7 +424,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         int w = Math.max(lw, vw) + 20;
         if (x + w > right) return x;
         Paint.rect(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(Tokens.N200, 0.85f));
-        Paint.ring(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f), 1);
+        Paint.ring(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.05f), 1);
         UiFont.caps(ctx, font, label, x + 10, y + 5, Tokens.N600, Role.CAPS_SM, 0.9f, smooth);
         kit.textCentredY(value, x + 10, y + 20, valueColor, Role.STRONG);
         return x + w + Tokens.S2;

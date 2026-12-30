@@ -249,6 +249,14 @@ final class DesignTest {
                     "nav:HUD", "nav:Visuals", "nav:Controls", "nav:Server-facing", "nav:Misc", "search", "filter", "view:List"})
                 check(centre(ctx, id) != null, "Menu: " + id + " is on screen at 1080p");
 
+            List<String> huge = ctx.computeOnClient(c -> {
+                List<String> out = new ArrayList<>();
+                for (var h : EvadeClient.modules.hudElements())
+                    if (h.scaledWidth() > c.getWindow().getGuiScaledWidth() * 2 / 3 || h.scaledHeight() > c.getWindow().getGuiScaledHeight() * 2 / 3)
+                        out.add(h.getName() + " " + h.scaledWidth() + "x" + h.scaledHeight());
+                return out;
+            });
+            check(huge.isEmpty(), "Menu: no HUD widget measures most of the screen (" + huge + ")");
             click(ctx, "nav:HUD");
             check(ctx.computeOnClient(c -> EvadeMenu.pageForTest() == MenuPage.HUD), "Menu: the HUD tab shows the HUD mods");
             shot(ctx, "menu-hud-tab");
@@ -537,6 +545,19 @@ final class DesignTest {
             ctx.waitTicks(10);
             check(ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class).target() != null), "HUD: Target HUD shows the player you hit");
             shot(ctx, "hud-target");
+            ctx.runOnClient(c -> {
+                var w = EvadeClient.modules.get(net.evadeclient.module.visuals.Waypoints.class);
+                w.setEnabled(true);
+                w.add("Home base", new net.minecraft.core.BlockPos(-14, 118, 40));
+                w.add("Mine", new net.minecraft.core.BlockPos(16, 124, 44));
+                w.add("Behind you", new net.minecraft.core.BlockPos(5, 120, -300));
+            });
+            ctx.waitTicks(5);
+            shot(ctx, "hud-waypoints");
+            ctx.runOnClient(c -> {
+                var w = EvadeClient.modules.get(net.evadeclient.module.visuals.Waypoints.class);
+                for (var p : List.copyOf(w.here())) w.deletePoint(p);
+            });
             ctx.runOnClient(c -> c.level.removeEntity(9_120_302, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
             // A sealed dark room.
             server.runCommand("fill -4 118 -4 4 125 4 black_concrete hollow");

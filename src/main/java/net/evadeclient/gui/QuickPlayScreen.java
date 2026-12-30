@@ -187,13 +187,13 @@ public final class QuickPlayScreen extends Screen {
         // Game header: a colour tile, the name and the hint.
         // A neutral tile with the game's colour as a small dot (CRITIQUE5: a red BedWars tile was a fourth red mark).
         Paint.rect(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Tokens.N250);
-        Paint.ring(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        Paint.ring(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.alpha(Tokens.LINE, 0.08f), 1);
         Paint.circle(ctx, cx + 26, top + 4, 5, game.color() | 0xFF000000);
         String tag = game.tag() == null || game.tag().isEmpty() ? game.name().substring(0, 1) : game.tag();
         kit.textCentredY(tag, cx + 15 - kit.width(tag, Role.STRONG) / 2, top + 15, Tokens.N950, Role.STRONG);
         kit.text(game.name(), cx + 40, top + 1, Tokens.N950, Role.TITLE);
         kit.text(on ? "Click to play · right-click or the star to pin" : "Join Hypixel to play · you can still pin modes", cx + 40, top + 18, Tokens.N700, Role.SMALL);
-        Paint.fadeLine(ctx, cx - 4, top + 40, cx + cw + 4, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(ctx, cx - 4, top + 40, cx + cw + 4, Theme.alpha(Tokens.LINE, 0.06f));
 
         int viewTop = top + 48, viewBottom = wy + wh - 12;
         viewHeight = viewBottom - viewTop;
@@ -270,7 +270,7 @@ public final class QuickPlayScreen extends Screen {
         if (hot) Paint.rect(ctx, sx, sy, sx + 16, sy + 16, Tokens.R_XS, Theme.alpha(Tokens.N300, 0.8f));
         Icons.draw(ctx, "star", sx + 2, sy + 2, 12, fav ? Tokens.WARN : hot ? Tokens.N900 : Tokens.N600);
         kit.hit(sid, sx, sy, sx + 16, sy + 16, (b, px, py) -> clickMode(m, b, true), false);
-        kit.tooltip(sid, fav ? "Unpin" : "Pin to favourites", null, sx, sy, sx + 16, sy + 16);
+        kit.tooltip(sid, fav ? "Remove from favourites" : "Add to favourites", null, sx, sy, sx + 16, sy + 16);
     }
 
     private void clickMode(Mode m, int button, boolean star) {
@@ -278,7 +278,7 @@ public final class QuickPlayScreen extends Screen {
         if (qp == null) return;
         if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || star) {
             boolean now = qp.toggleFavourite(m);
-            Notifications.push("Quick Play", (now ? "Pinned " : "Unpinned ") + m.fullName(), now);
+            Notifications.push("Quick Play", m.fullName() + (now ? " added to favourites" : " removed from favourites"), now);
             return;
         }
         if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;

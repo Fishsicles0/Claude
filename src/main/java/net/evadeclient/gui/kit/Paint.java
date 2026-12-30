@@ -347,8 +347,15 @@ public final class Paint {
         slant(ctx, x + 3, cy - h / 2f, x + 5, cy + h / 2f, color);
     }
 
-    /** A dashed rounded outline (empty slots: a key chip with no key, an empty recent colour). */
+    /**
+     * The outline of an empty slot: dashed on small ones (a key chip with no key, an empty recent colour), and on big
+     * ones (a card, a drawer's header) a quiet rounded ring with no fill, since a square dashed box fits nothing here.
+     */
     public static void dashed(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
+        if (y2 - y1 >= 24 && x2 - x1 >= 60 && !Theme.square) {
+            ring(ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(color, 0.55f), 1);
+            return;
+        }
         int dash = 3, gap = 2;
         for (int x = x1 + 2; x < x2 - 2; x += dash + gap) {
             Theme.fill(ctx, x, y1, Math.min(x + dash, x2 - 2), y1 + 1, color);

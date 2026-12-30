@@ -65,9 +65,9 @@ public final class BenchmarkResultScreen extends EvadeDialog {
         Paint.surface(ctx, bx, sy, bx + bw, sy + sh, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         int colW = bw / 3;
         stat(ctx, bx, sy, colW, r.avgFps(), "average FPS", true);
-        Paint.rect(ctx, bx + colW, sy + 12, bx + colW + 1, sy + sh - 12, 0, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.rect(ctx, bx + colW, sy + 12, bx + colW + 1, sy + sh - 12, 0, Theme.alpha(Tokens.LINE, 0.06f));
         stat(ctx, bx + colW, sy, colW, r.low1(), "1% low", false);
-        Paint.rect(ctx, bx + 2 * colW, sy + 12, bx + 2 * colW + 1, sy + sh - 12, 0, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.rect(ctx, bx + 2 * colW, sy + 12, bx + 2 * colW + 1, sy + sh - 12, 0, Theme.alpha(Tokens.LINE, 0.06f));
         stat(ctx, bx + colW * 2, sy, colW, r.low01(), "0.1% low", false);
 
         int ly = sy + sh + 12;

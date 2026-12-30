@@ -248,7 +248,7 @@ public abstract class EvadePanelScreen extends Screen {
             }
             if (foot > 0) {
                 int fy = wy + wh - foot;
-                Paint.fadeLine(ctx, wx + 10, fy, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+                Paint.fadeLine(ctx, wx + 10, fy, wx + ww - 10, Theme.alpha(Tokens.LINE, 0.06f));
                 renderFooter(ctx, cx, fy, cx + cw, mx, my);
             }
             renderOverlay(ctx, mx, my);
@@ -303,7 +303,7 @@ public abstract class EvadePanelScreen extends Screen {
             int max = Math.max(60, headerRightX - tx - 16);
             kit.textCentredY(kit.ellipsize(sub, Role.SMALL, max), tx, mid + 11, Tokens.N700, Role.SMALL);
         }
-        Paint.fadeLine(ctx, wx + 10, wy + HEAD_H, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(ctx, wx + 10, wy + HEAD_H, wx + ww - 10, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private boolean inHeader;
