@@ -31,10 +31,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
@@ -71,7 +69,7 @@ public abstract class GameRendererMixin {
     }
 
     /** FOV Changer Transition Speed: how far the effect multiplier eases each tick (vanilla's 0.1..1.5 clamp stays). */
-    @ModifyConstant(method = "tickFov", constant = @Constant(floatValue = 0.5F))
+    @ModifyExpressionValue(method = "tickFov", at = @At(value = "CONSTANT", args = "floatValue=0.5"))
     private float evade$fovTransition(float vanilla) {
         return FovChanger.transition(vanilla);
     }

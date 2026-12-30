@@ -32,12 +32,12 @@ import javax.management.ObjectName;
  * and threads must not have grown with the number of rounds.
  *
  * <p>JAVA_TOOL_OPTIONS=-Devade.stabilityonly=true runs only this; -Devade.stability.stages=rejoin,reload picks stages and
- * -Devade.stability.rounds=N sets the rounds. -Devade.stability.dump=DIR writes a heap dump when a world stays in memory.
+ * -Devade.stability.rounds=N sets the rounds (6 or more). -Devade.stability.dump=DIR writes a heap dump when a world stays in memory.
  */
 public final class StabilityTest {
     private StabilityTest() {}
 
-    private static final int ROUNDS = Integer.getInteger("evade.stability.rounds", 12);
+    private static final int ROUNDS = Math.max(6, Integer.getInteger("evade.stability.rounds", 12));
     private static final List<WeakReference<Object>> WORLDS = new ArrayList<>();
 
     private static void check(boolean ok, String what) {
@@ -68,6 +68,7 @@ public final class StabilityTest {
             if (stage("worlds")) worlds(ctx);
             if (stage("dimensions")) dimensions(ctx);
             if (stage("reload")) reload(ctx);
+            if (System.getProperty("evade.stability.stages", "").contains("look")) look(ctx, before);
             List<String> crashed = ctx.computeOnClient(c -> { List<String> l = new ArrayList<>(ModuleManager.CRASHED); l.addAll(Guard.CAUGHT); return l; });
             check(crashed.isEmpty(), "Stability: no mod failed in any of it (" + crashed + ")");
         } finally {
@@ -81,6 +82,38 @@ public final class StabilityTest {
     }
 
     // ------------------------------------------------------------------ stages
+
+    /** Only when asked for: a picture of every Evade screen, the HUD and vanilla's own screens, to look at next to other mods. */
+    private static void look(ClientGameTestContext ctx, Map<String, Boolean> before) {
+        // As a player has it: the mods that are on by default.
+        ctx.runOnClient(c -> { for (Module m : EvadeClient.modules.all()) if (before.containsKey(m.getName())) m.setEnabled(before.get(m.getName())); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("look-title");
+        try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+            sp.getClientWorld().waitForChunksRender();
+            sp.getServer().runCommand("time set day");
+            sp.getServer().runCommand("give @a minecraft:diamond_sword");
+            sp.getServer().runCommand("summon minecraft:horse ~2 ~ ~2 {Tame:1b,NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\"}}}");
+            ctx.waitTicks(40);
+            ctx.takeScreenshot("look-hud");
+            sp.getServer().runCommand("gamemode survival @a");
+            sp.getServer().runCommand("ride @p mount @e[type=minecraft:horse,limit=1]");
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("look-riding");
+            sp.getServer().runCommand("ride @p dismount");
+            ctx.waitTicks(5);
+            Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> screens = new LinkedHashMap<>(FuzzTest.screens());
+            screens.put("inventory", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+            screens.put("pause", () -> new net.minecraft.client.gui.screens.PauseScreen(true));
+            for (var e : screens.entrySet()) {
+                ctx.setScreen(e.getValue()::get);
+                ctx.waitTicks(8);
+                ctx.takeScreenshot("look-" + e.getKey().replace(' ', '-'));
+                ctx.setScreen(() -> null);
+                ctx.waitTick();
+            }
+        }
+    }
 
     private static void rejoin(ClientGameTestContext ctx) {
         try (var server = ctx.worldBuilder().createServer()) {
