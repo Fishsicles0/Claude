@@ -3,6 +3,7 @@ package net.evadeclient.clips.core;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -31,7 +32,31 @@ public final class SessionRecap {
 
     /** Today's start (local time), the default "session". */
     public static long startOfToday() {
-        return LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return startOfDay(System.currentTimeMillis());
+    }
+
+    private static long startOfDay(long now) {
+        ZoneId zone = ZoneId.systemDefault();
+        return Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli();
+    }
+
+    /** Automatic clips this close together (3 hours) are one session, also when midnight falls in between. */
+    static final long SESSION_GAP = 3 * 3600_000L;
+
+    /** Where the recap button starts: today, or earlier when the session going on now began before midnight. */
+    public static long sessionStart(List<Clip> all, long now) {
+        long start = startOfDay(now), next = now;
+        List<Clip> newestFirst = new ArrayList<>();
+        for (Clip c : all) if (c.created <= now && eligible(c)) newestFirst.add(c);
+        newestFirst.sort(Comparator.comparingLong((Clip c) -> c.created).reversed());
+        for (Clip c : newestFirst) {
+            if (c.created < start) {
+                if (next - c.created > SESSION_GAP) break;
+                start = c.created;
+            }
+            next = c.created;
+        }
+        return start;
     }
 
     /** Whether {@code c} is an automatic event clip (from the Clips mod) that a recap should use. */

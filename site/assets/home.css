@@ -76,11 +76,12 @@ main > .try { margin-top: clamp(40px, 5vw, 72px); } main > section { margin-top:
 .co .co-disc { --elev: #a5101c; background: radial-gradient(120% 90% at 100% 0, #e11d2e, transparent 60%), #8d0d18; } .co-disc p { color: #fff; } .grid12 .co-disc p { color: #ffe9eb; }
 @media (max-width: 1000px) { .g-replay, .g-clips, .g-fps, .g-mods, .g-code, .g-safe { grid-column: 1 / -1; } }
 @media (max-width: 760px) {
-  .hero { min-height: min(740px, calc(100svh - 24px)); } .hero.hero { padding: 0; } .hero-in.wrap { padding: calc(var(--nav-h) + 16px) 18px 60px; }
+  /* the photo sits above the words here, at a size the screen can show sharply */
+  .hero { min-height: 0; align-items: flex-start; } .hero.hero { padding: 0; } .hero-in.wrap { padding: 262px 18px 60px; } .hero-bg { bottom: auto; height: 390px; } .hero-bg img { object-position: 50% 30%; }
   .hero h1 { font-size: clamp(42px, 13.4vw, 68px); margin-bottom: 18px; } .hero .lead { font-size: 16px; line-height: 1.5; } .hero .cta { gap: 12px; margin-top: 24px; } .hero .btn-lg { width: calc(100% - 16px); }
   .hero-spec { font-size: 13.5px; margin-top: 12px; } .hero-pause { right: 50%; transform: translateX(50%); bottom: 8px; white-space: nowrap; }
   .grid12 .g-pic { min-height: 340px; } .grid12 .g-safe { min-height: 470px; } .grid12 .g-mods .wall { max-height: 170px; }
-  .hero-bg::after { background: radial-gradient(80% 42% at 50% 32%, rgba(11, 7, 8, .62), transparent), linear-gradient(180deg, rgba(11, 7, 8, .55), rgba(11, 7, 8, .3) 24%, rgba(11, 7, 8, .36) 72%, var(--bg)); }
+  .hero-bg::after { background: linear-gradient(180deg, rgba(11, 7, 8, .55), transparent 26%, transparent 46%, rgba(11, 7, 8, .72) 74%, var(--bg)); }
 }
 @media (min-width: 1001px) { .grid12 .g-mods .wall { max-height: 400px; } }
 @media (max-width: 760px), (prefers-reduced-motion: reduce) { .hero-bg img { animation: none; } }
