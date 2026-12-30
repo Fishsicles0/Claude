@@ -24,6 +24,7 @@ public abstract class PictureInPictureRenderer<T extends PictureInPictureRenderS
 
     protected final MultiBufferSource.BufferSource bufferSource;
     private TextureTarget target;
+    private int lastW, lastH;
 
     protected PictureInPictureRenderer(MultiBufferSource.BufferSource buffers) { this.bufferSource = buffers; }
 
@@ -40,16 +41,26 @@ public abstract class PictureInPictureRenderer<T extends PictureInPictureRenderS
         int w = (st.x1() - st.x0()) * k, h = (st.y1() - st.y0()) * k;
         if (w <= 0 || h <= 0) return;
         ctx.flush();
-        boolean resized = target == null || target.width != w || target.height != h;
-        if (resized || !textureIsReadyToBlit(st)) {
-            if (target == null) target = new TextureTarget("UI " + getTextureLabel(), w, h, true);
-            else if (resized) target.resize(w, h);
+        boolean fits = target != null && target.width >= w && target.height >= h;
+        if (!fits || w != lastW || h != lastH || !textureIsReadyToBlit(st)) {
+            // The texture only grows: pictures of many sizes share it, and a new texture for each would be slow.
+            int tw = target == null ? w : Math.max(w, target.width), th = target == null ? h : Math.max(h, target.height);
+            if (target == null) target = new TextureTarget("UI " + getTextureLabel(), tw, th, true);
+            else if (!fits) target.resize(tw, th);
             target.setFilterMode(FilterMode.NEAREST);
             render(st, k, w, h);
+            lastW = w;
+            lastH = h;
         }
         var clip = st.scissorArea();
-        if (clip != null) ctx.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
-        GuiDraw.quad(ctx, GuiDraw.PREMULTIPLIED, target.getColorTexture(), st.x0(), st.y0(), st.x1(), st.y1(), 0f, 1f, 1f, 0f);
+        if (clip != null) { // already in screen coordinates, and the context would apply its own scale to it
+            ctx.pose().pushPose();
+            ctx.pose().setIdentity();
+            ctx.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+            ctx.pose().popPose();
+        }
+        GuiDraw.quad(ctx, GuiDraw.PREMULTIPLIED, target.getColorTexture(), st.x0(), st.y0(), st.x1(), st.y1(),
+                0f, 1f, (float) w / target.width, 1f - (float) h / target.height);
         ctx.flush(); // the texture may be drawn again for the next picture
         if (clip != null) ctx.disableScissor();
     }
@@ -58,7 +69,7 @@ public abstract class PictureInPictureRenderer<T extends PictureInPictureRenderS
         RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1.0);
         var view = RenderSystem.getModelViewStack();
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0f, w, h, 0f, -1000f, 1000f), ProjectionType.ORTHOGRAPHIC);
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0f, target.width, target.height, 0f, -1000f, 1000f), ProjectionType.ORTHOGRAPHIC);
         view.pushMatrix();
         view.identity();
         try (var ignored = GuiDraw.noScissor()) {
