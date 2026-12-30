@@ -39,7 +39,7 @@ re: \(s, ctx, mx, my, delta\) -> => (s, ctx) ->
 re: (?:net\.minecraft\.client\.resources\.sounds\.)?SimpleSoundInstance\.forUI\( => net.evadeclient.util.UiSound.forUI(
 re: \bnew oshi\.SystemInfo\(\) => oshi.spi.SystemInfoFactory.create()
 @NickHider.java re: Optional<T> visit\( => Optional<T> visitUnbounded(
-@OpenToFriends.java,ChatRequests.java re: \b(a|message)\.visit\( => $1.visitUnbounded(
+@OpenToFriends.java,ChatRequests.java,ServerChestScreen.java re: \b(a|message|line)\.visit\( => $1.visitUnbounded(
 @EvadeTitleScreen.java re: !(w|o)\.visible\b => !$1.isVisible()
 @AutoReconnect.java re: cancel\.visible = now\.visible = show; => cancel.setVisible(show); now.setVisible(show);
 @ServerHud.java re: textures\.register\(ICON_ID, texture\) => net.evadeclient.render.tex.DynamicTexture.register(textures, ICON_ID, texture)

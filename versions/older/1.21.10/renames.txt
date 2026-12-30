@@ -116,3 +116,7 @@ re: ^import .*\.AttackRange; => ""
 # ---- the model layer isn't told which item it draws: it is the one in that hand
 @CosmeticsHeldItemFeatureMixin.java re: @Local\(argsOnly = true\) ItemStack stack, => ""
 @CosmeticsHeldItemFeatureMixin.java re: drawItemSkin\(mc\.player, stack, => drawItemSkin(mc.player, mc.player.getItemHeldByArm(arm),
+
+# ---- cosmetics engine and server menus (3.9.1)
+@CosmeticFinish.java re: return !net\.evadeclient\.render\.ui\.Glass\.irisPack\(\); => return false; // finishes: 1.21.11 only
+@Doll.java re: s\.(right|left)HandItemStack = [^;]+; => 
