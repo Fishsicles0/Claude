@@ -35,6 +35,8 @@ import java.util.Locale;
 public class EvadeClientGameTest implements FabricClientGameTest {
     /** True once the run is past ReliabilityV25Test, for {@code -Devade.half=1|2}. */
     private static boolean secondHalf;
+    /** Every setting as the game started, before any suite changed it. */
+    static String freshConfig;
     private static final java.util.Set<String> ASKED = new java.util.HashSet<>();
 
     /**
@@ -51,6 +53,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        freshConfig = ctx.computeOnClient(c -> EvadeClient.config.current());
         runAll(ctx);
         if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass
             for (String name : System.getProperty("evade.suites").split(","))

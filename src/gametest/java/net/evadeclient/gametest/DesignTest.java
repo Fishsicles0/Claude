@@ -49,6 +49,10 @@ final class DesignTest {
     }
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        // The suites before this one leave mods on and off: this looks at the menus as a new player has them.
+        FuzzTest.restore(ctx, EvadeClientGameTest.freshConfig);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class).setEnabled(false));
+        net.evadeclient.gui.ServerBrowserScreen.sortForTest("Your order");
         size(ctx, 1920, 1080, 2);
         if (part("menu")) menu(ctx);
         size(ctx, 1920, 1080, 2);
@@ -210,6 +214,7 @@ final class DesignTest {
         ctx.runOnClient(c -> {
             var l = new net.minecraft.client.multiplayer.ServerList(c);
             l.load();
+            while (l.size() > 0) l.remove(l.get(0));
             String[] names = {"Sky Islands", "Practice", "Evade Network", "Survival with friends", "Creative plots"};
             int[] port = {4, 3, 1, 2, 5};
             for (int i = 0; i < names.length; i++)
@@ -262,6 +267,7 @@ final class DesignTest {
         var in = ctx.getInput();
         ctx.runOnClient(c -> {
             net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true); // the hat, bandana and cape below are worn, not tried on
             net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
             net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
             net.evadeclient.cosmetics.CosmeticAssets.preloadBundled();
@@ -326,7 +332,7 @@ final class DesignTest {
             shot(ctx, "wardrobe-" + z[0] + "x" + z[1]);
         }
         ctx.setScreen(() -> null);
-        ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
+        ctx.runOnClient(c -> { net.evadeclient.cosmetics.Wardrobe.setTestMode(false); net.evadeclient.cosmetics.Wardrobe.resetForTest(); });
     }
 
     static double[] centre(ClientGameTestContext ctx, String id) {
@@ -440,7 +446,8 @@ final class DesignTest {
                     boolean ok = ctx.computeOnClient(c -> net.evadeclient.gui.FirstRun.use(st) && EvadeClient.profiles.active().equals(st.profile())
                             && st.style().mods().stream().allMatch(m -> EvadeClient.modules.get(m).isEnabled())
                             && (st.fpsMode().isEmpty() || EvadeClient.modules.get(perfType).fpsMode.is(st.fpsMode())));
-                    check(ok, "Profiles: one click sets up " + st.label());
+                    String off = ctx.computeOnClient(c -> EvadeClient.profiles.active() + st.style().mods().stream().filter(m -> !EvadeClient.modules.get(m).isEnabled()).map(Class::getSimpleName).toList());
+                    check(ok, "Profiles: one click sets up " + st.label() + (ok ? "" : " (" + off + " is off)"));
                     ctx.runOnClient(c -> EvadeClient.profiles.switchTo(mine));
                     check(ctx.computeOnClient(c -> EvadeClient.profiles.active().equals(mine) && EvadeClient.modules.get(perfType).fpsMode.is(mode)), "Profiles: going back from " + st.label() + " brings yours back");
                 }
