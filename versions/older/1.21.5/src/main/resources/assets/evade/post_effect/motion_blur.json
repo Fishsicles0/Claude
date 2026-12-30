@@ -1,9 +1,6 @@
 {
     "targets": {
-        "swap": {},
-        "previous": {
-            "persistent": true
-        }
+        "swap": {}
     },
     "passes": [
         {

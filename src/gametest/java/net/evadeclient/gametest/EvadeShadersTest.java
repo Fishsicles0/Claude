@@ -56,7 +56,7 @@ final class EvadeShadersTest {
         String other = System.getProperty("evade.shadershots.pack", ""); // an older copy of the pack, for before/after shots
         if (!other.isEmpty()) return Path.of(other);
         Path p = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        for (int i = 0; i < 5 && p != null; i++, p = p.getParent()) {
+        for (int i = 0; i < 10 && p != null; i++, p = p.getParent()) {
             Path c = p.resolve("shaders/evade-shaders");
             if (Files.isDirectory(c.resolve("shaders"))) return c;
         }
