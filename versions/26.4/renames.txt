@@ -112,3 +112,5 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @FuzzTest.java re: new KeyEvent\(KEYS => net.evadeclient.gametest.TestKeys.event(KEYS
 @CosmeticLayers.java re: RenderSetup\.builder\( => RenderSetup.nonOitBuilder(
 @CosmeticLayers.java re: getCompiledPipelineNullable\(pipeline\(finish\)\) => getCompiledPipelineNullable(pipeline(finish), net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH.subpass(0))
+@FontPagesMixin.java re: Supplier<String> label, GlyphRenderTypes => net.minecraft.client.renderer.texture.TextureManager manager, Identifier page, GlyphRenderTypes
+@FontPagesMixin.java re: original\.call\(label, => original.call(manager, page,
