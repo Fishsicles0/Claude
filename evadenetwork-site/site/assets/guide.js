@@ -21,7 +21,14 @@ if(c){
   draw();
 }
 
-const links=$$('.g-nav a'),bar=$('.g-nav .wrap');
+// Phones: tables of more than 8 rows start short (guide.css). Without this script every row shows.
+$$('.g-tbl').forEach(t=>{const rows=$$('tbody tr',t);if(rows.length<9)return;
+  const b=document.createElement('button'),s=document.createElement('span');b.type='button';b.className='g-more';
+  s.textContent='Show all '+rows.length;b.append(s);b.setAttribute('aria-label','Show all '+rows.length+': '+(t.caption?t.caption.textContent.replace(/^All \d+ /,''):'rows'));
+  t.classList.add('cut');t.after(b);
+  b.addEventListener('click',()=>{t.classList.remove('cut');b.remove();const h=$('th',rows[5]);h.tabIndex=-1;h.focus({preventScroll:true})})});
+
+const links=$$('.g-nav a[href^="#"]'),bar=$('.g-nav .wrap');
 if(links.length&&'IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
     links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');

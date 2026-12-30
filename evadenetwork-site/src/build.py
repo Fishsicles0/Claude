@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fills the store page and the draft policy pages from their templates.
-Run after editing anything in src/:  python3 src/build.py   (writes into site/).
+"""Fills the store page from its template.
+Run after editing anything in src/:  python3 src/build.py --store   (writes into site/).
 Plain string templating, no dependencies. The output files in site/ are committed, so deploying
 never needs this script; it only keeps the FAQ text and its structured data in one place."""
 import html, json, pathlib, re
@@ -70,22 +70,4 @@ def fill(t):
 # out of date, so it is only rebuilt when asked:  python3 src/build.py --store
 import sys
 if '--store' in sys.argv: (SITE / 'store-preview.html').write_text(fill((SRC / 'store-preview.tpl.html').read_text())); 
-# Policy pages: one shell, body from src/legal/*.html. All are DRAFTS until John signs them off.
-shell = (SRC / 'legal.tpl.html').read_text()
-for f in sorted((SRC / 'pages').glob('*.html')):
-    body = f.read_text(); title = re.search(r'<h1>(.*?)</h1>', body).group(1)
-    # Dec 20: section ids + an "On this page" list built from the h2s (sticky on desktop, folded on phones).
-    secs = []
-    def _id(m):
-        t = re.sub('<[^>]+>', '', m.group(1)); sid = re.sub(r'[^a-z0-9]+', '-', html.unescape(t).lower()).strip('-')
-        secs.append((sid, t)); return f'<h2 id="{sid}"><span class="h2n" aria-hidden="true">{len(secs):02d}</span>{m.group(1)}</h2>'
-    body = re.sub(r'<h2>(.*?)</h2>', _id, body)
-    toc = ''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in secs)
-    toc = f'<details class="toc" open><summary>On this page</summary><ol>{toc}</ol></details>' if len(secs) > 2 else ''
-    body = re.sub(r'(</h1>\s*(?:<p class="upd">.*?</p>)?)', lambda m: m.group(1) + '\n' + toc, body, count=1, flags=re.S)
-    desc = re.search(r'<!--\s*desc:(.*?)-->', body).group(1).strip()
-    out = fill(shell).replace('{{TITLE}}', html.unescape(re.sub('<[^>]+>', '', title))).replace('{{DESC}}', desc).replace('{{BODY}}', body)
-    href = '/' + f.stem.replace('legal-', 'legal/'); out = out.replace(f'<a href="{href}">', f'<a href="{href}" aria-current="page">', 1)
-    dest = SITE / (f.stem.replace('legal-', 'legal/') + '.html'); dest.parent.mkdir(exist_ok=True); dest.write_text(out)
-    print('wrote', dest.relative_to(SITE))
-
+# The support and policy pages are built by build-pages.py, in the same shell as the guides.

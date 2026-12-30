@@ -147,3 +147,29 @@
 
 .g-act .sbtn[data-copy]>span{text-transform:none;letter-spacing:0;font-size:15px}
 @media (max-width:359.98px){.g-act .sbtn[data-copy]{padding-inline:10px}.g-act .sbtn[data-copy]>span{font-size:13px;gap:7px;white-space:nowrap}}
+
+/* shorter photo top: support, patch log */
+.g-hero.g-short{min-height:min(56svh,520px);padding-bottom:48px}
+.g-list{max-width:68ch}
+.g-defs dd code{display:inline-block;margin-bottom:6px;line-height:1.4;white-space:normal}
+
+/* store policies */
+.pol .up-top{padding-bottom:36px}
+.pol h1{font-size:clamp(40px,7vw,80px)}
+.pol-in{display:grid;grid-template-columns:230px minmax(0,72ch);gap:48px clamp(32px,6vw,90px);padding-block:44px 90px}
+.pol-toc{align-self:start;position:sticky;top:calc(var(--hdr) + var(--nav2) + 28px)}
+.pol-toc p{margin:0 0 8px;font-weight:800;font-size:15px;color:#fff}
+.pol-toc ul{margin:0;padding:0;list-style:none}
+.pol-toc a{display:block;padding:9px 0;font-size:14px;line-height:1.4;color:var(--mut)}.pol-toc a:hover{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+.pol-draft{margin:0;padding:14px 18px;border:1px dashed rgba(255,214,102,.7);background:rgba(255,214,102,.06);color:#ffe7a3;font-size:15px;line-height:1.55}
+.home .pol-doc h2{margin:40px 0 10px;font:800 22px/1.3 var(--f);letter-spacing:0;text-transform:none;color:#fff;scroll-margin-top:calc(var(--hdr) + var(--nav2) + 24px)}
+.pol-doc p:not(.pol-draft),.pol-doc li{font-size:16px;line-height:1.65;color:#dccfd2}
+.pol-doc ul{padding-left:20px}.pol-doc li{margin:8px 0}.pol-doc li::marker{color:var(--red)}.pol-doc b{color:#fff}
+.pol-doc a{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+@media (max-width:859.98px){.pol-in{grid-template-columns:1fr;padding-top:28px}.pol-toc{position:static;order:0}.pol-toc ul{columns:2;column-gap:20px}.pol-toc li{break-inside:avoid}}
+
+/* long tables on phones: the first rows, then a button for the rest */
+.g-more{display:none}
+@media (max-width:759.98px){.g-tbl.cut tbody tr:nth-child(n+6){display:none}.g-tbl.cut+.g-more{display:block;width:calc(100% - 10px);margin:18px 5px 0;min-height:52px;border:1px solid rgba(255,255,255,.35);background:rgba(11,7,8,.5);color:#fff;font:800 15px/1 var(--f);transform:skewX(-12deg);cursor:pointer}.g-more>span{display:inline-block;transform:skewX(12deg)}}
+.g-defs dd code i{font-weight:600;color:#ff9aa2}
+@media (max-width:759.98px){.g-short .g-bg::after{background:linear-gradient(180deg,rgba(11,7,8,.6),transparent 22%),linear-gradient(0deg,var(--bg) 2%,rgba(11,7,8,.86) 55%,rgba(11,7,8,.1) 92%)}}

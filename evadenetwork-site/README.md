@@ -8,7 +8,7 @@ Static site (hand-written HTML, CSS, vanilla JS) served by the Cloudflare Worker
   a data change there (see the comment at the top of the file). Prices stay off the page until an item is `on_sale` with a price.
 - `site/assets/checkout.js` is the one place a payment provider (Stripe, Tebex, ...) plugs in.
 - `src/` holds the templates for the store page and the policy pages. After editing `src/` or the categories in
-  `catalog.js`, run `python3 src/build.py`: it rewrites `site/store-preview.html` (FAQ + its structured data, and the
+  `catalog.js`, run `python3 src/build.py --store`: it rewrites `site/store-preview.html` (FAQ + its structured data, and the
   pre-rendered category cards) and the policy pages. No dependencies. The output is committed, so deploying never runs it.
 - `worker/` packs `site/` into one Worker script: `python3 worker/pack.py site` then `npx wrangler deploy` from `worker/`.
   Asset upload through wrangler fails with the current token, which is why files are embedded.

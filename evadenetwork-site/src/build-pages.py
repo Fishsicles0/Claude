@@ -28,7 +28,7 @@ fix = lambda t: re.sub(r'(<a [^>]*?)href="#', r'\1href="/#', t)
 hdr = fix(s[s.find('<header class="hdr"'):s.find('</header>')+9])
 panel = fix(s[s.find('<div class="panel" id="panel"'):s.find('<main id="content">')])
 foot = fix(re.sub(r'<label class="switch">.*?</label>', '', s[s.find('<footer class="foot">'):s.find('</footer>')+9], flags=re.S))
-def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=None):
+def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=None, robots=''):
     if image == 'og.jpg' and (SITE/'assets'/f'og-{path[1:]}.jpg').exists(): image = f'og-{path[1:]}.jpg'   # src/og/build.js
     url = url or 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">')
     out = f'''<!doctype html>
@@ -38,7 +38,7 @@ def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=N
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="theme-color" content="#0b0708">
+<meta name="theme-color" content="#0b0708">{robots and f'<meta name="robots" content="{robots}">'}
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Evade Network"><meta property="og:url" content="{url}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="https://evadenetwork.com/assets/{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
@@ -153,7 +153,7 @@ def release(r):
   <div class="up-body"><h2 id="{r['id']}-h">{e(r['title'])}</h2>{g}</div>
 </article>'''
 ub = f'''<main id="content">
-<section class="up-top"><div class="wrap">
+<section class="g-hero g-short"><div class="g-bg" aria-hidden="true"><picture><source media="(max-aspect-ratio: 3/4)" srcset="/media/photos/end-4-outpost-p900.webp"><img src="/media/photos/end-4-outpost-1920.webp" srcset="/media/photos/end-4-outpost-720.webp 720w, /media/photos/end-4-outpost-1280.webp 1280w, /media/photos/end-4-outpost-1920.webp 1920w" sizes="(max-aspect-ratio: 1/1) 170vh, 100vw" alt="" width="1920" height="1200" fetchpriority="high"></picture></div><div class="wrap">
   <h1>Patch <span class="o">log</span><span class="dot">.</span></h1>
   <p class="g-lead">What changed on the server, newest first. New here? Read the guides to <a href="/hcf">HCF</a> and <a href="/kitpvp">KitPvP and duels</a>.</p>
 </div></section>
@@ -163,4 +163,28 @@ ub = f'''<main id="content">
 </main>'''
 page('/updates', 'Patch Log: HCF, KitPvP and Network Updates | Evade Network',
      'Every update to Evade Network, newest first: HCF 2.0 with custom enchants, abilities, the Rift and the Map Pass, new KitPvP duel arenas and tournaments.',
-     ub, ['guide.css'], [], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')])
+     ub, ['guide.css'], [], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')], preload=pre('/media/photos/end-4-outpost'))
+
+# ---------- /support ----------
+page('/support', 'Help and Support | Evade Network',
+     'Get help on Evade Network: open a Discord ticket, report a player or a bug in game, appeal a punishment, or fix a connection problem.',
+     src('support'), ['guide.css'], ['guide.js'], [crumbs('Support','/support')], preload=pre('/media/photos/hub-2-island'))
+
+# ---------- /legal/*: DRAFTS until John signs them off, so they stay out of search. Text: src/pages/legal-*.html ----------
+POL = [('terms','Terms'),('refunds','Refunds'),('privacy','Privacy')]
+(SITE/'legal').mkdir(exist_ok=True)
+for k, _ in POL:
+    b = (SRC/'pages'/f'legal-{k}.html').read_text(); title = re.search('<h1>(.*?)</h1>', b)[1]; desc = re.search(r'<!--\s*desc:(.*?)-->', b)[1].strip()
+    upd = re.search('<p class="upd">(.*?)</p>', b, re.S)[1]; b = b[b.find('<h2>'):]; secs = []
+    def sid(m):
+        t = html.unescape(re.sub('<[^>]+>', '', m[1])); i = re.sub(r'[^a-z0-9]+', '-', t.lower()).strip('-'); secs.append((i, m[1])); return f'<h2 id="{i}">{m[1]}</h2>'
+    b = re.sub('<h2>(.*?)</h2>', sid, b)
+    tabs = ''.join(f'<a href="/legal/{x}"{" aria-current=page" if x == k else ""}>{n}</a>' for x, n in POL)
+    toc = '<ul>' + ''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in secs) + '</ul>'
+    page(f'/legal/{k}', f'{html.unescape(title)} | Evade Network', desc, f'''<main id="content" class="pol">
+<section class="up-top"><div class="wrap"><h1>{title}<span class="dot">.</span></h1><p class="g-lead">{upd}</p></div></section>
+<nav class="g-nav pol-nav" aria-label="Store policies"><div class="wrap">{tabs}</div></nav>
+<div class="wrap pol-in">
+  <nav class="pol-toc" aria-label="On this page"><p>On this page</p>{toc}</nav>
+  <div class="pol-doc"><p class="pol-draft" role="note"><b>Draft.</b> This page is not final and does not apply yet. Parts marked ??? are waiting on a decision.</p>{b}</div>
+</div></main>''', ['guide.css'], [], [], robots='noindex,nofollow')

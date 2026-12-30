@@ -109,7 +109,7 @@ body.home.locked{overflow:hidden}
 .card::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--card);clip-path:polygon(calc(var(--c) - .4px) 0,100% 0,100% calc(100% - var(--c) + .4px),calc(100% - var(--c) + .4px) 100%,0 100%,0 calc(var(--c) - .4px))}
 a.card:hover{background:rgba(255,74,87,.6)}
 .home .card:focus-visible{outline:none;background:#fff}
-.home .card:focus-visible::before{inset:2px}
+.home .card:focus-visible::before{inset:4px}.home .mode:focus-visible .mode-art{inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);transform:none}
 .tag{display:inline-block;padding:6px 12px;font:800 10px/1 var(--f);letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--red);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .tag.dim{background:rgba(255,255,255,.1);color:#f1dfe1}
 .meta{font:700 11px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
