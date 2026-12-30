@@ -123,7 +123,8 @@ public class TargetHud extends HudElementModule {
         Objective o = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
         if (o == null) return null;
         ReadOnlyScoreInfo score = sb.getPlayerScoreInfo(p, o);
-        return Component.empty().append(ReadOnlyScoreInfo.safeFormatValue(score, o.numberFormatOrDefault(StyledFormat.NO_STYLE)))
+        if (score == null) return null; // the server keeps no number for them (an NPC, say)
+        return Component.empty().append(score.formatValue(o.numberFormatOrDefault(StyledFormat.NO_STYLE)))
                 .append(" ").append(o.getDisplayName());
     }
 

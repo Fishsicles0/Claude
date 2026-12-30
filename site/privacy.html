@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy · Evade Client</title>
 <meta name="description" content="Exactly what Evade Client, the Evade Launcher, Evade Clips, clips.evadeclient.com and evadeclient.com send, to whom, when, how long it&#x27;s kept and how to turn each part off.">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#06070a">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/privacy">
 <meta property="og:type" content="website">
@@ -27,13 +27,11 @@
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0347f32b59">
+<link rel="stylesheet" href="/assets/site.css?v=e07e6ddba4">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="privacy">
-<a class="sr-only" href="#main">Skip to content</a>
-<div class="bg-fx" aria-hidden="true"></div>
+<a class="sr-only skip" href="#main">Skip to content</a>
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
@@ -71,9 +69,8 @@
 
 <main id="main">
 <header class="page-hero wrap">
-  <div class="eyebrow rv">Privacy</div>
-  <h1 class="rv d1">Privacy <span class="red">policy</span>.</h1>
-  <p class="rv d2">Short version: no ads, no cookies, no selling data. Evade Client, the Evade Launcher and Evade Clips have no tracking: no ad or analytics ids, no profiles. We keep three anonymous daily totals (downloads, launcher opens and players), with no names, UUIDs or IP addresses in them (<a href="#counts">details</a>). Our websites count visits with Cloudflare Web Analytics, which uses no cookies (<a href="#site">details</a>). Some features need to talk to evadeclient.com or to other services, and this page lists every one of them. Last updated 21 December 2026.</p>
+  <h1 class="rv d1">Privacy policy.</h1>
+  <p class="rv d2">Short version: no ads, no cookies, no selling data. Evade Client, the Evade Launcher and Evade Clips have no tracking: no ad or analytics ids, no profiles. We keep three anonymous daily totals (downloads, launcher opens and players), with no names, UUIDs or IP addresses in them (<a href="#counts">details</a>). Our websites count visits with Cloudflare Web Analytics, which uses no cookies (<a href="#site">details</a>). Some features need to talk to evadeclient.com or to other services, and this page lists every one of them. Last updated 30 December 2026.</p>
 </header>
 
 <section class="wrap page-body">
@@ -87,7 +84,7 @@
       <a href="#cosmetics">Cosmetics</a>
       <a href="#friends">Friends and parties</a>
       <a href="#discover">Cloud backup</a>
-      <a href="#shop">The shop</a>
+      <a href="#shop">Your cosmetics</a>
       <a href="#servers">Servers you play on</a>
       <a href="#discord">Discord Status</a>
       <a href="#replay">Replays and voice</a>
@@ -110,7 +107,7 @@
         <h2>Everything at a glance</h2>
         <p>Every connection Evade's software makes, besides downloading Minecraft and mods. "Us" is evadeclient.com, which runs on <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>. Every connection also shows your IP address to whoever receives it.</p>
         <div class="settable-wrap">
-          <table class="settable">
+          <table class="settable conn">
             <thead><tr><th scope="col">What</th><th scope="col">Sends</th><th scope="col">To</th><th scope="col">Default and how to stop it</th></tr></thead>
             <tbody>
               <tr><th scope="row">Account check</th><td>Your player ID and a one-time signature made with your game's chat-signing key</td><td>Us</td><td>Only when one of the features below needs it (see <a href="#signin">Account check</a>)</td></tr>
@@ -167,7 +164,7 @@
           <li><b>Players near you</b> (<b>Show Others' Cosmetics</b>, on by default): to draw other players' cosmetics, the client sends us the UUIDs of players within your cosmetics <b>Render Distance</b> (32 blocks by default) who are in the tab list, up to 64 at a time and at most once a second. It asks again about each player about once a minute while they stay near and wear something, and about once every 5 minutes for players who wear nothing. We answer with what they wear and don't store the lookup. Players who don't use Evade just get an empty answer.</li>
           <li><b>The catalog:</b> when you join a world or server with the mod on, the client downloads the list of cosmetics, and the files of items it needs, from evadeclient.com. That sends nothing about you.</li>
         </ul>
-        <p>What you wear is public: any Evade player near you, or anyone who asks our API about your UUID, can see it. Switch off <b>Show Others' Cosmetics</b> to stop sending other players' UUIDs. With the <b>Cosmetics</b> mod off, the client sends nothing about cosmetics at all; turning it back on in a world asks once for the catalog and your cosmetics. What we store about cosmetics you own is under <a href="#shop">The shop</a>.</p>
+        <p>What you wear is public: any Evade player near you, or anyone who asks our API about your UUID, can see it. Switch off <b>Show Others' Cosmetics</b> to stop sending other players' UUIDs. With the <b>Cosmetics</b> mod off, the client sends nothing about cosmetics at all; turning it back on in a world asks once for the catalog and your cosmetics. What we store about cosmetics you own is under <a href="#shop">Your cosmetics</a>.</p>
       </div>
       <div class="doc-sec rv" id="friends">
         <h2>Friends and parties</h2>
@@ -175,7 +172,7 @@
         <ul>
           <li><b>Your profile:</b> your player UUID, the username your game reports (shown to other players, never used to identify you), your two privacy settings (whether anyone can send you friend requests, and whether friends see your server) and when we last heard from you.</li>
           <li><b>Your friends list, friend requests, blocked players and party:</b> as player UUIDs, with the time each was made. Party invites lapse after 10 minutes, and a party with nobody online for 12 hours ends.</li>
-          <li><b>The server you're on, only while you're online:</b> the address of the multiplayer server you're playing on (not singleplayer, Realms or LAN addresses). We use it to deliver pings, and show it to your friends and party only if <b>Share my server with friends</b> is on (it is by default; switch it off in Friends &rarr; Settings). It's deleted as soon as you go offline.</li>
+          <li><b>The server you're on, only while you're online:</b> the address of the multiplayer server you're playing on (not singleplayer, Realms or LAN addresses). We use it to deliver pings, and show it to your friends and party only if <b>Share my server with friends</b> is on (it is by default; switch it off in Friends &rsaquo; Settings). It's deleted as soon as you go offline.</li>
           <li><b>What you're doing, only while you're online:</b> whether you're in menus, in singleplayer, on a server or away (AFK), and since when. Your friends and party see it. Turn it off with <b>Share what I'm doing</b> in the Friends settings. It's cleared when you go offline.</li>
           <li><b>Reports:</b> if you report a player, we keep your UUID, theirs, what you wrote and when, for review, for up to 90 days.</li>
         </ul>
@@ -185,7 +182,7 @@
         <p><b>Open to Friends</b> invites are not stored either. When you open your singleplayer world to friends, the tunnel address it gets is passed straight on only to the friends or party members you ticked who are online and haven't blocked you, and to nobody else. Joining always needs their click.</p>
         <p><b>Join and "Bring party here":</b> a <b>Join</b> button appears for a friend only when they share their server, and a party leader can send the party the address of the server they're on. Nothing joins for you: you click Join, check the address, and confirm. The address a leader sends is passed on like a message and not stored.</p>
         <p><b>Friend colours</b> (your friends' names in their own colour in chat and the tab list) and <b>Highlighted Players</b> work only on your computer; that list is never sent to us.</p>
-        <p><b>How long:</b> everything above is deleted automatically once your account hasn't used Friends for <b>90 days</b>. <b>Delete my social data</b> (Friends &rarr; Settings) deletes it all straight away; your friends simply see you removed. Switching Friends off disconnects you.</p>
+        <p><b>How long:</b> everything above is deleted automatically once your account hasn't used Friends for <b>90 days</b>. <b>Delete my social data</b> (Friends &rsaquo; Settings) deletes it all straight away; your friends simply see you removed. Switching Friends off disconnects you.</p>
         <p><b>Why:</b> to provide friends, parties, pings and messages, which you choose to use.</p>
       </div>
       <div class="doc-sec rv" id="discover">
@@ -193,17 +190,15 @@
         <p><b>Cloud backup</b> is off until you press <b>Back up</b>. Your setup (every mod's settings, including a Hypixel API key if you entered one, the HUD layout, your profiles, the profile you picked for each server, and waypoints) is zipped and encrypted on your computer with a key made from a passphrase only you know, then stored with us under the player UUID your <a href="#signin">account check</a> proves. We can't read it, and without your passphrase nobody can restore it. There is one backup per account, of at most 256 KB. It is deleted after 90 days without a backup or restore, straight away when you delete it, and with <b>Delete my social data</b>.</p>
       </div>
       <div class="doc-sec rv" id="shop">
-        <h2>The shop and cosmetics you own</h2>
-        <p>The shop isn't open yet. Cosmetics are optional and give no advantage in game. When you get cosmetics, we store, under the player UUID your account check proves:</p>
+        <h2>Your cosmetics</h2>
+        <p>Every cosmetic is free, so we don't take payments and hold no payment details. Cosmetics are optional and give no advantage in game. We store, under the player UUID your account check proves:</p>
         <ul>
-          <li><b>What you own:</b> the ids of the cosmetics on your account, how you got each one (a purchase, a code, or a partner server) and when.</li>
-          <li><b>What you're wearing:</b> the cosmetic in each slot and its colour, if you picked one, free capes included. This is public (see <a href="#cosmetics">Cosmetics</a>).</li>
-          <li><b>Purchases</b> (once the shop opens): the payment provider's order id, the player UUID it was for (and the buyer's UUID, for a gift), the items, the amount and currency, its status (paid, refunded or charged back) and when. Payments are handled by the payment provider under its own privacy policy; we never see your card details. If the provider sends us your name or email address, we don't store them.</li>
-          <li><b>Link codes:</b> the 6-character code from <b>Wardrobe &rarr; Link the shop</b> that links the shop website to your account, for 10 minutes.</li>
-          <li><b>Redeem codes:</b> which account used a code, and when.</li>
-          <li><b>IP addresses on the shop website:</b> to stop people guessing link codes and to limit lookups, we count how often each caller tries a link code, a checkout or a cosmetics lookup. We never store the IP address itself: the count is kept under a salted one-way hash of it, for up to a day. The shop page keeps your cart in your own browser's storage.</li>
+          <li><b>What you're wearing:</b> the cosmetic in each slot and its colour, if you picked one. This is public (see <a href="#cosmetics">Cosmetics</a>).</li>
+          <li><b>Items given to you:</b> the ids of cosmetics added to your account by a code or a partner server, which code it was, and when.</li>
+          <li><b>Link codes:</b> the 6-character code from <b>Wardrobe &rsaquo; Link the shop</b>, for 10 minutes.</li>
+          <li><b>Lookups:</b> to stop people guessing codes and to limit how often anyone can look things up, we count each caller's tries. We never store the IP address itself: the count is kept under a salted one-way hash of it, for up to a day.</li>
         </ul>
-        <p><b>How long:</b> what you own and your purchase records stay as long as your cosmetics do (we need purchase records for refunds and our accounts); <b>Delete my social data</b> doesn't remove them. A refund or chargeback removes the items it paid for. Email us to have your cosmetics and records deleted, except what the law requires us to keep.</p>
+        <p><b>How long:</b> as long as you use Evade. <b>Delete my social data</b> doesn't remove these; email us and we'll delete them.</p>
         <p><b>Why:</b> to deliver the cosmetics you get and show them to other players.</p>
       </div>
 
@@ -250,12 +245,12 @@
 
       <div class="doc-sec rv" id="clips">
         <h2>Evade Clips</h2>
-        <p>Evade Clips records Minecraft with Evade Client and edits on your computer. Nothing is uploaded unless you share a clip or turn on <b>Send to phone</b> (Settings &rarr; Sharing &amp; phone), which shares new clips for you. Shared clips are stored at <span class="mono">clips.evadeclient.com</span>, which runs on <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>. (If you set Evade Clips to use another share server, whoever runs that server looks after what you share there. Evade Clips asks you to confirm before switching, and only connects to servers that use https://.)</p>
+        <p>Evade Clips records Minecraft with Evade Client and edits on your computer. Nothing is uploaded unless you share a clip or turn on <b>Send to phone</b> (Settings &rsaquo; Sharing &amp; phone), which shares new clips for you. Shared clips are stored at <span class="mono">clips.evadeclient.com</span>, which runs on <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>. (If you set Evade Clips to use another share server, whoever runs that server looks after what you share there. Evade Clips asks you to confirm before switching, and only connects to servers that use https://.)</p>
         <ul>
           <li><b>What sharing stores:</b> the video and its thumbnail, plus its title, the game, its length, size and resolution, when you shared it, and whether it's a link clip or private. All of it stays until you stop sharing the clip, and is then deleted. An upload that never finishes is deleted after a day. Deleting a clip in Evade Clips removes its link too, unless you untick that option when you delete it. Each PC's account can store 25 GB of shared video for free (thumbnails don't count); when it's full, new shares are refused until you stop sharing older clips. Nothing is deleted to make room.</li>
           <li><b>Your anonymous account:</b> the first time you share, Evade Clips creates an account made of random codes, with no name or email. The server keeps those codes (the key only as a one-way hash), when the account was made and how much storage it uses.</li>
           <li><b>Link or private:</b> a link clip can be watched by anyone who has its link, and plays as a preview when you post it in Discord or other chats. A private clip only opens with its own private link: anyone you give that link to can watch it, but it shows no preview and search engines are asked not to list it. Switching a clip from link to private gives it a new private link.</li>
-          <li><b>Your phone gallery:</b> every clip you share also shows up in a gallery on your phone, opened with the QR code in the app. Anyone with your gallery link can see all your shared clips, private ones included, and upload to it, so keep it to yourself. <b>Reset phone link</b> in Settings &rarr; Sharing &amp; phone replaces it with a new one. Clips you upload from your phone are stored like clips you share.</li>
+          <li><b>Your phone gallery:</b> every clip you share also shows up in a gallery on your phone, opened with the QR code in the app. Anyone with your gallery link can see all your shared clips, private ones included, and upload to it, so keep it to yourself. <b>Reset phone link</b> in Settings &rsaquo; Sharing &amp; phone replaces it with a new one. Clips you upload from your phone are stored like clips you share.</li>
           <li><b>Presets:</b> when you share an edit preset, its name, description and the author name you type are public at <span class="mono">clips.evadeclient.com/presets</span>, with the date you shared it and how often it's been downloaded, until it's removed (ask us to remove one, or delete your shared data to remove them all). Which account shared it stays on the server and isn't shown.</li>
           <li><b>Reports:</b> anyone can report a clip or preset. We keep the reason, the details they type, when it was sent and which clip or preset it's about, but not the sender's name or IP address (see below). Reports are kept until a moderator has reviewed them, and are deleted along with the clip or preset.</li>
           <li><b>Removed clips:</b> if a moderator removes a clip for breaking the rules, its video, thumbnail and details are deleted. Only a note of which rule was broken, and when, stays on the server, so the link can say why. You get a notice in the app naming the clip and the reason; it stays with your account until you delete your shared data.</li>
@@ -280,6 +275,7 @@
       <div class="doc-sec rv" id="site">
         <h2>This website</h2>
         <p>evadeclient.com and clips.evadeclient.com have no cookies or ad trackers. They do use <a href="https://www.cloudflare.com/web-analytics/" target="_blank" rel="noopener">Cloudflare Web Analytics</a>: every page loads a small script from static.cloudflareinsights.com that reports the page you viewed, the site that sent you there, your browser, device type and country, and how fast the page loaded. It sets no cookies, doesn't use your browser's storage and doesn't follow you to other sites. We only see the totals, and we use them to see which pages people read and to make the site faster. A content blocker that blocks it doesn't break anything on the site. They're hosted on <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>, which processes visitors' IP addresses to deliver pages and block attacks. The fonts and the shop's 3D viewer are served from evadeclient.com itself, so no font or code service sees your visit. A shared clip's page remembers whether you turned autoplay off, and the shop page remembers your cart, in your own browser's storage; that never leaves your device.</p>
+        <p><b>Trying cosmetics on your skin:</b> when you type a Minecraft name on the home page, our server looks up that name with <a href="https://playerdb.co/" target="_blank" rel="noopener">PlayerDB</a> and fetches the skin from Mojang, or from mc-heads.net or minotar.net if that fails. They see the name and our server, never you. We keep the picture for an hour so the next lookup is quick, and we don't record who asked.</p>
       </div>
       <div class="doc-sec rv" id="rights">
         <h2>Your choices</h2>
@@ -287,9 +283,9 @@
           <li><b>Evade icons:</b> switch off <b>Show That I Use Evade</b> while playing to delete your icon record now, and <b>Show Icons</b> to stop sending us the players in your tab list.</li>
           <li><b>Cosmetics:</b> switch off <b>Show Others' Cosmetics</b> to stop sending us the players near you, or the <b>Cosmetics</b> mod to stop every cosmetics request, your own included.</li>
           <li><b>Discord Status:</b> switch it off to stop telling the Discord app what you play; <b>Hide Server Address</b> is on by default.</li>
-          <li><b>Friends:</b> <b>Delete my social data</b> in the menu's Friends &rarr; Settings deletes your friends, requests, blocks, party and cloud backup from our server at once. Switch off <b>Share my server with friends</b> to keep your server to yourself, <b>Share what I'm doing</b> to keep your activity to yourself, or <b>Allow friend requests</b> to stop new requests.</li>
-          <li><b>Evade Clips:</b> stop sharing any clip at any time, or delete it together with its link. Shared clips that are no longer in your library can be deleted from the list of clips on the server in Settings &rarr; Sharing &amp; phone.</li>
-          <li><b>Delete my shared data</b> in Evade Clips (Settings &rarr; Sharing &amp; phone) deletes everything sharing has stored for you, all at once: every clip, preset and notice, the reports about your clips, and the anonymous account itself. If you can't use the app any more, email us your phone gallery link (it shows the clips are yours) and we'll delete it all for you.</li>
+          <li><b>Friends:</b> <b>Delete my social data</b> in the menu's Friends &rsaquo; Settings deletes your friends, requests, blocks, party and cloud backup from our server at once. Switch off <b>Share my server with friends</b> to keep your server to yourself, <b>Share what I'm doing</b> to keep your activity to yourself, or <b>Allow friend requests</b> to stop new requests.</li>
+          <li><b>Evade Clips:</b> stop sharing any clip at any time, or delete it together with its link. Shared clips that are no longer in your library can be deleted from the list of clips on the server in Settings &rsaquo; Sharing &amp; phone.</li>
+          <li><b>Delete my shared data</b> in Evade Clips (Settings &rsaquo; Sharing &amp; phone) deletes everything sharing has stored for you, all at once: every clip, preset and notice, the reports about your clips, and the anonymous account itself. If you can't use the app any more, email us your phone gallery link (it shows the clips are yours) and we'll delete it all for you.</li>
           <li>You can ask us what we hold about your UUID or your shared clips, or ask us to delete it, at the address below. Depending on where you live (for example under the GDPR or CCPA), you may have further rights, including complaining to your data protection authority.</li>
           <li>Evade is not directed at children under 13, and we don't knowingly collect data that identifies a child beyond the game's own player ID.</li>
         </ul>
@@ -306,23 +302,23 @@
 </main>
 
 <footer>
-  <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
       <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
-      <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
       <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
-      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
       <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=435d6c2711" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=3d39986adf" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

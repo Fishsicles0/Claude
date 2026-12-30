@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Servers · Evade Client</title>
 <meta name="description" content="Where Evade Client is fine to use, what it turns off on stricter servers, and how server owners can switch off any Evade mod.">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#06070a">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/servers">
 <meta property="og:type" content="website">
@@ -27,13 +27,11 @@
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0347f32b59">
+<link rel="stylesheet" href="/assets/site.css?v=e07e6ddba4">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="servers">
-<a class="sr-only" href="#main">Skip to content</a>
-<div class="bg-fx" aria-hidden="true"></div>
+<a class="sr-only skip" href="#main">Skip to content</a>
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
@@ -71,8 +69,7 @@
 
 <main id="main">
 <header class="page-hero wrap">
-  <div class="eyebrow rv">Servers</div>
-  <h1 class="rv d1">Made to be <span class="red">allowed</span>.</h1>
+  <h1 class="rv d1">Made to be allowed.</h1>
   <p class="rv d2">Evade is quality of life only: no combat or movement cheats, no x-ray, no seeing through walls, nothing that plays for you and nothing that hides from anti-cheats. Here's where it's welcome, and how server owners stay in control.</p>
 </header>
 
@@ -84,15 +81,14 @@
   </picture>
   <div class="net-in">
     <div class="net-copy">
-      <div class="eyebrow"><i class="net-dot" aria-hidden="true"></i>HCF &amp; KitPvP &middot; open now</div>
-      <h2 id="net-title">Evade <span class="red">Network</span></h2>
-      <p class="net-lead">Hardcore Factions the way it used to be, plus KitPvP for a quick fight. Old 1.8 PvP in both, nothing for sale, and every Evade mod allowed.</p>
+      <h2 id="net-title">Evade Network</h2>
+      <p class="net-lead">Hardcore Factions the way it used to be, plus KitPvP for a quick fight. Old 1.8 PvP in both, and every Evade mod allowed.</p>
       <div class="net-ip">
         <span class="net-ip-k">IP</span>
         <code id="net-ip">play.evadenetwork.com</code>
         <button class="net-cpy" type="button" data-copy="#net-ip">Copy</button>
       </div>
-      <p class="net-ver">Java Edition <b>1.7 to 26.3</b> &middot; Multiplayer&nbsp;&rarr; Add&nbsp;Server</p>
+      <p class="net-ver">Java Edition <b>1.7 to 26.3</b> &middot; Multiplayer, then Add&nbsp;Server</p>
     </div>
     <div class="net-entry" role="img" aria-label="Evade Network in the Minecraft server list: HCF and KitPvP">
       <img src="/assets/network-icon.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
@@ -103,7 +99,7 @@
       <li><b>HCF</b><span>5-man teams, no allies: claim land, raid bases, win KOTHs</span></li>
       <li><b>1.8 PvP</b><span>old combat: no attack cooldown, pots, pearls and gapples</span></li>
       <li><b>KitPvP</b><span>drop in from the island with free kits: Juggernaut, Supply Drops and Golden Hour</span></li>
-      <li><b>Nothing for sale</b><span>no store and no paid ranks: crates, keys and ranks are earned in game</span></li>
+      <li><b>Public beta</b><span>open to everyone now, with playtime ranks you earn by playing</span></li>
     </ul>
   </div>
 </section>
@@ -145,7 +141,7 @@
         <h3>Both modes</h3>
         <ul>
           <li><b>Ranks:</b> playtime ranks from Rookie to Eternal, with cosmetic perks only.</li>
-          <li><b>Fair play:</b> nothing is sold for real money. No store, no paid ranks and no pay-to-win.</li>
+          <li><b>Fair play:</b> no pay-to-win. Ranks come from playtime and only change how you look.</li>
         </ul>
         <p>Run a server where Evade is fine? <a href="mailto:privacy@evadeclient.com?subject=Add%20my%20server">Email us</a> or post in our <a href="/discord">Discord</a> and we'll list it here. Problem with an Evade mod on your server? <a href="#report">Report it</a>.</p>
         <p>Always check a server's own rules too. A few very strict servers ban every modified client, however harmless.</p>
@@ -267,23 +263,23 @@ getServer().getMessenger().registerIncomingPluginChannel(this, "evade:hello", (c
 </main>
 
 <footer>
-  <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
       <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
-      <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
       <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
-      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
       <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=435d6c2711" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=3d39986adf" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
