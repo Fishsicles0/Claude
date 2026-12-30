@@ -23,7 +23,8 @@ if "--help" in sys.argv or "-h" in sys.argv:  # print the notes above instead of
     sys.exit(0)
 MC = sys.argv[sys.argv.index("--mc") + 1] if "--mc" in sys.argv else "1.21.11"
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-OUT = os.path.join(ROOT, "libs", "test-mods") if MC == "1.21.11" else os.path.join(ROOT, "versions", MC, "libs", "test-mods")
+BUILD = MC if os.path.isdir(os.path.join(ROOT, "versions", MC)) else MC.rsplit(".", 1)[0]  # 26.4.1 is built in versions/26.4
+OUT = os.path.join(ROOT, "libs", "test-mods") if MC == "1.21.11" else os.path.join(ROOT, "versions", BUILD, "libs", "test-mods")
 Q = "game_versions=%5B%22" + MC + "%22%5D&loaders=%5B%22fabric%22%5D"
 
 
