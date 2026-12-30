@@ -27,11 +27,14 @@ const bool shadowHardwareFiltering0 = true;
 #define SUNLIGHT_STRENGTH 1.0            // [0.6 0.8 1.0 1.2 1.4]
 #define AMBIENT_OCCLUSION 1              // [0 1 2]
 #define AO_STRENGTH 1.0                  // [0.5 0.75 1.0 1.25 1.5]
+#define PUDDLES                          // Rain gathers in puddles that mirror the world and ripple under the drops
+#define SHINY_BLOCKS                     // Metal blocks, polished stone, obsidian and quartz shine and reflect
 #define RAIN_WETNESS                     // Surfaces out in the rain turn darker and richer, like wet stone and soil
 
 // ---------------------------------------------------------------- sky & atmosphere
 #define SKY_MODEL 1                      // [0 1]
 #define STARS                            // Procedural starfield at night
+#define AURORA 1                         // [0 1 2] Northern lights on clear nights: off, in snowy places, everywhere
 #define CLOUD_MODE 2                     // [0 1 2 3]
 #define CLOUD_SHADOWS                    // Clouds cast soft shadows that drift across the land
 #define CLOUD_COVERAGE 0.45              // [0.2 0.3 0.4 0.45 0.5 0.6 0.7 0.8]
@@ -48,7 +51,7 @@ const bool shadowHardwareFiltering0 = true;
 #define WATER_REFRACTION                 // Bend the view through the water surface
 //#define GLASS_REFLECTIONS              // Glass, stained glass and ice also reflect
 #define SSR_STEPS 16                     // [12 16 24 32 48]
-//#define WATER_CAUSTICS                 // Rippling light patterns while you are underwater
+#define WATER_CAUSTICS                   // Rippling light patterns on everything under water
 #define UNDERWATER_WOBBLE                // Gentle screen wobble while underwater
 
 // ---------------------------------------------------------------- foliage
@@ -63,10 +66,10 @@ const bool shadowHardwareFiltering0 = true;
 #define SHARPENING 0.35                  // [0.0 0.15 0.25 0.35 0.5 0.75 1.0]
 #define BLOOM                            // Soft glow around bright lights and the sun
 #define BLOOM_STRENGTH 1.0               // [0.25 0.5 0.75 1.0 1.5 2.0]
-#define TONEMAP 0                        // [0 1 2]
+#define TONEMAP 0                        // [0 1 2 3]
 #define EXPOSURE 1.0                     // [0.6 0.7 0.8 0.9 1.0]
 #define AUTO_EXPOSURE                    // Eyes adjust: caves and dark rooms brighten a little over a few seconds
-#define SATURATION 1.05                  // [0.6 0.8 0.9 1.0 1.05 1.1 1.2 1.3 1.5]
+#define SATURATION 1.1                   // [0.6 0.8 0.9 1.0 1.05 1.1 1.2 1.3 1.5]
 #define CONTRAST 1.0                     // [0.8 0.9 1.0 1.1 1.2]
 #define VIGNETTE                         // Slightly darker screen corners
 #define VIGNETTE_STRENGTH 0.3            // [0.1 0.2 0.3 0.4 0.6]
@@ -87,6 +90,10 @@ const bool shadowHardwareFiltering0 = true;
 #if COLORED_LIGHT > 0
 #endif
 #ifdef RAIN_WETNESS
+#endif
+#ifdef PUDDLES
+#endif
+#ifdef SHINY_BLOCKS
 #endif
 #ifdef EMISSIVE_BLOCKS
 #endif
@@ -186,5 +193,10 @@ const bool shadowHardwareFiltering0 = true;
 #define isEmitterId(id) ((id) >= EMITTER_FIRST && (id) <= EMITTER_LAST)
 #define LAVA_ID 7
 #define ICE_ID 8
+#define METAL_ID 20
+#define POLISHED_ID 21
+#if defined PUDDLES || defined SHINY_BLOCKS
+    #define GLOSS_ON                     // opaque pixels carry a shine amount in colortex4 (g) for composite1.fsh
+#endif
 
 #endif

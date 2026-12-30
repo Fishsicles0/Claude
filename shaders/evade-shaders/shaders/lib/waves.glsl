@@ -1,22 +1,28 @@
-/* Evade Shaders - water surface. A small sum of directional "sharpened sine" waves
- * (the classic approach from GPU Gems 1, ch. 1), differentiated analytically for the normal. */
+/* Evade Shaders - water surface. textures/water.png holds the slopes and height of a tiling wind-wave ocean (made by
+ * scripts/build-shader-textures.py). Three copies at different sizes drift across each other, so the swell never lines
+ * up or visibly repeats; the small ones fade with distance, where they would only shimmer. */
 #ifndef EVADE_WAVES
 #define EVADE_WAVES
 
-vec3 waterWaveNormal(vec2 xz, float t) {
-    vec2 grad = vec2(0.0);
-    float amp = 0.030, wavelength = 6.0, angle = 0.4;
-    for (int i = 0; i < 6; i++) {
-        vec2 dir = vec2(cos(angle), sin(angle));
-        float k = TAU / wavelength;
-        float speed = sqrt(9.8 / k) * 0.55;  // deep-water dispersion, slowed for a calm look
-        float ph = (dot(dir, xz) - speed * t) * k;
-        // exp(sin) shape gives sharper crests and wider troughs than a pure sine
-        float s = exp(sin(ph) - 1.0);
-        grad += dir * (amp * k * s * cos(ph));
-        amp *= 0.72; wavelength *= 0.62; angle += 2.39996;
-    }
-    return normalize(vec3(-grad.x * WAVE_HEIGHT, 1.0, -grad.y * WAVE_HEIGHT));
+uniform sampler2D waterTex; // rg: slope along x and z, b: height
+
+vec2 waveSlope(vec2 p) { return textureLod(waterTex, p, 0.0).rg * 2.0 - 0.99608; }
+
+vec3 waterWaveNormal(vec2 xz, float t, float dist) {
+    vec2 s = waveSlope(xz / 37.0 + vec2(0.016, 0.009) * t) * 0.115;
+    s += waveSlope(xz.yx / 17.0 + vec2(-0.017, 0.024) * t).yx * 0.105 / (1.0 + dist * 0.012);
+    s += waveSlope(xz / 6.3 + vec2(0.043, -0.052) * t) * 0.080 * exp(-dist * 0.045);
+    return normalize(vec3(-s.x * WAVE_HEIGHT, 1.0, -s.y * WAVE_HEIGHT));
+}
+
+/* Light focused by the waves onto whatever is under water: thin bright lines, about 1 on average.
+ * p = a point on the sea floor (world xz, moved along the light to the surface above it). */
+float waterCaustics(vec2 p, float t) {
+    float a = textureLod(waterTex, p / 15.0 + vec2(0.021, 0.013) * t, 0.0).b;
+    float b = textureLod(waterTex, p.yx / 11.0 - vec2(0.017, 0.026) * t, 0.0).b;
+    float line = saturate(1.0 - abs(a - b) * 5.5);
+    line *= line; line *= line;
+    return 0.72 + 1.9 * line * line;
 }
 
 #endif

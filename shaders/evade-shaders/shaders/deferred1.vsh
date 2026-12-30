@@ -1,3 +1,3 @@
 #version 330 compatibility
-/* Evade Shaders - composite3 vertex shader */
+/* Evade Shaders - deferred1 vertex shader */
 #include "/program/fullscreen.vsh.glsl"
