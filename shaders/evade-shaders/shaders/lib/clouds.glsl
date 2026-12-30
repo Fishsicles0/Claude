@@ -123,27 +123,29 @@ vec4 drawClouds(vec3 dir, vec3 eye, float jitter) {
     float soft = 0.0796 * 1.15;
     vec3 scatter = vec3(0.0);
     float trans = 1.0, dist = 0.0, weight = 0.0;
-    float t = t0 + jitter * stepLen;
+    float t = t0 + jitter * stepLen, lit = -1.0;
     for (int i = 0; i < STEPS; i++, t += stepLen) {
         vec3 p = eye + dir * t;
         float fine = 0.02 + 0.98 * smoothstep(1700.0, 700.0, t); // far off the puffs are smaller than a pixel: use their average
         float d = cloudDensity(p, cover, fine);
         if (d <= 0.0) continue;
-        float od = 0.0, reach = 7.0, at = 0.0;
-        for (int j = 0; j < LIGHT_STEPS; j++) {                               // towards the sun, in longer and longer steps
-            od += cloudDensity(p + toLight * (at + reach * 0.5), cover, j == 0 ? fine : 0.0) * reach;
-            at += reach; reach *= 1.9;
-        }
-        float h = saturate((p.y - CLOUD_ALTITUDE) / CLOUD_THICKNESS);
-        // Straight light, plus light that bounced around inside: it reaches deeper and comes from everywhere.
-        float lit = exp(-od * 0.085) * (phase + soft * 0.5) + exp(-od * 0.022) * soft * 1.15;
-        vec3 s = sunLight * lit * 4.2 * mix(0.62, 1.0, smoothstep(0.0, 0.35, h)) + skyLight * mix(0.34, 0.95, h);
         float stepT = exp(-d * 0.075 * stepLen);
         float w = trans * (1.0 - stepT);
+        if (lit < 0.0 || w > 0.05) { // a step that adds next to nothing takes the light of the one before
+            float od = 0.0, reach = 7.0, at = 0.0;
+            for (int j = 0; j < LIGHT_STEPS; j++) {                           // towards the sun, in longer and longer steps
+                od += cloudDensity(p + toLight * (at + reach * 0.5), cover, j == 0 ? fine : 0.0) * reach;
+                at += reach; reach *= 1.9;
+            }
+            // Straight light, plus light that bounced around inside: it reaches deeper and comes from everywhere.
+            lit = exp(-od * 0.085) * (phase + soft * 0.5) + exp(-od * 0.022) * soft * 1.15;
+        }
+        float h = saturate((p.y - CLOUD_ALTITUDE) / CLOUD_THICKNESS);
+        vec3 s = sunLight * lit * 4.2 * mix(0.62, 1.0, smoothstep(0.0, 0.35, h)) + skyLight * mix(0.34, 0.95, h);
         scatter += w * s;
         dist += w * t; weight += w;
         trans *= stepT;
-        if (trans < 0.02) { trans = 0.0; break; }
+        if (trans < 0.04) { trans = 0.0; break; }
     }
     // Far clouds melt into the air between them and the eye.
     float air = exp(-(weight > 0.0 ? dist / weight : t0) * 0.00030);
