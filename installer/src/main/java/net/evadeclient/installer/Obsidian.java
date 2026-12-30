@@ -28,28 +28,30 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
- * The launcher's half of the "Obsidian" design system (the in-game client's {@code util/Tokens}): the same colour
- * ramps, radii and rules, painted with Java2D.
+ * The launcher's half of the "Obsidian" design system (the in-game client's {@code util/Tokens} and kit): the same
+ * colour ramps, radii, elevation levels and light model, painted with Java2D.
  * <ul>
- *   <li><b>Flat surfaces:</b> page, card, interactive and hover are four solid steps, split by hairlines. Only what
- *       floats over the page (menus, dialogs, tooltips) casts a shadow.</li>
- *   <li><b>Red is for action:</b> the main button, switches that are on, slider fills and errors. A selected item is
- *       a neutral step brighter, never red.</li>
- *   <li><b>Crisp at any scale:</b> borders are 1 <i>device</i> pixel at 100, 125, 150 and 200%, and surfaces snap to
- *       the device pixel grid.</li>
+ *   <li><b>Light model:</b> one key light from the top. Raised surfaces get a 1 device-pixel specular top rim that
+ *       fades out towards the sides, a hairline border, a tight contact shadow and a wide ambient shadow.</li>
+ *   <li><b>Soft shadows:</b> real Gaussian falloffs (three box passes in floating point), rendered at the screen's
+ *       own pixel density and cached, dithered when they're written so the falloff never bands.</li>
+ *   <li><b>Dithered gradients:</b> {@link Smooth} computes every gradient pixel in floating point and adds
+ *       interleaved-gradient noise of half a step before rounding, the "10-bit feel" in an 8-bit window.</li>
+ *   <li><b>Crisp at any scale:</b> borders and rims are 1 <i>device</i> pixel at 100, 125, 150 and 200%, and
+ *       surfaces snap to the device pixel grid.</li>
  * </ul>
  * The values mirror {@code net.evadeclient.util.Tokens} (the launcher is a separate module, so they're copied, not
- * imported).
+ * imported). Launcher pixels are about 1.5 of the in-game design pixels, so radii and shadow sizes are scaled by that.
  */
 final class Obsidian {
     private Obsidian() {}
 
     // ------------------------------------------------------------------ neutrals (Tokens.OBSIDIAN, hue ~228)
 
-    static final Color N0 = new Color(0x020304), N25 = new Color(0x040507), N50 = new Color(0x050609), N100 = new Color(0x06070A),
-            N150 = new Color(0x090B10), N200 = new Color(0x0D0F15), N250 = new Color(0x151822), N300 = new Color(0x1C202C),
-            N350 = new Color(0x242938), N400 = new Color(0x2D3344), N500 = new Color(0x454B5C), N600 = new Color(0x646A7A),
-            N700 = new Color(0x868A98), N800 = new Color(0xA3A6B2), N900 = new Color(0xDADDE3), N950 = new Color(0xF4F5F7);
+    static final Color N0 = new Color(0x040507), N25 = new Color(0x07080B), N50 = new Color(0x0B0C10), N100 = new Color(0x0E1015),
+            N150 = new Color(0x121419), N200 = new Color(0x15171D), N250 = new Color(0x1B1E25), N300 = new Color(0x20232B),
+            N350 = new Color(0x262A33), N400 = new Color(0x2E323B), N500 = new Color(0x444955), N600 = new Color(0x636976),
+            N700 = new Color(0x8C919C), N800 = new Color(0xB4B8C1), N900 = new Color(0xDADDE3), N950 = new Color(0xF4F5F7);
 
     // ------------------------------------------------------------------ the Evade red ramp (Tokens.RED_RAMP)
 
@@ -64,24 +66,30 @@ final class Obsidian {
     // ------------------------------------------------------------------ radii and spacing (launcher px)
 
     /** Chips and badges; buttons, inputs and rows; cards and popovers; the hero, windows and dialogs. */
-    static final int R_XS = 6, R_SM = 10, R_MD = 12, R_LG = 16, R_XL = 24;
+    static final int R_XS = 5, R_SM = 8, R_MD = 12, R_LG = 18, R_XL = 27;
+    /** Launcher px per in-game design px (radii, shadows and type sizes scale by this). */
+    static final double DP = 1.5;
+    /** The Evade slant (degrees): edge lights, progress heads, chevrons. */
+    static final double SLANT = Math.tan(Math.toRadians(12));
 
     // ------------------------------------------------------------------ elevation (Tokens.E1..E5, launcher px)
 
     /**
-     * One elevation level: the hairline border as a white alpha, and a contact and an ambient shadow ({@code y} offset / Gaussian sigma / alpha).
+     * One elevation level: the rim (specular top line) and border (all-round hairline) as white alphas, and a contact
+     * and an ambient shadow ({@code y} offset / Gaussian sigma / alpha).
      */
-    record Level(float border, float contactY, float contactSigma, float contactAlpha,
+    record Level(float rim, float border, float contactY, float contactSigma, float contactAlpha,
                  float ambientY, float ambientSigma, float ambientAlpha) {
-        Level noAmbient() { return new Level(border, contactY, contactSigma, contactAlpha, 0, 0, 0); }
+        Level noAmbient() { return new Level(rim, border, contactY, contactSigma, contactAlpha, 0, 0, 0); }
+        Level rim(float r) { return new Level(r, border, contactY, contactSigma, contactAlpha, ambientY, ambientSigma, ambientAlpha); }
     }
 
     /** Window/hero, card, raised (hover), popover, modal/tooltip. */
-    static final Level E1 = new Level(.07f, 0, 0, 0, 0, 0, 0),
-            E2 = new Level(.07f, 0, 0, 0, 0, 0, 0),
-            E3 = new Level(.07f, 0, 0, 0, 0, 0, 0),
-            E4 = new Level(.12f, 4, 6, .40f, 20, 30, .45f),
-            E5 = new Level(.12f, 6, 9, .45f, 32, 48, .55f);
+    static final Level E1 = new Level(.10f, .06f, 3, 4.5f, .45f, 30, 40, .50f),
+            E2 = new Level(.06f, .05f, 1.5f, 2.2f, .35f, 8, 14, .28f),
+            E3 = new Level(.09f, .08f, 3, 3, .40f, 14, 22, .34f),
+            E4 = new Level(.12f, .09f, 4, 6, .45f, 24, 36, .50f),
+            E5 = new Level(.14f, .10f, 6, 9, .50f, 40, 60, .58f);
 
     // ------------------------------------------------------------------ device pixels
 
@@ -475,6 +483,57 @@ final class Obsidian {
 
     // ------------------------------------------------------------------ surfaces
 
+    /** The 1 device-pixel specular top rim of {@code shape} (bounds x..x+w), white at {@code a} fading out over the outer 20%. */
+    static void rim(Graphics2D g, Shape shape, float a) {
+        if (a <= 0.003f || lightPainting(g)) return;
+        Rectangle2D b = shape.getBounds2D();
+        double p = px(g);
+        Area band = new Area(shape);
+        band.subtract(new Area(AffineTransform.getTranslateInstance(0, p).createTransformedShape(shape)));
+        Paint was = g.getPaint();
+        g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .2f, .8f, 1f}, white(0), white(a), white(a), white(0)));
+        g.fill(band);
+        // the cursor key light: the rim brightens locally under the cursor (0.06 -> ~0.18), nowhere else
+        if (!Double.isNaN(lightX)) {
+            double dx = Math.max(0, Math.max(b.getX() - lightX, lightX - b.getMaxX())), dy = Math.abs(lightY - b.getY());
+            double d = Math.hypot(dx, dy);
+            if (d < LIGHT_REACH) {
+                float k = (float) (1 - d / LIGHT_REACH);
+                k *= k;
+                g.setPaint(linear(lightX - 160, 0, lightX + 160, 0, new float[]{0f, .5f, 1f}, white(0), white(Math.min(.6f, .14f * k + a * .6f * k)), white(0)));
+                g.fill(band);
+            }
+        }
+        g.setPaint(was);
+    }
+
+    // ------------------------------------------------------------------ the cursor key light
+
+    /** Where the cursor key light is (launcher px), or NaN when it's off (no cursor, Reduce motion, light theme). */
+    static double lightX = Double.NaN, lightY = Double.NaN;
+    /** How far the key light reaches beyond a surface's edge (launcher px). */
+    static final double LIGHT_REACH = 220;
+
+    /** 0..1: how strongly the key light falls on a surface with these bounds. */
+    static float keyLight(Rectangle2D b) {
+        if (Double.isNaN(lightX)) return 0;
+        double dx = Math.max(0, Math.max(b.getX() - lightX, lightX - b.getMaxX()));
+        double dy = Math.max(0, Math.max(b.getY() - lightY, lightY - b.getMaxY()));
+        double d = Math.hypot(dx, dy);
+        return d >= LIGHT_REACH ? 0 : (float) (1 - d / LIGHT_REACH);
+    }
+
+    /** The key light's soft sheen on a raised surface's fill (white @ .045 at the cursor, fading over 200px). */
+    static void sheen(Graphics2D g, Shape shape, float strength) {
+        if (lightPainting(g)) return;
+        float k = keyLight(shape.getBounds2D());
+        if (k <= 0.01f || strength <= 0) return;
+        Shape clip = g.getClip();
+        g.clip(shape);
+        glow(g, lightX, lightY, 200, 200, Color.WHITE, 0.05f * k * strength);
+        g.setClip(clip);
+    }
+
     /** A 1 device-pixel border just inside a rounded rectangle. */
     static void border(Graphics2D g, double x, double y, double w, double h, double r, Color c) {
         if (c.getAlpha() == 0) return;
@@ -487,16 +546,23 @@ final class Obsidian {
     }
 
     /**
-     * A surface: the shadows of {@code lv} (if any), a flat fill and the hairline border. Snapped to device pixels.
-     * Returns the shape.
+     * A raised surface: shadows of {@code lv}, a fill (flat, or a dithered top-to-bottom gradient when {@code bottom} is
+     * given), the specular rim and the hairline border. Snapped to device pixels. Returns the shape.
      */
-    static Shape surface(Graphics2D g, double x, double y, double w, double h, double r, Level lv, Color fill, float lift) {
+    static Shape surface(Graphics2D g, double x, double y, double w, double h, double r, Level lv, Color top, Color bottom, float lift) {
         Rectangle2D.Double s = snap(g, x, y, w, h);
         if (lv != null) elevate(g, s.x, s.y, s.width, s.height, r, lv, lift);
         Shape shape = rr(s.x, s.y, s.width, s.height, r);
-        g.setColor(fill);
+        double dev = s.width * s.height * scale(g) * scale(g);
+        if (bottom == null || bottom.equals(top)) g.setColor(top);
+        else if (dev > 160_000) g.setColor(mix(top, bottom, .5f)); // big panels: flat (a 1-step gradient isn't worth a pass)
+        else g.setPaint(linear(0, s.y, 0, s.y + s.height, top, bottom));
         g.fill(shape);
-        if (lv != null) border(g, s.x, s.y, s.width, s.height, r, white(lv.border() + 0.05f * lift));
+        if (lv != null) {
+            sheen(g, shape, 1f);
+            rim(g, shape, lv.rim() + 0.05f * lift);
+            border(g, s.x, s.y, s.width, s.height, r, white(lv.border() + 0.03f * lift));
+        }
         return shape;
     }
 
@@ -506,19 +572,43 @@ final class Obsidian {
         Shape shape = rr(s.x, s.y, s.width, s.height, r);
         g.setColor(fill);
         g.fill(shape);
-        border(g, s.x, s.y, s.width, s.height, r, focus > 0 ? mix(white(.07f), RED600, focus) : white(.07f));
+        Shape clip = g.getClip();
+        g.clip(shape);
+        Paint was = g.getPaint();
+        if (!lightPainting(g)) {
+            g.setPaint(linear(0, s.y, 0, s.y + Math.min(6, s.height / 2), alpha(N0, .45f), alpha(N0, 0)));
+            g.fill(new Rectangle2D.Double(s.x, s.y, s.width, Math.min(6, s.height / 2)));
+        }
+        g.setPaint(was);
+        g.setClip(clip);
+        border(g, s.x, s.y, s.width, s.height, r, focus > 0 ? mix(white(.06f), RED400, focus) : white(.06f));
         return shape;
     }
 
-    /** The selected item: the interactive surface under bright text. Never red: red is for actions and switches. */
+    /** The selected-item look: light entering from the left over a red-tinted surface, and a slanted edge light. */
     static void selected(Graphics2D g, double x, double y, double w, double h, double r, float a) {
-        selected(g, rr(x, y, w, h, r), a);
+        selected(g, x, y, w, h, r, a, x + 6);
     }
 
-    static void selected(Graphics2D g, Shape shape, float a) {
+    /** As above, with the edge light at {@code edgeX} (outside the surface for icon-only items). */
+    static void selected(Graphics2D g, double x, double y, double w, double h, double r, float a, double edgeX) {
+        selected(g, rr(x, y, w, h, r), a, edgeX);
+    }
+
+    /**
+     * The one selected-state language (game and launcher alike): the accent surface entering from the left
+     * (accentSurface, fading to nothing) and a 2px slanted edge light. Nothing else: no outline, no tint box.
+     */
+    static void selected(Graphics2D g, Shape shape, float a, double edgeX) {
         if (a <= 0.003f) return;
-        g.setColor(alpha(N250, a));
+        Rectangle2D b = shape.getBounds2D();
+        Paint was = g.getPaint();
+        g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .55f, 1f},
+                alpha(mix(N200, RED900, .50f), .95f * a), alpha(mix(N200, RED900, .18f), .75f * a), alpha(N250, .55f * a)));
         g.fill(shape);
+        g.setPaint(was);
+        rim(g, shape, .07f * a);
+        slantEdge(g, edgeX, b.getY() + b.getHeight() * 0.24, b.getHeight() * 0.52, alpha(RED500, a));
     }
 
     /**
@@ -555,26 +645,59 @@ final class Obsidian {
         return p;
     }
 
+    /** The Evade slant: a thin parallelogram leaning 12° (edge lights, indicators). */
+    static void slantEdge(Graphics2D g, double x, double y, double h, Color c) {
+        double lean = h * SLANT, w = 3;
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + lean, y);
+        p.lineTo(x + lean + w, y);
+        p.lineTo(x + w, y + h);
+        p.lineTo(x, y + h);
+        p.closePath();
+        g.setColor(c);
+        g.fill(p);
+        // emissive halo
+        glow(g, x + lean / 2 + 1.5, y + h / 2, 8, h * 0.7, c, 0.28f * c.getAlpha() / 255f);
+    }
+
     // ------------------------------------------------------------------ buttons
 
     /**
-     * The one main button: solid Evade red, brighter on hover, deeper and one pixel lower while pressed.
+     * The primary call to action: a red-500 to red-700 dithered gradient with a soft top sheen, a specular rim and an
+     * emissive glow that rises on hover. Pressing dips it by one pixel and flattens it to red-700.
      * Returns the y offset of the press (labels follow it).
      */
     static double cta(Graphics2D g, double x, double y, double w, double h, double r, float hover, float press, boolean enabled) {
         if (!enabled) {
-            surface(g, x, y, w, h, r, E2, N250, 0);
+            surface(g, x, y, w, h, r, E2.noAmbient(), N300, null, 0);
             return 0;
         }
-        Rectangle2D.Double s = snap(g, x, y + press, w, h);
-        g.setColor(mix(mix(RED600, RED500, hover), RED700, press));
-        g.fill(rr(s.x, s.y, s.width, s.height, r));
-        return press;
+        // light the page under it (emissive red), then a tight contact shadow
+        shadow(g, x + 6, y + 4, w - 12, h - 4, r, 6 + 2 * hover, 12 + 6 * hover, (.22f + .20f * hover) * (1 - .5f * press), RED600, 0);
+        shadow(g, x, y, w, h, r, 2 - press, 3, .45f);
+        double dy = press;
+        Rectangle2D.Double s = snap(g, x, y + dy, w, h);
+        Shape shape = rr(s.x, s.y, s.width, s.height, r);
+        Color top = mix(mix(RED500, new Color(0xFF3D50), hover), RED700, press), bottom = mix(mix(RED700, RED600, hover), RED700, press);
+        g.setPaint(linear(0, s.y, 0, s.y + s.height, top, bottom));
+        g.fill(shape);
+        // the sheen: a soft white fade over the top 45%, no hard split
+        Shape clip = g.getClip();
+        g.clip(shape);
+        g.setPaint(linear(0, s.y, 0, s.y + s.height * .45, white(.16f * (1 - press)), white(0)));
+        g.fill(new Rectangle2D.Double(s.x, s.y, s.width, s.height * .45));
+        g.setClip(clip);
+        rim(g, shape, .22f + .12f * hover - .15f * press);
+        border(g, s.x, s.y, s.width, s.height, r, alpha(RED300, .22f + .18f * hover));
+        return dy;
     }
 
-    /** A secondary button: the interactive surface, a step brighter on hover, one pixel lower while pressed. */
+    /**
+     * A secondary button: an e3 surface, brighter on hover, dipping when pressed. {@code fill} null uses the neutral.
+     */
     static Shape secondary(Graphics2D g, double x, double y, double w, double h, double r, float hover, float press) {
-        return surface(g, x, y + press, w, h, r, E2, mix(mix(N250, N300, hover), N250, press), hover);
+        Color top = mix(mix(N250, N300, hover), N250, press), bottom = mix(mix(new Color(0x181A21), N250, hover), N200, press);
+        return surface(g, x, y + press, w, h, r, E2.noAmbient().rim(.08f), top, bottom, hover);
     }
 
     // ------------------------------------------------------------------ segmented control
@@ -584,19 +707,28 @@ final class Obsidian {
         sunken(g, x, y, w, h, h / 2, N150, 0);
     }
 
-    /** The chosen segment: a brighter neutral thumb. */
+    /** The chosen segment: a raised e3 thumb (never red) with a short accent tick under the label. */
     static void segThumb(Graphics2D g, double x, double y, double w, double h) {
-        surface(g, x, y, w, h, h / 2, E3, N350, 0);
+        // A neutral raised thumb, no red tick: the client's segmented controls are neutral too (CRITIQUE6).
+        surface(g, x, y, w, h, h / 2, E3.noAmbient(), N350, N300, 0);
     }
 
-    /** The tab indicator: a 2px line under the open tab's label. */
+    /** The tab indicator: a 3px red-500 bar leaning 12° at its ends (the Evade slant), with a faint glow. */
     static void tabIndicator(Graphics2D g, double x, double y, double w, float a) {
         if (a <= 0.003f) return;
-        g.setColor(alpha(N950, a));
-        g.fill(rr(x, y, w, 2, 1));
+        double h = 3, lean = h * SLANT * 2.2;
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + lean, y);
+        p.lineTo(x + w, y);
+        p.lineTo(x + w - lean, y + h);
+        p.lineTo(x, y + h);
+        p.closePath();
+        glow(g, x + w / 2, y + h / 2, w / 2 + 8, 8, RED600, .30f * a);
+        g.setColor(alpha(RED500, a));
+        g.fill(p);
     }
 
-    /** A small pill tag: neutral, or red-tinted for something that needs the player. */
+    /** A small pill tag: neutral (n800 on n250) or accent (red-300 on red-900). */
     static void tag(Graphics2D g, double x, double y, double w, double h, boolean accent) {
         g.setColor(accent ? alpha(RED900, .55f) : white(.07f));
         g.fill(rr(x, y, w, h, h / 2));
@@ -608,31 +740,62 @@ final class Obsidian {
         double x = Math.min(a, b), w = Math.abs(b - a);
         if (pinch < 0.02f) { segThumb(g, x, y, w, h); return; }
         Shape p = goo(x, y, w, h, h / 2, pinch, false);
-        g.setColor(N350);
+        g.setPaint(linear(0, y, 0, y + h, N350, N300));
         g.fill(p);
+        rim(g, p, .09f);
     }
 
     /**
-     * A switch, 38×20: off is a neutral track with a visible edge and the knob on the left; on is Evade red with a
-     * white knob on the right, so the state never relies on colour alone (WCAG 1.4.1 / 1.4.11).
+     * A switch, 38×20: off is an n400 track with a white@.10 inner border, an n900 knob and a small "O" glyph; on is
+     * a light n900 track with a dark knob and a "|" glyph. State never relies on colour alone (WCAG 1.4.1 / 1.4.11).
      */
     static void toggle(Graphics2D g, double tx, double ry, float on, boolean enabled, float hover) {
         Shape track = rr(tx, ry, 38, 20, 10);
         double kx = tx + 3 + on * 18;
+        boolean light = lightPainting(g);
         if (!enabled) {
             g.setColor(alpha(N300, .7f));
             g.fill(track);
-            border(g, tx, ry, 38, 20, 10, white(.07f));
+            border(g, tx, ry, 38, 20, 10, white(.06f));
             g.setColor(on > .5f ? alpha(N800, .55f) : N500);
             g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
             return;
         }
-        float a = Math.max(0, Math.min(1, on));
-        g.setColor(mix(mix(N300, N350, hover), mix(RED600, RED500, hover), a));
+        g.setPaint(linear(0, ry, 0, ry + 20, mix(N400, new Color(0x363B45), hover), mix(new Color(0x2A2E37), N400, hover)));
         g.fill(track);
-        // the off track's edge: n600 is 3:1 against a card
-        if (a < .99f) border(g, tx, ry, 38, 20, 10, alpha(mix(N600, N700, hover), 1 - a));
-        g.setColor(lightPainting(g) ? Color.WHITE : mix(N900, Color.WHITE, a));
+        if (!light) {
+            Shape clip = g.getClip();
+            g.clip(track);
+            g.setPaint(linear(0, ry, 0, ry + 5, alpha(N0, .35f), alpha(N0, 0)));
+            g.fill(new Rectangle2D.Double(tx, ry, 38, 5));
+            g.setClip(clip);
+        }
+        // the off track's boundary: n600 (3:1 against a card, WCAG 1.4.11), lifting on hover
+        border(g, tx, ry, 38, 20, 10, alpha(mix(N600, N700, hover), 1f));
+        if (on > 0.01f) {
+            java.awt.Composite c0 = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.min(1f, on)));
+            // On is a light neutral track (the client's row toggles, CRITIQUE5): a page of settings is not a column
+            // of red. The dark "|" glyph and the knob's side still say "on" without colour.
+            g.setPaint(linear(0, ry, 0, ry + 20, N900, mix(N900, N800, 1f)));
+            g.fill(track);
+            g.setComposite(c0);
+            rim(g, track, .18f * on);
+        }
+        // state glyphs (6px): "|" in the on side, "O" in the off side
+        Stroke ws = g.getStroke();
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (on > 0.02f) {
+            g.setColor(alpha(N100, .9f * on));
+            g.draw(new java.awt.geom.Line2D.Double(tx + 11, ry + 7, tx + 11, ry + 13));
+        }
+        if (on < 0.98f) {
+            g.setColor(alpha(N700, 1 - on));
+            g.draw(new java.awt.geom.Ellipse2D.Double(tx + 24, ry + 7, 6, 6));
+        }
+        g.setStroke(ws);
+        shadow(g, kx, ry + 3, 14, 14, 7, 1, 1.2, .45f);
+        g.setColor(light ? Color.WHITE : mix(N900, N100, on));
         g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
     }
 
@@ -642,6 +805,139 @@ final class Obsidian {
         g.setColor(alpha(c, .12f));
         g.fill(box);
         border(g, x, y, w, h, R_SM, alpha(c, .32f));
+    }
+
+    /**
+     * Ignite: an emissive band leaning 12° sweeps across a primary button ({@code p} 0..1 over the sweep), with a few
+     * embers drifting off its trailing edge. Under reduced motion it is a short rim flash instead.
+     */
+    static void ignite(Graphics2D g, Shape button, float p, boolean reduced) {
+        if (p < 0 || p >= 1) return;
+        Rectangle2D b = button.getBounds2D();
+        if (reduced) {
+            rim(g, button, .45f * (1 - p));
+            border(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), Math.min(b.getHeight() / 2, R_MD), white(.35f * (1 - p)));
+            return;
+        }
+        float e = 1 - (1 - p) * (1 - p) * (1 - p);
+        double bw = Math.max(36, b.getWidth() * .22), lean = b.getHeight() * SLANT;
+        double cx = b.getX() - bw + (b.getWidth() + 2 * bw) * e;
+        Shape clip = g.getClip();
+        g.clip(button);
+        Path2D band = new Path2D.Double();
+        band.moveTo(cx - bw / 2 + lean, b.getY());
+        band.lineTo(cx + bw / 2 + lean, b.getY());
+        band.lineTo(cx + bw / 2 - lean, b.getMaxY());
+        band.lineTo(cx - bw / 2 - lean, b.getMaxY());
+        band.closePath();
+        float fade = p < .8f ? 1f : (1 - p) / .2f;
+        g.setPaint(linear(cx - bw / 2, 0, cx + bw / 2, 0, new float[]{0f, .5f, 1f}, white(0), white(.55f * fade), white(0)));
+        g.fill(band);
+        g.setClip(clip);
+        // embers off the trailing edge
+        for (int i = 0; i < 7; i++) {
+            double t = Math.max(0, e - i * 0.07);
+            if (t <= 0) continue;
+            double ex = b.getX() + b.getWidth() * t - i * 6, ey = b.getY() + b.getHeight() * (0.2 + 0.6 * ((i * 37) % 10) / 10.0) - 14 * t * (1 + i % 3);
+            float ea = (float) (0.8 * fade * (1 - t * .6));
+            glow(g, ex, ey, 5, 5, RED300, ea * .7f);
+            g.setColor(alpha(RED100, ea));
+            g.fill(new java.awt.geom.Ellipse2D.Double(ex - 1, ey - 1, 2, 2));
+        }
+    }
+
+    // ------------------------------------------------------------------ Evade Glass
+
+    /**
+     * Evade Glass: lensing at the rim of a rounded rectangle. Returns a copy of {@code src} (device pixels) where pixels
+     * inside the refraction band are sampled from further inside along the edge normal, with a circular bevel profile
+     * (flat in the centre), plus a faint thickness highlight along the band. {@code band} and {@code k} are device px.
+     */
+    static BufferedImage lens(BufferedImage src, double r, double band, double k, float disp) {
+        int w = src.getWidth(), h = src.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        int[] in = argbPre(src), o = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
+        double hx = w / 2.0, hy = h / 2.0, rr = Math.min(r, Math.min(hx, hy));
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                double px = x + .5 - hx, py = y + .5 - hy;
+                // rounded-box SDF and its gradient (outward normal)
+                double qx = Math.abs(px) - (hx - rr), qy = Math.abs(py) - (hy - rr);
+                double mx = Math.max(qx, 0), my = Math.max(qy, 0);
+                double outer = Math.hypot(mx, my), d = outer + Math.min(Math.max(qx, qy), 0) - rr;
+                int i = y * w + x;
+                if (d > 0.5) { o[i] = 0; continue; }
+                double t = Math.min(1, Math.max(0, -d / band));
+                if (t >= 1) { o[i] = in[i]; continue; }
+                double bevel = 1 - Math.sqrt(1 - (1 - t) * (1 - t));
+                double nx, ny;
+                if (qx > 0 && qy > 0) { nx = mx / Math.max(1e-6, outer); ny = my / Math.max(1e-6, outer); }
+                else if (qx > qy) { nx = 1; ny = 0; }
+                else { nx = 0; ny = 1; }
+                nx *= Math.signum(px == 0 ? 1 : px);
+                ny *= Math.signum(py == 0 ? 1 : py);
+                double off = bevel * k;
+                int c = sample(in, w, h, x + .5 - nx * off, y + .5 - ny * off);
+                if (disp > 0 && bevel > .05) {
+                    int cr = sample(in, w, h, x + .5 - nx * off * (1 + disp), y + .5 - ny * off * (1 + disp));
+                    int cb = sample(in, w, h, x + .5 - nx * off * (1 - disp), y + .5 - ny * off * (1 - disp));
+                    c = (c & 0xFF00FF00) | (cr & 0x00FF0000) | (cb & 0x000000FF);
+                }
+                // thickness: the bevel catches a little light (premultiplied add, alpha-bounded)
+                int a = c >>> 24;
+                int lift = (int) Math.round(bevel * 16 * a / 255.0);
+                int rC = Math.min(a, ((c >> 16) & 255) + lift), gC = Math.min(a, ((c >> 8) & 255) + lift), bC = Math.min(a, (c & 255) + lift);
+                o[i] = (a << 24) | (rC << 16) | (gC << 8) | bC;
+            }
+        }
+        return out;
+    }
+
+    private static int[] argbPre(BufferedImage src) {
+        if (src.getType() == BufferedImage.TYPE_INT_ARGB_PRE) return ((DataBufferInt) src.getRaster().getDataBuffer()).getData();
+        BufferedImage c = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D q = c.createGraphics();
+        q.drawImage(src, 0, 0, null);
+        q.dispose();
+        return ((DataBufferInt) c.getRaster().getDataBuffer()).getData();
+    }
+
+    /** Bilinear sample of premultiplied ARGB pixels, clamped to the edge. */
+    private static int sample(int[] px, int w, int h, double x, double y) {
+        x -= .5;
+        y -= .5;
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
+        double fx = x - x0, fy = y - y0;
+        int x1 = Math.min(w - 1, Math.max(0, x0 + 1)), y1 = Math.min(h - 1, Math.max(0, y0 + 1));
+        x0 = Math.min(w - 1, Math.max(0, x0));
+        y0 = Math.min(h - 1, Math.max(0, y0));
+        int a = px[y0 * w + x0], b = px[y0 * w + x1], c = px[y1 * w + x0], d = px[y1 * w + x1];
+        int out = 0;
+        for (int sh = 0; sh < 32; sh += 8) {
+            double v = ((a >>> sh) & 255) * (1 - fx) * (1 - fy) + ((b >>> sh) & 255) * fx * (1 - fy)
+                    + ((c >>> sh) & 255) * (1 - fx) * fy + ((d >>> sh) & 255) * fx * fy;
+            out |= Math.min(255, (int) Math.round(v)) << sh;
+        }
+        return out;
+    }
+
+    /** A Gaussian-ish blur (three box passes per axis) of premultiplied ARGB, in place. */
+    static void blur(BufferedImage img, double sigma) {
+        if (sigma < 0.5) return;
+        int w = img.getWidth(), h = img.getHeight();
+        int[] px = argbPre(img);
+        float[][] ch = new float[4][w * h];
+        for (int i = 0; i < w * h; i++) for (int c = 0; c < 4; c++) ch[c][i] = (px[i] >>> (c * 8)) & 255;
+        float[] tmp = new float[w * h];
+        for (int r : boxes(sigma)) for (float[] a : ch) { boxH(a, tmp, w, h, r); boxV(tmp, a, w, h, r); }
+        // write back (edges darkened by the zero padding are inside the lens' discard region or covered by tint)
+        int[] o = img.getType() == BufferedImage.TYPE_INT_ARGB_PRE ? px : null;
+        if (o == null) throw new IllegalArgumentException("blur needs TYPE_INT_ARGB_PRE");
+        for (int i = 0; i < w * h; i++) {
+            int v = 0;
+            for (int c = 0; c < 4; c++) v |= clamp8(ch[c][i]) << (c * 8);
+            o[i] = v;
+        }
     }
 
     // ------------------------------------------------------------------ focus
@@ -668,6 +964,40 @@ final class Obsidian {
     static double radiusFor(Rectangle2D r) {
         double h = r.getHeight();
         if (h <= 30) return h / 2;
-        return R_SM;
+        return R_SM + 2;
+    }
+
+    // ------------------------------------------------------------------ texture
+
+    private static BufferedImage grain;
+
+    /** A tiling 64×64 noise tile (±2 steps, centred on transparent) used to break up large flat fills. */
+    static BufferedImage grain() {
+        if (grain != null) return grain;
+        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        java.util.Random rnd = new java.util.Random(0x0B5D1A);
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 64; x++) {
+                float n = (ign(x * 7 + 3, y * 5 + 1) + rnd.nextFloat()) / 2f;
+                int a = Math.round(Math.abs(n - .5f) * 2 * 9); // up to ~3.5% alpha
+                img.setRGB(x, y, ((n > .5f ? 0xFFFFFF : 0x000000)) | (a << 24));
+            }
+        }
+        grain = img;
+        return img;
+    }
+
+    /** Lays the grain over {@code area} at {@code opacity} (on cached layers only: it costs a full pass). */
+    static void grain(Graphics2D g, Shape area, float opacity) {
+        Shape clip = g.getClip();
+        g.clip(area);
+        Composite was = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+        Rectangle b = area.getBounds();
+        BufferedImage t = grain();
+        for (int y = b.y; y < b.y + b.height; y += 64)
+            for (int x = b.x; x < b.x + b.width; x += 64) g.drawImage(t, x, y, null);
+        g.setComposite(was);
+        g.setClip(clip);
     }
 }

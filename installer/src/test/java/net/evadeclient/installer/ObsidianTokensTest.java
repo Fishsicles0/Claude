@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The launcher's Obsidian tokens must match the game's (net.evadeclient.util.Tokens): the neutral ramp, the red ramp,
- * the status colours and the radii (one game design pixel is two launcher pixels). The installer is a separate module, so the values
+ * the status colours and the radii (scaled by {@link Obsidian#DP}). The installer is a separate module, so the values
  * are copied; this test reads the game's source and fails when the two drift apart. It is skipped when the installer
  * is built on its own (no game source next to it).
  */
@@ -80,11 +80,10 @@ class ObsidianTokensTest {
     void radiiAreTheGameRadiiInLauncherPixels() throws Exception {
         String src = tokens();
         Assumptions.assumeTrue(src != null, "game source not present");
-        // one game design pixel is two launcher pixels; the launcher's own R_MD (12, large buttons) has no game twin
-        String[] names = {"R_XS", "R_SM", "R_MD", "R_LG"};
-        int[] mine = {Obsidian.R_XS, Obsidian.R_SM, Obsidian.R_LG, Obsidian.R_XL};
+        String[] names = {"R_XS", "R_SM", "R_MD", "R_LG", "R_XL"};
+        int[] mine = {Obsidian.R_XS, Obsidian.R_SM, Obsidian.R_MD, Obsidian.R_LG, Obsidian.R_XL};
         for (int i = 0; i < names.length; i++)
-            assertEquals(radius(src, names[i]) * 2, mine[i], 0.01, names[i]);
+            assertEquals(radius(src, names[i]) * Obsidian.DP, mine[i], 0.51, names[i]);
     }
 
     @Test

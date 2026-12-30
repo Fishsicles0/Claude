@@ -265,7 +265,7 @@ final class GamePages {
         String nm = i != null ? i.name : "—";
         int pw = Math.min(220, g.getFontMetrics().stringWidth(nm) + 74), px = v.CX + v.CW - pw;
         float t = v.anim("mods-instance", "mods-instance".equals(v.hovered));
-        g.setColor(mix(LauncherView.CARD_2, Obsidian.N300, t));
+        g.setColor(mix(LauncherView.CARD_2, new Color(0x1E2129), t));
         g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 16, 16));
         LauncherView.icon(g, "instances", px + 22, 116, 15, DIM);
         g.setColor(TEXT);
@@ -343,7 +343,7 @@ final class GamePages {
             case RUNNING -> {
                 state = "Playing";
                 sc = OK;
-                line2 = where(s) + ", for " + GameState.duration(now - s.started());
+                line2 = where(s) + "  ·  for " + GameState.duration(now - s.started());
             }
             case NOT_RESPONDING -> {
                 state = "Not responding";
@@ -360,7 +360,7 @@ final class GamePages {
         }
         g.setFont(v.interBold.deriveFont(10f));
         g.setColor(FAINT);
-        v.label(g, "Status", ix, y + 38);
+        v.spaced(g, "STATUS", ix, y + 38, 1.4f);
         g.setColor(new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 40));
         g.fill(new Ellipse2D.Double(ix - 2, y + 56, 20, 20));
         float pulse = in.run == GameState.Run.RUNNING ? (float) (0.65 + 0.35 * Math.sin(now / 320.0)) : 1f;
@@ -378,7 +378,7 @@ final class GamePages {
             g.setFont(v.inter.deriveFont(11.5f));
             g.setColor(FAINT);
             String cv = v.clientVersion(i);
-            g.drawString((cv != null ? "Client " + cv + ", " : "") + "process " + s.pid(), ix, ly + 2);
+            g.drawString((cv != null ? "Client " + cv + "  ·  " : "") + "process " + s.pid(), ix, ly + 2);
         }
         // buttons
         int by = y + 160;
@@ -424,7 +424,7 @@ final class GamePages {
         g.fillRect(ix, sy - 18, iw, 1);
         g.setFont(v.interBold.deriveFont(10f));
         g.setColor(FAINT);
-        v.label(g, "Play time", ix, sy + 4);
+        v.spaced(g, "PLAY TIME", ix, sy + 4, 1.4f);
         GameState.Playtime p = in.playtime;
         long total = p.totalMs();
         String[][] stats = {{p.totalMs() > 0 ? GameState.duration(total) : "—", "Total"},
@@ -466,7 +466,7 @@ final class GamePages {
             cy += 18;
         }
         cy += 14;
-        v.label(g, "Recent reports", jx, cy);
+        v.label(g, "RECENT REPORTS", jx, cy);
         cy += 12;
         if (in.reports.isEmpty()) {
             // empty state, compact: a check in a circle and one line
@@ -505,7 +505,7 @@ final class GamePages {
         int ty = ny + nhh + 16, th = y + h - ty;
         if (th >= 150) {
             v.card(g, rx, ty, rw, th, false);
-            v.label(g, "Troubleshooting", jx, ty + 30);
+            v.label(g, "TROUBLESHOOTING", jx, ty + 30);
             String[][] rows = {{"gp-go:logs", "list", "Latest log", "Search it, or share a link with someone helping you"},
                     {"gp-log-folder", "folder", "Logs folder", "Every log and crash report, as files"},
                     {"gp-go:settings", "gear", "Advanced settings", "Memory, Java and window size for this instance"}};
@@ -533,8 +533,6 @@ final class GamePages {
             }
         }
     }
-
-    private static String lowerFirst(String s) { return s.isEmpty() ? s : Character.toLowerCase(s.charAt(0)) + s.substring(1); }
 
     private static String where(GameState.Session s) {
         if (s == null) return "";
@@ -566,7 +564,16 @@ final class GamePages {
         g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 16, 16));
         LauncherView.icon(g, "alert", ix + 20, y + 40, 18, RED_HI);
         ThemedGraphics.mode(g, was);
-        v.label(g, i != null ? "Your last session of " + i.name + " crashed" : "Your last session crashed", ix + 54, y + 34);
+        g.setFont(v.interBold.deriveFont(10f));
+        g.setColor(FAINT);
+        // The instance keeps its own casing ("PvP"), outside the caps run.
+        String eyebrow = i != null ? "YOUR LAST SESSION OF " : "YOUR LAST SESSION CRASHED";
+        v.spaced(g, eyebrow, ix + 54, y + 34, 1.2f);
+        if (i != null) {
+            int ex = ix + 54 + spacedWidth(g, eyebrow, 1.2f) + g.getFontMetrics().charWidth(' ');
+            g.drawString(i.name, ex, y + 34);
+            v.spaced(g, "  CRASHED", ex + g.getFontMetrics().stringWidth(i.name), y + 34, 1.2f);
+        }
         g.setFont(v.interBold.deriveFont(compact ? 16f : 18f));
         g.setColor(TEXT);
         g.drawString(LauncherView.ellipsizeEnd(g, d.title(), iw - 54 - (compact ? 40 : 0)), ix + 54, y + 56);
@@ -673,7 +680,7 @@ final class GamePages {
         int pw = Math.max(120, bx - 8 - (fx + fw + 12));
         int px = fx + fw + 12;
         float t = v.anim("gp-file", "gp-file".equals(v.hovered));
-        g.setColor(mix(LauncherView.CARD_2, Obsidian.N300, t));
+        g.setColor(mix(LauncherView.CARD_2, new Color(0x1E2129), t));
         g.fill(new RoundRectangle2D.Double(px, y, pw, 40, 16, 16));
         LauncherView.icon(g, "list", px + 20, y + 20, 13, DIM);
         g.setFont(v.interSemi.deriveFont(12.5f));
@@ -720,7 +727,7 @@ final class GamePages {
             int dm = l.level() == LogTools.Level.ERROR ? ThemedGraphics.danger(g) : -1; // error lines stay red
             if (l.level() == LogTools.Level.ERROR) { g.setColor(new Color(225, 29, 46, 22)); g.fillRect(x + 10, ry, w - 30, rowH); }
             else if (l.level() == LogTools.Level.WARN) { g.setColor(new Color(251, 191, 36, 14)); g.fillRect(x + 10, ry, w - 30, rowH); }
-            g.setColor(l.level() == LogTools.Level.ERROR ? new Color(0xFF8F9A) : l.level() == LogTools.Level.WARN ? AMBER : Obsidian.N900);
+            g.setColor(l.level() == LogTools.Level.ERROR ? new Color(0xFF8F9A) : l.level() == LogTools.Level.WARN ? AMBER : new Color(0xC4C7CF));
             g.drawString(LauncherView.ellipsizeEnd(g, LogTools.mask(l.text().replace('\t', ' '), player), w - 50), x + 18, ry + 13);
             if (dm >= 0) ThemedGraphics.mode(g, dm);
         }
@@ -732,7 +739,7 @@ final class GamePages {
         g.setColor(FAINT);
         boolean live = logFile != null && logFile.getFileName().toString().equals("latest.log") && running(i);
         String s = filtered.size() + (filtered.size() == logLines.size() ? " lines" : " of " + logLines.size() + " lines")
-                + (live ? ", live" : "") + ". Sign-in tokens, IP addresses and your user and player names are hidden";
+                + (live ? "  ·  live" : "") + "  ·  Sign-in tokens, IP addresses and your user and player names are hidden";
         g.drawString(LauncherView.ellipsizeEnd(g, s, w - 200), x + 20, ly + lh - 16);
         if (!follow) {
             v.textLink(g, "gp-follow", "Jump to the end", x + w - 20, ly + lh - 16, 1);
@@ -885,42 +892,33 @@ final class GamePages {
         if (i == null) return null;
         Info in = info(i);
         if (in.run == GameState.Run.RUNNING)
-            return new String[]{"Playing now, " + lowerFirst(where(in.session)) + ", " + GameState.duration(System.currentTimeMillis() - in.session.started()), "RUNNING"};
+            return new String[]{"Playing now  ·  " + where(in.session) + "  ·  " + GameState.duration(System.currentTimeMillis() - in.session.started()), "RUNNING"};
         if (in.run == GameState.Run.NOT_RESPONDING) return new String[]{"The game isn't responding", "RUNNING"};
         return null;
     }
 
-    /**
-     * Beside Play in Home's dock: Stop while the game runs, else Continue (the last world). Right-aligned to
-     * {@code right}; returns the left edge of what was drawn.
-     */
-    int heroButtons(Graphics2D g, Launcher.Instance i, int right, int y, int h) {
-        if (i == null) return right;
+    /** Beside Play on Home: Stop game while it runs, else Continue (the last world). */
+    void heroButtons(Graphics2D g, Launcher.Instance i, int x, int y) {
+        if (i == null) return;
         Info in = info(i);
-        if (in.running()) {
-            v.ghostButton(g, "gp-stop", right - 128, y, 128, h, "Stop the game", false);
-            name("gp-stop", "Stop the game (asks first)");
-            return right - 128;
-        }
-        if (in.lastWorld == null || i.installed == null) return right;
-        int w = 190;
-        float t = v.anim("gp-continue", "gp-continue".equals(v.hovered)), p = v.press("gp-continue");
-        Obsidian.secondary(g, right - w, y, w, h, Obsidian.R_SM, t, p);
-        g.setFont(v.semi(13.5f, "Continue"));
-        g.setColor(TEXT);
-        g.drawString("Continue", right - w + 18, y + h / 2 - 3 + p);
-        g.setFont(v.inter.deriveFont(12f));
-        g.setColor(DIM);
-        g.drawString(LauncherView.ellipsizeEnd(g, in.lastWorld[1], w - 36), right - w + 18, y + h / 2 + 15 + p);
-        v.hit("gp-continue", new Rectangle(right - w, y, w, h));
-        name("gp-continue", "Continue last world " + in.lastWorld[1]);
-        return right - w;
+        if (in.running()) glassButton(g, "gp-stop", x, y, 132, "STOP", "the game", "Stop the game (asks first)");
+        else if (in.lastWorld != null && i.installed != null) glassButton(g, "gp-continue", x, y, 176, "CONTINUE", in.lastWorld[1], "Continue last world " + in.lastWorld[1]);
     }
 
-    /** Join on a server's row. */
-    void join(int index) {
-        joinIndex = index;
-        click("gp-join");
+    private void glassButton(Graphics2D g, String id, int x, int y, int w, String top, String bottom, String label) {
+        float t = v.anim(id, id.equals(v.hovered));
+        g.setColor(mix(new Color(255, 255, 255, 18), new Color(255, 255, 255, 34), t));
+        g.fill(new RoundRectangle2D.Double(x, y, w, 64, 24, 24));
+        g.setColor(new Color(255, 255, 255, 26));
+        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, 63, 24, 24));
+        g.setFont(v.interSemi.deriveFont(13f));
+        g.setColor(mix(new Color(0xD4D7DD), Color.WHITE, t));
+        v.spaced(g, top, x + 20, y + 29, 0.8f);
+        g.setFont(v.inter.deriveFont(11.5f));
+        g.setColor(new Color(255, 255, 255, 150));
+        g.drawString(LauncherView.ellipsizeEnd(g, bottom, w - 40), x + 20, y + 47);
+        v.hit(id, new Rectangle(x, y, w, 64));
+        name(id, label);
     }
 
     /** Home's bottom row while a crash is waiting: the crash card instead of the news. True when drawn. */
@@ -953,8 +951,7 @@ final class GamePages {
         LauncherView.icon(g, "alert", ix + 20, y + 40, 18, AMBER);
         g.setFont(v.interBold.deriveFont(10f));
         g.setColor(AMBER);
-        g.setFont(v.semi(12f, wrongInstance.name));
-        g.drawString("This isn't " + wrongInstance.name + " running", ix + 54, y + 34);
+        v.spaced(g, "THIS ISN'T " + wrongInstance.name.toUpperCase() + " RUNNING", ix + 54, y + 34, 1.2f);
         g.setFont(v.interBold.deriveFont(16f));
         g.setColor(TEXT);
         g.drawString(wrongClient != null ? wrongClient + " is running, not Evade" : "Minecraft started a different profile", ix + 54, y + 56);
@@ -982,8 +979,8 @@ final class GamePages {
     boolean rowPlaying(Graphics2D g, int x, int y, Launcher.Instance i) {
         Info in = info(i);
         if (!in.running()) return false;
-        g.setFont(v.interSemi.deriveFont(10.5f));
-        String s = in.run == GameState.Run.RUNNING ? "Playing" : "Stuck";
+        g.setFont(v.interBold.deriveFont(9f));
+        String s = in.run == GameState.Run.RUNNING ? "PLAYING" : "STUCK";
         int pw = g.getFontMetrics().stringWidth(s) + 14;
         Color c = in.run == GameState.Run.RUNNING ? OK : AMBER;
         g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 40));
@@ -1014,7 +1011,7 @@ final class GamePages {
         } else if (p.lastWorldName() != null && !p.lastWorldName().isBlank()) where = p.lastWorldName();
         long now = System.currentTimeMillis(), m = Math.max(0, now - p.lastPlayed()) / 60_000;
         String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + "h ago" /* "2h ago": a spaced unit reads as a stray letter in caps */ : GameState.when(p.lastPlayed(), now);
-        return "Last played " + when + (where != null ? ", " + where : "");
+        return "Last played " + when + (where != null ? "  ·  " + where : "");
     }
 
     /** "  ·  41 h played" for the instance list, or "". */
@@ -1022,7 +1019,7 @@ final class GamePages {
         long t = info(i).playtime.totalMs();
         if (t < 60_000) return "";
         long h = t / 3_600_000;
-        return ", " + (h > 0 ? h + "h" : t / 60_000 + "m");
+        return "  ·  " + (h > 0 ? h + "h" : t / 60_000 + "m");
     }
 
     /** An instance's own icon, when one was picked. True when drawn. */
@@ -1220,7 +1217,7 @@ final class GamePages {
 
     private void iconTile(Graphics2D g, String id, int x, int y, String icon, String name) {
         float t = v.anim(id, id.equals(v.hovered));
-        g.setColor(mix(Obsidian.N250, Obsidian.N300, t));
+        g.setColor(mix(new Color(0x1A1D23), new Color(0x23272F), t));
         g.fill(new RoundRectangle2D.Double(x, y, 40, 40, 16, 16));
         LauncherView.icon(g, icon, x + 20, y + 20, 15, mix(DIM, TEXT, t));
         v.hit(id, new Rectangle(x, y, 40, 40));

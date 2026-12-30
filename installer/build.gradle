@@ -72,7 +72,6 @@ tasks.register('screenshots', JavaExec) {
     args '--screenshots', (project.findProperty('out') ?: "${buildDir}/screenshots")
     systemProperty 'java.awt.headless', 'true'
     if (project.hasProperty('only')) systemProperty 'evade.shots.only', project.property('only')
-    if (project.hasProperty('match')) systemProperty 'evade.shots.match', project.property('match')
     if (project.hasProperty('shotScale')) systemProperty 'evade.shots.scale', project.property('shotScale')
     if (project.hasProperty('cosmeticsDir')) systemProperty 'evade.cosmeticsDir', project.property('cosmeticsDir')
 }

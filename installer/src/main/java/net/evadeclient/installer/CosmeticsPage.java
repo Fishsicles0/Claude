@@ -70,7 +70,7 @@ final class CosmeticsPage {
                 {"WIN_EFFECT", "#ffd84a"}, {"ITEM_SKIN", "#8fb8ff"}};
         for (String[] s : t) {
             Color a = CosmeticsStore.color(s[1]);
-            SLOT_TINT.put(s[0], new Color[]{a, mix(Obsidian.N200, a, .22f), Obsidian.N150});
+            SLOT_TINT.put(s[0], new Color[]{a, mix(new Color(0x14161C), a, .22f), new Color(0x0C0D11)});
         }
     }
 
@@ -323,7 +323,7 @@ final class CosmeticsPage {
         g.drawString(title, x, y + 18);
         if (title.equals("Bundles")) {
             int tw = g.getFontMetrics().stringWidth(title);
-            chip(g, "Free", x + tw + 10, y + 3, OK, new Color(52, 211, 153, 30));
+            chip(g, "FREE", x + tw + 10, y + 3, OK, new Color(52, 211, 153, 30));
         }
         if (more != null) v.textLink(g, moreId, more + "  ›", x + w, y + 18, 1);
         return y + 32;
@@ -346,7 +346,7 @@ final class CosmeticsPage {
             Graphics2D q = (Graphics2D) b.create();
             q.clip(Obsidian.rr(x, y, w, h, Obsidian.R_LG));
             q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            v.smooth(q, faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
+            q.drawImage(faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
             q.dispose();
             b.setColor(Obsidian.white(.08f));
             b.draw(Obsidian.rr(x + .5, y + .5, w - 1, h - 1, Obsidian.R_LG));
@@ -358,10 +358,12 @@ final class CosmeticsPage {
             float bob = live && motion() && clock == null ? (float) Math.sin(now() / 700.0 + i * 1.7) * 4f : 0f;
             art(b, c.hero().get(i), x + w * s[0] / 100, (int) (y + h * s[1] / 100 + bob), s[2], live, 0f);
         }
+        b.setPaint(Obsidian.linear(x, 0, x + w * .55, 0, Obsidian.alpha(c.bottom(), .92f), Obsidian.alpha(c.bottom(), 0f)));
+        b.fill(Obsidian.rr(x, y, w * .55, h, Obsidian.R_LG));
         int tx = x + 30;
-        b.setFont(v.semi(13f, "Collection"));
+        b.setFont(v.semi(11f, "COLLECTION"));
         b.setColor(c.accent());
-        b.drawString("Collection of " + c.items().size(), tx, y + 70);
+        v.spaced(b, "COLLECTION  ·  " + c.items().size() + " ITEMS", tx, y + 70, 1.6f);
         b.setFont(v.display(38f));
         b.setColor(Color.WHITE);
         b.drawString(c.name(), tx, y + 112);
@@ -398,15 +400,19 @@ final class CosmeticsPage {
         BufferedImage key = store.bundleArt(b, false);
         if (key != null) {
             cover(g, key, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, .5, .5, 1.0 + .05 * t);
-            Obsidian.border(g, x, y + lift, w, ah, Obsidian.R_MD + 2, Obsidian.white(.07f + .10f * t));
-        } else backdrop(g, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, acc, c != null ? c.top() : Obsidian.N250, c != null ? c.bottom() : Obsidian.N150, .5, .62);
+            // the set's colour along the bottom edge, and a brighter rim on hover
+            g.setPaint(Obsidian.linear(0, y + lift + ah * .6, 0, y + lift + ah, Obsidian.alpha(acc, 0f), Obsidian.alpha(acc, .22f)));
+            g.fill(Obsidian.rr(x, y + lift, w, ah, Obsidian.R_MD + 2));
+            g.setColor(Obsidian.alpha(acc, .25f + .5f * t));
+            g.draw(Obsidian.rr(x + .5, y + lift + .5, w - 1, ah - 1, Obsidian.R_MD + 2));
+        } else backdrop(g, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, acc, c != null ? c.top() : new Color(0x1B1D24), c != null ? c.bottom() : new Color(0x0C0D11), .5, .62);
         List<String> ids = b.items();
         int[][] spots = {{24, 56, 92}, {50, 44, 104}, {76, 56, 88}, {64, 80, 64}};
         for (int i = key != null ? -1 : Math.min(ids.size(), spots.length) - 1; i >= 0; i--) {
             int[] s = spots[i];
             art(g, ids.get(i), x + w * s[0] / 100, (int) (y + lift + ah * s[1] / 100), s[2] * w / 240, t > .5f, 0f);
         }
-        chip(g, "Animated", x + 10, (int) (y + lift + 10), Obsidian.N900, Obsidian.alpha(Obsidian.N100, .72f));
+        chip(g, "ANIMATED", x + 10, (int) (y + lift + 10), new Color(0xD79BFF), new Color(120, 50, 170, 120));
         v.hit(id, new Rectangle(x, y, w, ah + 46));
         g.setFont(v.semi(14f, b.name()));
         g.setColor(TEXT);
@@ -445,7 +451,7 @@ final class CosmeticsPage {
             int nw = g.getFontMetrics().stringWidth(c.name());
             g.setFont(v.inter.deriveFont(11.5f));
             g.setColor(FAINT);
-            g.drawString(", " + c.items().size() + " items", cx + nw, cy + ah + (big ? 26 : 22));
+            g.drawString("  ·  " + c.items().size() + " items", cx + nw, cy + ah + (big ? 26 : 22));
             if (big) {
                 g.setColor(DIM);
                 g.drawString(ellipsizeEnd(g, c.tagline(), cw - 150), cx, cy + ah + 46);
@@ -489,7 +495,7 @@ final class CosmeticsPage {
             g.drawString(c.name(), x, y + 22);
             g.setFont(v.inter.deriveFont(13f));
             g.setColor(DIM);
-            g.drawString(c.description() + ", " + c.count() + " items, all free", x, y + 46);
+            g.drawString(c.description() + "  ·  " + c.count() + " items, all free", x, y + 46);
             y += 66;
         }
         List<CosmeticsStore.Item> list = store.inSlot(slot);
@@ -542,7 +548,7 @@ final class CosmeticsPage {
             CosmeticsStore.Collection c = store.collectionOf(it.id());
             tileBack(g, cx, cy, cw, ah, tint(it.slot(), c), t);
             art(g, it.id(), cx + cw / 2, cy + ah / 2, (int) (ah * .78), t > .5f, t);
-            if (it.animated()) chip(g, "Animated", cx + 8, cy + 8, Obsidian.N900, Obsidian.alpha(Obsidian.N100, .72f));
+            if (it.animated()) chip(g, "ANIMATED", cx + 8, cy + 8, new Color(0xD79BFF), new Color(120, 50, 170, 110));
             if (wearing(it.id())) {
                 g.setColor(new Color(0x1F8F5A));
                 g.fill(new Ellipse2D.Double(cx + cw - 30, cy + 8, 22, 22));
@@ -588,7 +594,7 @@ final class CosmeticsPage {
             float t = v.anim(id, id.equals(v.hovered));
             tileBack(g, cx, cy, cw, ch, tint(c.slot(), store.collectionOf(wid)), t);
             art(g, wid, cx + 46, cy + ch / 2, 72, t > .5f, t);
-            v.label(g, c.name(), cx + 92, cy + 30);
+            v.label(g, c.name().toUpperCase(java.util.Locale.ROOT), cx + 92, cy + 30);
             g.setFont(v.semi(13.5f, it != null ? it.name() : wid));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, it != null ? it.name() : wid, cw - 104), cx + 92, cy + 52);
@@ -615,8 +621,8 @@ final class CosmeticsPage {
             g.draw(Obsidian.rr(x + .5, y + .5, pw - 1, ph - 1, Obsidian.R_LG));
             g.setPaint(Obsidian.linear(0, y + ph - 70, 0, y + ph, new Color(0, 0, 0, 0), new Color(0, 0, 0, 150)));
             g.fill(Obsidian.rr(x, y + ph - 70, pw, 70, Obsidian.R_LG));
-        } else backdrop(g, x, y, pw, ph, Obsidian.R_LG, c != null ? c.accent() : RED_HI, c != null ? c.top() : Obsidian.N250,
-                c != null ? c.bottom() : Obsidian.N150, .5, .5);
+        } else backdrop(g, x, y, pw, ph, Obsidian.R_LG, c != null ? c.accent() : RED_HI, c != null ? c.top() : new Color(0x1B1D24),
+                c != null ? c.bottom() : new Color(0x0C0D11), .5, .5);
         // without key art: the pieces laid out over the stage, the wings big in the middle
         List<String> ids = b.items();
         int n = ids.size(), drawn = key != null ? 0 : n;
@@ -633,12 +639,12 @@ final class CosmeticsPage {
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, b.name(), rw), rx, ry + 28);
         ry += 44;
-        int cxp = chip(g, "Free", rx, ry, OK, new Color(52, 211, 153, 30));
-        cxp = chip(g, "Animated", cxp + 6, ry, Obsidian.N900, Obsidian.alpha(Obsidian.N100, .72f));
+        int cxp = chip(g, "FREE", rx, ry, OK, new Color(52, 211, 153, 30));
+        cxp = chip(g, "ANIMATED", cxp + 6, ry, new Color(0xD79BFF), new Color(120, 50, 170, 90));
         if (c != null) {
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(FAINT);
-            g.drawString(c.name() + " Collection, " + n + " items", cxp + 10, ry + 14);
+            g.drawString(c.name() + " Collection  ·  " + n + " items", cxp + 10, ry + 14);
         }
         ry += 34;
         g.setFont(v.inter.deriveFont(13f));
@@ -664,7 +670,7 @@ final class CosmeticsPage {
             g.setFont(v.inter.deriveFont(11f));
             g.setColor(FAINT);
             CosmeticsStore.Category cat = store.category(it.slot());
-            g.drawString((cat != null ? cat.name() : it.slot()) + (wearing(iid) ? ", wearing" : ""), rx + 56, ry + 38);
+            g.drawString((cat != null ? cat.name() : it.slot()) + (wearing(iid) ? "  ·  wearing" : ""), rx + 56, ry + 38);
             boolean on = picked.contains(iid);
             int bx = rx + rw - 34, by = ry + rowH / 2 - 10;
             g.setColor(on ? Obsidian.RED600 : Obsidian.white(.08f));
@@ -699,24 +705,24 @@ final class CosmeticsPage {
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, it.name(), rw), rx, ry + 28);
         ry += 44;
-        int cxp = chip(g, "Free", rx, ry, OK, new Color(52, 211, 153, 30));
-        if (it.animated()) cxp = chip(g, "Animated", cxp + 6, ry, Obsidian.N900, Obsidian.alpha(Obsidian.N100, .72f));
+        int cxp = chip(g, "FREE", rx, ry, OK, new Color(52, 211, 153, 30));
+        if (it.animated()) cxp = chip(g, "ANIMATED", cxp + 6, ry, new Color(0xD79BFF), new Color(120, 50, 170, 90));
         CosmeticsStore.Category cat = store.category(it.slot());
-        chip(g, cat != null ? cat.name() : it.slot(), cxp + 6, ry, DIM, Obsidian.white(.07f));
+        chip(g, (cat != null ? cat.name() : it.slot()).toUpperCase(java.util.Locale.ROOT), cxp + 6, ry, DIM, Obsidian.white(.07f));
         ry += 38;
         g.setFont(v.inter.deriveFont(13f));
         g.setColor(DIM);
         for (String line : LauncherView.wrapLines(g, it.description(), rw, 5)) { g.drawString(line, rx, ry + 12); ry += 19; }
         ry += 18;
         if (c != null) {
-            v.label(g, "Part of", rx, ry + 8);
+            v.label(g, "PART OF", rx, ry + 8);
             ry += 18;
             collectionRow(g, c, rx, ry, rw);
             ry += 62;
         }
         List<CosmeticsStore.Bundle> in = store.bundlesWith(id);
         if (!in.isEmpty()) {
-            v.label(g, "In the bundle", rx, ry + 8);
+            v.label(g, "IN THE BUNDLE", rx, ry + 8);
             ry += 18;
             CosmeticsStore.Bundle b = in.get(0);
             String bid = "cos-bundle:" + b.id();
@@ -764,9 +770,9 @@ final class CosmeticsPage {
     // ------------------------------------------------------------------ drawing helpers
 
     private Color[] tint(String slot, CosmeticsStore.Collection c) {
-        if (c != null) return new Color[]{c.accent(), mix(Obsidian.N200, c.top(), .55f), mix(Obsidian.N150, c.bottom(), .6f)};
+        if (c != null) return new Color[]{c.accent(), mix(new Color(0x14161C), c.top(), .55f), mix(new Color(0x0C0D11), c.bottom(), .6f)};
         Color[] t = SLOT_TINT.get(slot);
-        return t != null ? t : new Color[]{RED_HI, Obsidian.N250, Obsidian.N150};
+        return t != null ? t : new Color[]{RED_HI, new Color(0x1B1D24), new Color(0x0C0D11)};
     }
 
     /** A lit stage: the two backdrop colours, the accent glowing behind the item, a soft vignette and a fine rim. */
@@ -791,32 +797,50 @@ final class CosmeticsPage {
      * Draws {@code im} to fill the rounded box (cropping what doesn't fit), keeping the point (fx, fy) of the picture
      * (fractions of its size) as near the box's centre as the crop allows; {@code zoom} above 1 pushes in.
      */
-    private void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
+    private static void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
         double k = Math.max(w / im.getWidth(), h / im.getHeight()) * zoom;
         double dw = im.getWidth() * k, dh = im.getHeight() * k;
         double ox = Math.max(w - dw, Math.min(0, w / 2 - fx * dw)), oy = Math.max(h - dh, Math.min(0, h / 2 - fy * dh));
         Graphics2D q = (Graphics2D) g.create();
         q.clip(Obsidian.rr(x, y, w, h, r));
         q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        if (zoom <= 1.0001) v.smooth(q, im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
-        else q.drawImage(im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
+        q.drawImage(im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
         q.dispose();
     }
 
-    /** A flat ground in a hint of the collection's own colour, behind its items. */
     private void backdrop(Graphics2D g, int x, int y, int w, int h, int r, Color accent, Color top, Color bottom, double gx, double gy) {
-        g.setColor(mix(Obsidian.N200, accent, .12f));
-        g.fill(Obsidian.rr(x, y, w, h, r));
+        Shape box = Obsidian.rr(x, y, w, h, r);
+        Obsidian.shadow(g, x, y, w, h, r, 4, 10, .45f);
+        g.setPaint(Obsidian.linear(x, y, x + w * .3, y + h, top, bottom));
+        g.fill(box);
+        Shape was = g.getClip();
+        g.clip(box);
+        g.setPaint(Obsidian.glowPaint(x + w * gx, y + h * gy, Math.max(w, h) * .55, h * .8, accent, .34f));
+        g.fillRect(x, y, w, h);
+        // floor light under the items
+        g.setPaint(Obsidian.glowPaint(x + w * gx, y + h * .92, w * .5, h * .18, Color.WHITE, .06f));
+        g.fillRect(x, y, w, h);
+        g.setPaint(Obsidian.linear(0, y + h * .55, 0, y + h, new Color(0, 0, 0, 0), new Color(0, 0, 0, 90)));
+        g.fillRect(x, y, w, h);
+        g.setClip(was);
+        Obsidian.rim(g, box, .12f);
         Obsidian.border(g, x, y, w, h, r, Obsidian.white(.07f));
     }
 
     private void tileBack(Graphics2D g, int x, int y, int w, int h, Color[] c, float hover) {
-        g.setColor(mix(mix(Obsidian.N200, Obsidian.N300, hover), c[0], .05f + .04f * hover));
-        g.fill(Obsidian.rr(x, y, w, h, Obsidian.R_MD));
-        Obsidian.border(g, x, y, w, h, Obsidian.R_MD, Obsidian.white(.07f + .05f * hover));
+        Shape box = Obsidian.rr(x, y, w, h, Obsidian.R_MD);
+        g.setPaint(Obsidian.linear(x, y, x, y + h, mix(c[1], c[0], .08f * hover), c[2]));
+        g.fill(box);
+        Shape was = g.getClip();
+        g.clip(box);
+        g.setPaint(Obsidian.glowPaint(x + w / 2.0, y + h * .55, w * .6, h * .6, c[0], .16f + .14f * hover));
+        g.fillRect(x, y, w, h);
+        g.setClip(was);
+        Obsidian.rim(g, box, .08f + .06f * hover);
+        Obsidian.border(g, x, y, w, h, Obsidian.R_MD, Obsidian.alpha(c[0], .10f + .30f * hover));
     }
 
-    /** One item's picture centred at (cx, cy) in a square of {@code size}; animated when asked. */
+    /** One item's picture centred at (cx, cy) in a square of {@code size}, with a contact shadow; animated when asked. */
     private void art(Graphics2D g, String id, int cx, int cy, int size, boolean animate, float hover) {
         // big previews (the item page) use the full-size pictures; the grid's small frames looked soft blown up
         CosmeticsStore.Blend bl = size > CosmeticsStore.FRAME * 1.5 && animate
@@ -829,9 +853,10 @@ final class CosmeticsPage {
             g.fill(Obsidian.rr(cx - s / 4.0, cy - s / 4.0, s / 2.0, s / 2.0, 8));
             return;
         }
+        g.setPaint(Obsidian.glowPaint(cx, cy + s * .42, s * .34, s * .07, Color.BLACK, .55f));
+        g.fill(new Ellipse2D.Double(cx - s * .4, cy + s * .3, s * .8, s * .24));
         double k = s / (double) Math.max(img.getWidth(), img.getHeight());
         int dw = (int) Math.round(img.getWidth() * k), dh = (int) Math.round(img.getHeight() * k);
-        if (bl.b() == null && hover < .01f && dw <= img.getWidth()) { v.smooth(g, img, cx - dw / 2, cy - dh / 2, dw, dh, null); return; } // a still: scaled once
         Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh, null);
@@ -851,7 +876,7 @@ final class CosmeticsPage {
 
     /** A small pill; returns its right edge. */
     private int chip(Graphics2D g, String text, int x, int y, Color fg, Color bg) {
-        g.setFont(v.interSemi.deriveFont(11f));
+        g.setFont(v.interBold.deriveFont(10f));
         int w = g.getFontMetrics().stringWidth(text) + 14;
         g.setColor(bg);
         g.fill(Obsidian.rr(x, y, w, 20, 6));

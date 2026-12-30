@@ -101,6 +101,12 @@ final class Profile {
                 "https://mc-heads.net/avatar/" + uuid + "/64", "https://crafatar.com/avatars/" + uuid + "?size=64&overlay");
     }
 
+    /** A full-body render of {@code uuid}'s skin (a transparent PNG), cached for a day like the face. */
+    static BufferedImage body(String uuid) {
+        if (uuid == null || !uuid.matches("[0-9a-fA-F]{32}")) return null;
+        return fetch(Launcher.dataDir().resolve("heads").resolve(uuid.toLowerCase() + "-body.png"),
+                "https://mc-heads.net/body/" + uuid + "/right", "https://crafatar.com/renders/body/" + uuid + "?overlay");
+    }
 
     private static BufferedImage fetch(Path cache, String... urls) {
         try {

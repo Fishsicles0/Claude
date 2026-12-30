@@ -95,6 +95,8 @@ final class Screenshots {
         sampleHome(v);
         save(v, out, "04-home");
         { var keep = v.news; v.news = List.of(); v.newsLoading = true; save(v, out, "04g-home-news-loading"); v.news = keep; v.newsLoading = false; }
+        v.overlay = "friends";
+        save(v, out, "04b-home-friends");
         v.overlay = "server:1";
         save(v, out, "04c-home-server-card");
         v.overlay = "bell";
@@ -106,12 +108,11 @@ final class Screenshots {
         v.modalField2.setText("practice.example.net");
         save(v, out, "04e-home-add-server");
         v.closeOverlays();
-        for (String p : LauncherView.PHOTOS) {
-            v.photo = p;
-            v.heroImages.put(p, LauncherView.image("/evade/hero/" + p + ".jpg"));
-            save(v, out, "04f-home-" + p);
-        }
-        v.photo = LauncherView.PHOTOS[0];
+        v.nextSlide(1);
+        v.nextSlide(1);
+        v.nextSlide(1);
+        save(v, out, "04f-home-slide-clips");
+        v.nextSlide(1);
 
         v.settings.selected = "pvp";
         save(v, out, "05-home-update");
@@ -258,21 +259,101 @@ final class Screenshots {
     }
 
     /** Sample player, servers (with drawn icons, no real server art), notices and a Clips stand-in for Home. */
-    /** A stand-in for the player's face (dev only): an original 8×8 face, no game art. */
-    static java.awt.image.BufferedImage sampleFace() {
-        String[] art = {"hhhhhhhh", "hhhhhhhh", "hssssssh", "ssssssss", "sesssses", "ssssssss", "sssmmsss", "ssssssss"};
-        var img = new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 8; y++)
-            for (int x = 0; x < 8; x++)
-                img.setRGB(x, y, switch (art[y].charAt(x)) { case 'h' -> 0xFF2A1E19; case 'e' -> 0xFF1B2430; case 'm' -> 0xFFA67A60; default -> 0xFFC99A7A; });
+    /**
+     * A stand-in for a skin render (dev only): an original blocky figure in a dark hoodie, drawn from rectangles with a
+     * little side shading, the way the body render service returns a transparent PNG. No game art.
+     */
+    static java.awt.image.BufferedImage sampleBody() {
+        // A tiny orthographic box renderer: head, torso, arms and legs as textured boxes seen from a 3/4 angle
+        // (yaw 25°, pitch 12°), lit from the top-left, like the body render service returns. Original design, no game art.
+        int u = 9;
+        double yaw = Math.toRadians(-25), pitch = Math.toRadians(12);
+        double cy = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        java.util.function.Function<double[], double[]> proj = v -> {
+            double x = v[0] * cy + v[2] * syw, z = -v[0] * syw + v[2] * cy;
+            double y = v[1] * cp - z * sp;
+            return new double[]{x * u, y * u, v[1] * sp + z * cp};
+        };
+        int W = 26 * u, H = 36 * u;
+        var img = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.translate(W / 2.0, 3 * u);
+        // boxes: x0, y0, z0, w, h, d, and texture colour rules per face
+        java.util.List<double[]> boxes = java.util.List.of(
+                new double[]{-4, 20, -2, 4, 12, 4, 3}, new double[]{0, 20, -2, 4, 12, 4, 3},   // legs
+                new double[]{-8, 8, -2, 4, 12, 4, 2}, new double[]{4, 8, -2, 4, 12, 4, 2},     // arms
+                new double[]{-4, 8, -2, 8, 12, 4, 1},                                           // torso
+                new double[]{-4, 0, -4, 8, 8, 8, 0});                                           // head
+        java.util.List<double[]> order = new java.util.ArrayList<>(boxes);
+        order.sort(java.util.Comparator.comparingDouble(b -> proj.apply(new double[]{b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2})[2]));
+        for (double[] b : order) {
+            int part = (int) b[6];
+            // visible faces for this view: left side (-x), front (+z), top (-y); back to front
+            double x0 = b[0], y0 = b[1], z0 = b[2], w = b[3], h = b[4], d = b[5];
+            face(g, proj, new double[]{x0 + w, y0, z0 + d}, new double[]{x0 + w, y0, z0}, new double[]{x0 + w, y0 + h, z0 + d}, texture(part, 1, (int) d, (int) h), 0.72f);
+            face(g, proj, new double[]{x0, y0, z0}, new double[]{x0, y0, z0 + d}, new double[]{x0, y0 + h, z0}, texture(part, 1, (int) d, (int) h), 0.62f);
+            face(g, proj, new double[]{x0, y0, z0}, new double[]{x0 + w, y0, z0}, new double[]{x0, y0, z0 + d}, texture(part, 2, (int) w, (int) d), 1.12f);
+            face(g, proj, new double[]{x0, y0, z0 + d}, new double[]{x0 + w, y0, z0 + d}, new double[]{x0, y0 + h, z0 + d}, texture(part, 0, (int) w, (int) h), 1.0f);
+        }
+        g.dispose();
         return img;
+    }
+
+    /** Draws a texture onto the parallelogram p00 (its top-left), p10 (top-right), p01 (bottom-left), shaded by {@code light}. */
+    private static void face(java.awt.Graphics2D g, java.util.function.Function<double[], double[]> proj, double[] p00, double[] p10, double[] p01,
+                             java.awt.image.BufferedImage tex, float light) {
+        double[] a = proj.apply(p00), b = proj.apply(p10), c = proj.apply(p01);
+        // skip faces turned away from the viewer (their winding flips)
+        double cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        if (cross <= 0) return;
+        var shaded = new java.awt.image.BufferedImage(tex.getWidth(), tex.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < tex.getHeight(); y++)
+            for (int x = 0; x < tex.getWidth(); x++) {
+                int p = tex.getRGB(x, y);
+                int r = Math.min(255, Math.round(((p >> 16) & 255) * light)), gg = Math.min(255, Math.round(((p >> 8) & 255) * light)),
+                        bb = Math.min(255, Math.round((p & 255) * light));
+                shaded.setRGB(x, y, (p & 0xFF000000) | (r << 16) | (gg << 8) | bb);
+            }
+        var at = new java.awt.geom.AffineTransform((b[0] - a[0]) / tex.getWidth(), (b[1] - a[1]) / tex.getWidth(),
+                (c[0] - a[0]) / tex.getHeight(), (c[1] - a[1]) / tex.getHeight(), a[0], a[1]);
+        // a hair of overlap so neighbouring faces don't show seams
+        at.scale(1.004, 1.004);
+        g.drawImage(shaded, at, null);
+    }
+
+    /** The stand-in skin: part 0 head, 1 torso, 2 arm, 3 leg; face 0 front, 1 side, 2 top. */
+    private static java.awt.image.BufferedImage texture(int part, int face, int w, int h) {
+        var t = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int skin = 0xFFC99A7A, hair = 0xFF2A1E19, eye = 0xFF1B2430, mouth = 0xFFA67A60, hood = 0xFF23262E, hoodLight = 0xFF30343E,
+                zip = 0xFFC81E2E, jeans = 0xFF2B3345, shoe = 0xFF15171B;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int c;
+                if (part == 0) {
+                    if (face == 2) c = hair;
+                    else if (face == 1) c = y < 3 || (y < 6 && x > 4) ? hair : skin;
+                    else c = y < 2 || (y < 4 && (x == 0 || x == 7)) ? hair : (y == 4 && (x == 2 || x == 5)) ? eye : (y == 6 && (x == 3 || x == 4)) ? mouth : skin;
+                } else if (part == 1) {
+                    c = face == 0 && x == 4 && y > 0 && y < 11 ? zip : y == 0 ? hoodLight : hood;
+                } else if (part == 2) {
+                    c = y >= 10 ? skin : y == 0 ? hoodLight : 0xFF1E2128;
+                } else c = y >= 10 ? shoe : jeans;
+                // a little per-pixel variation, like a real skin
+                int n = ((x * 7 + y * 13 + part * 5 + face * 3) % 5) - 2;
+                int r = Math.max(0, Math.min(255, ((c >> 16) & 255) + n * 2)), gg = Math.max(0, Math.min(255, ((c >> 8) & 255) + n * 2)),
+                        bb = Math.max(0, Math.min(255, (c & 255) + n * 2));
+                t.setRGB(x, y, 0xFF000000 | (r << 16) | (gg << 8) | bb);
+            }
+        return t;
     }
 
     static void sampleHome(LauncherView v) throws Exception {
         long t0 = System.currentTimeMillis();
-        while (v.heroImages.isEmpty() && System.currentTimeMillis() - t0 < 5000) Thread.sleep(50);
+        while (v.heroImages.size() < 10 && System.currentTimeMillis() - t0 < 5000) Thread.sleep(50);
         v.playerName = "Player";
-        v.playerFace = sampleFace();
+        v.playerBody = sampleBody();
         v.settings.servers.clear();
         String[][] servers = {{"Evade Practice", "practice.example.net", "1834", "4000", "41"}, {"Skyblock", "sky.example.org", "612", "1000", "63"},
                 {"Friends SMP", "smp.example.com:25570", "4", "20", "18"}, {"Build Comp", "build.example.net", null, null, null}};
@@ -449,9 +530,6 @@ final class Screenshots {
     }
 
     static void save(LauncherView v, Path dir, String name) throws Exception {
-        // -Devade.shots.match=<regex>: only these pictures
-        String match = System.getProperty("evade.shots.match");
-        if (match != null && !name.matches(match)) return;
         for (int i = 0; i < 40; i++) v.snapshot(1f);
         ImageIO.write(v.snapshot(Screenshots.SCALE), "png", dir.resolve(name + ".png").toFile());
     }

@@ -394,7 +394,7 @@ final class ContentPage {
         int pw = Math.min(220, g.getFontMetrics().stringWidth(nm) + 74);
         int px = CX + CW - pw;
         float t = v.anim("mods-instance", "mods-instance".equals(v.hovered));
-        g.setColor(mix(CARD_2, Obsidian.N300, t));
+        g.setColor(mix(CARD_2, new Color(0x1E2129), t));
         g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 16, 16));
         icon(g, "instances", px + 22, 116, 15, DIM);
         g.setColor(TEXT);
@@ -421,7 +421,7 @@ final class ContentPage {
         float t = v.anim(id, id.equals(v.hovered));
         g.setFont(v.interBold.deriveFont(11.5f));
         int w = g.getFontMetrics().stringWidth(s) + 24, h = 28;
-        g.setColor(on ? new Color(225, 29, 46, 46) : mix(Obsidian.N250, Obsidian.N300, t));
+        g.setColor(on ? new Color(225, 29, 46, 46) : mix(new Color(0x1A1D23), new Color(0x23272F), t));
         g.fill(new RoundRectangle2D.Double(x, y, w, h, h, h));
         if (on) {
             g.setColor(new Color(225, 29, 46, 120));
@@ -435,10 +435,10 @@ final class ContentPage {
 
     private void checkbox(Graphics2D g, String id, int x, int y, boolean on) {
         float t = v.anim(id, id.equals(v.hovered));
-        g.setColor(on ? RED : mix(Obsidian.N250, Obsidian.N350, t));
+        g.setColor(on ? RED : mix(new Color(0x1A1D23), new Color(0x272B34), t));
         g.fill(new RoundRectangle2D.Double(x, y, 18, 18, 7, 7));
         if (!on) {
-            g.setColor(mix(BORDER, Obsidian.N500, t));
+            g.setColor(mix(BORDER, new Color(0x464B57), t));
             g.draw(new RoundRectangle2D.Double(x + .5, y + .5, 17, 17, 7, 7));
         } else {
             g.setColor(Color.WHITE);
@@ -502,7 +502,7 @@ final class ContentPage {
     /** A dropdown-looking button. */
     private void dropdown(Graphics2D g, String id, int x, int y, int w, String text) {
         float t = v.anim(id, id.equals(v.hovered));
-        g.setColor(mix(CARD_2, Obsidian.N300, t));
+        g.setColor(mix(CARD_2, new Color(0x1E2129), t));
         g.fill(new RoundRectangle2D.Double(x, y, w, 40, 16, 16));
         g.setFont(v.interSemi.deriveFont(12f));
         g.setColor(TEXT);
@@ -618,7 +618,7 @@ final class ContentPage {
         int undoW = versions.rollback.isEmpty() || bulk != null ? 0 : 150;
         if (bulk != null) progressPill(g, bx, y, bw, 40, bulkProgress, bulk);
         else if (checking) {
-            g.setColor(Obsidian.N250);
+            g.setColor(new Color(0x1A1D23));
             g.fill(new RoundRectangle2D.Double(bx, y, bw, 40, 16, 16));
             spinner(g, bx + 24, y + 20, 7);
             g.setFont(v.interSemi.deriveFont(12.5f));
@@ -722,7 +722,7 @@ final class ContentPage {
                 Double up = updating.get(e.file());
                 if (up != null) progressPill(g, cx, ry + 10, 110, 22, up, "Updating…");
                 else if (k != null && k.hasUpdate()) {
-                    String lab = "Update to " + ellipsizeEnd(g, k.latest().number(), 90);
+                    String lab = "Update · " + ellipsizeEnd(g, k.latest().number(), 90);
                     chipButtonSmall(g, "c-upd:" + idx, lab, cx, ry + 11);
                 }
                 g.setFont(v.inter.deriveFont(12f));
@@ -780,9 +780,9 @@ final class ContentPage {
         g.setFont(v.inter.deriveFont(11.5f));
         g.setColor(FAINT);
         long offN = v.mods.stream().filter(m -> !m.enabled()).count();
-        String line = v.mods.size() + " mods" + (offN > 0 ? ", " + offN + " switched off" : "")
-                + (ups > 0 ? ", " + ups + (ups == 1 ? " update" : " updates") : checkError != null ? ", update check failed" : "")
-                + ". Evade and its extras are kept up to date by Play";
+        String line = v.mods.size() + " mods" + (offN > 0 ? "  ·  " + offN + " switched off" : "")
+                + (ups > 0 ? "  ·  " + ups + (ups == 1 ? " update" : " updates") : checkError != null ? "  ·  update check failed" : "")
+                + "  ·  Evade and its extras are kept up to date by Play";
         g.drawString(ellipsizeEnd(g, line, w - 470), x + (any ? 52 : 24), fy + 21);
         v.ghostButton(g, "mods-folder", x + w - 24 - 150, fy, 150, 32, "Open mods folder", false);
         if (troubleshoot.isEmpty() && any) v.ghostButton(g, "c-trouble", x + w - 24 - 150 - 10 - 220, fy, 220, 32, "Switch off non-Evade mods", false);
@@ -844,7 +844,7 @@ final class ContentPage {
                 if (on) cx += chip(g, installedType == Content.Type.SHADER ? "In use" : "On", cx, ry + 12, OK, new Color(52, 211, 153, 22)) + 6;
                 Double up = updating.get(p.file());
                 if (up != null) progressPill(g, cx, ry + 10, 110, 22, up, "Updating…");
-                else if (k != null && k.hasUpdate()) chipButtonSmall(g, "c-pupd:" + idx, "Update to " + k.latest().number(), cx, ry + 11);
+                else if (k != null && k.hasUpdate()) chipButtonSmall(g, "c-pupd:" + idx, "Update · " + k.latest().number(), cx, ry + 11);
                 g.setFont(v.inter.deriveFont(12f));
                 g.setColor(DIM);
                 String desc = p.description() != null && !p.description().isBlank() ? p.description() : p.fileName();
@@ -853,7 +853,7 @@ final class ContentPage {
                 v.iconButton(g, "c-prm:" + idx, rx - 32, ry + 12, 32, "trash", true);
                 g.setFont(v.inter.deriveFont(10.5f));
                 g.setColor(FAINT);
-                String size = (p.folder() ? "folder, " : "") + sizeText(p.size());
+                String size = (p.folder() ? "folder · " : "") + sizeText(p.size());
                 g.drawString(size, rx - 44 - g.getFontMetrics().stringWidth(size), ry + 32);
             }
             ry += 58;
@@ -869,7 +869,7 @@ final class ContentPage {
         String note = installedType == Content.Type.SHADER
                 ? (sel != null && !sel.shaders ? "Shader packs need Iris: switch on Shaders for this instance in Instances" : "Pick the pack in game: Options › Video Settings › Shader Packs")
                 : "New packs are switched on for you; reorder them in game under Options › Resource Packs";
-        g.drawString(ellipsizeEnd(g, packs.size() + " packs, " + note, w - 230), x + 24, y + h - 20);
+        g.drawString(ellipsizeEnd(g, packs.size() + " packs  ·  " + note, w - 230), x + 24, y + h - 20);
         v.ghostButton(g, "c-pfolder", x + w - 24 - 170, y + h - 41, 170, 32, "Open " + folder + " folder", false);
     }
 
@@ -981,7 +981,7 @@ final class ContentPage {
                 int titleW = g.getFontMetrics().stringWidth(title);
                 g.setFont(v.inter.deriveFont(11.5f));
                 g.setColor(FAINT);
-                g.drawString(ellipsizeEnd(g, "by " + hh.author() + ", " + Mods.count(hh.downloads()) + " downloads", w - 300 - titleW), x + 78 + titleW + 10, ry + 26);
+                g.drawString(ellipsizeEnd(g, "by " + hh.author() + "  ·  " + Mods.count(hh.downloads()) + " downloads", w - 300 - titleW), x + 78 + titleW + 10, ry + 26);
                 g.setColor(DIM);
                 g.setFont(v.inter.deriveFont(12f));
                 g.drawString(ellipsizeEnd(g, hh.description(), w - 260), x + 78, ry + 47);
@@ -1170,7 +1170,7 @@ final class ContentPage {
         int hw = g.getFontMetrics().stringWidth(head);
         g.setFont(v.inter.deriveFont(12f));
         g.setColor(FAINT);
-        if (worlds != null && !worlds.isEmpty()) g.drawString(sizeText(total) + ", backups keep the newest " + Worlds.KEEP + " per world", x + 4 + hw + 12, y + 25);
+        if (worlds != null && !worlds.isEmpty()) g.drawString(sizeText(total) + "  ·  backups keep the newest " + Worlds.KEEP + " per world", x + 4 + hw + 12, y + 25);
         v.ghostButton(g, "c-wbackups", x + w - 170, y, 170, 40, "Backups folder", false, "folder");
         v.ghostButton(g, "c-wsaves", x + w - 170 - 10 - 170, y, 170, 40, "Saves folder", false, "folder");
         v.ghostButton(g, "c-wreload", x + w - 340 - 10 - 44, y, 44, 40, "↻", false);
@@ -1217,9 +1217,9 @@ final class ContentPage {
                 g.setFont(v.inter.deriveFont(12f));
                 g.setColor(DIM);
                 List<Worlds.Backup> bs = backups.getOrDefault(wo.folder(), List.of());
-                String line = "Played " + ago(wo.lastPlayed()) + ", " + sizeText(wo.size()) + ", "
+                String line = "Played " + ago(wo.lastPlayed()) + "  ·  " + sizeText(wo.size()) + "  ·  "
                         + (bs.isEmpty() ? "no backups" : bs.size() + (bs.size() == 1 ? " backup" : " backups") + ", last " + ago(bs.get(0).time()))
-                        + (wo.folder().equals(wo.name()) ? "" : ", " + wo.folder());
+                        + (wo.folder().equals(wo.name()) ? "" : "  ·  " + wo.folder());
                 g.drawString(ellipsizeEnd(g, line, w - 420), tx, ry + 48);
                 int rx = x + w - 30;
                 v.iconButton(g, "c-wmenu:" + n, rx - 36, ry + 16, 36, "list", false);
@@ -1369,8 +1369,8 @@ final class ContentPage {
             file = e.file();
             k = known.get(file);
             title = e.name();
-            sub = (e.version().isEmpty() ? "" : e.version() + ", ") + e.fileName() + ", " + sizeText(e.size()) + ", " + sourceOf(e)
-                    + (e.authors().isEmpty() ? "" : ", by " + e.authors());
+            sub = (e.version().isEmpty() ? "" : e.version() + "  ·  ") + e.fileName() + "  ·  " + sizeText(e.size()) + "  ·  " + sourceOf(e)
+                    + (e.authors().isEmpty() ? "" : "  ·  by " + e.authors());
             img = "Evade".equals(e.option()) && e.name().startsWith("Evade") ? v.mark : ModIcons.get(e.file(), v::repaint);
             body = e.description();
         } else if (sheet.startsWith("pack:")) {
@@ -1380,7 +1380,7 @@ final class ContentPage {
             file = p.file();
             k = known.get(file);
             title = p.name();
-            sub = p.fileName() + ", " + sizeText(p.size()) + (p.packFormat() > 0 ? ", pack format " + p.packFormat() : "");
+            sub = p.fileName() + "  ·  " + sizeText(p.size()) + (p.packFormat() > 0 ? "  ·  pack format " + p.packFormat() : "");
             img = ModIcons.local(p.file(), "pack.png", mtime(p.file()), v::repaint);
             body = p.description();
         } else {
@@ -1388,7 +1388,7 @@ final class ContentPage {
             if (n >= hits.size()) { sheet = null; return; }
             Mods.Hit hh = hits.get(n);
             title = hh.title();
-            sub = "by " + hh.author() + ", " + Mods.count(hh.downloads()) + " downloads, " + browseType.one();
+            sub = "by " + hh.author() + "  ·  " + Mods.count(hh.downloads()) + " downloads  ·  " + browseType.one();
             img = ModIcons.url(hh.iconUrl(), v::repaint);
             projectId = hh.projectId();
             body = hh.description();
@@ -1722,7 +1722,7 @@ final class ContentPage {
                 List<Worlds.Backup> bs = backups.getOrDefault(w.folder(), List.of());
                 DateTimeFormatter f = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH);
                 for (int i = 0; i < bs.size(); i++) items.add(new String[]{"pop:c:restore:" + arg + ":" + i,
-                        f.format(Instant.ofEpochMilli(bs.get(i).time()).atZone(ZoneId.systemDefault())) + ", " + sizeText(bs.get(i).size()), ""});
+                        f.format(Instant.ofEpochMilli(bs.get(i).time()).atZone(ZoneId.systemDefault())) + "  ·  " + sizeText(bs.get(i).size()), ""});
                 popupAt(id, items.toArray(new String[0][]), null, 300);
             }
             case "c-wmenu" -> {
@@ -1853,7 +1853,7 @@ final class ContentPage {
     // ------------------------------------------------------------------ dialogs (LauncherView's confirm dialog)
 
     /** The label over the text box of this page's text dialogs. */
-    String fieldLabel(LauncherView.Modal m) { return m.kind().equals("c:text-code") ? "Share code" : "Name"; }
+    String fieldLabel(LauncherView.Modal m) { return m.kind().equals("c:text-code") ? "SHARE CODE" : "NAME"; }
 
     String fieldHint(LauncherView.Modal m) { return m.kind().equals("c:text-code") ? Mrpack.CODE_PREFIX + "…" : "World name"; }
 

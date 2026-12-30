@@ -23,13 +23,13 @@ final class UpdateStatus {
 
     /** "Couldn't check for updates · last checked 2 h ago" (or "· never checked"). */
     static String staleLine(long checkedAt, long now) {
-        return "Couldn't check for updates, " + (checkedAt <= 0 ? "never checked" : "last checked " + ago(checkedAt, now));
+        return "Couldn't check for updates  ·  " + (checkedAt <= 0 ? "never checked" : "last checked " + ago(checkedAt, now));
     }
 
     /** "Latest: 2.9.2 · checked 3 min ago": what the release list says, and how old it is. */
     static String latestLine(String latest, long checkedAt, long now) {
         if (latest == null) return null;
-        return "Latest: " + latest + (checkedAt > 0 ? ", checked " + ago(checkedAt, now) : "");
+        return "Latest: " + latest + (checkedAt > 0 ? "  ·  checked " + ago(checkedAt, now) : "");
     }
 
     /** "just now", "3 min ago", "2 h ago", "4 d ago". */

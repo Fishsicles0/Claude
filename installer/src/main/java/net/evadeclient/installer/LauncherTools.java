@@ -205,7 +205,7 @@ final class LauncherTools {
 
     /** The template chips and the picked one's line. Returns the height used. */
     int paintTemplates(Graphics2D g, int x, int y, int w) {
-        v.label(g, "Start from", x, y + 6);
+        v.label(g, "START FROM", x, y + 6);
         InstanceTemplates.Template[] all = InstanceTemplates.ALL;
         int gap = 8, cw = (w - gap * (all.length - 1)) / all.length, ch = 58, cy = y + 16;
         for (int k = 0; k < all.length; k++) {
@@ -214,10 +214,11 @@ final class LauncherTools {
             boolean on = t == template;
             float a = v.anim(id, id.equals(v.hovered));
             int cx = x + k * (cw + gap);
+            // the one selected language: accent surface from the left and the slanted edge light, nothing else
             float sel = v.anim(id + "-sel", on);
-            Obsidian.sunken(g, cx, cy, cw, ch, Obsidian.R_SM, mix(FIELD, Obsidian.N200, a), 0);
-            Obsidian.selected(g, cx, cy, cw, ch, Obsidian.R_SM, sel);
-            LauncherView.icon(g, t.icon(), cx + cw / 2, cy + 20, 15, on ? TEXT : mix(DIM, TEXT, a));
+            Obsidian.sunken(g, cx, cy, cw, ch, Obsidian.R_SM, mix(FIELD, new Color(0x181B21), a), 0);
+            Obsidian.selected(g, cx, cy, cw, ch, Obsidian.R_SM, sel, cx + 5);
+            LauncherView.icon(g, t.icon(), cx + cw / 2, cy + 20, 15, on ? RED_HI : mix(DIM, TEXT, a));
             g.setFont(v.interSemi.deriveFont(10.5f));
             g.setColor(on ? TEXT : DIM);
             String n = t.name().replace(" (lean)", "").replace(" + shaders", "").replace("Low-end laptop", "Laptop");
@@ -307,19 +308,19 @@ final class LauncherTools {
             g.drawString(gr.label(), ix, ry + 24);
             int tx = ix + g.getFontMetrics().stringWidth(gr.label()) + 10;
             if (gr.experimental()) {
-                g.setFont(v.interSemi.deriveFont(10.5f));
-                int bw = g.getFontMetrics().stringWidth("Experimental") + 14;
+                g.setFont(v.interBold.deriveFont(9.5f));
+                int bw = g.getFontMetrics().stringWidth("EXPERIMENTAL") + 14;
                 g.setColor(new Color(251, 191, 36, 36));
                 g.fill(new RoundRectangle2D.Double(tx, ry + 12, bw, 16, 16, 16));
                 g.setColor(AMBER);
-                center(g, "Experimental", tx, ry + 12, bw, 16);
+                center(g, "EXPERIMENTAL", tx, ry + 12, bw, 16);
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
             g.drawString(ellipsizeEnd(g, avail ? gr.sub() : "Not available for " + InstallerCore.mc() + " on Modrinth right now", iw - 80), ix, ry + 44);
             g.setFont(v.inter.deriveFont(11f));
             g.setColor(FAINT);
-            String credit = gr.credit() + ", ";
+            String credit = gr.credit() + "  ·  ";
             g.drawString(credit, ix, ry + 62);
             v.textLink(g, "ov-xlink:" + gr.key(), "Modrinth", ix + g.getFontMetrics().stringWidth(credit), ry + 62, 0);
             v.toggle(g, id + "-sw", ix + iw - 44, ry + 22, on, avail);

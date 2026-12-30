@@ -15,8 +15,8 @@ final class GameVersions {
     /**
      * @param id      Minecraft's version name
      * @param family  the short name on the Versions page ("26.x")
-     * @param tag     what sets it apart, in a word
-     * @param blurb   its line in the list
+     * @param tag     the chip on its tile
+     * @param blurb   one line under the tile
      * @param about   the details panel's description
      * @param java    the Java version this Minecraft needs (the Minecraft Launcher brings it)
      * @param since   when this Minecraft came out, for the details panel
@@ -27,20 +27,20 @@ final class GameVersions {
         String label() { return "Minecraft " + id; }
     }
 
-    static final Version LATEST = new Version("26.4.1", "26.x", "Newest",
+    static final Version LATEST = new Version("26.4.1", "26.x", "NEWEST",
             "The newest Minecraft, with all of Evade",
             "Evade on the newest Minecraft: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.4.1.",
             25, "Dec 2026", true);
-    static final Version V26_3 = new Version("26.3", "26.x", "Recent",
+    static final Version V26_3 = new Version("26.3", "26.x", "RECENT",
             "For servers still on 26.3",
             "All of Evade on Minecraft 26.3: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.3.",
             25, "Sep 2026", true);
-    static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "Stable",
+    static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "STABLE",
             "The version Evade has run on longest",
             "Evade on Minecraft 1.21.11, the version most of its players are on: every module, the HUD editor, cosmetics, Clips and replays.",
             21, "Dec 2025", true);
 
-    static final Version LEGACY = new Version("1.8.9", "1.8", "Classic PvP",
+    static final Version LEGACY = new Version("1.8.9", "1.8", "CLASSIC PVP",
             "Classic PvP, with a lighter Evade",
             "A smaller Evade made for Minecraft 1.8.9: the Evade menu, the HUD and its editor, and the core PvP mods. It needs no other mods, and keeps its settings apart from newer versions.",
             8, "Dec 2015", false);
