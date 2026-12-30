@@ -148,6 +148,7 @@ re: \bThread\.startVirtualThread\( => net.evadeclient.older.J17.start(
 @NewModsTest.java re: key\.serializer\(\) => key.getSerializer()
 @SiteScenes.java,EvadeClientGameTest.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
 @EvadeClientGameTest.java re: "wind_charge" => "fire_charge"
+@CosmeticsTest.java re: , \{"mace", "mace"\} => ""
 @EvadeClientGameTest.java re: new net\.minecraft\.network\.protocol\.game\.ClientboundDamageEventPacket\((.*), java\.util\.Optional\.empty\(\)\) => Old1204.hit(c.level, $1)
 @EvadeClientGameTest.java re: c\.level\.createFireworks\( => Old1204.fireworks(c.level, 
 @EvadeClientGameTest.java re: new net\.minecraft\.world\.item\.component\.FireworkExplosion\( => new Old1204.Burst(
@@ -167,3 +168,6 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @DesignTest.java re: \bd\.setState\( => net.evadeclient.older.ServerState.set(d, 
 @SchematicsTest.java re: net\.fabricmc\.fabric\.api\.networking\.v1\.ServerPlayNetworking\.registerGlobalReceiver\((net\.evadeclient\.api\.\w+\.(\w+))\.ID, => Old1204.onServer($1.ID, $1.CODEC, net.evadeclient.api.ServerApi.ApiPayload.CODEC,
 @evade.mixins.json re: "ClearGlassMixin", => "ClearGlassMixin", "FontSizeLoadMixin", "FontSizeMixin", "FontPlaceMixin", "FontOversampleAccessor", "CrispGlyphImageMixin",
+
+# ---- the camera's turn is taken back before the game's particle pass ends here: drawn after it, the glow was nowhere near its place
+@SoftParticleMixin.java re: @At\("TAIL"\) => @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V")

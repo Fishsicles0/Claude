@@ -384,6 +384,7 @@ public final class GraphicsUpgradesTest {
 
     private static void testTooltipPreviews(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
+        server.runCommand("gamemode survival @a"); // the creative inventory has its slots elsewhere
         server.runCommand("clear @a");
         server.runCommand("item replace entity @a hotbar.0 with minecraft:written_book[minecraft:written_book_content={title:\"Evade\",author:\"Test\",pages:[\"The first page of a test book, long enough to wrap onto a second line.\",\"Page two\"]}]");
         server.runCommand("item replace entity @a hotbar.1 with minecraft:white_banner[minecraft:banner_patterns=[{pattern:\"minecraft:stripe_top\",color:\"red\"},{pattern:\"minecraft:cross\",color:\"blue\"}]]");

@@ -130,3 +130,6 @@ re: gamerule reduced_debug_info => gamerule reducedDebugInfo
 re: gamerule send_command_feedback => gamerule sendCommandFeedback
 re: gamerule spawn_mobs => gamerule doMobSpawning
 re: gamerule tnt_explodes => gamerule tntExplodes
+
+# ---- spears came with 1.21.11
+@CosmeticsTest.java re: , \{"iron_spear", "spear"\} => ""

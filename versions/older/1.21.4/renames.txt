@@ -94,6 +94,7 @@ re: ^\s*"PassLogMixin",$ => ""
 @EvadeClientGameTest.java re: new net\.evadeclient\.older\.HitboxRenderState\(0, 0, 0, 1, 1, 1, => new net.evadeclient.older.HitboxRenderState(0, 0, 0, 1, 1, 1, 0f, 0f, 0f,
 re: net\.minecraft\.world\.entity\.animal\.cow\. => net.minecraft.world.entity.animal.
 @CosmeticsTest.java re: c\.getTextureManager\(\)\.getTexture\(id\)\.getTexture\(\) => net.evadeclient.older.gpu.GpuTexture.of(c.getTextureManager().getTexture(id))
+@CosmeticsTest.java re: filter\(.*GpuTexture::isClosed\) => filter(t -> !org.lwjgl.opengl.GL11.glIsTexture(t.glId()))
 re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older.Worlds.screenshot($2, img -> {
 @AllContentTest.java re: updateForTopItem\(state, stack, where, c\.level => updateForTopItem(state, stack, where, false, c.level
 
