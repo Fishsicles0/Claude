@@ -207,12 +207,16 @@ public final class MenuUpgradesTest {
             if (!Keybinds.conflictNames(combo, Keybinds.CTRL, nhc).contains(tc.getName())) p.append("same combo not flagged; ");
             int forward = Keybinds.gameCode(c.options.keyUp);
             if (Keybinds.conflictNames(forward, 0, nhc).isEmpty()) p.append("vanilla Forward clash not flagged; ");
+            //#if MC12110
+            //$$ // F3 and its shortcuts are fixed keys before 1.21.11, not controls in the list.
+            //#else
             // The game's F3 shortcuts don't fire on a plain press, so they clash with nothing but each other.
             var binds = Keybinds.all();
             for (var b : binds) if (b.owner() == c.options.keyDebugReloadChunk || b.owner() == c.options.keyDebugOverlay || b.owner() == c.options.keyDebugCrash) {
                 if (!Keybinds.conflicts(b, binds).isEmpty()) p.append(b.name()).append(" flagged with ").append(Keybinds.conflicts(b, binds).get(0).name()).append("; ");
                 if (b.owner() != c.options.keyDebugOverlay && !b.keyText().startsWith("F3 + ")) p.append(b.name()).append(" shows ").append(b.keyText()).append("; ");
             }
+            //#endif
             // Saved with the config.
             nhc.setHoldBind(true);
             EvadeClient.config.save();
