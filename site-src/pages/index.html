@@ -1,187 +1,149 @@
-title: Evade Client: free Minecraft client with Clips and Replay
-description: A free, server-safe client for Minecraft {{MCS}}: {{TOTAL}} mods, a World Map, instant clips, 3D Replay and a launcher that fixes crashes. No cheats.
+title: Evade Client: free Minecraft client, every cosmetic unlocked
+description: A free Minecraft client for {{MCS}}. {{TOTAL}} mods, FPS tuning, clips, replay and every cape, wing, hat and emote unlocked. Nothing to buy, ever.
 nav: home
+css: sim.css bench.css home.css
 ---
-<header class="hero2">
-  <div class="hero2-bg" aria-hidden="true">
-    <picture>
-      <source media="(max-width: 700px)" srcset="/assets/hero-scene-phone.webp" type="image/webp">
-      <img src="/assets/hero-scene.webp" alt="" width="1920" height="1207" fetchpriority="high" decoding="async">
-    </picture>
-  </div>
-  <div class="wrap hero2-in">
-    <a class="pill pill-glass rv" href="/changelog#{{NEWS_ID}}"><b>New in {{NEWS_SERIES}}</b> <span class="pill-txt">{{NEWS}}</span> <span class="arrow">&rarr;</span></a>
-    <h1 class="rv d1">Your game,<br><span class="red">dialed in.</span></h1>
-    <p class="lead rv d2">The free, server-safe client for Minecraft {{MCS}}. {{TOTAL}} mods, a World Map, instant clips and 3D Replay<span class="lead-more">, with a launcher that sorts out mods and crashes for you</span>. No cheats, ever.</p>
-    <div class="cta rv d3">
-      <a class="btn btn-red btn-lg js-primary" href="/downloads/Evade-Installer.exe" download>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-        <span class="js-primary-label">Download for Windows</span>
-      </a>
-      <a class="btn btn-glass btn-lg" href="/features">Browse all {{TOTAL}} mods</a>
-    </div>
-    <p class="cta-meta rv d3"><span class="js-primary-meta">One-click installer &middot; Windows 10/11</span><span class="js-meta-more"> &middot; <a href="/download" class="link-inline">macOS, Linux &amp; mod jar</a></span></p>
-  </div>
-  <div class="wrap hero2-stage">
-    <div class="stage rv d2">
-      <div class="stage-frame">
-        <div class="stage-bar" role="tablist" aria-label="Evade in action">
-          <button class="stage-dot on" role="tab" aria-selected="true" aria-label="The menu" data-label="The menu" data-src="/assets/menu-clip.mp4" data-poster="/assets/menu-clip.webp"></button>
-          <button class="stage-dot" role="tab" aria-selected="false" aria-label="HUD editor" data-label="HUD editor" data-src="/assets/hud-clip.mp4" data-poster="/assets/hud-clip.webp"></button>
-          <button class="stage-dot" role="tab" aria-selected="false" aria-label="Zoom and Freelook" data-label="Zoom &amp; Freelook" data-src="/assets/play-clip.mp4" data-poster="/assets/play-clip.webp"></button>
-          <span class="stage-label" id="stageLabel">The menu</span>
-          <span class="stage-hint"><span class="kbd">Right Shift</span> opens the menu</span>
-        </div>
-        <div class="stage-screen">
-          <video id="stageVid" src="/assets/menu-clip.mp4" poster="/assets/menu-clip.webp" muted playsinline preload="metadata" width="1280" height="720" aria-label="Recording of Evade in game"></video>
-          <i class="stage-progress" id="stageProgress"></i>
-        </div>
+<header class="wrap hero">
+  <div class="hero-in">
+    <h1>A Minecraft client with nothing locked.</h1>
+    <div class="hero-side">
+      <p class="lead">{{TOTAL}} mods, tuned FPS, clips, replay, and every cape, wing, hat and emote. No $20 capes, no paid ranks, no subscription. Download it, sign in and it's all yours.</p>
+      <div class="cta">
+        <a class="btn btn-red btn-lg js-primary" data-magnet href="/downloads/Evade-Installer.exe" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+          <span class="js-primary-label" data-free>Download free for Windows</span><span class="mono v">{{VERSION}}</span>
+        </a>
+        <a class="link js-meta-more" href="/download">Other systems</a>
       </div>
+      <ul class="hero-spec">
+        <li>100% free, every cosmetic unlocked</li>
+        <li>Minecraft <span class="mono">1.21.11</span> and <span class="mono">26.3</span></li>
+        <li><a href="/download#verify">SHA-256 for every file</a></li>
+      </ul>
     </div>
-    <div class="spec2 rv d3">
-      <div><b>{{TOTAL}}</b><span>mods</span></div>
-      <div><b>{{SETTINGS}}</b><span>settings</span></div>
-      <div><b><em>{{MCS_SHORT}}</em></b><span>Minecraft, Fabric</span></div>
-      <div><b>$0</b><span>no account, no key</span></div>
-    </div>
-    <ul class="trust trust2 rv d3">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Leaves your normal Minecraft alone</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>SHA-256 for every file</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><a href="/privacy">No ads, no cookies, no tracking</a></li>
-    </ul>
   </div>
+  {{SIM}}
 </header>
 
-<section class="wrap" id="inside">
-  <div class="sec-head center rv">
-    <div class="eyebrow">Everything in one client</div>
-    <h2>Built for how you <span class="red">actually play</span>.</h2>
-    <p>Every mod has its own switch, settings and keybind. Every picture here is v{{VERSION}} in a normal Minecraft world, shot by our in-game test suite.</p>
+<section class="wrap" id="wardrobe" data-engine="/assets/player3d.js?v={{SHOP_KEY}}" aria-labelledby="wd-title">
+  <div class="sec-head">
+    <h2 id="wd-title">Every cosmetic. On your skin. For nothing.</h2>
+    <p>Type your username and wear whatever you like. All {{COS_TOTAL}} items are unlocked the first time you open Evade, and other Evade players see them on you.</p>
   </div>
-  <div class="bento2">
-    <a class="card b2 b2-menu rv" href="/features">
-      <div class="b2-art">
-        <img class="b2-scene" src="/assets/scene-mods.webp" alt="" width="1120" height="800" loading="lazy" decoding="async">
-        <img class="b2-panel" src="/assets/panel-mods.webp" alt="The Evade menu in Cards view over a sunlit forest: the Visuals group with No Fog, No Render, Camera Distance, Motion Blur, and Waypoints and World Map switched on" width="880" height="654" loading="lazy" decoding="async">
-      </div>
-      <div class="b2-txt"><span class="tag">Menu</span><h3>{{TOTAL}} mods. One switch each.</h3><p>Start typing anywhere to search {{SETTINGS}} settings. List, Cards or Compact, in four themes.</p><span class="go">Browse all mods</span></div>
-    </a>
-    <a class="card b2 b2-hud rv d1" href="/showcase">
-      <div class="b2-art"><img class="b2-scene" src="/assets/scene-hud.webp" alt="Evade's HUD over a taiga lake at sunset: ender pearl and wind charge cooldowns, keystrokes, armour and the hotbar" width="1120" height="800" loading="lazy" decoding="async"></div>
-      <div class="b2-txt"><span class="tag">HUD</span><h3>{{HUD}} HUD elements, where you want them.</h3><p>Cooldowns, armour, keystrokes. Drag, snap and resize in the HUD editor.</p></div>
-    </a>
-    <a class="card b2 b2-emotes rv" href="/shop#cat=emotes">
-      <div class="b2-art">
-        <img class="b2-scene" src="/assets/scene-emotes.webp" alt="" width="1120" height="800" loading="lazy" decoding="async">
-        <img class="b2-panel" src="/assets/panel-emotes.webp" alt="The emote wheel open over a forest at sunset, with Drum Solo picked" width="728" height="728" loading="lazy" decoding="async">
-      </div>
-      <div class="b2-txt"><span class="tag">Emotes</span><h3>Say it without typing.</h3><p>Hold <span class="kbd">Y</span> and point. {{EMOTES}} emotes, all free.</p></div>
-    </a>
-    <a class="card b2 b2-replay rv d1" href="/docs#replay">
-      <div class="b2-art">
-        <img class="b2-scene" src="/assets/scene-replay.webp" alt="" width="1120" height="800" loading="lazy" decoding="async">
-        <img class="b2-panel" src="/assets/panel-replay.webp" alt="A recorded player in diamond armour over a taiga lake at sunset, with the Evade Replay timeline and its camera keyframes" width="1256" height="108" loading="lazy" decoding="async">
-      </div>
-      <div class="b2-txt"><span class="tag">3D Replay</span><h3>Fly through your match afterwards.</h3><p>Camera paths, slow motion and orbits, rendered with the game's sound.</p></div>
-    </a>
-    <div class="card b2 b2-fps rv d2" role="img" aria-label="Busy test scene: without Evade 21 to 25 FPS; with Evade's full setup 32 to 34 FPS.">
-      <div class="b2-txt"><span class="tag">Performance</span><h3>About a third more FPS.</h3></div>
-      <div class="fps2">
-        <div class="fps2-big"><b>32&ndash;34</b><span>FPS with Evade</span></div>
-        <div class="fps2-bar"><span>Without Evade</span><i style="--v:25"></i><em>21&ndash;25</em></div>
-        <div class="fps2-bar on"><span>Evade, full setup</span><i style="--v:34"></i><em>32&ndash;34</em></div>
-        <p>Our busy test scene, same PC. Type <span class="kbd">.bench</span> to measure yours.</p>
+  <div class="wdr">
+    <div class="wdr-stage" id="wdStage" data-env="studio">
+      <canvas aria-label="Your player in 3D. Drag to turn it."></canvas>
+      <form class="glass wdr-name" id="wdForm"><label class="sr-only" for="wdName">Minecraft username</label><input id="wdName" type="text" maxlength="16" placeholder="Your username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="wdNote"><button type="submit">Show me</button></form>
+      <p class="wdr-note" id="wdNote" role="status">Drag to look around.</p>
+      <div class="wdr-ctl">
+        <div class="glass" role="group" aria-label="Movement"><button type="button" data-move="idle" aria-pressed="false">Stand</button><button type="button" data-move="walk" aria-pressed="true">Walk</button><button type="button" id="wdSide">See the front</button></div>
+        <div class="glass wdr-env" role="group" aria-label="Light"><button type="button" data-env="studio" aria-pressed="true">Studio</button><button type="button" data-env="overworld" aria-pressed="false">Overworld</button><button type="button" data-env="nether" aria-pressed="false">Nether</button><button type="button" data-env="end" aria-pressed="false">The End</button></div>
       </div>
     </div>
-    <a class="card b2 b2-text rv" href="/docs#waypoints">
-      <svg class="b2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2.5v13L9 17l6 3 6-2.5v-13L15 7 9 4Z"/><path d="M9 4v13M15 7v13"/></svg>
-      <div class="b2-txt"><h3>World Map &amp; waypoints</h3><p>Press <span class="kbd">J</span> for the ground you've explored, saved per server.</p></div>
-    </a>
-    <a class="card b2 b2-text rv d1" href="/docs#friends">
-      <svg class="b2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>
-      <div class="b2-txt"><h3>Friends &amp; party chat</h3><p>Message friends, see who's online where, and ping spots for your party.</p></div>
-    </a>
-    <a class="card b2 b2-text rv d2" href="/docs#safe-start">
-      <svg class="b2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-      <div class="b2-txt"><h3>Never locked out</h3><p>Safe Start brings the game up if a setting or mod clash stops it, and names the cause.</p></div>
-    </a>
-  </div>
-  <div class="cta-row center rv">
-    <a class="btn btn-glass" href="/features">See all {{TOTAL}} mods <span aria-hidden="true">&rarr;</span></a>
-  </div>
-</section>
-
-<section class="wrap" id="clips">
-  <div class="split card rv">
-    <div class="split-txt">
-      <div class="eyebrow">Evade Clips</div>
-      <h2>Clip it. Edit it.<br>Share it.</h2>
-      <p>Instant replay runs while you play, saves kills, pops, wins and advancements by itself, and shares clips with links that play in Discord. No watermark.</p>
-      <ul class="ticks"><li>Encoded on your graphics card</li><li>Slow-mo, captions, facecam and vertical for Shorts</li><li>Comes with the client</li></ul>
-      <a class="btn btn-red" href="/clips">Explore Evade Clips <span aria-hidden="true">&rarr;</span></a>
-    </div>
-    <div class="split-art">
-      <img class="split-main" src="/assets/clips-editor.webp" alt="The Evade Clips editor: a clip on the timeline with trim handles and effects" width="1440" height="900" loading="lazy" decoding="async">
-      <img class="split-phone" src="/assets/clips-phone-clip.webp" alt="A shared Evade clip playing on a phone" width="390" height="844" loading="lazy" decoding="async">
+    <div class="wdr-panel">
+      <div class="wdr-worn" id="wdWorn" aria-live="polite"></div>
+      <div class="wdr-tabs" id="wdTabs" role="tablist" aria-label="Cosmetics"><i class="wd-ind" aria-hidden="true"></i><button type="button" role="tab" aria-selected="true" aria-controls="wdGrid" data-cat="capes">Capes</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="wings">Wings</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="hats">Hats</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="masks">Masks</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="back">Back</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="outfits">Outfits</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="auras">Auras</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="pets">Pets</button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="wdGrid" data-cat="emotes">Emotes</button></div>
+      <div class="wdr-grid" id="wdGrid" role="tabpanel" tabindex="0"></div>
+      <a class="link wdr-all" href="/shop">See all {{COS_TOTAL}}, with trails, effects and sword skins</a>
     </div>
   </div>
 </section>
 
-<div class="wrap">
-{{NETWORK}}
-</div>
-
-<section class="cos2" id="cosmetics">
-  <div class="wrap">
-    <div class="sec-head center rv">
-      <div class="eyebrow">Cosmetics</div>
-      <h2>Wear something <span class="red">yours</span>.</h2>
-      <p>Capes, wings, hats, pets, emotes and effects that other Evade players see. Never a gameplay advantage, and every one is free.</p>
-    </div>
-  </div>
-  <div class="mq" aria-hidden="true">{{COS_STRIP}}</div>
-  <div class="wrap">
-    <div class="cos-row">{{COS_ROW}}</div>
-    <div class="cta-row center rv"><a class="btn btn-red" href="/shop">Browse every cosmetic <span aria-hidden="true">&rarr;</span></a></div>
+<section class="wrap" id="inside" aria-labelledby="in-title">
+  <h2 class="sr-only" id="in-title">What's inside</h2>
+  <div class="grid12">
+    <article class="card g-fps" data-compact>
+      <h3>Drops hurt more than averages.</h3>
+      <p>In our server lobby test, vanilla's slowest frames fell to 4.5 FPS. Evade's stayed at 25.</p>
+      {{BENCH}}
+      <a class="link" href="/download#fps">How we measure</a>
+    </article>
+    <article class="card g-safe">
+      <h3>Built to be allowed.</h3>
+      <p>No aim help, no extra reach, no movement tricks. Servers make their own rules, so Evade is made to follow them.</p>
+      <ul class="rows">
+        <li><b>Freelook</b><span>Switches itself off where a server forbids it</span></li>
+        <li><b>Server owners</b><span>Can switch off any single mod with our plugin</span></li>
+        <li><b>Your files</b><span>Every download has a SHA-256 you can check</span></li>
+      </ul>
+      <a class="link" href="/faq#safe">What counts as safe</a>
+    </article>
+    <article class="card g-code">
+      <h3>Your setup is one line of text.</h3>
+      <p>Copy a code, send it to a friend, and they get your mods, settings and HUD layout. This one is a real PvP setup.</p>
+      <div class="code"><code id="pvpCode">{{PVP_CODE}}</code><button class="copy" type="button" data-copy="#pvpCode" aria-label="Copy the setup code">Copy</button></div>
+      <p class="note">In Evade, open Profiles, choose Import and paste.</p>
+    </article>
+    <article class="card g-mods">
+      <h3>{{TOTAL}} mods, {{SETTINGS}} settings, one search box.</h3>
+      <p class="wall">{{MOD_WALL}}</p>
+      <a class="btn btn-ghost" href="/features">Look through them</a>
+    </article>
+    <article class="card g-cloud">
+      <h3>New PC? Same Evade.</h3>
+      <p>Turn on cloud backup and your settings, HUD, profiles and waypoints follow you. They're locked on your computer with a passphrase only you know, so we can't read them.</p>
+      <p>Profiles can also switch by themselves when you join a server.</p>
+      <a class="link" href="/docs#profiles">How profiles work</a>
+    </article>
+    <a class="card g-pic g-replay" href="/docs#replay">
+      <img src="/assets/scene-replay.webp" alt="A stone KOTH keep seen from high above, as a replay camera sees it" width="1600" height="1000" loading="lazy" decoding="async">
+      <div><h3>Fly through the fight afterwards.</h3><p>3D replay with camera paths, slow motion and sound.</p></div>
+    </a>
+    <a class="card g-pic g-clips" href="/clips">
+      <img src="/assets/clips-editor.webp" alt="The Evade Clips editor with a clip on the timeline" width="1440" height="900" loading="lazy" decoding="async">
+      <div><h3>Clip it, cut it, send the link.</h3><p>Saves the last moments by itself. No watermark.</p></div>
+    </a>
   </div>
 </section>
 
-<section class="wrap" id="compare">
-  <div class="sec-head center rv">
-    <div class="eyebrow">Why Evade</div>
-    <h2>Everything you need. Free to play.</h2>
-    <p>How Evade compares with a typical Minecraft client.</p>
+<section class="wrap" id="community" aria-labelledby="co-title">
+  <div class="sec-head">
+    <h2 id="co-title">Come play with us.</h2>
   </div>
-  <div class="cmp rv" role="table" aria-label="Evade compared with a typical Minecraft client">
-    <div class="cmp-row cmp-head" role="row"><span role="columnheader"><span class="sr-only">Feature</span></span><span role="columnheader">Evade</span><span role="columnheader">Typical client</span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Every mod free</b><small>No mod, feature or cosmetic behind a paywall.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Varies</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>No account to download</b><small>Download and play with your normal Minecraft account.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Often needed</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Instant replay &amp; clip editor</b><small>Built in, with watermark-free share links.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Built in</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>3D Replay</b><small>Camera paths, slow motion and orbits, rendered with sound.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Built in</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Crash help &amp; Safe Start</b><small>Names the cause with a one-click fix and gets you back in.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>SHA-256 for every file</b><small>Check any download against the published checksum.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Servers can switch mods off</b><small>Any Evade mod, per server, through the Evade Server API.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>FPS mods &amp; benchmark</b><small>Sodium and 10 more from Modrinth, FPS Modes and .bench.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Varies</span></span></div>
+  <div class="grid12 co">
+    <article class="card co-disc">
+      <svg class="co-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15 15 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.700 9.300 1 13.200 1.300 17a17 17 0 0 0 5.200 2.600l1.100-1.800c-.6-.2-1.200-.5-1.700-.8l.4-.3a12 12 0 0 0 11.400 0l.4.3c-.5.3-1.100.6-1.700.8l1.100 1.800A17 17 0 0 0 22.700 17c.4-4.400-.7-8.300-3.100-11.700ZM8.500 14.700c-1 0-1.900-1-1.900-2.100 0-1.200.8-2.100 1.900-2.100s1.900 1 1.900 2.100c0 1.200-.8 2.100-1.900 2.100Zm7 0c-1 0-1.900-1-1.900-2.100 0-1.200.8-2.100 1.900-2.100s1.900 1 1.900 2.100c0 1.200-.8 2.100-1.900 2.100Z"/></svg>
+      <h3>The Discord is small, and we read all of it.</h3>
+      <p>Report a bug, ask for a mod, or post your setup code. New versions are announced there first.</p>
+      <a class="btn btn-ghost" href="/discord">Join the Discord</a>
+    </article>
+    <article class="card co-make">
+      <div><h3>Make videos? Run a server? Your cape is on us.</h3>
+      <p>Send us your design in Discord. We build it, animate it and put it in everyone's Wardrobe with your name on it. It's free for you and for them, and it's never sold.</p>
+      <a class="link" href="/shop#cat=partner">See a partner cape</a></div>
+      <div class="co-cape" role="img" aria-label="The Evade Network partner cape"><i></i></div>
+    </article>
   </div>
-  <p class="note rv">"Typical client" is our summary of what popular Minecraft clients offered when we last checked; it varies from client to client and changes over time.</p>
+  {{NETWORK}}
 </section>
 
-
-<div class="wrap">
-  <div class="band band2 rv">
-    <div class="band-bg" aria-hidden="true"><img src="/assets/hero-scene.webp" alt="" width="1920" height="1207" loading="lazy" decoding="async"></div>
-    <h2>Ready to <span class="red">evade</span>?</h2>
-    <ol class="mini-steps">
-      <li><b>1</b>Download the launcher</li>
-      <li><b>2</b>Open it and press Play</li>
-      <li><b>3</b>Press <span class="kbd">Right Shift</span> in game</li>
-    </ol>
-    <div class="cta">
-      <a class="btn btn-red btn-lg js-primary" href="/downloads/Evade-Installer.exe" download>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-        <span class="js-primary-label">Download for Windows</span></a>
-      <a class="btn btn-glass btn-lg" href="/download">All downloads</a>
+<section class="wrap" id="price" aria-labelledby="pr-title">
+  <div class="pay">
+    <div class="pay-l">
+      <h2 id="pr-title">Here's the bill.</h2>
+      <p class="lead">Plenty of clients save the good capes for people who pay. Evade has nothing to buy, no coins and no ads, and that won't change.</p>
+      <div class="cta">
+        <a class="btn btn-red btn-lg js-primary" data-magnet href="/downloads/Evade-Installer.exe" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+          <span class="js-primary-label" data-free>Download free for Windows</span></a>
+        <a class="link" href="/download#install">How to install it</a>
+      </div>
     </div>
-    <p class="note">Every mod is quality-of-life and server-safe, with no combat or movement cheats. <a href="/faq#safe">More on that</a></p>
+    <table class="bill">
+      <caption class="sr-only">What Evade costs</caption>
+      <tbody>
+        <tr><th scope="row">{{TOTAL}} mods and every setting</th><td>$0.00</td></tr>
+        <tr><th scope="row">{{COS_TOTAL}} capes, wings, hats, emotes and more</th><td>$0.00</td></tr>
+        <tr><th scope="row">FPS mods and shaders</th><td>$0.00</td></tr>
+        <tr><th scope="row">Clips, editor and share links</th><td>$0.00</td></tr>
+        <tr><th scope="row">3D replay</th><td>$0.00</td></tr>
+        <tr><th scope="row">Cloud backup</th><td>$0.00</td></tr>
+        <tr><th scope="row">Friends, parties and pings</th><td>$0.00</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">Total, forever</th><td>$0.00</td></tr></tfoot>
+    </table>
   </div>
-</div>
+</section>
+<script src="/assets/sim.js?v={{KEY:sim.js}}" defer></script>
+<script src="/assets/wardrobe.js?v={{KEY:wardrobe.js}}" defer></script>
+<script src="/assets/bench.js?v={{KEY:bench.js}}" defer></script>

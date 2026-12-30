@@ -70,7 +70,6 @@ function render(store) {
     return `<article class="sf-slide${i === 0 ? " on" : ""}" data-i="${i}" aria-hidden="${i !== 0}">
       ${stage(c, keyArt(set, "hero.jpg", "sf-key-banner" + (i === 0 ? " eager" : "")) || `<div class="sf-heroes">${c.hero.map((h, k) => art(h, "h" + k)).join("")}</div>`, "sf-banner-stage")}
       <div class="sf-copy">
-        <div class="sf-eyebrow" style="color:${esc(c.accent)}">Collection · ${c.items.length} items</div>
         <h2>${esc(c.name)}</h2>
         <p>${esc(c.tagline)} All free.</p>
         <div class="sf-cta">
@@ -85,7 +84,7 @@ function render(store) {
   const bundle = b => {
     const c = cols.get(b.collection) || { accent: "#e11d2e", backdrop: ["#1b1d24", "#0c0d11"] };
     return `<button class="sf-bundle" type="button" data-bundle="${esc(b.id)}">
-      ${stage(c, `<span class="sf-tag">Animated</span>` + (keyArt(b, "card.jpg") || `<div class="sf-group">${b.items.slice(0, 4).map((id, k) => art(id, "g" + k)).join("")}</div>`))}
+      ${stage(c, `` + (keyArt(b, "card.jpg") || `<div class="sf-group">${b.items.slice(0, 4).map((id, k) => art(id, "g" + k)).join("")}</div>`))}
       <span class="sf-name"><b>${esc(b.name)}</b><small>${b.items.length} items · free</small></span></button>`;
   };
   const collection = c => `<button class="sf-col" type="button" data-col="${esc(c.id)}">
@@ -100,7 +99,7 @@ function render(store) {
     </div>
     <div class="sf-head"><h2>Categories</h2></div>
     <div class="sf-cats">${cats}</div>
-    <div class="sf-head"><h2>Bundles <span class="sf-free">Free</span></h2><p>A whole look, one item per slot. Open one to see every piece.</p></div>
+    <div class="sf-head"><h2>Bundles</h2><p>A whole look, one item per slot. Open one to see every piece.</p></div>
     <div class="sf-row">${store.bundles.map(bundle).join("")}</div>
     <div class="sf-head"><h2>Collections</h2><p>Themed sets: wings, capes, hats, pets, effects and blades that go together.</p></div>
     <div class="sf-row sf-cols">${store.collections.map(collection).join("")}</div>`;
@@ -161,7 +160,6 @@ function openBundle(store, cols, id) {
     <button class="sf-x" type="button" data-close aria-label="Close">×</button>
     ${stage(c, keyArt(b, "hero.jpg", "eager") || `<div class="sf-pieces">${b.items.map((x, k) => art(x, "p" + k)).join("")}</div>`, "sf-dialog-stage")}
     <div class="sf-info">
-      <div class="sf-eyebrow" style="color:${esc(c.accent)}">${esc(c.name)} Collection · Bundle</div>
       <h2>${esc(b.name)}</h2>
       <p>${esc(b.description)} Free, like every Evade cosmetic.</p>
       <ul class="sf-list">${b.items.map(x => {

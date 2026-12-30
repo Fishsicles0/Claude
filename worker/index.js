@@ -16,6 +16,7 @@
 //   POST /api/presence/hide (Bearer)   -> stops showing the player's icon right away
 //   POST /api/icons {uuids: [...]}      -> { icons: { uuid: "evade" }, ttl }   (only active Evade users)
 //   POST /api/stats/launch {v}         -> counts one Evade Launcher start for today (no id, nothing about the PC)
+//   GET  /api/skin/<name>               -> a player's skin as a PNG, for the website's 3D wardrobe (404: no such player)
 //   GET  /api/stats[?days=N]            -> anonymous daily totals: downloads per file, launcher starts, players
 //   (GET /downloads/* also runs through here first, only to add one to that file's count for the day; see countDownload)
 //   POST /api/backup/info|get|put|delete (Bearer) -> opt-in cloud backup of Evade profiles, HUD layout and waypoints,
@@ -80,10 +81,10 @@ async function bearerUuid(req, store) {
 }
 
 /** True when this caller is over the sign-in rate limit (no binding configured, or the limiter failing, means no limit). */
-async function limited(limiter, req) {
+async function limited(limiter, req, what = "auth") {
   if (!limiter) return false;
   try {
-    const { success } = await limiter.limit({ key: "auth:" + (req.headers.get("cf-connecting-ip") || "unknown") });
+    const { success } = await limiter.limit({ key: what + ":" + (req.headers.get("cf-connecting-ip") || "unknown") });
     return !success;
   } catch (e) {
     console.error("rate limit", e);
@@ -127,6 +128,56 @@ async function countDownload(req, env, ctx, url) {
   return res;
 }
 
+// ---- skins for the website's 3D wardrobe. Mojang's own name lookup refuses this worker (403), so the name goes to
+// PlayerDB, a public lookup that answers from Mojang's data; the picture itself comes from Mojang's texture server. If
+// PlayerDB is down, two public skin mirrors are tried. Nothing about the visitor is sent along, and nothing is stored
+// except the picture, for an hour, in Cloudflare's cache.
+const SKIN_TEXTURE = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{32,64})$/;
+const SKIN_MAX = 64 * 1024;
+const skinHeaders = (age) => ({ "content-type": "image/png", "cache-control": `public, max-age=${age}`, "x-content-type-options": "nosniff" });
+async function fetchFor(url, ms) {
+  return fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; skin preview)" }, signal: AbortSignal.timeout(ms) });
+}
+/** The body of a response if it is a Minecraft skin (a PNG, 64 wide and 64 or 32 high), else null. */
+async function skinPng(res) {
+  if (!res.ok || Number(res.headers.get("content-length") || 0) > SKIN_MAX) return null;
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength < 33 || buf.byteLength > SKIN_MAX) return null;
+  const v = new DataView(buf);
+  if (v.getUint32(0) !== 0x89504e47 || v.getUint32(4) !== 0x0d0a1a0a) return null;
+  return v.getUint32(16) === 64 && (v.getUint32(20) === 64 || v.getUint32(20) === 32) ? buf : null;
+}
+async function skinRoute(req, env, ctx, url) {
+  if (req.method !== "GET") throw new HttpError(405, "GET only");
+  let name = "";
+  try { name = decodeURIComponent(url.pathname.slice("/api/skin/".length)); } catch { /* not a name */ }
+  if (!NAME.test(name)) throw new HttpError(400, "not a Minecraft username");
+  const cache = globalThis.caches && caches.default;
+  const key = new Request(new URL("/api/skin/" + name.toLowerCase(), url));
+  const hit = cache && await cache.match(key);
+  if (hit) return hit;
+  if (await limited(env.AUTH_RL, req, "skin")) return json({ error: "too many names; try again in a minute" }, 429, { "retry-after": "60" });
+  const keep = (res) => { if (cache) { const put = cache.put(key, res.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(put); } return res; };
+  try {
+    const r = await fetchFor("https://playerdb.co/api/player/minecraft/" + encodeURIComponent(name), 5000);
+    const d = await r.json();
+    if (d && d.code === "minecraft.invalid_username") return keep(json({ error: "no such player" }, 404, { "cache-control": "public, max-age=300" }));
+    const tex = SKIN_TEXTURE.exec(String((d && d.data && d.data.player && d.data.player.skin_texture) || ""));
+    if (tex) {
+      const png = await skinPng(await fetchFor("https://textures.minecraft.net/texture/" + tex[1], 5000));
+      if (png) return keep(new Response(png, { headers: skinHeaders(3600) }));
+    }
+  } catch (e) { console.error("skin lookup", String(e)); }
+  // The mirrors answer an unknown name with a default skin, so what they send is kept for five minutes only.
+  for (const mirror of ["https://mc-heads.net/skin/", "https://minotar.net/skin/"]) {
+    try {
+      const png = await skinPng(await fetchFor(mirror + encodeURIComponent(name), 4000));
+      if (png) return keep(new Response(png, { headers: skinHeaders(300) }));
+    } catch (e) { console.error("skin mirror", String(e)); }
+  }
+  throw new HttpError(502, "skins can't be looked up right now");
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -147,6 +198,7 @@ export default {
     try {
       if (url.pathname.startsWith("/api/social/")) return await socialRoute(req, env, url, store);
       if (/^\/api\/(cosmetics|shop|partner|admin)\//.test(url.pathname)) return await cosmeticsRoute(req, env, url, store);
+      if (url.pathname.startsWith("/api/skin/")) return await skinRoute(req, env, ctx, url);
       if (url.pathname.startsWith("/api/backup/")) return await backupRoute(req, env, url, store);
       switch (url.pathname) {
         case "/api/health": {
