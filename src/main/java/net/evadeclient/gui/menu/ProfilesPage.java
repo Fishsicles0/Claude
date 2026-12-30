@@ -107,11 +107,9 @@ public final class ProfilesPage {
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
         int iw = Button.width(k, "Import", Button.Size.MD, null, false);
         Button.draw(k, "import", right - cwid - 6 - iw, top + 4, iw, Button.Size.MD, Button.Variant.SECONDARY, "Import", null, true, () -> {
-            var r = profiles.importProfile(Minecraft.getInstance().keyboardHandler.getClipboard());
-            if (r.ok()) Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true);
-            else Notifications.push(r.error().title, r.error().detail, false);
+            profiles.importAny(Minecraft.getInstance().keyboardHandler.getClipboard());
         });
-        k.tooltip("import", "Import a profile code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
+        k.tooltip("import", "Import a loadout code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
         int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false);
         Button.draw(k, "prof#history", right - cwid - 6 - iw - 6 - hw, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
         k.tooltip("prof#history", "Settings history", "Every change you made, with Undo, and how this profile was at the start of each day",
@@ -135,15 +133,15 @@ public final class ProfilesPage {
         float cy = y + h / 2f;
         Paint.circle(k.ctx, x + 30, cy, 28, Tokens.N200);
         Icons.draw(k.ctx, "plus", x + 22, Math.round(cy - 8), 16, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY("Paste a profile code or create one", x + 56, cy - 6, Tokens.N900, Role.STRONG);
+        k.textCentredY("Paste a loadout code or create a profile", x + 56, cy - 6, Tokens.N900, Role.STRONG);
         k.textCentredY("A profile per way you play: PvP, building, a server. Codes come from Copy code.", x + 56, cy + 8, Tokens.N700, Role.SMALL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, () -> {
             var profiles = EvadeClient.profiles;
             String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (clip != null && !clip.isBlank()) {
-                var r = profiles.importProfile(clip);
-                if (r.ok()) { Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true); return; }
+                profiles.importAny(clip);
+                return;
             }
             k.focus(FIELD, true);
         });
@@ -231,10 +229,10 @@ public final class ProfilesPage {
         }
         int cpw = Button.width(k, "Copy code", Button.Size.MD, null, false);
         Button.draw(k, id + "#copy", right - cpw, Math.round(cy - 12), cpw, Button.Size.MD, Button.Variant.GHOST, "Copy code", null, true, () -> {
-            String code = profiles.shareCode(name);
+            String code = profiles.loadoutCode(name);
             if (code != null) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(code);
-                Notifications.push("Code copied", "Share it; anyone can paste it into Import", true);
+                Notifications.push("Loadout code copied", "HUD, mod settings and your look. Anyone can paste it into Import.", true);
             }
         });
         right -= cpw + 6;

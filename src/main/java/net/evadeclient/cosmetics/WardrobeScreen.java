@@ -262,6 +262,7 @@ public final class WardrobeScreen extends Screen {
         // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).
         float cx = (x1 + x2) / 2f, fy = Math.min(y2 - 34, y2 - 12 - fw * 0.26f);
         var m = ctx.pose();
+        ctx.enableScissor(x1 + 1, y1 + 1, x2 - 1, y2 - 1); // the light stays on the stage
         m.pushMatrix();
         try {
             m.translate(cx, fy);
@@ -271,6 +272,7 @@ public final class WardrobeScreen extends Screen {
             Paint.radial(ctx, -fw * 0.55f, -fw * 0.55f, fw * 0.55f, fw * 0.55f, fw * 0.55f, Theme.alpha(0xFF000000, 0.55f), 0, 0, 0, fw * 0.55f);
         } finally {
             m.popMatrix();
+            ctx.disableScissor();
         }
         // Idle: a slow sway of ±12 degrees while nobody turns it (none with reduced motion).
         float sway = Motion.decorative() ? (float) Math.sin(time * 0.6) * 12f * idle : 0f;
@@ -361,9 +363,22 @@ public final class WardrobeScreen extends Screen {
         kit.tooltip("code:copy", "Copy your loadout code", "What you wear, your HUD and your mod settings in one code", right - pw - 4 - cw, y, right - pw - 4, y + 20);
     }
 
-    private void copyCode() { }
+    public void copyCode() {
+        var profiles = net.evadeclient.EvadeClient.profiles;
+        String code = profiles == null ? null : profiles.loadoutCode(profiles.active());
+        if (code == null || minecraft == null) {
+            Notifications.push("Couldn’t copy your loadout", "Your profile file couldn’t be read. Close this screen and try again.", false);
+            return;
+        }
+        minecraft.keyboardHandler.setClipboard(code);
+        Notifications.push("Loadout code copied", "Your look, HUD and mod settings. Anyone can paste it into their Wardrobe.", true);
+    }
 
-    private void pasteCode() { }
+    /** Reads the copied code (a loadout becomes a profile, with Use it on its toast). */
+    private void pasteCode() {
+        if (minecraft != null && net.evadeclient.EvadeClient.profiles != null)
+            net.evadeclient.EvadeClient.profiles.importAny(minecraft.keyboardHandler.getClipboard());
+    }
 
     /** The kinds most people come for, in the big tabs; the rest are the chips under them. */
     private static final Slot[] MAIN = {Slot.CAPE, Slot.WINGS, Slot.HAT, null, Slot.EMOTE};
@@ -706,6 +721,10 @@ public final class WardrobeScreen extends Screen {
         yawDrag = 0;
         spin = 0;
     }
+
+    /** Test hooks: how far the model has been turned, and where a control is (GUI px). */
+    public float turnForTest() { return yawDrag; }
+    public double[] controlCentreForTest(String id) { Kit.Hit h = kit.hitForTest(id); return h == null ? null : new double[]{(h.x1() + h.x2()) / 2.0 * vs, (h.y1() + h.y2()) / 2.0 * vs}; }
 
     public Slot slot() { return slot; }
     public CosmeticItem trying() { return trying; }

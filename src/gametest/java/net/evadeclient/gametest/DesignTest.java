@@ -56,7 +56,80 @@ final class DesignTest {
         size(ctx, 1920, 1080, 2);
         if (part("editor")) editor(ctx);
         size(ctx, 1920, 1080, 2);
+        if (part("wardrobe")) wardrobe(ctx);
+        size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    private static void wardrobe(ClientGameTestContext ctx) {
+        var in = ctx.getInput();
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+            net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+            net.evadeclient.cosmetics.CosmeticAssets.preloadBundled();
+            net.evadeclient.cosmetics.WardrobeScreen.openFromCurrent();
+        });
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> {
+            var w = (net.evadeclient.cosmetics.WardrobeScreen) c.screen;
+            for (String id : new String[]{"witch_hat", "outlaw_bandana", "chevron_standard"}) {
+                var it = net.evadeclient.cosmetics.CosmeticsCatalog.get(id);
+                w.selectSlot(it.slot);
+                w.clickItem(it);
+            }
+        });
+        in.setCursorPos(1300, 520);
+        ctx.waitTicks(25);
+        shot(ctx, "wardrobe-capes");
+        // Spin it and let go: it keeps turning, then stops.
+        double x = 420, y = 480;
+        in.setCursorPos(x, y);
+        in.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        for (int i = 1; i <= 5; i++) { in.setCursorPos(x + i * 18, y); ctx.waitTicks(1); }
+        in.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        float let = ctx.computeOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).turnForTest());
+        ctx.waitTicks(20);
+        float later = ctx.computeOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).turnForTest());
+        ctx.waitTicks(50);
+        float rest = ctx.computeOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).turnForTest());
+        ctx.waitTicks(10);
+        float still = ctx.computeOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).turnForTest());
+        check(later > let + 5 && Math.abs(still - rest) < 0.5f, "Wardrobe: the model keeps turning after you let go and comes to rest (" + let + ", " + later + ", " + rest + ", " + still + ")");
+        for (var s : new net.evadeclient.cosmetics.Slot[]{net.evadeclient.cosmetics.Slot.WINGS, net.evadeclient.cosmetics.Slot.HAT, net.evadeclient.cosmetics.Slot.EMOTE, net.evadeclient.cosmetics.Slot.ITEM_SKIN}) {
+            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).selectSlot(s));
+            ctx.waitTicks(20);
+            shot(ctx, "wardrobe-" + s.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        // Bandanas, by clicking its tab.
+        double[] at = ctx.computeOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).controlCentreForTest("kinds#3"));
+        check(at != null, "Wardrobe: there is a Bandanas tab");
+        if (at != null) {
+            in.setCursorPos(at[0] * 2, at[1] * 2);
+            ctx.waitTicks(1);
+            in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            in.setCursorPos(1300, 520);
+            ctx.waitTicks(20);
+            shot(ctx, "wardrobe-bandanas");
+        }
+        // One click copies a loadout code that reads back.
+        String code = ctx.computeOnClient(c -> { c.keyboardHandler.setClipboard("");
+            ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).copyCode(); return c.keyboardHandler.getClipboard(); });
+        check(code != null && code.length() > 20, "Wardrobe: Copy code puts a loadout code on the clipboard (" + (code == null ? 0 : code.length()) + " characters)");
+        String back = ctx.computeOnClient(c -> { var r = EvadeClient.profiles.importProfile(code); String o = r.ok() + "," + r.hasLook() + "," + (r.look() == null ? "" : r.look()); if (r.ok()) EvadeClient.profiles.delete(r.name()); return o; });
+        check(back.startsWith("true,true") && back.contains("witch_hat"), "Wardrobe: the code brings the look back (" + back + ")");
+        ctx.runOnClient(c -> { cs().theme.set("Clean Light"); cs().applyTheme(); });
+        ctx.waitTicks(20);
+        shot(ctx, "wardrobe-light");
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+        for (int[] z : new int[][]{{1280, 720, 0}, {854, 480, 0}, {3840, 2160, 0}}) {
+            size(ctx, z[0], z[1], z[2]);
+            in.setCursorPos(2, 2);
+            ctx.waitTicks(15);
+            shot(ctx, "wardrobe-" + z[0] + "x" + z[1]);
+        }
+        ctx.setScreen(() -> null);
+        ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
     }
 
     private static double[] centre(ClientGameTestContext ctx, String id) {

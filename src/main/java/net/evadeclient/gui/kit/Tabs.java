@@ -34,7 +34,8 @@ public final class Tabs {
             total += widths[i] + GAP;
         }
         total = Math.max(0, total - GAP);
-        int sel = Math.max(0, tabs.indexOf(selected));
+        boolean none = selected == null; // nothing open in this row: no underline, every tab quiet
+        int sel = none ? 0 : Math.max(0, tabs.indexOf(selected));
         // An overflowing row keeps a chevron at each end and only ever scrolls to a whole tab's start, so it never
         // shows a cut-off stub of a tab at the left edge; it scrolls just far enough to show the selected tab.
         boolean overflow = total > maxW && n > 0;
@@ -55,7 +56,7 @@ public final class Tabs {
                 String t = tabs.get(i);
                 int tx = Math.round(vx - scroll + starts[i]);
                 String tid = id + "#" + i;
-                int col = i == sel ? Tokens.N950 : k.hovered(tid) ? Tokens.N900 : Tokens.N700;
+                int col = i == sel && !none ? Tokens.N950 : k.hovered(tid) ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(t, tx, y + (H - 4) / 2f, col, Role.STRONG);
                 int hx1 = Math.max(vx, tx - GAP / 2), hx2 = Math.min(vx + vw, tx + widths[i] + GAP / 2);
                 if (hx2 > hx1) k.hit(tid, hx1, y, hx2, y + H, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onPick.accept(t); }, false);
@@ -70,7 +71,8 @@ public final class Tabs {
             float th = 2f / Theme.deviceScale(k.ctx);
             Paint.fadeLine(k.ctx, vx, y + H - 1, vx + Math.min(vw, total), Theme.alpha(Tokens.LINE, 0.08f));
             // A thin bar can't bridge by smooth union, so the liquid underline stretches over both positions instead.
-            Paint.slant(k.ctx, Math.min(ux, ux + umx), y + H - 1 - th, Math.max(ux, ux + umx) + uw, y + H - 1 + th * 0.5f, Tokens.N950);
+            float on = k.anim(id + "#on", none ? 0f : 1f);
+            if (on > 0.01f) Paint.slant(k.ctx, Math.min(ux, ux + umx), y + H - 1 - th, Math.max(ux, ux + umx) + uw, y + H - 1 + th * 0.5f, Theme.alpha(Tokens.N950, on));
         } finally {
             k.ctx.disableScissor();
         }
