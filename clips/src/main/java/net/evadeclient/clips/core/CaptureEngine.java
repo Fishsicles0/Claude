@@ -179,6 +179,8 @@ public final class CaptureEngine {
     private long[] meterSize = new long[0];
     private long meterCheckAt;
     private int stallRestarts;
+    /** Capture that hasn't written anything yet was already looked into once since it last worked. */
+    private boolean slowStartChecked;
     /** When to try starting capture again after Windows took the screen away (0 = no retry planned). */
     private long retryAt;
     private int retries;
@@ -799,6 +801,7 @@ public final class CaptureEngine {
             }
         }
         if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = restarts = 0;
+        if (state == State.LIVE) slowStartChecked = false;
         if (recording && !recordingStopping && !recordingPaused) checkRecordingEncoder(now);
         if (recording && recProcess == null && !recordingPaused) appendToRecording();
         prune(now);
@@ -947,11 +950,14 @@ public final class CaptureEngine {
 
     /**
      * No new replay piece for {@link #STALL_MS} while live (or none at all 20 s after starting while video is being
-     * written): the buffer has stopped moving, so a replay saved now would miss everything since.
+     * written): the buffer has stopped moving, so a replay saved now would miss everything since. Nothing written at
+     * all that long after starting is looked into once: ffmpeg opens its sound sources before it records anything, so one
+     * that's silent from the start holds everything up.
      */
     private boolean stalled(long now) {
         if (state == State.LIVE) return now - lastSegmentWall > STALL_MS;
-        return state == State.STARTING && run.count == 0 && now - startedWall > startStallMs && writingBytes() > 0;
+        return state == State.STARTING && run.count == 0 && now - startedWall > startStallMs
+                && (writingBytes() > 0 || !slowStartChecked && !trackInputs.isEmpty());
     }
 
     /** Size of the replay piece ffmpeg is writing now. */
@@ -969,7 +975,9 @@ public final class CaptureEngine {
         String was;
         synchronized (this) {
             noKeyframes = writingBytes() > 256 * 1024;
-            checkSound = state == State.LIVE && !noKeyframes && !trackInputs.isEmpty();
+            boolean nothingYet = state == State.STARTING && writingBytes() == 0;
+            if (nothingYet) slowStartChecked = true;
+            checkSound = (state == State.LIVE || nothingYet) && !noKeyframes && !trackInputs.isEmpty();
             was = encoder;
             System.err.println("[clips] replay buffer stalled (" + (noKeyframes ? "no keyframes from " + was : "no new video")
                     + "); restarting capture: " + Ffmpeg.tail(logText()));
