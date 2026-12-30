@@ -74,8 +74,12 @@ it. Cloudflare Workers Builds deploys `live` to evadeclient.com (the `site/` fol
 
 ## Owner rules (binding)
 - **Fairness:** no cheats or unfair advantages.
-- **Banned features:** Nametags customisation, Anti-AFK, Breadcrumbs, TargetHUD, PvP Info, auto-join,
-  Microsoft/Azure sign-in, Discover/featured servers, Bedrock.
+- **Banned features:** Nametags customisation, Anti-AFK, Breadcrumbs, PvP Info, auto-join, Discover/featured
+  servers, Bedrock.
+- **Target HUD** (owner's OK, 30 Dec 2026): off by default; name, armor and distance only; health only when the server
+  shows it under names; hidden behind walls and when invisible. Never add health the client works out itself.
+- **Microsoft sign-in** is built into the launcher but off until Microsoft approves the app. Don't put
+  `microsoftSignIn` in `site/version.json` before that.
 - **Names and assets:**
   - Never name competitor clients anywhere user-facing.
   - No copying other clients' code, art or names.
