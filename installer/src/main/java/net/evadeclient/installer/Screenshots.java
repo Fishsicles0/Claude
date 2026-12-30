@@ -529,7 +529,11 @@ final class Screenshots {
                 new Mods.Hit("mOgUt4GM", "modmenu", "Mod Menu", "Prospector", "Adds a mod menu to view the list of mods you have installed.", 98_301_559, 0x5A6B7C));
     }
 
+    /** {@code -Devade.shots.match=<regex>}: only the shots whose whole name matches (quick checks). */
+    private static final String MATCH = System.getProperty("evade.shots.match", ".*");
+
     static void save(LauncherView v, Path dir, String name) throws Exception {
+        if (!name.matches(MATCH)) return;
         for (int i = 0; i < 40; i++) v.snapshot(1f);
         ImageIO.write(v.snapshot(Screenshots.SCALE), "png", dir.resolve(name + ".png").toFile());
     }

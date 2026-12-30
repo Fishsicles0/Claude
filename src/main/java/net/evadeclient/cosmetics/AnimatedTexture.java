@@ -87,27 +87,41 @@ public final class AnimatedTexture {
     public final boolean partialAlpha;
 
     /**
-     * Reads {@code png}; with a spec its height must be exactly {@code frames} frames of {@code frameW x frameW*aspect}.
-     * {@code aspect} is the model's UV height / width (1 for thumbnails).
+     * Unpacks a texture and its raw pixels (any thread). The caller closes the image, or hands it to a texture.
      */
-    AnimatedTexture(Identifier id, byte[] png, Spec spec, float aspect, String name) throws IOException {
+    static CosmeticAssets.Picture unpack(byte[] png) throws IOException {
         NativeImage img = NativeImage.read(png);
         try {
-            int w = img.getWidth(), h = img.getHeight();
-            int n = spec == null ? 1 : spec.frames();
-            if (h > MAX_HEIGHT || w > MAX_FRAME_SIDE) throw new IOException("texture too large (" + w + "x" + h + ")");
-            if (h % n != 0) throw new IOException("texture height " + h + " is not " + n + " equal frames");
-            int fh = h / n;
-            if (spec != null && n > 1 && aspect > 0 && Math.abs(fh - w * aspect) > 0.51f)
-                throw new IOException("frame is " + w + "x" + fh + ", the model's UV space wants " + w + "x" + Math.round(w * aspect));
+            if (img.getHeight() > MAX_HEIGHT || img.getWidth() > MAX_FRAME_SIDE)
+                throw new IOException("texture too large (" + img.getWidth() + "x" + img.getHeight() + ")");
             boolean partial = false;
             int[] raw = img.getPixelsABGR();             // one bulk read; alpha is the top byte in either order
             for (int c : raw) {
                 int al = c >>> 24;
                 if (al > 12 && al < 243) { partial = true; break; }
             }
+            return new CosmeticAssets.Picture(img, raw, partial);
+        } catch (IOException | RuntimeException e) {
+            img.close();
+            throw e;
+        }
+    }
+
+    /**
+     * Takes over {@code pic} (from {@link #unpack}); with a spec its height must be exactly {@code frames} frames of {@code frameW x frameW*aspect}.
+     * {@code aspect} is the model's UV height / width (1 for thumbnails).
+     */
+    AnimatedTexture(Identifier id, CosmeticAssets.Picture pic, Spec spec, float aspect, String name) throws IOException {
+        NativeImage img = pic.img();
+        try {
+            int w = img.getWidth(), h = img.getHeight();
+            int n = spec == null ? 1 : spec.frames();
+            if (h % n != 0) throw new IOException("texture height " + h + " is not " + n + " equal frames");
+            int fh = h / n;
+            if (spec != null && n > 1 && aspect > 0 && Math.abs(fh - w * aspect) > 0.51f)
+                throw new IOException("frame is " + w + "x" + fh + ", the model's UV space wants " + w + "x" + Math.round(w * aspect));
             this.name = name;
-            this.partialAlpha = partial;
+            this.partialAlpha = pic.partialAlpha();
             this.id = id;
             this.frameW = w;
             this.frameH = fh;
@@ -119,7 +133,7 @@ public final class AnimatedTexture {
                 tex = new DynamicTexture(() -> name, img);
                 uploads = 1;
             } else {
-                strip = raw;
+                strip = pic.raw();
                 img.close();
                 tex = new DynamicTexture(() -> name, w, fh, false);
                 copyFrame(0, 0, 0);

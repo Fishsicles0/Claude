@@ -59,9 +59,137 @@ final class DesignTest {
         if (part("wardrobe")) wardrobe(ctx);
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
+        if (part("knob")) knob(ctx);
+        if (part("studio")) studio(ctx);
         if (part("accent")) accent(ctx);
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
+        ctx.setScreen(() -> null);
+    }
+
+    private static net.evadeclient.cosmetics.WardrobeScreen wd(net.minecraft.client.Minecraft c) { return (net.evadeclient.cosmetics.WardrobeScreen) c.screen; }
+
+    /** Clicks one of the Wardrobe's controls with the mouse, then rests the pointer in the corner. */
+    private static void press(ClientGameTestContext ctx, String id) {
+        double[] at = ctx.computeOnClient(c -> wd(c).controlCentreForTest(id));
+        check(at != null, "Wardrobe studio: " + id + " is there");
+        if (at == null) return;
+        int gs = ctx.computeOnClient(c -> (int) c.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * gs, at[1] * gs);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.getInput().setCursorPos(3, 3);
+        ctx.waitTicks(2);
+    }
+
+    /** The Wardrobe as a photo studio: every light, pose and angle, the wheel, colours, finishes and ready-made looks. */
+    private static void studio(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+            net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+        });
+        CosmeticsTest.loadSiteItems(ctx);
+        try {
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.WardrobeScreen.openFromCurrent());
+            ctx.waitTicks(5);
+            // A worn cape takes a colour and a finish; an item with its own colours refuses the colour.
+            ctx.runOnClient(c -> { var it = net.evadeclient.cosmetics.CosmeticsCatalog.get("chevron_standard"); wd(c).selectSlot(it.slot); wd(c).clickItem(it); });
+            ctx.waitTicks(20);
+            shot(ctx, "studio-day");
+            press(ctx, "tint:5");
+            press(ctx, "finish:METAL");
+            var worn = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
+            check(worn != null && worn.color() == 0x3B82F6 && worn.finish() == net.evadeclient.cosmetics.CosmeticFinish.METAL,
+                    "Wardrobe studio: one tap colours the cape blue, one more makes it metallic (" + worn + ")");
+            ctx.waitTicks(10);
+            shot(ctx, "studio-metal");
+            boolean saved = ctx.computeOnClient(c -> { try { return java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade/wardrobe.json")).contains("metal"); } catch (java.io.IOException e) { return false; } });
+            check(saved, "Wardrobe studio: the finish is saved with what you wear");
+            press(ctx, "unmake");
+            var plain = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
+            check(plain != null && plain.finish() == net.evadeclient.cosmetics.CosmeticFinish.STANDARD && plain.color() == 0xE11D2E, "Wardrobe studio: Reset puts it back as it was made (" + plain + ")");
+            press(ctx, "tint:own");
+            ctx.waitTicks(10);
+            shot(ctx, "studio-picker");
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            // Lights, poses and angles, by mouse.
+            String[][] views = {{"NIGHT", "SPRINT", "SIDE"}, {"NETHER", "SNEAK", "FRONT"}, {"END", "FLY", "CAPE"}, {"DAY", "IDLE", "HEAD"}};
+            for (String[] v : views) {
+                press(ctx, "light:" + v[0]);
+                press(ctx, "pose:" + v[1]);
+                press(ctx, "angle:" + v[2]);
+                ctx.waitTicks(25);
+                String now = ctx.computeOnClient(c -> wd(c).studio().light() + "," + wd(c).studio().pose() + "," + wd(c).studio().angle());
+                check(now.equals(String.join(",", v)), "Wardrobe studio: light, pose and angle follow the click (" + now + ")");
+                shot(ctx, "studio-" + v[0].toLowerCase(java.util.Locale.ROOT) + "-" + v[1].toLowerCase(java.util.Locale.ROOT));
+            }
+            press(ctx, "angle:FRONT");
+            ctx.waitTicks(20);
+            float before = ctx.computeOnClient(c -> wd(c).studio().zoom());
+            ctx.getInput().setCursorPos(420, 520);
+            ctx.getInput().scroll(3);
+            ctx.waitTicks(20);
+            float after = ctx.computeOnClient(c -> wd(c).studio().zoom());
+            check(after > before * 1.3f && after < before * 1.5f, "Wardrobe studio: the wheel over the figure zooms in (" + before + " to " + after + ")");
+            // Ready-made looks: five cards, one click wears one, Undo is on the toast, saved outfits stay.
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.saveOutfit(0, "Mine"));
+            press(ctx, "kind:LOOKS");
+            press(ctx, "angle:BACK");
+            ctx.waitTicks(25);
+            shot(ctx, "studio-looks");
+            press(ctx, "look:tournament");
+            String look = ctx.computeOnClient(c -> { var l = net.evadeclient.cosmetics.Wardrobe.equipped(); var o = net.evadeclient.cosmetics.Wardrobe.outfit(0);
+                return l.all().size() + "," + (l.get(net.evadeclient.cosmetics.Slot.CAPE) == null ? "" : l.get(net.evadeclient.cosmetics.Slot.CAPE).id()) + "," + (o == null ? "" : o.loadout().get(net.evadeclient.cosmetics.Slot.CAPE).id()); });
+            check(look.equals("2,smls_cape,chevron_standard"), "Wardrobe studio: a ready-made look is worn and the saved outfit stays (" + look + ")");
+            for (var l : net.evadeclient.cosmetics.ReadyLook.ALL) {
+                int n = ctx.computeOnClient(c -> l.loadout().all().size());
+                check(n == l.items().size(), "Wardrobe studio: every item of " + l.name() + " exists, one per slot (" + n + " of " + l.items().size() + ")");
+            }
+            ctx.runOnClient(c -> wd(c).wearLook(net.evadeclient.cosmetics.ReadyLook.get("showcase")));
+            ctx.waitTicks(25);
+            shot(ctx, "studio-showcase");
+            ctx.runOnClient(c -> { cs().theme.set("Clean Light"); cs().applyTheme(); });
+            ctx.waitTicks(15);
+            shot(ctx, "studio-light-theme");
+            ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+            for (int[] z : new int[][]{{1280, 720, 0}, {854, 480, 0}, {3840, 2160, 0}}) {
+                size(ctx, z[0], z[1], z[2]);
+                ctx.getInput().setCursorPos(2, 2);
+                ctx.waitTicks(15);
+                shot(ctx, "studio-" + z[0] + "x" + z[1]);
+            }
+        } finally {
+            size(ctx, 1920, 1080, 2);
+            ctx.setScreen(() -> null);
+            ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
+        }
+    }
+
+    /** A switch's knob a moment before it settles: its two halves almost on one spot must still make a round knob. */
+    private static void knob(ClientGameTestContext ctx) {
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Knob")) {
+            @Override
+            public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float delta) {
+                g.fill(0, 0, width, height, 0xFF101114);
+                float[] apart = {0f, 0.2f, 1f, 6f, 24f};
+                for (int i = 0; i < apart.length; i++)
+                    net.evadeclient.render.ui.UiShape.shape(40 + i * 120, 60, 100 + i * 120, 120).radius(30).fill(0xFFFFFFFF).morph(apart[i], 0, 48).draw(g);
+            }
+        });
+        ctx.waitTicks(5);
+        java.nio.file.Path shot = ctx.takeScreenshot("design-knob");
+        String corners;
+        try {
+            var img = javax.imageio.ImageIO.read(shot.toFile());
+            StringBuilder b = new StringBuilder();
+            // GUI scale 2: the top left corner of each knob's square, 4 px in, is outside a circle of radius 60.
+            for (int i = 0; i < 3; i++) b.append((img.getRGB(2 * (40 + i * 120) + 6, 126) >> 8 & 255) < 60 ? "round " : "square ");
+            corners = b.toString().strip();
+        } catch (java.io.IOException e) {
+            corners = e.toString();
+        }
+        check(corners.equals("round round round"), "Switches: the knob stays round while it settles (" + corners + ")");
         ctx.setScreen(() -> null);
     }
 
@@ -280,7 +408,7 @@ final class DesignTest {
     }
 
     static double[] centre(ClientGameTestContext ctx, String id) {
-        return ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest(id));
+        return ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m ? m.controlCentreForTest(id) : null); // menu closed: a failed check, not a crash
     }
 
     /** Click a control where it was really drawn. */

@@ -894,7 +894,7 @@ final class SelfTest {
         Library mlib = new Library(ms);
         mlib.load();
         CaptureEngine me = new CaptureEngine(ms, mlib);
-        CaptureSource.testGameInput = List.of("-f", "f32le", "-ar", "48000", "-ch_layout", "stereo", "-i", "tcp://127.0.0.1:" + stuck.getLocalPort());
+        CaptureSource.testGameInput = LoopbackAudio.testInput(stuck.getLocalPort()); // read the way the app reads Windows' sound
         // The window asks the engine how it's doing all the time: that must never wait for a restart to finish.
         java.util.concurrent.atomic.AtomicLong slowest = new java.util.concurrent.atomic.AtomicLong();
         java.util.concurrent.atomic.AtomicBoolean asking = new java.util.concurrent.atomic.AtomicBoolean(true);
@@ -925,6 +925,18 @@ final class SelfTest {
                     String.format(java.util.Locale.ROOT, "a sound source that stops sending is left out and replays keep going (tracks %s, %.1f s buffered after %.0f s)",
                             me.tracks(), me.bufferedSeconds(), (System.currentTimeMillis() - t0) / 1000.0));
 
+            // A source that's silent from the very start (the server sends nothing to later connections): ffmpeg waits
+            // for it before recording anything, so there's no first piece to notice a stall by.
+            me.stop();
+            CaptureSource.clearPausedTracks();
+            CaptureEngine.startStallMs = 5000;
+            long ts = System.currentTimeMillis();
+            me.start();
+            while (System.currentTimeMillis() - ts < 40_000 && !(me.producing() && !me.tracks().contains("Game") && me.bufferedSeconds() >= 3)) Thread.sleep(250);
+            check(me.producing() && me.tracks().equals(List.of("Mic")) && me.bufferedSeconds() >= 3,
+                    String.format(java.util.Locale.ROOT, "a sound source that's silent from the start is left out and replays start (tracks %s, %.1f s buffered after %.0f s)",
+                            me.tracks(), me.bufferedSeconds(), (System.currentTimeMillis() - ts) / 1000.0));
+
             CaptureEngine.testMemoryCap = 1L << 20;
             long t1 = System.currentTimeMillis();
             while (System.currentTimeMillis() - t1 < 30_000 && me.problem().isEmpty()) Thread.sleep(250);
@@ -934,6 +946,7 @@ final class SelfTest {
         } finally {
             asking.set(false);
             CaptureEngine.testMemoryCap = 0;
+            CaptureEngine.startStallMs = 20_000;
             CaptureSource.testGameInput = null;
             CaptureSource.clearPausedTracks();
             stuck.close();

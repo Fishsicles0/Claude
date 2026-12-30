@@ -340,16 +340,18 @@ final class CosmeticsPage {
             // the banner is far wider than the art: the art at full height on the right (the player at about two
             // thirds across), fading into the collection's own backdrop on the left
             backdrop(b, x, y, w, h, Obsidian.R_LG, c.accent(), c.top(), c.bottom(), .62, .58);
+            Obsidian.layer(b, java.util.Arrays.asList("key", key), x, y, w, h, 2, l -> {
             BufferedImage faded = fadedLeft(key);
             double k = h * 1.12 / key.getHeight(), dw = key.getWidth() * k, dh = key.getHeight() * k;
             double ix = x + w - dw, iy = y + (h - dh) * .45;
-            Graphics2D q = (Graphics2D) b.create();
+            Graphics2D q = (Graphics2D) l.create();
             q.clip(Obsidian.rr(x, y, w, h, Obsidian.R_LG));
             q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             q.drawImage(faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
             q.dispose();
-            b.setColor(Obsidian.white(.08f));
-            b.draw(Obsidian.rr(x + .5, y + .5, w - 1, h - 1, Obsidian.R_LG));
+            l.setColor(Obsidian.white(.08f));
+            l.draw(Obsidian.rr(x + .5, y + .5, w - 1, h - 1, Obsidian.R_LG));
+            });
         } else backdrop(b, x, y, w, h, Obsidian.R_LG, c.accent(), c.top(), c.bottom(), .62, .58);
         // without key art: the hero items, big, with their animation playing
         int[][] spots = {{44, 58, 172}, {62, 46, 196}, {80, 60, 160}, {93, 48, 150}};
@@ -358,8 +360,10 @@ final class CosmeticsPage {
             float bob = live && motion() && clock == null ? (float) Math.sin(now() / 700.0 + i * 1.7) * 4f : 0f;
             art(b, c.hero().get(i), x + w * s[0] / 100, (int) (y + h * s[1] / 100 + bob), s[2], live, 0f);
         }
-        b.setPaint(Obsidian.linear(x, 0, x + w * .55, 0, Obsidian.alpha(c.bottom(), .92f), Obsidian.alpha(c.bottom(), 0f)));
-        b.fill(Obsidian.rr(x, y, w * .55, h, Obsidian.R_LG));
+        Obsidian.layer(b, java.util.Arrays.asList("shade", c.bottom()), x, y, w * .55, h, 2, l -> {
+            l.setPaint(Obsidian.linear(x, 0, x + w * .55, 0, Obsidian.alpha(c.bottom(), .92f), Obsidian.alpha(c.bottom(), 0f)));
+            l.fill(Obsidian.rr(x, y, w * .55, h, Obsidian.R_LG));
+        });
         int tx = x + 30;
         b.setFont(v.semi(11f, "COLLECTION"));
         b.setColor(c.accent());
@@ -798,6 +802,11 @@ final class CosmeticsPage {
      * (fractions of its size) as near the box's centre as the crop allows; {@code zoom} above 1 pushes in.
      */
     private static void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
+        if (zoom == 1) Obsidian.layer(g, java.util.Arrays.asList("cover", im, r, fx, fy), x, y, w, h, 2, b -> paintCover(b, im, x, y, w, h, r, fx, fy, zoom));
+        else paintCover(g, im, x, y, w, h, r, fx, fy, zoom);
+    }
+
+    private static void paintCover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
         double k = Math.max(w / im.getWidth(), h / im.getHeight()) * zoom;
         double dw = im.getWidth() * k, dh = im.getHeight() * k;
         double ox = Math.max(w - dw, Math.min(0, w / 2 - fx * dw)), oy = Math.max(h - dh, Math.min(0, h / 2 - fy * dh));
@@ -809,6 +818,10 @@ final class CosmeticsPage {
     }
 
     private void backdrop(Graphics2D g, int x, int y, int w, int h, int r, Color accent, Color top, Color bottom, double gx, double gy) {
+        Obsidian.layer(g, java.util.Arrays.asList("backdrop", r, accent, top, bottom, gx, gy), x, y, w, h, 40, b -> paintBackdrop(b, x, y, w, h, r, accent, top, bottom, gx, gy));
+    }
+
+    private static void paintBackdrop(Graphics2D g, int x, int y, int w, int h, int r, Color accent, Color top, Color bottom, double gx, double gy) {
         Shape box = Obsidian.rr(x, y, w, h, r);
         Obsidian.shadow(g, x, y, w, h, r, 4, 10, .45f);
         g.setPaint(Obsidian.linear(x, y, x + w * .3, y + h, top, bottom));
@@ -828,6 +841,11 @@ final class CosmeticsPage {
     }
 
     private void tileBack(Graphics2D g, int x, int y, int w, int h, Color[] c, float hover) {
+        if (hover == 0 || hover == 1) Obsidian.layer(g, java.util.Arrays.asList("tile", c[0], c[1], c[2], hover), x, y, w, h, 2, b -> paintTileBack(b, x, y, w, h, c, hover));
+        else paintTileBack(g, x, y, w, h, c, hover);
+    }
+
+    private static void paintTileBack(Graphics2D g, int x, int y, int w, int h, Color[] c, float hover) {
         Shape box = Obsidian.rr(x, y, w, h, Obsidian.R_MD);
         g.setPaint(Obsidian.linear(x, y, x, y + h, mix(c[1], c[0], .08f * hover), c[2]));
         g.fill(box);
@@ -853,8 +871,10 @@ final class CosmeticsPage {
             g.fill(Obsidian.rr(cx - s / 4.0, cy - s / 4.0, s / 2.0, s / 2.0, 8));
             return;
         }
-        g.setPaint(Obsidian.glowPaint(cx, cy + s * .42, s * .34, s * .07, Color.BLACK, .55f));
-        g.fill(new Ellipse2D.Double(cx - s * .4, cy + s * .3, s * .8, s * .24));
+        Obsidian.layer(g, "contact", cx - s * .4, cy + s * .3, s * .8, s * .24, 1, b -> {
+            b.setPaint(Obsidian.glowPaint(cx, cy + s * .42, s * .34, s * .07, Color.BLACK, .55f));
+            b.fill(new Ellipse2D.Double(cx - s * .4, cy + s * .3, s * .8, s * .24));
+        });
         double k = s / (double) Math.max(img.getWidth(), img.getHeight());
         int dw = (int) Math.round(img.getWidth() * k), dh = (int) Math.round(img.getHeight() * k);
         Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);

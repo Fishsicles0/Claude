@@ -367,26 +367,47 @@ public final class EditSpec {
     }
 
     /**
-     * Turns the time around t into a speed ramp: normal speed slowing into {@code slow} at t and back out again,
-     * across {@code before} and {@code after} seconds. Returns false if t isn't inside a kept part.
+     * Turns the time around t into a speed ramp: the part's own speed slowing into {@code slow} at t and back out
+     * again, across {@code before} and {@code after} seconds. Right at a part's edge it starts (or ends) slow, with no
+     * room to ramp. Returns false if t isn't inside a kept part, or the part is too short.
      */
     public boolean rampAround(double t, double slow, double before, double after) {
         int i = segmentAt(t);
         if (i < 0) return false;
         Segment s = segments.get(i);
         double a = Math.max(s.start, t - before), b = Math.min(s.end, t + after);
-        double hold = Math.min(0.35, (b - a) / 4);
         if (b - a < 0.4) return false;
-        // in, hold, out: [a, t-hold/2] ramp 1 → slow, [t-hold/2, t+hold/2] slow, [t+hold/2, b] ramp slow → 1
-        splitAt(a); splitAt(b);
-        double h0 = Math.max(a + 0.1, t - hold / 2), h1 = Math.min(b - 0.1, t + hold / 2);
-        splitAt(h0); splitAt(h1);
-        for (Segment x : segments) {
-            if (x.start >= a - 1e-6 && x.end <= h0 + 1e-6) { x.speed = 1; x.rampTo = slow; }
-            else if (x.start >= h0 - 1e-6 && x.end <= h1 + 1e-6) { x.speed = slow; x.rampTo = 0; }
-            else if (x.start >= h1 - 1e-6 && x.end <= b + 1e-6) { x.speed = slow; x.rampTo = 1; }
-        }
+        double room = Math.min(0.35, (b - a) / 4) / 2 + MIN_PART; // from t to the outer end of the shortest ramp
+        if (t - a < room || a - s.start < MIN_PART) a = Math.max(s.start, Math.min(a, t - room));
+        if (b - t < room || s.end - b < MIN_PART) b = Math.min(s.end, Math.max(b, t + room));
+        if (a - s.start < MIN_PART) a = s.start;
+        if (s.end - b < MIN_PART) b = s.end;
+        // in, hold, out: [a, h0] ramp to slow, [h0, h1] slow, [h1, b] ramp back
+        double hold = 2 * (room - MIN_PART);
+        double h0 = t - hold / 2, h1 = t + hold / 2;
+        if (h0 - a < MIN_PART - 1e-9) h0 = a;
+        if (b - h1 < MIN_PART - 1e-9) h1 = b;
+        if (h1 - h0 < MIN_PART) { if (h0 == a) h1 = h0 + MIN_PART; else h0 = h1 - MIN_PART; }
+        double in = s.speedAt(a), out = s.speedAt(b);
+        List<Segment> parts = new ArrayList<>();
+        if (a > s.start) parts.add(part(s.start, a, s.speed, s.ramped() ? in : 0));
+        if (h0 > a) parts.add(part(a, h0, in, slow));
+        parts.add(part(h0, h1, slow, 0));
+        if (h1 < b) parts.add(part(h1, b, slow, out));
+        if (b < s.end) parts.add(part(b, s.end, out, s.ramped() ? s.rampTo : 0));
+        parts.get(parts.size() - 1).holdAfter = s.holdAfter;
+        segments.remove(i);
+        segments.addAll(i, parts);
         return true;
+    }
+
+    /** Shortest part a cut or a ramp makes, in seconds. */
+    private static final double MIN_PART = 0.1;
+
+    private static Segment part(double start, double end, double speed, double rampTo) {
+        Segment p = new Segment(start, end, speed);
+        p.rampTo = rampTo;
+        return p;
     }
 
     /**

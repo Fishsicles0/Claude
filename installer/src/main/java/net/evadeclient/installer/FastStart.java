@@ -18,6 +18,12 @@ final class FastStart {
 
     /** Call off the UI thread, once the launcher is up. */
     static void prepare() {
+        try {
+            for (String o : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments())
+                if (o.startsWith(FLAG)) renew(Path.of(o.substring(FLAG.length()).replace("\"", "")), SelfUpdate.selfPath());
+        } catch (RuntimeException e) {
+            System.err.println("Quick start not renewed: " + e.getMessage());
+        }
         if (!InstallerCore.WINDOWS) return;
         String local = System.getenv("LOCALAPPDATA");
         if (local == null || local.isBlank()) return;
@@ -25,6 +31,29 @@ final class FastStart {
             prepare(Path.of(System.getProperty("java.home")), Path.of(local, "EvadeJava"), "javaw.exe", Path.of("bin", "server"));
         } catch (RuntimeException e) {
             System.err.println("Quick start not set up: " + e.getMessage());
+        }
+    }
+
+    private static final String FLAG = "-XX:SharedArchiveFile=";
+
+    /**
+     * Java makes the archive when it is missing, but keeps one that was made from another copy of the launcher (before an
+     * update, or in another folder) without ever using it. A note next to it says which copy it's from; when that isn't
+     * this one it goes, and Java writes a new one. True when it went.
+     */
+    static boolean renew(Path archive, Path self) {
+        if (self == null || archive.getParent() == null) return false;
+        Path note = archive.resolveSibling(archive.getFileName() + ".txt");
+        try {
+            String me = self.toAbsolutePath() + "|" + Files.size(self) + "|" + Files.getLastModifiedTime(self).toMillis();
+            boolean there = Files.exists(archive);
+            if (there && Files.exists(note) && Files.readString(note).equals(me)) return false;
+            if (there) Files.delete(archive); // this run couldn't use it, so nothing holds it open
+            else Files.writeString(note, me); // Java writes it when this run ends
+            return there;
+        } catch (IOException e) {
+            System.err.println("Quick start not renewed: " + e.getMessage());
+            return false;
         }
     }
 
