@@ -46,8 +46,8 @@ float cloudShadow(vec3 worldPos) {
     return 1.0 - cloudMap(worldPos.xz + l.xz * t) * 0.70 * smoothstep(0.06, 0.3, l.y);
 }
 
-#ifdef DRAW_CLOUDS
-// Sunlight and skylight on the clouds.
+#ifdef CLOUD_LIGHTS
+// Sunlight and skylight on the clouds (fullscreen_sky.vsh.glsl hands them to the passes that draw clouds).
 void cloudLights(out vec3 sunLight, out vec3 skyLight) {
     vec3 sunDir = sunDirWorld();
     vec3 sunT = bodyTransmittance(max(goldenSun(sunDir).y + 0.03, 0.02)) * smoothstep(-0.09, 0.05, sunDir.y);
@@ -59,6 +59,12 @@ void cloudLights(out vec3 sunLight, out vec3 skyLight) {
     sunLight = mix(sunLight, luma(sunLight) * vec3(0.80, 0.97, 1.18), rainStrength * 0.85);
     skyLight = mix(skyLight, luma(skyLight) * vec3(0.80, 0.97, 1.18), rainStrength * 0.85);
 }
+
+#endif
+
+#ifdef DRAW_CLOUDS
+flat in vec3 cloudSun; // light on the clouds from the sun or moon, and from the sky
+flat in vec3 cloudSky;
 
 // The flat layer (modes 1, and clouds mirrored in water in every mode).
 vec4 flatClouds(vec3 dir, vec3 eye) {
@@ -73,10 +79,8 @@ vec4 flatClouds(vec3 dir, vec3 eye) {
     float d = smoothstep(0.0, 0.30, n - (1.0 - cloudCover(q)) - (1.0 - fine) * 0.09);
     if (d <= 0.001) return vec4(0.0, 0.0, 0.0, 1.0);
     vec3 sunDir = sunDirWorld();
-    vec3 sunLight, skyLight;
-    cloudLights(sunLight, skyLight);
     float forward = 1.0 + 1.3 * pow(saturate(dot(dir, sunDir)), 8.0); // silver lining near the sun
-    vec3 col = sunLight * mix(0.34, 0.20, d) * forward + skyLight * 0.75;
+    vec3 col = cloudSun * mix(0.34, 0.20, d) * forward + cloudSky * 0.75;
     float a = d * 0.93 * exp(-t * 0.00034);
     return vec4(col * a, 1.0 - a);
 }
@@ -115,8 +119,6 @@ vec4 drawClouds(vec3 dir, vec3 eye, float jitter) {
     float stepLen = (t1 - t0) / float(STEPS);
     vec3 sunDir = sunDirWorld();
     vec3 toLight = sunDir.y > -0.05 ? sunDir : -sunDir;
-    vec3 sunLight, skyLight;
-    cloudLights(sunLight, skyLight);
     float cover = cloudCover((eye + dir * (t0 + t1) * 0.5).xz + cloudWind().xz);
     float c = dot(dir, toLight);
     float phase = 0.55 * phaseMie(c, 0.72) + 0.45 * phaseMie(c, -0.25);   // bright rim towards the sun, some light back
@@ -141,7 +143,7 @@ vec4 drawClouds(vec3 dir, vec3 eye, float jitter) {
             lit = exp(-od * 0.085) * (phase + soft * 0.5) + exp(-od * 0.022) * soft * 1.15;
         }
         float h = saturate((p.y - CLOUD_ALTITUDE) / CLOUD_THICKNESS);
-        vec3 s = sunLight * lit * 4.2 * mix(0.62, 1.0, smoothstep(0.0, 0.35, h)) + skyLight * mix(0.34, 0.95, h);
+        vec3 s = cloudSun * lit * 4.2 * mix(0.62, 1.0, smoothstep(0.0, 0.35, h)) + cloudSky * mix(0.34, 0.95, h);
         scatter += w * s;
         dist += w * t; weight += w;
         trans *= stepT;

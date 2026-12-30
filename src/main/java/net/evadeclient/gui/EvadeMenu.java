@@ -432,11 +432,9 @@ public class EvadeMenu extends Screen implements MenuHost {
         compact = fit < 1.25;
         if (compact) fit = Math.min(fw / COMPACT_W, fh / COMPACT_H);
         // Decision 8 (CRITIQUE3): the largest whole number of device px per design px that fits, whatever the GUI
-        // scale (GUI 1 at 1080p no longer draws a postage stamp at 1 dpx/dp). The compact layout also takes half
-        // steps from 1.5, so a 1366x768 window gets 1.5 dpx/dp instead of falling back to 1.
-        double k = fit >= 1 ? Math.floor(fit) : fit;
-        if (compact && fit >= 1.5) k = Math.max(k, Math.floor(fit * 2) / 2);
-        if (!compact && fit < 2) k = Math.floor(fit * 4) / 4; // quarter steps between 1.25 and 2
+        // scale (GUI 1 at 1080p no longer draws a postage stamp at 1 dpx/dp), with quarter steps between 1 and 2, so
+        // a tall 900x1400 window gets 1.25 dpx/dp instead of falling back to 1.
+        double k = PanelFit.step(fit);
         vs = (float) (k / gs);
         menuPx = k;
     }

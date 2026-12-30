@@ -22,12 +22,8 @@ public enum CosmeticFinish {
         return STANDARD;
     }
 
-    /** Whether finishes draw right now: not with a shader pack on (it draws the world its own way), nor on Minecraft 26. */
+    /** Whether finishes draw right now: not with a shader pack on (it draws the world its own way). */
     public static boolean available() {
-        //#if MC26
-        //$$ return false;
-        //#else
         return !net.evadeclient.render.ui.Glass.irisPack();
-        //#endif
     }
 }

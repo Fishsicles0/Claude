@@ -1,14 +1,36 @@
 #version 330
+//#if MC26
+//$$ #extension GL_ARB_separate_shader_objects : require
+//#else
+//#endif
 
 // Material finishes for cosmetics. One pipeline is compiled per finish (FINISH_*), so there is no branch per pixel.
 // Every finish keeps the item's own texture readable: highlights are capped and sit at the edges.
 
+//#if MC26
+//$$ #include <minecraft:fog.glsl>
+//$$ #include <minecraft:dynamictransforms.glsl>
+//$$ #include <minecraft:globals.glsl>
+//#else
 #moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:globals.glsl>
+//#endif
 
 uniform sampler2D Sampler0;
 
+//#if MC26
+//$$ layout(location = 0) in float sphericalVertexDistance;
+//$$ layout(location = 1) in float cylindricalVertexDistance;
+//$$ layout(location = 2) in vec4 tint;
+//$$ layout(location = 3) in vec2 faceLight;
+//$$ layout(location = 4) in vec4 lightMapColor;
+//$$ layout(location = 5) in vec4 overlayColor;
+//$$ layout(location = 6) in vec2 texCoord0;
+//$$ layout(location = 7) in vec3 toEye;
+//$$ layout(location = 8) in vec3 surfaceNormal;
+//$$ layout(location = 0) out vec4 fragColor;
+//#else
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 in vec4 tint;
@@ -20,6 +42,7 @@ in vec3 toEye;
 in vec3 surfaceNormal;
 
 out vec4 fragColor;
+//#endif
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 

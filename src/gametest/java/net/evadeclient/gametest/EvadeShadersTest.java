@@ -418,6 +418,7 @@ final class EvadeShadersTest {
             ctx.runOnClient(c -> {
                 GameUi.setHudHidden(true);
                 c.options.renderDistance().set(Integer.getInteger("evade.shadershots.distance", 6));
+                c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED); // or it drops to 10 FPS after a while
             });
             List<Scene> scenes = build();
             String only = System.getProperty("evade.shadershots.only", "");
@@ -425,7 +426,7 @@ final class EvadeShadersTest {
             String profilesWanted = System.getProperty("evade.shadershots.profiles", "OFF,POTATO,LOW,MEDIUM,HIGH,ULTRA");
             Map<String, Properties> profiles = profiles(src);
             String against = System.getProperty("evade.shadershots.against", "");
-            if (!against.isEmpty()) {
+            if (!against.isEmpty() && Integer.getInteger("evade.shadershots.bench", 0) == 0) {
                 Path old = Path.of(against);
                 installPack(ctx, old, "Evade Shaders (before).zip");
                 Map<String, Properties> oldProfiles = profiles(old);
@@ -439,6 +440,36 @@ final class EvadeShadersTest {
                     }
                 }
                 apply(ctx, null, null);
+                return;
+            }
+            // -Devade.shadershots.bench=N: no pictures; times the listed setups in turn, N times round, in the day scene.
+            // A setup is a profile with changes ("HIGH+!TAA"); "OLD:HIGH" is the pack from .against, "@/a/pack:HIGH" any other copy. The middle value counts.
+            int bench = Integer.getInteger("evade.shadershots.bench", 0);
+            if (bench > 0) {
+                Map<String, List<Double>> all = new LinkedHashMap<>();
+                Map<String, Map<String, Properties>> others = new LinkedHashMap<>(); // the zip of each other pack, and its profiles
+                go(chosen.getFirst());
+                for (int round = 0; round < bench; round++) for (String setup : profilesWanted.split(",")) {
+                    // "OLD:HIGH", or "@/path/of/a/pack:HIGH" for any other copy
+                    int colon = setup.lastIndexOf(':');
+                    String from = colon < 0 ? "" : setup.startsWith("@") ? setup.substring(1, colon) : against;
+                    String zip = from.isEmpty() ? PACK_FILE : "Evade Shaders (" + Path.of(from).getFileName() + ").zip";
+                    if (!from.isEmpty() && !others.containsKey(zip)) {
+                        installPack(ctx, Path.of(from), zip);
+                        others.put(zip, profiles(Path.of(from)));
+                    }
+                    apply(ctx, zip, options(from.isEmpty() ? profiles : others.get(zip), setup.substring(colon + 1)));
+                    ctx.waitTicks(50);
+                    all.computeIfAbsent(setup, k -> new ArrayList<>()).add(frameMs());
+                    System.out.println("[shadershots] bench " + round + " " + setup + " " + all.get(setup).getLast());
+                }
+                all.forEach((k, v) -> {
+                    v.sort(null);
+                    timings.add(String.format(Locale.ROOT, "%-40s %7.1f ms/frame (lowest %.1f, highest %.1f)", k, v.get(v.size() / 2), v.getFirst(), v.getLast()));
+                    System.out.println("[shadershots] " + timings.getLast());
+                });
+                apply(ctx, null, null);
+                Files.write(out.resolve("timings.txt"), timings);
                 return;
             }
             for (String prof : profilesWanted.split(",")) {
