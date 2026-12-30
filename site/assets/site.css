@@ -1022,3 +1022,7 @@ html.locked main { padding-top: var(--nav-h); }
 .folds .doc-sec { border-bottom: 1px solid var(--stroke); } .folds .doc-sec + .doc-sec { margin-top: 0; }
 .folds .doc-sec > h2 { margin: 0; font-size: 21px; } .folds .fold { padding: 4px 0 28px; }
 .folds .fold[hidden] { padding: 0; }
+/* Folded from the first paint, so nothing jumps when site.js adds the buttons. */
+@media (max-width: 760px) {
+  html.js :is([data-page="docs"], [data-page="privacy"]) .faq-layout > .doc:not(.folds) { & .doc-sec { border-bottom: 1px solid var(--stroke); margin-top: 0; } & .doc-sec > h2 { margin: 0; font-size: 21px; min-height: 60px; display: flex; align-items: center; } & .doc-sec > :not(h2) { display: none; } }
+}
