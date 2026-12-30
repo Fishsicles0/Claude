@@ -41,10 +41,6 @@ re: \bnew oshi\.SystemInfo\(\) => oshi.spi.SystemInfoFactory.create()
 @NickHider.java re: Optional<T> visit\( => Optional<T> visitUnbounded(
 @OpenToFriends.java,ChatRequests.java re: \b(a|message)\.visit\( => $1.visitUnbounded(
 @EvadeTitleScreen.java re: !(w|o)\.visible\b => !$1.isVisible()
-@PauseMenu.java re: \b(w|b)\.visible\b => $1.isVisible()
-@PauseMenu.java re: (\.evade\$message\(\)) => $1.stream().findFirst().orElse(null)
-@TooltipMessageAccessor.java re: \bComponent evade => java.util.List<Component> evade
-@TooltipMessageAccessor.java re: "message" => "messages"
 @AutoReconnect.java re: cancel\.visible = now\.visible = show; => cancel.setVisible(show); now.setVisible(show);
 @ServerHud.java re: textures\.register\(ICON_ID, texture\) => net.evadeclient.render.tex.DynamicTexture.register(textures, ICON_ID, texture)
 @BetterTooltips.java re: dye\.getTextureDiffuseColor\(\) => net.evadeclient.util.DyeColors.diffuse(dye)
@@ -107,5 +103,9 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @AmbientScan.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(x >> 2, y >> 2, z >> 2\) => level.getBiome(x, y, z)
 @TitleButton.java re: \bvisible = source\.visible; => setVisible(source.isVisible());
 @FasterCraft.java re: m\.button\.visible = m\.isEnabled\(\); => m.button.setVisible(m.isEnabled());
+@PauseMenu.java re: \b(b|w)\.visible\b => $1.isVisible()
+@PauseMenu.java re: b\.tip\(\(\(TooltipMessageAccessor\) t\)\.evade\$message\(\)\); => { var said = ((TooltipMessageAccessor) t).evade\$message(); if (!said.isEmpty()) b.tip(said.get(0)); }
+@TooltipMessageAccessor.java re: "message" => "messages"
+@TooltipMessageAccessor.java re: Component evade\$message\(\); => java.util.List<Component> evade\$message();
 @WorkSkipTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(p\.getX\(\) >> 2, p\.getY\(\) >> 2, p\.getZ\(\) >> 2\) => level.getBiome(p)
 @FuzzTest.java re: new KeyEvent\(KEYS => net.evadeclient.gametest.TestKeys.event(KEYS

@@ -56,6 +56,9 @@ public final class ProfilesPage {
     /** Tests: the next Profiles page drawn opens comparing with this profile. */
     public static String compareNext;
 
+    /** The name field never gets narrower than this. */
+    private static final int FIELD_MIN = 96;
+
     /** Open (or close) the settings history; for the menu and tests. */
     public void showHistory(boolean on) {
         // Most changes are saved when the menu closes: save now so the ones made since it opened are listed too.
@@ -102,8 +105,6 @@ public final class ProfilesPage {
                 Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
 
         // Header: title and count, then the name field, Import and Create.
-        k.textCentredY("Loadout Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
-        Badge.draw(k, cx + k.width("Loadout Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         int right = host.headerRight();
         int cwid = Button.width(k, "Create", Button.Size.MD, "plus", false);
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
@@ -112,12 +113,20 @@ public final class ProfilesPage {
             profiles.importAny(Minecraft.getInstance().keyboardHandler.getClipboard());
         });
         k.tooltip("import", "Import a loadout code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
-        int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false);
-        Button.draw(k, "prof#history", right - cwid - 6 - iw - 6 - hw, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
+        // On a small window the name field shrinks first, then History keeps only its clock, then the title shortens.
+        int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false), titleW = k.width("Loadout Profiles", Role.HEADLINE);
+        int room = right - cwid - 6 - iw - 6 - 6 - (cx + titleW + 10 + Badge.width(k, String.valueOf(list.size())) + 14);
+        boolean clockOnly = room - hw < FIELD_MIN;
+        if (clockOnly) hw = 24;
+        int fw = Math.max(FIELD_MIN, Math.min(200, room - hw)), hx = right - cwid - 6 - iw - 6 - hw, fx = hx - 6 - fw;
+        if (clockOnly) Button.icon(k, "prof#history", hx, top + 4, hw, "hub:clock", null, true, () -> showHistory(true));
+        else Button.draw(k, "prof#history", hx, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
         k.tooltip("prof#history", "Settings history", "Every change you made, with Undo, and how this profile was at the start of each day",
-                right - cwid - 6 - iw - 6 - hw, top + 4, right - cwid - 6 - iw - 6, top + 28);
-        int fw = 200;
-        SearchField.draw(k, FIELD, right - cwid - iw - hw - 18 - fw, top + 4, fw, "New profile name…", null, false);
+                hx, top + 4, hx + hw, top + 28);
+        SearchField.draw(k, FIELD, fx, top + 4, fw, "New profile name…", null, false);
+        String title = k.ellipsize("Loadout Profiles", Role.HEADLINE, Math.max(40, fx - 14 - Badge.width(k, String.valueOf(list.size())) - 10 - cx));
+        k.textCentredY(title, cx, top + 16, Tokens.N950, Role.HEADLINE);
+        Badge.draw(k, cx + k.width(title, Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 

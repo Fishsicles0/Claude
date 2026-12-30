@@ -102,10 +102,18 @@ public abstract class ChatHudV25Mixin {
     }
 
     /** The screen lines a message was wrapped into: the first one carries the head. */
+    //#if MC12110
+    //$$ @WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"))
+    //$$ private List<FormattedCharSequence> evade$rows(net.minecraft.network.chat.FormattedText text, int width, Font tr, Operation<List<FormattedCharSequence>> original,
+    //$$                                                @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) GuiMessage line) {
+    //$$     List<FormattedCharSequence> rows = original.call(text, width, tr);
+    //#else
     @WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
     private List<FormattedCharSequence> evade$rows(GuiMessage line, Font tr, int width, Operation<List<FormattedCharSequence>> original) {
         List<FormattedCharSequence> rows = original.call(line, tr, width);
+    //#endif
         try {
             ChatLines.rows(line, rows);
         } catch (RuntimeException e) {

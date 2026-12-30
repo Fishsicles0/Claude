@@ -1,0 +1,4 @@
+// The preprocessor is shared with the Minecraft 26.3 build.
+plugins { id 'groovy' }
+repositories { mavenCentral() }
+sourceSets { main { groovy.srcDir '../../26.3/buildSrc/src/main/groovy' } }
