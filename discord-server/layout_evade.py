@@ -77,7 +77,7 @@ ROLES = [
     {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
-    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opens 🎮︱server-chat only
+    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
 ]
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
@@ -212,10 +212,9 @@ CATEGORIES = [
     {"key": "management", "name": "👑 Management", "perms": ADMIN_ONLY, "channels": [
         {"key": "admin-chat", "emoji": "👑", "name": "admin-chat"},
         {"key": "server-chat", "emoji": "🎮", "name": "server-chat",
-         "perms": {**_HIDE, "admin": {"view_channel": False},   # Founder/Owner, plus the Server Chat role
-                   "server-chat": {"view_channel": True, "send_messages": True, "read_message_history": True,
-                                   "embed_links": True, "attach_files": True, "add_reactions": True}},
-         "topic": "Evade Network game chat, linked both ways by DiscordSRV. Owner only."},
+         "perms": {**_HIDE, "admin": {"view_channel": False},   # Founder/Owner only
+                   "server-chat": {"view_channel": False}},
+         "topic": "Old Evade Network game chat, hidden since Dec 30, 2026. The Evade Network Discord has its own."},
         {"key": "server-changelog", "emoji": "🛠️", "name": "server-changelog",
          "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
          "topic": "Evade Network server changes: plugins, configs, restarts. Owner only."},
