@@ -77,6 +77,10 @@ final class DesignTest {
         answer(ctx);
         ctx.waitTicks(60);
         shot(ctx, "title");
+        ctx.setScreen(() -> new net.evadeclient.gui.AccountScreen(null, () -> net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.client.Minecraft.getInstance().getUser().getProfileId())));
+        ctx.waitTicks(20);
+        shot(ctx, "account");
+        ctx.setScreen(net.evadeclient.gui.EvadeTitleScreen::new);
         for (int[] s : new int[][]{{1280, 720, 2}, {1366, 768, 3}, {2560, 1440, 2}, {3840, 2160, 4}, {854, 480, 1}, {900, 1400, 2}}) {
             size(ctx, s[0], s[1], s[2]);
             answer(ctx);
@@ -321,6 +325,32 @@ final class DesignTest {
             ctx.runOnClient(c -> ((EvadeMenu) c.screen).performanceTab(false));
             click(ctx, "nav:Profiles");
             shot(ctx, "menu-profiles");
+            // Ready-made profiles: made once with their mods, then switched to; the profile you had is unchanged.
+            String mine = ctx.computeOnClient(c -> EvadeClient.profiles.active());
+            var starters = net.evadeclient.gui.FirstRun.STARTERS;
+            var perfType = net.evadeclient.module.mods.Performance.class;
+            String mode = ctx.computeOnClient(c -> EvadeClient.modules.get(perfType).fpsMode.get());
+            try {
+                for (var st : starters) {
+                    boolean ok = ctx.computeOnClient(c -> net.evadeclient.gui.FirstRun.use(st) && EvadeClient.profiles.active().equals(st.profile())
+                            && st.style().mods().stream().allMatch(m -> EvadeClient.modules.get(m).isEnabled())
+                            && (st.fpsMode().isEmpty() || EvadeClient.modules.get(perfType).fpsMode.is(st.fpsMode())));
+                    check(ok, "Profiles: one click sets up " + st.label());
+                    ctx.runOnClient(c -> EvadeClient.profiles.switchTo(mine));
+                    check(ctx.computeOnClient(c -> EvadeClient.profiles.active().equals(mine) && EvadeClient.modules.get(perfType).fpsMode.is(mode)), "Profiles: going back from " + st.label() + " brings yours back");
+                }
+                ctx.waitTicks(6);
+                shot(ctx, "menu-profiles-made");
+            } finally {
+                ctx.runOnClient(c -> { EvadeClient.profiles.switchTo(mine); for (var st : starters) EvadeClient.profiles.delete(st.profile()); });
+            }
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(4);
+            int everything = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
+            click(ctx, "nav:PvP");
+            int fighting = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
+            check(fighting >= 20 && fighting < everything / 2, "Menu: the PvP tab lists the mods people fight with (" + fighting + " of " + everything + ")");
+            shot(ctx, "menu-pvp");
 
             for (String style : new String[]{"List", "Compact"}) {
                 ctx.runOnClient(c -> { EvadeMenu.openAllForTest(); cs().guiStyle.set(style); });
@@ -452,6 +482,22 @@ final class DesignTest {
             ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
             ctx.waitTicks(30);
             shot(ctx, "editor");
+            // Live data instead of samples: widgets with nothing to show keep a plate to grab; then both looks, undone in one step.
+            ctx.runOnClient(c -> net.evadeclient.gui.HudEditorScreen.sampleData(false));
+            ctx.waitTicks(10);
+            shot(ctx, "editor-live");
+            ctx.runOnClient(c -> net.evadeclient.gui.HudEditorScreen.sampleData(true));
+            String looks = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
+            for (boolean cards : new boolean[]{false, true}) {
+                ctx.runOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).applyLook(cards));
+                ctx.waitTicks(10);
+                check(ctx.computeOnClient(c -> EvadeClient.modules.hudElements().stream().allMatch(e -> e.locked.get() || e.background.get() == cards && (!cards || e.backgroundStyle.is("Glass")))),
+                        "HUD editor: " + (cards ? "glass cards" : "text only") + " reaches every widget");
+                ctx.runOnClient(c -> c.getToastManager().clear());
+                shot(ctx, "editor-" + (cards ? "cards" : "text"));
+                ctx.runOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).undo());
+                check(ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot()).equals(looks), "HUD editor: one undo brings every widget's look back");
+            }
             // Mid-drag, caught by the centre line; then beside Armor HUD's edge.
             var type = net.evadeclient.module.hud.KeystrokesHud.class;
             int[] b = box(ctx, type);
@@ -531,6 +577,15 @@ final class DesignTest {
             check(sky > 0.4f, "HUD: a noon sky reads as bright (" + sky + ")");
             int bright = ctx.computeOnClient(c -> fps.lightStep());
             shot(ctx, "hud-sky");
+            // A key and a click on their way down: the ripple spreads, then fades.
+            var held = List.of(ctx.computeOnClient(c -> c.options.keyJump), ctx.computeOnClient(c -> c.options.keyUp));
+            for (int i = 0; i < 3; i++) {
+                ctx.runOnClient(c -> held.forEach(k -> k.setDown(true)));
+                if (i > 0) ctx.waitTicks(i * 2);
+                shot(ctx, "hud-ripple-" + i);
+                ctx.runOnClient(c -> held.forEach(k -> k.setDown(false)));
+                ctx.waitTicks(20);
+            }
             // A player you hit, three blocks ahead.
             server.runCommand("tp @a 0 120 0 0 5");
             ctx.runOnClient(c -> {

@@ -44,7 +44,8 @@ import java.util.Map;
  * The pause menu, in Evade's look: one column down the left with the world or server you're on at its head, so the game
  * stays in view beside it. It is still the game's own pause screen: every button the game or another mod put there is
  * kept, with its action, its greyed-out state and its tooltip, and only drawn and placed by Evade ({@link
- * TitleButton#standIn}). Added to them: Evade Menu, HUD Editor and Wardrobe.
+ * TitleButton#standIn}). Added to them: Evade Menu, HUD Editor, Wardrobe and,
+ * on a server, Switch Server.
  *
  * <p>With Title Screen off, or its Evade Pause Menu setting off, the game's own layout stays and only gets an Evade Menu
  * button in the top-left corner.
@@ -69,6 +70,8 @@ public final class PauseMenu {
             buttons.add(button("HUD Editor", 6, 6, "Move and resize what's on your screen", () -> client.setScreen(new HudEditorScreen(screen))));
             if (net.evadeclient.gui.title.WardrobeTeaser.available())
                 buttons.add(button("Wardrobe", 6, 6, "Capes, wings, hats, bandanas and emotes", () -> client.setScreen(new WardrobeScreen(screen))));
+            if (client.getSingleplayerServer() == null)
+                buttons.add(button("Switch Server", 6, 6, "Your servers, with live ping. You stay here until you join one.", () -> client.setScreen(new ServerBrowserScreen(screen))));
         });
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LAST);
         ScreenEvents.AFTER_INIT.register(LAST, (client, screen, w, h) -> {
@@ -94,8 +97,8 @@ public final class PauseMenu {
     private static final Map<String, String[]> KNOWN = Map.ofEntries(
             Map.entry("menu.returnToGame", new String[]{"0", "play"}),
             Map.entry("Evade Menu", new String[]{"10", "evade"}), Map.entry("menu.options", new String[]{"11", "settings"}),
-            Map.entry("HUD Editor", new String[]{"12", "hud"}), Map.entry("Wardrobe", new String[]{"13", "wardrobe"}),
-            Map.entry("gui.advancements", new String[]{"14", "hub:trophy"}), Map.entry("gui.stats", new String[]{"15", "hub:bars"}),
+            Map.entry("HUD Editor", new String[]{"12", "hud"}), Map.entry("Wardrobe", new String[]{"13", "wardrobe"}), Map.entry("Switch Server", new String[]{"14", "server"}),
+            Map.entry("gui.advancements", new String[]{"15", "hub:trophy"}), Map.entry("gui.stats", new String[]{"15", "hub:bars"}),
             Map.entry("menu.shareToLan", new String[]{"16", "hub:broadcast"}), Map.entry("menu.playerReporting", new String[]{"16", "hub:shield"}),
             Map.entry("menu.server_links", new String[]{"18", "hub:link"}), Map.entry("menu.feedback", new String[]{"18", "hub:chat"}),
             Map.entry("menu.returnToMenu", new String[]{"90", "power"}), Map.entry("menu.disconnect", new String[]{"90", "power"}),

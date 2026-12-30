@@ -79,7 +79,7 @@ public final class ProfilesPage {
         List<String> list = profiles.list();
         String active = profiles.active();
         MenuScroll scroll = host.scroll();
-        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 40, ch);
+        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 18 + starterHeight(k), ch);
         int si = scroll.px();
         k.ctx.enableScissor(cx - 12, cy, cx + cw + 12, cy + ch);
         scroll.push(k.ctx);
@@ -89,7 +89,9 @@ public final class ProfilesPage {
                 if (y + ROW_H < cy || y > cy + ch) continue;
                 row(k, list.get(i), list.get(i).equals(active), list.size(), cx, y, cw);
             }
-            dropZone(k, cx, cy + list.size() * (ROW_H + GAP) - si, cw);
+            int dy = cy + list.size() * (ROW_H + GAP) - si;
+            dropZone(k, cx, dy, cw);
+            starters(k, cx, dy + ROW_H + 18 + 16, cw);
         } finally {
             scroll.pop(k.ctx);
             k.ctx.disableScissor();
@@ -146,6 +148,39 @@ public final class ProfilesPage {
             k.focus(FIELD, true);
         });
         k.tooltip(id, "Click to import a copied code", "With nothing copied, type a name above and press Create", x, y, x + w, y + h);
+    }
+
+    private static final int STARTER_H = 74;
+
+    /** The ready-made section: its gap, its label and one row of cards. */
+    private static int starterHeight(Kit k) { return 16 + 18 + STARTER_H + 8; }
+
+    /** One card for each ready-made profile: a click makes it (or switches to it once it exists). */
+    private void starters(Kit k, int x, int y, int w) {
+        k.textCentredY("Ready-made", x, y + 6, Tokens.N700, Role.LABEL);
+        y += 18;
+        var all = net.evadeclient.gui.FirstRun.STARTERS;
+        int gap = 8, cw = (w - gap * (all.size() - 1)) / all.size();
+        String active = EvadeClient.profiles.active();
+        for (int i = 0; i < all.size(); i++) {
+            var s = all.get(i);
+            int x1 = x + i * (cw + gap), x2 = x1 + cw, y2 = y + STARTER_H;
+            String id = "prof#starter" + i;
+            boolean used = s.profile().equals(active), made = EvadeClient.profiles.exists(s.profile());
+            int st = k.state(id, x1, y, x2, y2, true);
+            float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Paint.surface(k.ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E2.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), 0, Float.NaN);
+            k.textCentredY(host.fit(s.label(), Role.STRONG, cw - 24), x1 + 12, y + 15, Tokens.N950, Role.STRONG);
+            var lines = k.wrap(s.blurb(), Role.SMALL, cw - 24, 2);
+            for (int l = 0; l < Math.min(2, lines.size()); l++) k.textCentredY(lines.get(l), x1 + 12, y + 30 + l * 11, Tokens.N700, Role.SMALL);
+            k.textCentredY(used ? "In use" : made ? "Switch to it" : "Use it", x1 + 12, y + 61, used ? Tokens.N700 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x1, y, x2, y2, Tokens.R_MD, Tokens.FOCUS_RING);
+            k.hit(id, x1, y, x2, y2, () -> {
+                if (s.profile().equals(EvadeClient.profiles.active())) return;
+                if (net.evadeclient.gui.FirstRun.use(s))
+                    net.evadeclient.util.Notifications.push("Loadout profile", net.evadeclient.util.Lang.fmt("{0} is on. Your other profiles are unchanged.", s.label()), true);
+            });
+        }
     }
 
     /** Create a profile from the field (or "Profile N" when it is blank) and switch to it. */

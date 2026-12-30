@@ -27,7 +27,7 @@ public final class Theme {
     public static int ON_ACCENT = 0xFFFFFFFF;
     public static int TEXT = 0xFFF4F4F6;
     /** Text on HUD widgets: light in every theme, because their backing is dark in every theme. */
-    public static int HUD_TEXT = 0xFFF4F5F7;
+    public static int HUD_TEXT = 0xFFFAFAFA;
     public static int TEXT_DIM = 0xFF9B9BA6;
     public static int TEXT_FAINT = 0xFF5E5E69;
     public static int HUD_BG = 0x900A0A0C;
@@ -81,7 +81,7 @@ public final class Theme {
                 surfaces(n[3], n[2], n[5], n[6], n[9], n[4], n[6], n[8]);
                 TEXT = n[15]; TEXT_DIM = n[13]; TEXT_FAINT = n[11]; TEXT_SOFT = n[13]; TEXT_HEADER = n[12];
                 RED_BRIGHT = RED;
-                HUD_BG = 0x9006070A; // the HUD sits over the game: it stays dark
+                HUD_BG = 0x9009090B; // the HUD sits over the game: it stays dark
             }
             case "Classic" -> {
                 // A faithful vanilla skin: #C6C6C6 container chrome with dark text, #8B8B8B slots, every border a
@@ -94,14 +94,14 @@ public final class Theme {
                 square = true;
             }
             default -> {
-                // Modern is the "Obsidian" neutral ramp (Tokens): the same depth as before, tinted slightly cool.
+                // Modern is the "Obsidian" neutral ramp (Tokens): the same depth as before, neutral zinc greys.
                 int[] n = Tokens.OBSIDIAN;
                 surfaces(0xF2000000 | (n[2] & 0xFFFFFF), n[3], n[5], n[6], n[8], n[4], lerpColor(n[5], n[6], 0.5f), lerpColor(n[7], n[8], 0.5f));
-                TEXT = n[15]; TEXT_DIM = lerpColor(n[12], n[13], 0.25f); TEXT_FAINT = n[11];
+                TEXT = n[15]; TEXT_DIM = n[12]; TEXT_FAINT = n[11];
                 TEXT_SOFT = lerpColor(n[12], n[13], 0.6f); TEXT_HEADER = lerpColor(n[11], n[12], 0.4f);
             }
         }
-        HUD_TEXT = square || relLum(TEXT) < 0.4f ? 0xFFF4F5F7 : TEXT;
+        HUD_TEXT = square || relLum(TEXT) < 0.4f ? 0xFFFAFAFA : TEXT;
     }
 
     private static void surfaces(int bg, int sidebar, int card, int cardHover, int border, int input, int control, int controlHover) {
@@ -446,7 +446,7 @@ public final class Theme {
             case "Solid" -> alpha(CARD | 0xFF000000, 0.94f * hudOpacity);
             case "Glass" -> alpha(lerpColor(HUD_BG | 0xFF000000, 0xFFFFFFFF, 0.1f), 0.5f * hudOpacity);
             case "Outline" -> 0;
-            // Obsidian HUD: a fixed obsidian plate (#06070A), so it stays obsidian over a bright sky
+            // Obsidian HUD: a fixed obsidian plate (#09090B), so it stays obsidian over a bright sky
             // instead of turning slate blue; with Adaptive Background it thins out where the world behind it is dark.
             case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], (hudLight < 0f ? 0.90f : hudPlateAlpha(hudLight)) * hudOpacity);
             default -> alpha(HUD_BG, hudOpacity);

@@ -11,7 +11,7 @@ import net.evadeclient.util.Tokens;
  * against the row, CRITIQUE fix 5), an n900 knob and a small "O" glyph. On: an accent track with a light top rim, a
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
- * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
+ * a slower spring, smooth-unioned with the leading one).
  * <p>Both sizes use the accent when on, as in 2.9: the owner preferred red switches to the neutral row switch that
  * reviews 3 and 4 asked for.
  */

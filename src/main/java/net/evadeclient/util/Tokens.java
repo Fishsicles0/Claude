@@ -16,16 +16,16 @@ package net.evadeclient.util;
 public final class Tokens {
     private Tokens() {}
 
-    // ------------------------------------------------------------------ neutrals (Modern = "Obsidian", hue ~228)
+    // ------------------------------------------------------------------ neutrals (Modern = "Obsidian", neutral zinc)
 
     /**
-     * The Obsidian neutral ramp for the Modern theme, darkest first. Three stops carry the brand and match the site:
-     * n100 #06070A is the base (window, page), n200 #0D0F15 cards and panels, n250 #151822 anything you can press
-     * (n300 while it is hovered). The rest are spaced around them.
+     * The Obsidian neutral ramp for the Modern theme, darkest first. Four stops carry the brand:
+     * n100 #09090B is the base (window, page), n200 #121215 cards and panels, n700 #A1A1AA secondary text and n950
+     * #FAFAFA text. n250 is anything you can press (n300 while it is hovered); the rest are spaced around them.
      */
     public static final int[] OBSIDIAN = {
-            0xFF020304, 0xFF040507, 0xFF050609, 0xFF06070A, 0xFF090B10, 0xFF0D0F15, 0xFF151822, 0xFF1C202C,
-            0xFF242938, 0xFF2D3344, 0xFF454B5C, 0xFF646A7A, 0xFF868A98, 0xFFA3A6B2, 0xFFDADDE3, 0xFFF4F5F7};
+            0xFF030304, 0xFF060607, 0xFF070709, 0xFF09090B, 0xFF0D0D10, 0xFF121215, 0xFF19191D, 0xFF202024,
+            0xFF27272B, 0xFF313136, 0xFF4A4A51, 0xFF71717A, 0xFFA1A1AA, 0xFFB4B4BC, 0xFFE4E4E7, 0xFFFAFAFA};
     private static final int[] MIDNIGHT = {
             0xFF03050A, 0xFF060912, 0xFF0A0E19, 0xFF0D1220, 0xFF111726, 0xFF141B2C, 0xFF1A2236, 0xFF1F2840,
             0xFF262F4A, 0xFF2E3854, 0xFF434E6A, 0xFF5F6A86, 0xFF8A93AA, 0xFFB2B9CA, 0xFFD8DCE6, 0xFFF3F5F9};
@@ -222,7 +222,7 @@ public final class Tokens {
         float hc = highContrast ? 2.2f : 1f;
         float glass = reduceTransparency || "Classic".equals(preset) ? 1f : 0.90f; // Classic containers are solid
         E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.24f, 0.08f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
-        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.07f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
+        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.08f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
         E3 = new Elevation("e3", N250, 0.09f, Math.min(0.24f, 0.09f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);
         E4 = new Elevation("e4", Theme.alpha(N300, reduceTransparency ? 1f : 0.96f), 0.12f, Math.min(0.26f, 0.12f * hc), 3, 4, 0.45f, 18, 28, 0.50f, 0);
         E5 = new Elevation("e5", Theme.alpha(N350, reduceTransparency ? 1f : 0.97f), 0.14f, Math.min(0.26f, 0.12f * hc), 4, 6, 0.50f, 32, 48, 0.60f, 0);

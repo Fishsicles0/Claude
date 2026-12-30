@@ -342,13 +342,31 @@ public class HudEditorScreen extends Screen {
             try {
                 for (HudElementModule el : els) {
                     if (!el.isEnabled()) continue;
-                    el.renderScaled(ctx, width, height, true);
+                    el.renderScaled(ctx, width, height, sample);
+                    // Live, with nothing to show right now (no effects, no target): a quiet name plate to grab it by.
+                    if (!sample && el.drewNothing()) placeholder(ctx, el);
                 }
             } finally {
                 net.evadeclient.hud.HudFlow.clear(els);
             }
             hoveredEl = dragging != null ? dragging : overUi || boxing ? null : at(mouseX, mouseY);
         }
+    }
+
+    /**
+     * Sample combat data (clicks, effects, worn armour, a target) in the widgets while you place them, or what they'd
+     * really show this moment. Kept while the game runs.
+     */
+    private static boolean sample = true;
+    public static boolean sampleData() { return sample; }
+    public static void sampleData(boolean on) { sample = on; }
+
+    /** The name of a widget that draws nothing right now, on a faint plate at its place (HUD units). */
+    private void placeholder(GuiGraphics ctx, HudElementModule el) {
+        int x = el.resolveX(width) + el.layoutDx, y = el.resolveY(height) + el.layoutDy;
+        Theme.round(ctx, x, y, x + el.scaledWidth(), y + el.scaledHeight(), Theme.alpha(Tokens.N100, 0.45f), 3);
+        var name = net.minecraft.network.chat.Component.literal(net.evadeclient.hud.HudDraw.trim(el.getName(), Math.max(8, el.scaledWidth() - 6), false));
+        ctx.drawString(font, name, x + (el.scaledWidth() - font.width(name)) / 2, y + (el.scaledHeight() - 8) / 2, Tokens.N700, false);
     }
 
     private boolean overChrome(double gx, double gy) {
@@ -676,6 +694,8 @@ public class HudEditorScreen extends Screen {
                 out.add(new DockItem("stack", "layers", null, "Stack: they move together, one under another", true, false, this::stackSelection));
         }
         out.add(null);
+        out.add(new DockItem("sample", "sword", null, sample ? "Sample combat data on (P)" : "Showing live data. Preview with samples (P)", true, sample,
+                () -> sample = !sample));
         out.add(new DockItem("grid", "grid", null, grid() ? "Grid on (G)" : "Snap to a grid (G)", true, grid(), () -> settings().hudGrid.set(!grid())));
         out.add(new DockItem("help", "help", null, "Shortcuts (?)", true, pop == Pop.HELP, () -> togglePop(Pop.HELP, -1, -1)));
         return out;
@@ -1175,6 +1195,9 @@ public class HudEditorScreen extends Screen {
         List<String[]> rows = new ArrayList<>();
         for (String p : HudLayout.PRESETS) rows.add(new String[]{"preset", p});
         rows.add(null);
+        rows.add(new String[]{"cards", "Every widget: glass card", "layers", null});
+        rows.add(new String[]{"text", "Every widget: text only", "list", null});
+        rows.add(null);
         rows.add(new String[]{"copy", "Copy HUD code", "copy", "Ctrl C"});
         rows.add(new String[]{"paste", "Paste HUD code", "list", "Ctrl V"});
         rows.add(null);
@@ -1214,6 +1237,7 @@ public class HudEditorScreen extends Screen {
                 closePop();
                 switch (r[0]) {
                     case "preset" -> applyPreset(r[1]);
+                    case "cards", "text" -> applyLook(r[0].equals("cards"));
                     case "copy" -> copyCode();
                     case "paste" -> pasteCode();
                     default -> change(() -> {
@@ -1237,7 +1261,7 @@ public class HudEditorScreen extends Screen {
                 {"Arrows", "Nudge 1 (Shift: 10)"}, {"Right-click", "Widget menu, or add one on empty space"},
                 {"Alt-drag", "Move without snapping"}, {"L", "Lock in place"},
                 {"Delete", "Hide"}, {"R", "Reset position"},
-                {"G", "Snap to a grid"}, {"Ctrl Z", "Undo (Ctrl Y redo)"},
+                {"G", "Snap to a grid"}, {"P", "Sample combat data on or off"}, {"Ctrl Z", "Undo (Ctrl Y redo)"},
                 {"Ctrl C", "Copy the HUD as a code"}, {"Ctrl V", "Paste a HUD code"},
                 {"?", "This sheet"},
         };
@@ -1307,6 +1331,18 @@ public class HudEditorScreen extends Screen {
         change(() -> HudLayout.applyPreset(name));
         selection.clear();
         Notifications.push("HUD layout", net.evadeclient.util.Lang.fmt("{0} applied. Ctrl+Z puts yours back.", name), true);
+    }
+
+    /** Every widget as a frosted card, or as bare text with a shadow. One undo step. */
+    public void applyLook(boolean cards) {
+        change(() -> {
+            for (HudElementModule el : EvadeClient.modules.hudElements()) {
+                if (el.locked.get()) continue;
+                el.background.set(cards);
+                if (cards) el.backgroundStyle.set("Glass");
+            }
+        });
+        Notifications.push("HUD look", cards ? "Glass cards on every widget. Ctrl+Z puts yours back." : "Text only on every widget. Ctrl+Z puts yours back.", true);
     }
 
     private void copyCode() {
@@ -1693,6 +1729,7 @@ public class HudEditorScreen extends Screen {
             if (input.isCopy()) { copyCode(); return true; }
             if (input.isPaste()) { pasteCode(); return true; }
             switch (key) {
+                case InputConstants.KEY_P -> { sample = !sample; return true; }
                 case InputConstants.KEY_G -> { settings().hudGrid.set(!grid()); return true; }
                 case InputConstants.KEY_L -> { toggleLock(targets()); return true; }
                 case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> { hide(targets()); return true; }
