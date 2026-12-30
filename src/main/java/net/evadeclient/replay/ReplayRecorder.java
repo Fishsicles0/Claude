@@ -312,7 +312,7 @@ public final class ReplayRecorder {
         meta.world = mc.isLocalServer() && mc.getSingleplayerServer() != null ? mc.getSingleplayerServer().getWorldData().getLevelName() : "";
         // Streamer Mode: the file (and the "Replay saved" toast) is named after the server list name, not the address.
         String shownServer = net.evadeclient.module.misc.StreamerMode.hidesServerAddress() && entry != null
-                && entry.name != null && !entry.name.isBlank() ? entry.name : meta.server;
+                ? net.evadeclient.module.misc.StreamerMode.serverName(entry, "Multiplayer") : meta.server;
         String where = !meta.server.isBlank() ? shownServer : !meta.world.isBlank() ? meta.world : "Replay";
         meta.name = where + " " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm"));
         meta.recordedAt = System.currentTimeMillis();
