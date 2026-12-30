@@ -1,0 +1,15 @@
+{
+ "id": "carousel_hat",
+ "name": "Carousel",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A fairground carousel turning on your head: four painted horses rising and falling under a striped, lit-up canopy.",
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": true
+ }
+}

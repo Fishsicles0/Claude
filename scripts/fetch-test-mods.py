@@ -10,7 +10,7 @@ leave Iris out, so the newest Sodium is tested (Iris pins an exact, older one). 
 pass --latest to try the newest releases instead. Pass --record (after a passing
 full gametest with these mods) to write the exact builds into scripts/tested-mods.json, which the release list
 hands to the launcher so players get those builds. Pass --mc 26.3 for the Minecraft 26.3 build (into
-versions/26.3/libs/test-mods).
+versions/26.3/libs/test-mods), --mc 1.21.10 and older for versions/older/libs/test-mods/<version>.
 
 Tried and left out (benchmarked in the gametest): ScalableLux (more stutter when loading chunks), C2ME (needs
 Java 22; Minecraft 1.21.11 ships Java 21), ModernFix-mVUS (overwrites the same method as Lithium).
@@ -25,6 +25,8 @@ MC = sys.argv[sys.argv.index("--mc") + 1] if "--mc" in sys.argv else "1.21.11"
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 BUILD = MC if os.path.isdir(os.path.join(ROOT, "versions", MC)) else MC.rsplit(".", 1)[0]  # 26.4.1 is built in versions/26.4
 OUT = os.path.join(ROOT, "libs", "test-mods") if MC == "1.21.11" else os.path.join(ROOT, "versions", BUILD, "libs", "test-mods")
+if os.path.isdir(os.path.join(ROOT, "versions", "older", MC)):  # versions below 1.21.11 share one project
+    OUT = os.path.join(ROOT, "versions", "older", "libs", "test-mods", MC)
 Q = "game_versions=%5B%22" + MC + "%22%5D&loaders=%5B%22fabric%22%5D"
 
 

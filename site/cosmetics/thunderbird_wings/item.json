@@ -6,10 +6,10 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
+ "description": "A painted totem shoulder whose feathers are bolts of lightning, striking one after another down the wing.",
  "animation": {
   "frames": 8,
-  "frametime": 2.4,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

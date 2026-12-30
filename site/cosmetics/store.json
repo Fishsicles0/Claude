@@ -260,6 +260,7 @@
     "moonphase_headband",
     "spirit_lantern",
     "blossom_circle",
+    "bonsai_hat",
     "sakura_ribbon",
     "petal_trail",
     "rose_burst",
@@ -433,7 +434,8 @@
     "candy_meteors",
     "heartbeat_blade",
     "candy_cane_blade",
-    "heart_toss"
+    "heart_toss",
+    "carousel_hat"
    ]
   },
   {
@@ -489,6 +491,7 @@
    ],
    "items": [
     "capybara",
+    "hedgehog",
     "scarf_penguin",
     "snowy_owl",
     "ginger_cat",
@@ -533,6 +536,8 @@
     "ember_sprite",
     "honey_bee",
     "firefly_forest_cape",
+    "dreamcatcher",
+    "hedgehog",
     "ember_trail",
     "firework_pop",
     "take_a_seat",
@@ -582,11 +587,11 @@
     "molten_blade"
    ],
    "art": {
-    "hero.jpg": "86a434a6ccfc",
-    "card.jpg": "dad9a67c51c4",
-    "hero.webp": "734324acb417",
-    "hero-800.webp": "5d87d4632168",
-    "card.webp": "dbc8d709dd80"
+    "hero.jpg": "7a2f4b204bf0",
+    "card.jpg": "9c5d415d2f87",
+    "hero.webp": "dfeb3574df58",
+    "hero-800.webp": "adc5f5d47253",
+    "card.webp": "bbb716b00443"
    }
   },
   {
@@ -625,11 +630,11 @@
     "frostbite_edge"
    ],
    "art": {
-    "hero.jpg": "d21ff42196f0",
-    "card.jpg": "059d90e72e98",
-    "hero.webp": "3b899db54025",
-    "hero-800.webp": "361e3a87570c",
-    "card.webp": "fdd6f922852a"
+    "hero.jpg": "70d13f8d1f59",
+    "card.jpg": "d7ea81ddefef",
+    "hero.webp": "646efd04b4e5",
+    "hero-800.webp": "a5ed8014cdfb",
+    "card.webp": "65f026d8013e"
    }
   },
   {
@@ -672,11 +677,11 @@
     "galaxy_blade"
    ],
    "art": {
-    "hero.jpg": "cb1ef2b2b29c",
-    "card.jpg": "9abd8276db0f",
-    "hero.webp": "13a93ff3693b",
-    "hero-800.webp": "f1155917408d",
-    "card.webp": "55d538975bbb"
+    "hero.jpg": "8065f2bf3494",
+    "card.jpg": "126326f418aa",
+    "hero.webp": "82a522fa1974",
+    "hero-800.webp": "86aeb887c32b",
+    "card.webp": "f61c880a9ab4"
    }
   },
   {
@@ -695,11 +700,11 @@
     "sakura_blade"
    ],
    "art": {
-    "hero.jpg": "5e48fc7ba54b",
-    "card.jpg": "d479a085b642",
-    "hero.webp": "5e1b448e550c",
-    "hero-800.webp": "1240e328f9c4",
-    "card.webp": "1bf7263993ef"
+    "hero.jpg": "ab03c509bdc3",
+    "card.jpg": "b5df5cd6cf7f",
+    "hero.webp": "0e9b0adf9e45",
+    "hero-800.webp": "9c065fed83f3",
+    "card.webp": "4f4f1e844368"
    }
   },
   {
@@ -717,11 +722,11 @@
     "tidecaller"
    ],
    "art": {
-    "hero.jpg": "92eab73ac947",
-    "card.jpg": "b191004a7c94",
-    "hero.webp": "ec1e874e8880",
-    "hero-800.webp": "7ebd695d6798",
-    "card.webp": "2a3dc43b32d5"
+    "hero.jpg": "827517379881",
+    "card.jpg": "532d4a10935c",
+    "hero.webp": "1883c9bef307",
+    "hero-800.webp": "a2e605743243",
+    "card.webp": "6acb02100d6b"
    }
   },
   {
@@ -738,11 +743,11 @@
     "storm_blade"
    ],
    "art": {
-    "hero.jpg": "afc72c33fb15",
-    "card.jpg": "c68eaed2fe20",
-    "hero.webp": "f86e1acb12aa",
-    "hero-800.webp": "cacab41593d7",
-    "card.webp": "1c2f0caa9b7b"
+    "hero.jpg": "c4d94e7d19e5",
+    "card.jpg": "374577249217",
+    "hero.webp": "32c246b3cb3c",
+    "hero-800.webp": "8b3e32e77280",
+    "card.webp": "cec2969fc6c7"
    }
   },
   {
@@ -783,11 +788,11 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "1e93fd910ce8",
-    "card.jpg": "efad1eda2646",
-    "hero.webp": "efc41f1e46fa",
-    "hero-800.webp": "a068a6a975e6",
-    "card.webp": "2de7940e4d7b"
+    "hero.jpg": "b308bcd52009",
+    "card.jpg": "7081cf41247c",
+    "hero.webp": "3b75d04ffae0",
+    "hero-800.webp": "ca86d972b6de",
+    "card.webp": "87a0c00690bc"
    }
   },
   {
@@ -805,11 +810,11 @@
     "heartbeat_blade"
    ],
    "art": {
-    "hero.jpg": "bae3e80de5dc",
-    "card.jpg": "a1f04569bffa",
-    "hero.webp": "9a87d48b8c86",
-    "hero-800.webp": "4f8c8a047782",
-    "card.webp": "3133037086bb"
+    "hero.jpg": "a26bd2842120",
+    "card.jpg": "a03fe307be3f",
+    "hero.webp": "b90166682dda",
+    "hero-800.webp": "05aba23995c7",
+    "card.webp": "ee4b16289bb5"
    }
   },
   {
@@ -828,11 +833,11 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "667648c39d6f",
-    "card.jpg": "37ac5c1f2ad4",
-    "hero.webp": "7f823425f757",
-    "hero-800.webp": "6eb6a77eacd7",
-    "card.webp": "fef26afac7e9"
+    "hero.jpg": "6c8e1bd0d14a",
+    "card.jpg": "df570e9d6c18",
+    "hero.webp": "6b85eef6bbf6",
+    "hero-800.webp": "a44b5768abb3",
+    "card.webp": "3a69a611eed6"
    }
   },
   {
@@ -893,11 +898,11 @@
     "cyber_katana"
    ],
    "art": {
-    "hero.jpg": "4619a93f287d",
-    "card.jpg": "6e429787fb7e",
-    "hero.webp": "943d0a70d728",
-    "hero-800.webp": "ef72b91eea0a",
-    "card.webp": "f93ce33beb68"
+    "hero.jpg": "8de2769dc1ad",
+    "card.jpg": "0e081d5fd4de",
+    "hero.webp": "63b72188327d",
+    "hero-800.webp": "b7b4e35673ad",
+    "card.webp": "e8b29e1c7a82"
    }
   }
  ],
@@ -928,7 +933,7 @@
    "name": "Headwear",
    "description": "Crowns, halos, hats and headsets",
    "icon": "flame_crown",
-   "count": 39
+   "count": 41
   },
   {
    "slot": "MASK",
@@ -942,21 +947,21 @@
    "name": "Back",
    "description": "Packs, blades and gear on your back",
    "icon": "neon_keytar",
-   "count": 21
+   "count": 22
   },
   {
    "slot": "PET",
    "name": "Pets",
    "description": "A companion that follows you around",
    "icon": "ember_fox",
-   "count": 24
+   "count": 25
   },
   {
    "slot": "AURA",
    "name": "Auras",
    "description": "Effects that circle your character",
    "icon": "galaxy_swirl",
-   "count": 23
+   "count": 24
   },
   {
    "slot": "TRAIL",
@@ -991,33 +996,33 @@
    "name": "Item skins",
    "description": "New looks for your sword and tools",
    "icon": "galaxy_blade",
-   "count": 25
+   "count": 26
   }
  ],
  "newest": [
-  "moonphase_headband",
-  "corsair_bandana",
-  "cinder_bandana",
-  "grinner_bandana",
-  "push_ups",
-  "take_a_seat",
-  "cartwheel",
-  "chefs_cleaver",
-  "rose_rapier",
-  "maple_whirl",
-  "koi_pond",
-  "scarf_penguin",
-  "snowy_owl",
-  "capybara",
-  "potion_rack",
-  "cat_carrier",
-  "soulfire_skull",
-  "plague_doctor",
-  "snow_globe_hat",
-  "campfire_hat",
-  "ram_horns",
-  "rubber_duck_hat",
-  "tidecaller",
-  "holy_avenger"
+  "shadow_wings",
+  "tidal_wings",
+  "thunderbird_wings",
+  "hologram_wings",
+  "venom_wings",
+  "circuit_wings",
+  "candy_wings",
+  "shadowflame_blade",
+  "aurora_blade",
+  "amethyst_blade",
+  "heartbeat_blade",
+  "matrix_blade",
+  "sakura_blade",
+  "venom_blade",
+  "rainbow_blade",
+  "galaxy_blade",
+  "storm_blade",
+  "molten_blade",
+  "paintbrush",
+  "dragon_circle",
+  "hedgehog",
+  "dreamcatcher",
+  "carousel_hat",
+  "bonsai_hat"
  ]
 }

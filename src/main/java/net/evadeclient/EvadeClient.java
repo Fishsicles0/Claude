@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 
 public class EvadeClient implements ClientModInitializer {
     public static final String NAME = "Evade";
-    public static final String VERSION = "3.9.0";
+    public static final String VERSION = "3.9.1";
     public static final Logger LOG = LoggerFactory.getLogger(NAME);
 
     public static ModuleManager modules;
@@ -96,6 +96,7 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.ServerRules.register();
         // Servers can show waypoints, cooldowns, titles and more to Evade players (evade:api), and learn Evade is there (evade:hello).
         net.evadeclient.api.ServerApi.register();
+        net.evadeclient.serverui.ServerUi.register();
         // WorldEdit Selection: WorldEdit's own worldedit:cui channel.
         net.evadeclient.module.misc.WorldEditSelection.register();
         // Mod Browser: finish removals and updates left over from the last session.

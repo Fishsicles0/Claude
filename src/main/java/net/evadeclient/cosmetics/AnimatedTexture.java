@@ -15,9 +15,10 @@ import java.util.List;
 
 /**
  * A cosmetic texture that may be a vertical strip of animation frames (item.json {@code animation}, see
- * site-src/cosmetics/README.md). The strip stays on the CPU; the GPU only holds one frame-sized texture per item,
- * shared by every wearer, and it is written again only when what is shown changes: a new frame, or (with
- * {@code interpolate}) the next of a few blend steps between two frames. A still texture is uploaded once and never
+ * site-src/cosmetics/README.md). Every wearer shares one frame-sized texture per item, and it is written again only when
+ * what is shown changes: a new frame, or (with {@code interpolate}) the next of a few blend steps between two frames.
+ * The strip lives on the graphics card and is blended there ({@link FrameBlender}); until the game's shaders are loaded,
+ * and on versions without it, the frame is blended here and uploaded. A still texture is uploaded once and never
  * touched again. All items run on one clock, so everyone wearing an item sees the same frame.
  */
 public final class AnimatedTexture {
@@ -66,10 +67,17 @@ public final class AnimatedTexture {
     public final Identifier id;
     public final int frameW, frameH, frames;
     private final Spec spec;
-    private final int[] strip;                  // the frames as raw pixels (null for a still texture: the GPU copy is all there is)
+    private int[] strip;                  // the frames as raw pixels (null for a still texture: the GPU copy is all there is)
     private int[] blend;                         // scratch for a blended frame
-    private final DynamicTexture tex;
+    private DynamicTexture tex;                  // null once the graphics card does the blending
+    //#if MC26
+    //#else
+    private FrameBlender gpu;
+    //#endif
+    private final String name;
     private int shownKey = -1;
+    /** Past its first frame (made while loading): being drawn, so worth its place on the graphics card. */
+    private boolean onScreen;
     private long lastFrameNo = -1;
     /** Uploads since load (tests and the profiler read this). */
     public int uploads;
@@ -112,6 +120,7 @@ public final class AnimatedTexture {
             int fh = h / n;
             if (spec != null && n > 1 && aspect > 0 && Math.abs(fh - w * aspect) > 0.51f)
                 throw new IOException("frame is " + w + "x" + fh + ", the model's UV space wants " + w + "x" + Math.round(w * aspect));
+            this.name = name;
             this.partialAlpha = pic.partialAlpha();
             this.id = id;
             this.frameW = w;
@@ -136,8 +145,15 @@ public final class AnimatedTexture {
         }
     }
 
-    /** Main and graphics memory it takes: the strip, the frame on the CPU and its GPU copy. */
-    long bytes() { return 4L * (strip == null ? 0 : strip.length) + 8L * frameW * frameH; }
+    /** Main and graphics memory it takes: the strip (on either side), the frame on the CPU and its GPU copy. */
+    long bytes() {
+        boolean strips = strip != null;
+        //#if MC26
+        //#else
+        strips |= gpu != null;
+        //#endif
+        return (strips ? 4L * frameW * frameH * frames : 0) + 8L * frameW * frameH;
+    }
 
     public boolean animated() { return spec != null; }
     /** Blends between its frames (so a few frames still move smoothly). */
@@ -161,6 +177,19 @@ public final class AnimatedTexture {
      * with null, which puts the art back. Render thread.
      */
     public void overrideForTest(int[] argb) {
+        //#if MC26
+        //#else
+        if (gpu != null) {
+            if (argb != null) {
+                if (argb.length != frameW * frameH) throw new IllegalArgumentException("override is not one frame");
+                gpu.showForTest(argb);
+            }
+            override = argb;
+            shownKey = -1;
+            lastFrameNo = -1;
+            return;
+        }
+        //#endif
         NativeImage dst = tex.getPixels();
         if (dst == null) return;
         if (argb != null) {
@@ -192,8 +221,17 @@ public final class AnimatedTexture {
      * Brings the GPU copy up to date for now; costs nothing unless the visible frame (or blend step) changed. Call it
      * before drawing; many calls in one frame are free.
      */
-    public void update() {
+    public void update() { update(0L); }
+
+    private long movedAt;
+
+    /**
+     * Same, but only once {@code restNanos} have passed since it last moved. Moving a large texture is the dearest thing
+     * a cosmetic does, so players further off ask less often; anyone close asks every frame and keeps it smooth.
+     */
+    public void update(long restNanos) {
         if (spec == null || override != null) return;
+        if (restNanos > 0 && Util.getNanos() - movedAt < restNanos) return;
         long frameNo = renderFrame();
         if (frameNo == lastFrameNo) return;
         lastFrameNo = frameNo;
@@ -219,8 +257,13 @@ public final class AnimatedTexture {
         int key = (a * MAX_FRAMES + b) * 16 + step;
         if (key == shownKey) return;
         shownKey = key;
+        onScreen = true;
         shownFrame = a;
+        long t0 = System.nanoTime();
         copyFrame(a, b, step / (float) steps);
+        movedAt = Util.getNanos();
+        CosmeticsPerf.textureNanos += System.nanoTime() - t0;
+        CosmeticsPerf.textureUploads++;
     }
 
     /**
@@ -229,6 +272,24 @@ public final class AnimatedTexture {
      * slow enough to cost real frame rate with many animated items on screen).
      */
     private void copyFrame(int a, int b, float f) {
+        //#if MC26
+        //#else
+        if (gpu == null && tex != null && strip != null && onScreen && FrameBlender.ready(frameH * frames)) {
+            gpu = new FrameBlender(name, strip, frameW, frameH, frames);
+            gpu.show(a, b, f);
+            Minecraft.getInstance().getTextureManager().register(id, gpu);   // closes the uploaded one it replaces
+            tex = null;
+            strip = null;
+            blend = null;
+            uploads++;
+            return;
+        }
+        if (gpu != null) {
+            gpu.show(a, b, f);
+            uploads++;
+            return;
+        }
+        //#endif
         NativeImage dst = tex.getPixels();
         if (dst == null || strip == null) return;
         int n = frameW * frameH, oa = a * n, ob = b * n;

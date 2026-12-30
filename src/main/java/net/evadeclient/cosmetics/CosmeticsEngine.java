@@ -72,6 +72,7 @@ public final class CosmeticsEngine {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> c.execute(() -> {
             PlayerCosmetics.clear();
+            CosmeticSync.forget();
             Emotes.stop();
             CosmeticFx.clear();
             DATA.clear();
@@ -84,6 +85,9 @@ public final class CosmeticsEngine {
 
     /** Cosmetics may show at all: the module is on (the server rule switches it off). */
     public static boolean allowed() { return module != null && module.isEnabled(); }
+
+    /** Cape Motion is on Cloth. */
+    static boolean clothCapes() { return module != null && module.capeMotion.is("Cloth"); }
 
     private static volatile long lastCatalog;
 
@@ -135,10 +139,11 @@ public final class CosmeticsEngine {
         Loadout l = self ? Wardrobe.renderLoadout() : PlayerCosmetics.get(p.getUUID());
         if (l == null || l.isEmpty()) return null;
         float alpha = 1f;
+        double dist = 0;
         if (!self) {
             Entity cam = mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
             double max = module.distance.get();
-            double dist = cam == null ? 0 : Math.sqrt(cam.distanceToSqr(p));
+            dist = cam == null ? 0 : Math.sqrt(cam.distanceToSqr(p));
             if (dist > max) return null;
             alpha = (float) Math.min(1, (max - dist) / Math.max(1, max * 0.15));
         }
@@ -147,10 +152,14 @@ public final class CosmeticsEngine {
         d.alpha = alpha;
         d.self = self;
         d.hidden = 0;
-        d.time = s.ageInTicks / 20f;
+        d.lod = self ? CosmeticLod.FULL : CosmeticLod.of(d.lod, dist, wearers());
+        if (d.lod != CosmeticLod.FROZEN) d.time = s.ageInTicks / 20f;
         if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
+        // near the end of Render Distance cosmetics fade out: a plain elytra then, never a see-through one
+        d.capeElytra = module.capeOnElytra.get() && alpha >= 1 && d.shows(Slot.CAPE) && CapeElytra.worn(s)
+                && CapeElytra.wings(CosmeticsCatalog.get(l.get(Slot.CAPE).id())) != null;
         if (s.chestEquipment.has(DataComponents.GLIDER)) d.hide(Slot.CAPE).hide(Slot.WINGS).hide(Slot.BACK);
-        d.emote = self ? Emotes.current() : null;
+        d.emote = self ? Emotes.current() : d.lod == CosmeticLod.FROZEN ? null : CosmeticSync.emoteOf(p);
         net.minecraft.world.item.equipment.Equippable eq = s.chestEquipment.get(DataComponents.EQUIPPABLE);
         d.chestArmour = eq != null && eq.slot() == net.minecraft.world.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
                 && !s.chestEquipment.has(DataComponents.GLIDER);
@@ -172,9 +181,30 @@ public final class CosmeticsEngine {
             } else if (d.chestArmour) d.hide(Slot.OUTFIT);
         }
         Loadout.Worn capeWorn = l.get(Slot.CAPE) != null ? l.get(Slot.CAPE) : l.get(Slot.BACK);
-        CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
+        if (d.lod.steps(d)) CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
         return d;
     }
+
+    // Players extracted with cosmetics in the last whole frame: the crowd CosmeticLod works from.
+    private static int crowdNow, crowdLast;
+
+    private static int wearers() {
+        crowdNow++;
+        return crowdLast;
+    }
+
+    /** After every rendered frame. */
+    public static void frameEnd() {
+        crowdLast = crowdNow;
+        crowdNow = 0;
+        frames++;
+        CosmeticLod.frameEnd();
+    }
+
+    private static long frames;
+
+    /** Frames rendered since launch (tests). */
+    public static long frames() { return frames; }
 
     /** Empty for a worn armour piece (it has an equipment model), the stack itself for anything else. */
     private static net.minecraft.world.item.ItemStack armourOrKeep(net.minecraft.world.item.ItemStack st) {
@@ -185,6 +215,13 @@ public final class CosmeticsEngine {
 
     /** The latest per-frame data for a player (tests: motion state), or null. */
     public static RenderData dataFor(UUID player) { return DATA.get(player); }
+
+    /** Whether this player's elytra is drawn with their cape's art, in place of the game's. */
+    public static boolean drawsElytra(net.minecraft.client.renderer.entity.state.EntityRenderState s) {
+        if (!(s instanceof AvatarRenderState a)) return false;
+        RenderData d = data(a);
+        return d != null && d.capeElytra;
+    }
 
     public static RenderData data(AvatarRenderState s) {
         return ((FabricRenderState) s).getData(KEY);
@@ -200,7 +237,7 @@ public final class CosmeticsEngine {
             if (d == null) return;
             long t0 = System.nanoTime();
             try {
-                CosmeticDraw.player(d, getParentModel(), s, m, new CosmeticDraw.QueueSink(q), light);
+                CosmeticDraw.player(d, getParentModel(), s, m, CosmeticDraw.queue(q), light);
                 CosmeticsPerf.drew();
             } catch (RuntimeException e) {
                 EvadeClient.LOG.warn("Cosmetics: draw failed", e);

@@ -11,6 +11,9 @@ public final class CosmeticsPerf {
 
     static void drew() { drawn++; }
 
+    /** Of that, time spent moving animated textures to their next frame (shared by everyone wearing the item). */
+    public static long textureNanos, textureUploads;
+
     /** Emissive (glow layer) parts drawn since launch (tests). */
     public static long glowParts;
 

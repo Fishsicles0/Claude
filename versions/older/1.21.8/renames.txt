@@ -120,7 +120,7 @@ re: mc\.disconnectFromWorld\( => net.evadeclient.older.Worlds.leave(mc,
 re: mc\.level\.getRespawnData\(\)\.globalPos\(\) => GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, mc.level.getSharedSpawnPos())
 @ServerBrowserScreen.java re: new EditServerScreen\(this, Component\.translatable\("[\w.]+"\), => new EditServerScreen(this,
 re: new ChatScreen\((.*), false\) => new ChatScreen($1)
-re: (\w+(?:\.icon)?)\.isClosed\(\) => ((net.evadeclient.mixin.FaviconClosedAccessor) $1).evade\$closed()
+re: ((?:\w+\.)?icon)\.isClosed\(\) => ((net.evadeclient.mixin.FaviconClosedAccessor) $1).evade\$closed()
 @Performance.java re: state\.appearsGlowing\(\) => state.appearsGlowing
 @Performance.java re: sounds\.updateSourceVolume\(SoundSource\.MASTER\) => sounds.updateSourceVolume(SoundSource.MASTER, net.minecraft.client.Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER))
 @Performance.java re: import net\.minecraft\.world\.entity\.decoration\.Mannequin; => ""
@@ -167,7 +167,7 @@ re: \bsender\.id\(\) => sender.getId()
 @PlayerCards.java re: p\.id\(\) == null \|\| p\.name\(\) == null \|\| p\.name\(\)\.isBlank\(\) \|\| isYou\(p\.id\(\)\) => p.getId() == null || p.getName() == null || p.getName().isBlank() || isYou(p.getId())
 @PlayerCards.java re: new Player\(p\.id\(\), p\.name\(\)\) => new Player(p.getId(), p.getName())
 @NickHider.java re: see\(p\.id\(\), p\.name\(\)\) => see(p.getId(), p.getName())
-"SignTextDistanceMixin", -> "SignTextDistanceMixin", "BlockCrackMixin", "FaviconClosedAccessor",
+"SignTextDistanceMixin", -> "SignTextDistanceMixin", "BlockCrackMixin", "FaviconClosedAccessor", "ChunkQueueCountMixin",
 
 # ---- mixin targets that moved or lost an argument
 @InGameOverlayRendererMixin.java re: MultiBufferSource consumers, TextureAtlasSprite sprite, => MultiBufferSource consumers,
@@ -195,3 +195,19 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @TitleScreenTest.java re: \b(last|w)\.onPress\(new net\.evadeclient\.older\.KeyEvent\(.*?\)\) => $1.onPress()
 @FlightTest.java re: net\.fabricmc\.fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents => net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
 @FlightTest.java re: \.START_MAIN\.register => .START.register
+
+# ---- server menus (3.9.1): light, shadow and outline aren't part of an entity's state here
+@Doll.java re: state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ; // not part of the state here
+@CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
+@ServerUiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
+@OldServerLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false));
+
+# ---- full-screen passes are a quad with vertices (there is no "screenquad" shader yet), as the game's own ones
+@ScreenPass.java re: core/screenquad => core/blit_screen
+@ScreenPass.java re: DefaultVertexFormat\.EMPTY, VertexFormat\.Mode\.TRIANGLES => DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS
+@ScreenPass.java re: pass\.draw\(0, 3\); => var quad = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS); pass.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer()); pass.setIndexBuffer(quad.getBuffer(6), quad.type()); pass.drawIndexed(0, 0, 6, 1);
+
+# ---- a font keeps its own pages (there is no GlyphStitcher yet)
+@FontPagesMixin.java re: \bGlyphStitcher\b => FontSet
+@FontPagesMixin.java re: ResourceLocation texturePrefix => ResourceLocation name
+@FontPagesMixin.java re: texturePrefix\.getNamespace => name.getNamespace

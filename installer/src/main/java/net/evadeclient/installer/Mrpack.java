@@ -91,7 +91,7 @@ final class Mrpack {
         else if (idx.has("formatVersion") && idx.get("formatVersion").getAsInt() != 1) problem = "This modpack uses a newer .mrpack format than Evade understands.";
         else if (!GameVersions.supported(mc))
             problem = "This modpack is for Minecraft " + (mc == null ? "an unknown version" : mc) + ". Evade Client runs on "
-                    + GameVersions.ALL.stream().map(GameVersions.Version::id).collect(java.util.stream.Collectors.joining(" and ")) + " only, so it can't be imported.";
+                    + GameVersions.ALL.stream().map(GameVersions.Version::id).collect(java.util.stream.Collectors.joining(", ")) + " only, so it can't be imported.";
         else if (!"fabric-loader".equals(loader))
             problem = "This modpack uses " + (loader == null ? "no mod loader" : loaderName(loader)) + ". Evade Client runs on Fabric, so it can't be imported.";
         return new Info(name == null || name.isBlank() ? "Modpack" : name.strip(), version, summary, mc, loader, loaderVersion, files, problem);

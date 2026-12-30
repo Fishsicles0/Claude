@@ -24,6 +24,14 @@ if (tabs.length) {
       e.preventDefault(); pick(tabs[(to + tabs.length) % tabs.length].id.slice(4), true);
     });
   });
+  // Once a download starts: what the visitor may meet next on that system.
+  const after = one("#after");
+  if (after) all(".dl-os .os-btn").forEach(b => b.addEventListener("click", () => {
+    const os = b.closest(".dl-os").dataset.os;
+    all("[data-for]", after).forEach(li => { li.hidden = !li.dataset.for.split(" ").includes(os); });
+    after.hidden = false;
+    after.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }));
 }
 
 const form = one("#logFind"); if (!form) return;

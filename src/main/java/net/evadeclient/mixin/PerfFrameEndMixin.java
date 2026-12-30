@@ -19,6 +19,7 @@ public abstract class PerfFrameEndMixin {
     @Inject(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At("RETURN"))
     private void evade$perfFrameEnd(DeltaTracker counter, boolean tick, CallbackInfo ci) {
     //#endif
+        net.evadeclient.cosmetics.CosmeticsEngine.frameEnd();
         HudToggle.onFrameEnd(Minecraft.getInstance().getMainRenderTarget());
     }
 }

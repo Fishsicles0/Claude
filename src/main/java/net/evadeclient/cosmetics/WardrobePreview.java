@@ -37,7 +37,7 @@ public final class WardrobePreview {
     private WardrobePreview() {}
 
     public record State(PlayerModel model, Identifier skin, AvatarRenderState player, RenderData data,
-                        float yaw, float pitch, int x0, int y0, int x1, int y1, float scale, float lift,
+                        float yaw, float pitch, int x0, int y0, int x1, int y1, float scale, float lift, int above, int below,
                         @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {}
 
     /** Adds the preview to the frame. {@code time} drives animations (seconds). */
@@ -47,12 +47,34 @@ public final class WardrobePreview {
     }
 
     /**
+     * Adds the preview as {@code view} sees it: its angle, zoom, light and pose. The figure is sized to stand in
+     * (x1, y1)-(x2, y2); the picture itself reaches {@code above} and {@code below} further (and {@code beside} each
+     * way), so a figure seen up close runs to the edges of its stage instead of being cut at its own box.
+     */
+    public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, StudioView view, float pitch, float time,
+                            int x1, int y1, int x2, int y2, int beside, int above, int below) {
+        draw(ctx, loadout, emote, view.yawNow(), pitch, time, x1, y1, x2, y2, view.zoom(), view.liftNow(), null, view, beside, above, below);
+    }
+
+    /** Adds the preview as {@code view} sees it: its angle, zoom, light and pose. */
+    public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, StudioView view, float pitch, float time,
+                            int x1, int y1, int x2, int y2, @Nullable ScreenRectangle scissor) {
+        draw(ctx, loadout, emote, view.yawNow(), pitch, time, x1, y1, x2, y2, view.zoom(), view.liftNow(), scissor, view, 0, 0, 0);
+    }
+
+    /**
      * Adds the preview framed like a camera: {@code zoom} (1 = the whole figure with its headroom) and {@code lift}
      * (blocks the figure moves down, bringing a point above the middle, such as the head, to the centre), clipped to
      * {@code scissor} (screen GUI px) when it sits in a scrolling grid.
      */
     public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
                             int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor) {
+        draw(ctx, loadout, emote, yaw, pitch, time, x1, y1, x2, y2, zoom, lift, scissor, null, 0, 0, 0);
+    }
+
+    private static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
+                             int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor, @Nullable StudioView view,
+                             int beside, int above, int below) {
         Minecraft mc = Minecraft.getInstance();
         PlayerSkin skin = ownSkin(mc);
         if (wide == null) {
@@ -66,13 +88,15 @@ public final class WardrobePreview {
         d.time = time;
         d.self = true;
         d.emote = emote;
+        if (view != null) view.apply(ps, d);
         ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
         // Fit the player plus what sticks out above the head: tall hats, pets beside/above it, arched wings.
         float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout)) * zoom;
+        x1 -= beside; x2 += beside; y1 -= above; y2 += below;
         ScreenRectangle bounds = PictureInPictureRenderState.getBounds(x1, y1, x2, y2, scissor);
         if (bounds == null) return; // scrolled out of its grid
         ((DrawContextStateAccessor) ctx).evade$state().submitPicturesInPictureState(new State(skin.model() == PlayerModelType.SLIM ? slim : wide,
-                skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, lift, scissor, bounds));
+                skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, lift, above, below, scissor, bounds));
     }
 
     /** Your skin looked up from your signed-in profile (the title screen has no player to ask). */
@@ -131,10 +155,21 @@ public final class WardrobePreview {
             Minecraft mc = Minecraft.getInstance();
             mc.gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             int k = mc.getWindow().getGuiScale();
+            //#if MC26
+            //$$ // The figure is queued here and drawn later, after any model-view change is undone: move its own pose instead.
+            //$$ org.joml.Matrix4f view = new org.joml.Matrix4f();
+            //#else
             Matrix4fStack view = RenderSystem.getModelViewStack();
             view.pushMatrix();
+            //#endif
             float f = st.scale() * k;
-            view.rotateAround(Axis.XP.rotationDegrees(st.pitch()), 0f, f * 1.0625f, 0f);
+            // The figure stands on the picture's bottom edge: lift it by what the picture reaches below its feet, and
+            // tilt it about the same point of its body however far the picture reaches.
+            view.translate(0f, -st.below() * k, 0f);
+            view.rotateAround(Axis.XP.rotationDegrees(st.pitch()), 0f, f * 1.0625f + (st.above() + st.below()) * k, 0f);
+            //#if MC26
+            //$$ m.last().pose().mulLocal(view);
+            //#endif
             m.mulPose(Axis.YP.rotationDegrees(-st.yaw()));
             // Centred: the smaller scale (see headroom) leaves room above the hat or pet and keeps the feet in view.
             m.translate(0f, -1.601f + st.lift(), 0f);
@@ -144,15 +179,18 @@ public final class WardrobePreview {
                 model.setupAnim(st.player());
                 int light = LightTexture.FULL_BRIGHT;
                 //#if MC26
-                //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0);
+                //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | st.data().light, null, 0);
                 //$$ CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.QueueSink(out), light);
                 //#else
-                model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY);
+                model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | st.data().light);
                 CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.BufferSink(bufferSource), light);
                 bufferSource.endBatch();
                 //#endif
             } finally {
+                //#if MC26
+                //#else
                 view.popMatrix();
+                //#endif
                 CosmeticsPerf.add(System.nanoTime() - t0);
             }
         }

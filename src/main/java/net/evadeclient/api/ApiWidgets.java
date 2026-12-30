@@ -2,9 +2,16 @@ package net.evadeclient.api;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.evadeclient.EvadeClient;
+import net.evadeclient.hud.Hud;
+import net.evadeclient.hud.HudDraw;
+import net.evadeclient.module.HudElementModule;
+import net.evadeclient.module.visuals.Scoreboard;
 import net.evadeclient.util.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -97,18 +104,46 @@ public final class ApiWidgets {
         List<Integer> colors = new ArrayList<>();
         for (Balance b : balances.values()) { rows.add(new String[]{b.label(), b.value()}); colors.add(b.color()); }
         for (Timer t : timers.values()) { rows.add(new String[]{t.label(), clock(t.seconds(now))}); colors.add(t.color()); }
+        var font = HudElementModule.hudFont(ctx);
         int w = 0;
-        for (String[] r : rows) w = Math.max(w, mc.font.width(r[0]) + (r[0].isEmpty() ? 0 : 8) + mc.font.width(r[1]));
-        int x2 = ctx.guiWidth() - 6, x1 = x2 - w - 10;
-        int y = ctx.guiHeight() / 2 - 30 - rows.size() * 6;
-        ctx.fill(x1, y - 4, x2, y + rows.size() * 12 + 2, 0x80000000);
+        for (String[] r : rows) w = Math.max(w, mc.font.width(label(r[0], font)) + (r[0].isEmpty() ? 0 : 10) + HudDraw.numWidth(r[1], true));
+        int h = rows.size() * 12 + 6, x2 = ctx.guiWidth() - 6, x1 = x2 - w - 12;
+        int y = top(ctx.guiHeight(), h, x1);
+        String style = Theme.hudStyle;
+        try {
+            Theme.hudStyle = "Obsidian"; // the look of Evade's own HUD cards
+            HudDraw.panel(ctx, x1, y, x2 - x1, h);
+        } finally {
+            Theme.hudStyle = style;
+        }
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
-            int ty = y + i * 12;
-            if (!r[0].isEmpty()) ctx.drawString(mc.font, r[0], x1 + 5, ty, Theme.TEXT_DIM);
-            ctx.drawString(mc.font, r[1], x2 - 5 - mc.font.width(r[1]), ty, colors.get(i));
+            int ty = y + 5 + i * 12;
+            if (!r[0].isEmpty()) HudDraw.text(ctx, mc.font, label(r[0], font), x1 + 6, ty, 0xFFB4BAC6, false);
+            HudDraw.text(ctx, mc.font, HudDraw.num(r[1], true), x2 - 6 - HudDraw.numWidth(r[1], true), ty, colors.get(i), false);
         }
     }
+
+    private static Component label(String s, Style font) { return Component.literal(s).setStyle(font); }
+
+    /** A little above the middle, or right above (else below) the server's sidebar when that is in the way: it hid them. */
+    private static int top(int screenH, int h, int x1) {
+        int y = Math.max(2, screenH / 2 - 34 - h / 2);
+        var board = EvadeClient.modules == null ? null : EvadeClient.modules.get(Scoreboard.class);
+        int[] o = board == null ? null : board.flowObstacle();
+        lastTop = y;
+        if (o != null) {
+            float k = Hud.scale();
+            int left = Math.round(o[0] * k), top = Math.round(o[1] * k), right = Math.round((o[0] + o[2]) * k), bottom = Math.round((o[1] + o[3]) * k);
+            if (right > x1 && bottom + 4 > y && top - 4 < y + h) lastTop = top - 4 - h >= 2 ? top - 4 - h : bottom + 4;
+        }
+        return lastTop;
+    }
+
+    private static int lastTop;
+
+    /** Where the widgets were last drawn (for tests). */
+    public static int lastTop() { return lastTop; }
 
     static void clear() {
         balances.clear();

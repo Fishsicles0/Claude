@@ -10,6 +10,9 @@ import net.evadeclient.setting.KeySetting;
 public class ClientSettings extends Module {
     public final KeySetting menuKey = add(new KeySetting("Menu Key", InputConstants.KEY_RSHIFT)
             .describe("The key that opens the Evade menu."));
+    public final net.evadeclient.setting.StatusSetting help = add(new net.evadeclient.setting.StatusSetting("Help",
+            () -> "FAQ, Discord, setup", "click: open").onClick(() -> mc.setScreen(new net.evadeclient.gui.HelpScreen(mc.screen)))
+            .describe("Something wrong, or new here? The setup guide again, your keys, FPS Doctor, common questions and our Discord. Also: .support"));
     public final net.evadeclient.setting.ModeSetting guiStyle =
             add(new net.evadeclient.setting.ModeSetting("GUI Style", "Cards", "Cards", "List", "Compact")
                     .describe("How mods are laid out in the Evade menu: cards in two columns, a list, or a compact list."));
@@ -67,6 +70,8 @@ public class ClientSettings extends Module {
             .describe("The glass look of Evade’s menus. Full bends and frosts what is behind the glass; Lite is a lighter tinted glass for slower computers; Off uses solid panels. Auto picks for your computer. Reduce Transparency and High Contrast always turn it off."));
     public final BooleanSetting evadeToasts = add(new BooleanSetting("Evade Toasts", true)
             .describe("Shows the game’s and other mods' pop-up messages (like \"World saved\") in Evade’s toast style."));
+    public final BooleanSetting serverMenus = add(new BooleanSetting("Server Menus", true)
+            .describe("On servers that support it, kits, shops, crates and other chest menus open as Evade screens. Off shows the normal chests."));
     public final BooleanSetting toggleMessages = add(new BooleanSetting("Keybind Messages", true)
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
     public final BooleanSetting toastSounds = add(new BooleanSetting("Notification Sounds", true)

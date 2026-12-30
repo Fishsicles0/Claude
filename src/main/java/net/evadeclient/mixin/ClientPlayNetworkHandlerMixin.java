@@ -76,6 +76,19 @@ public abstract class ClientPlayNetworkHandlerMixin {
         evade$dispatch(packet);
     }
 
+    /** The side you were hit from, as the game's own camera tilt gets it, after vanilla has applied it. */
+    @Inject(method = "handleHurtAnimation", at = @At("TAIL"))
+    private void evade$hurtSide(net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket packet, CallbackInfo ci) {
+        evade$dispatch(packet);
+    }
+
+    /** Knockback on the local player only (the packet is far too common for other entities to pass on). */
+    @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
+    private void evade$knockback(net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && packet.getId() == player.getId()) evade$dispatch(packet);
+    }
+
     /** The local player's health, food and saturation, after vanilla has applied them. */
     @Inject(method = "handleSetHealth", at = @At("TAIL"))
     private void evade$healthUpdate(ClientboundSetHealthPacket packet, CallbackInfo ci) {

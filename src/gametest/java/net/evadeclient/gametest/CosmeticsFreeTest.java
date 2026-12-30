@@ -126,7 +126,8 @@ public final class CosmeticsFreeTest {
         ctx.waitTicks(5);
         long me = count("GET me");
         // the cape picked while the mod was off is sent now, and the answer to that is asked for once
-        check(List.copyOf(CALLS).equals(List.of("GET me", "POST equip", "GET me")),
+        // (plus the catalog, when the last one is over a minute old: a slow machine gets here that late)
+        check(count("GET catalog") <= 1 && CALLS.stream().filter(x -> !x.equals("GET catalog")).toList().equals(List.of("GET me", "POST equip", "GET me")),
                 "Cosmetics: turning the mod on asks for your cosmetics once and saves what you picked meanwhile " + CALLS);
         ctx.waitTicks(60);
         check(count("GET me") == me, "Cosmetics: no timed /me poll while the mod is on " + CALLS);

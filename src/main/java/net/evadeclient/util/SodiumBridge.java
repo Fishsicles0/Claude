@@ -44,7 +44,6 @@ public final class SodiumBridge {
     private SodiumBridge() {}
 
     private static final String SODIUM = "net.caffeinemc.mods.sodium.client.SodiumClientMod";
-    private static final String SODIUM_OPTIONS = "net.caffeinemc.mods.sodium.client.gui.SodiumOptions";
     private static final String EXTRA = "me.flashyreese.mods.sodiumextra.client.SodiumExtraClientMod";
 
     /** One option Evade changed: where it lives ("sodium" or "extra"), its path, your value and Evade's. */
@@ -180,6 +179,7 @@ public final class SodiumBridge {
         List<String> out = new ArrayList<>();
         for (String[] p : PATHS) {
             boolean loaded = p[0].equals("sodium") ? sodiumLoaded() : extraLoaded();
+            if (p[1].endsWith("chunkBuildDeferMode")) p = new String[]{p[0], deferPath()};
             if (loaded && slot(root(p[0]), p[1]) == null) out.add(p[0] + ":" + p[1]);
         }
         return out;
@@ -191,6 +191,14 @@ public final class SodiumBridge {
             {"extra", "animationSettings.portal"}, {"extra", "detailSettings.stars"},
             {"sodium", "performance.chunkBuildDeferMode"}, {"sodium", "performance.chunkBuilderThreads"},
             {"sodium", "performance.animateOnlyVisibleTextures"}};
+
+    /** Sodium's "defer chunk updates": a choice since 0.7, and a plain on/off switch before that (Minecraft 1.21.5 and older). */
+    public static String deferPath() {
+        return slot(sodiumOptions(), "performance.alwaysDeferChunkUpdates") != null ? "performance.alwaysDeferChunkUpdates" : "performance.chunkBuildDeferMode";
+    }
+
+    /** What Max FPS sets {@link #deferPath} to. */
+    public static Object deferValue() { return deferPath().endsWith("Updates") ? (Object) true : "ALWAYS"; }
 
     // ------------------------------------------------------------------ apply and restore
 
@@ -217,7 +225,7 @@ public final class SodiumBridge {
                 any |= change("extra", "animationSettings.fire", "fire animation off", false);
                 any |= change("extra", "animationSettings.portal", "portal animation off", false);
                 any |= change("extra", "detailSettings.stars", "stars off", false);
-                any |= change("sodium", "performance.chunkBuildDeferMode", "chunk updates deferred", "ALWAYS");
+                any |= change("sodium", deferPath(), "chunk updates deferred", deferValue());
                 any |= change("sodium", "performance.chunkBuilderThreads", buildThreads() + " build threads", buildThreads());
                 any |= change("sodium", "performance.animateOnlyVisibleTextures", "only visible textures animate", true);
             }
@@ -285,7 +293,8 @@ public final class SodiumBridge {
         Object so = sodiumOptions();
         if (so != null) {
             try {
-                Method w = Class.forName(SODIUM_OPTIONS).getMethod("writeToDisk", so.getClass());
+                // The options class itself: Sodium 0.8 renamed it (SodiumGameOptions before that).
+                Method w = so.getClass().getMethod("writeToDisk", so.getClass());
                 w.invoke(null, so);
             } catch (Throwable t) {
                 EvadeClient.LOG.warn("Sodium bridge: couldn't save Sodium's options", t);

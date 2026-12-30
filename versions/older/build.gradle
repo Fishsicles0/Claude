@@ -99,6 +99,8 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 afterEvaluate {
     def testMods = fileTree(dir: "libs/test-mods/$mc", include: '*.jar').files
     if (!testMods.isEmpty()) {
-        dependencies { testMods.each { modLocalRuntime files(it) } }
+        loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+            vmArg "-Dfabric.addMods=${testMods.collect { it.absolutePath }.join(File.pathSeparator)}"
+        }
     }
 }

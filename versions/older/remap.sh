@@ -19,7 +19,7 @@ if [ "$what" != gametest ]; then
 fi
 if [ "$what" != main ]; then
   rm -rf "$here/build/remapped/$mc/gametest"
-  ./gradlew -q compileJava
+  ./gradlew -q compileJava processResources  # a missing resources folder on the class path stops the migration
   EVADE_REMAP_TESTS=1 ./gradlew -q -I "$I" migrateMappings --mappings "evade:older:$mc" --input src/gametest/java --output "$here/build/remapped/$mc/gametest/java"
 fi
 echo "Remapped into $here/build/remapped/$mc"

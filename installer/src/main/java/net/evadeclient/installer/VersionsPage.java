@@ -71,7 +71,7 @@ final class VersionsPage {
         GameVersions.Version f = focused();
         int n = GameVersions.ALL.size(), gap = 16;
         int notesH = 132;
-        int cols = gw >= 560 ? Math.min(n, 2) : 1, rows = (n + cols - 1) / cols;
+        int cols = gw >= 560 ? (n > 4 ? 3 : Math.min(n, 2)) : (n > 4 ? 2 : 1), rows = (n + cols - 1) / cols;
         int tw = (gw - gap * (cols - 1)) / cols;
         int th = (H - 24 - top - notesH - gap - gap * (rows - 1)) / rows;
         int i = 0;
@@ -147,20 +147,21 @@ final class VersionsPage {
         if ((t == 0 || t == 1) && (s == 0 || s == 1)) Obsidian.layer(g, java.util.Arrays.asList("version", img, t, s), x, y, w, h, Math.max(48, h * .32), b -> photo(b, img, x, top, w, h, r, t, s));
         else photo(g, img, x, y, w, h, r, t, s);
 
-        int ix = x + 22, iw = w - 44;
-        pill(g, ver.tag(), ix, y + 20, false);
+        int pad = h < 170 ? 18 : 22, ix = x + pad, iw = w - pad * 2;
+        boolean small = h < 170; // many versions: no room for the tag above the number (the details panel shows it)
+        if (!small) pill(g, ver.tag(), ix, y + 20, false);
         // a tick on the picked card
         if (s > 0.01f) {
-            int cx = x + w - 22 - 12, cy = y + 32;
+            int cx = x + w - (small ? 14 : 22) - 12, cy = y + (small ? 26 : 32);
             g.setColor(Obsidian.alpha(Obsidian.RED500, s));
             g.fill(new Ellipse2D.Double(cx - 12, cy - 12, 24, 24));
             LauncherView.icon(g, "check", cx, cy, 13, Obsidian.alpha(Color.WHITE, s));
         }
         // bottom block: label, the version big, the line, where it plays
         Launcher.Instance inst = instanceFor(ver);
-        int by = y + h - 22;
+        int by = y + h - (small ? 18 : 22);
         g.setFont(v.inter.deriveFont(12.5f));
-        String where = inst != null ? "Plays in " + inst.name : "Set up the first time you play";
+        String where = inst != null ? "Plays in " + inst.name : small ? "Set up on first play" : "Set up the first time you play";
         g.setColor(inst != null ? OK : FAINT);
         g.fill(new Ellipse2D.Double(ix + 1, by - 9, 7, 7));
         g.setColor(DIM);
@@ -170,7 +171,7 @@ final class VersionsPage {
         g.setColor(Obsidian.N900);
         g.drawString(ellipsizeEnd(g, ver.blurb(), iw), ix, by);
         by -= 24;
-        g.setFont(v.display(Math.min(58f, Math.max(40f, w / 6.5f))));
+        g.setFont(v.display(small ? 34f : Math.min(58f, Math.max(40f, w / 6.5f))));
         g.setColor(TEXT);
         g.drawString(ver.id(), ix - 2, by);
         by -= g.getFontMetrics().getAscent() - 4;
