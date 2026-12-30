@@ -108,7 +108,7 @@ launch4j {
         '%PATH%'
     ].join(';')
     // Quick start: Java writes the launcher's classes to this file when it closes and maps them on the next start (about
-    // a third off the start-up time; it renews itself after an update). See FastStart. Java 17 has no
+    // a third off the start-up time; FastStart renews it after an update). See FastStart. Java 17 has no
     // AutoCreateSharedArchive and skips it; a missing, old or unreadable file never stops a start.
     jvmOptions = ['-XX:+IgnoreUnrecognizedVMOptions', '-XX:+AutoCreateSharedArchive', '-XX:SharedArchiveFile="%LOCALAPPDATA%\\EvadeLauncher.jsa"']
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'

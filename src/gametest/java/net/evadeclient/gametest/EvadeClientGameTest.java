@@ -79,7 +79,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
-        if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
+        if (Boolean.getBoolean("evade.replaytest")) {
+            ReplayTest.run(ctx);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         // Screenshots show what a player sees: the example add-ons stay out of Add widget there.
@@ -196,7 +201,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
-            if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
+            if (Boolean.getBoolean("evade.cosmeticsmemory")) { CosmeticsTest.memoryOnly(ctx); return; } // the cosmetics memory limit
+            if (Boolean.getBoolean("evade.cosmeticsonly")) { // only the cosmetics checks (with shots)
+                CosmeticsTest.run(ctx, sp);
+                CosmeticsFreeTest.run(ctx, sp);
+                CosmeticsQualityTest.run(ctx, sp);
+                CapeOrientationTest.run(ctx, sp);
+                PetsTest.run(ctx, sp);
+                EmoteExtrasTest.run(ctx, sp);
+                return;
+            }
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
             if (Boolean.getBoolean("evade.designonly")) { DesignTest.run(ctx, sp); return; } // only the menu and HUD redesign (with shots)
             if (Boolean.getBoolean("evade.fastercraftonly")) { FasterCraftTest.run(ctx, sp); return; } // only Faster Craft (with shots)

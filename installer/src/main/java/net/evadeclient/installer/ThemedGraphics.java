@@ -96,6 +96,18 @@ final class ThemedGraphics extends Graphics2D {
         return was;
     }
 
+    /** {@code g}'s colour mode (-1: not themed). */
+    static int modeOf(Graphics2D g) { return g instanceof ThemedGraphics t ? t.mode : -1; }
+
+    /** {@code to} painting with the same theme, mode and text size as {@code g}. */
+    static Graphics2D like(Graphics2D g, Graphics2D to) {
+        if (!(g instanceof ThemedGraphics t)) return to;
+        ThemedGraphics n = new ThemedGraphics(to);
+        n.fontScale = t.fontScale;
+        n.mode = t.mode;
+        return n;
+    }
+
     /** True when {@code g} paints the light theme (not a dark island or raw colours): rims and dark shadows soften. */
     static boolean lightPainting(Graphics2D g) {
         return g instanceof ThemedGraphics t && LauncherTheme.light() && (t.mode == 0 || t.mode == 3);

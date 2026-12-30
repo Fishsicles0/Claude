@@ -66,7 +66,13 @@ final class MsAuth {
                 "https://xsts.auth.xboxlive.com/xsts/authorize", "https://api.minecraftservices.com");
     }
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+    private HttpClient http;
+
+    /** Made on first use, so the window doesn't wait for it. */
+    private synchronized HttpClient http() {
+        if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+        return http;
+    }
     private final Endpoints at;
     private final SecretStore store;
     private volatile Session session;
@@ -184,7 +190,7 @@ final class MsAuth {
     // ------------------------------------------------------------------ the chain of tokens
 
     private JsonObject token(Map<String, String> f) throws IOException, InterruptedException {
-        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(at.token())).timeout(Duration.ofSeconds(30))
+        HttpResponse<String> r = http().send(HttpRequest.newBuilder(URI.create(at.token())).timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form(f))).build(), HttpResponse.BodyHandlers.ofString());
         JsonObject o = object(r.body());
         if (r.statusCode() == 200 && InstallerCore.str(o, "access_token") != null) return o;
@@ -220,7 +226,7 @@ final class MsAuth {
         if (r.statusCode() == 403) throw new AuthException("Microsoft hasn't approved Evade's sign-in yet. Play opens the Minecraft Launcher until then.", false);
         if (r.statusCode() != 200 || token == null) throw new AuthException("Minecraft's sign-in isn't answering (HTTP " + r.statusCode() + "). Try again in a minute.", false);
         long life = mc.has("expires_in") ? mc.get("expires_in").getAsLong() : 86_400;
-        HttpResponse<String> pr = http.send(HttpRequest.newBuilder(URI.create(at.minecraft() + "/minecraft/profile")).timeout(Duration.ofSeconds(30))
+        HttpResponse<String> pr = http().send(HttpRequest.newBuilder(URI.create(at.minecraft() + "/minecraft/profile")).timeout(Duration.ofSeconds(30))
                 .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
         if (pr.statusCode() == 404) throw new AuthException("This Microsoft account doesn't have Minecraft Java Edition. With Game Pass, open the Minecraft Launcher once to pick a name first.", false);
         JsonObject prof = object(pr.body());
@@ -262,7 +268,7 @@ final class MsAuth {
     }
 
     private HttpResponse<String> post(String url, JsonObject b) throws IOException, InterruptedException {
-        return http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).header("Content-Type", "application/json")
+        return http().send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).header("Content-Type", "application/json")
                 .header("Accept", "application/json").POST(HttpRequest.BodyPublishers.ofString(b.toString())).build(), HttpResponse.BodyHandlers.ofString());
     }
 
