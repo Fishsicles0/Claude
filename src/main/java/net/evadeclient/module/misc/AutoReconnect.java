@@ -401,13 +401,13 @@ public class AutoReconnect extends Module {
         String name = value.substring(0, bar).strip();
         if (address.isEmpty() || !ServerAddress.isValidAddress(address)) return;
         if (name.isEmpty()) name = address;
-        if (StreamerMode.hidesServerAddress() && name.equalsIgnoreCase(address)) name = "last server";
+        String serverName = name;
+        if (StreamerMode.hidesServerAddress()) name = StreamerMode.serverName(new ServerData(name, address, ServerData.Type.OTHER), "last server");
         Minecraft mc = EvadeClient.mc();
         Font tr = mc.font;
         String prefix = "Rejoin ";
         int room = TITLE_W - 8 - tr.width(prefix);
         String shown = tr.width(name) <= room ? name : tr.plainSubstrByWidth(name, room - tr.width("…")).strip() + "…";
-        String serverName = name;
         Screens.getButtons(screen).add(Button.builder(Component.literal(prefix + shown), b -> rejoin(screen, mc, serverName, address))
                 .bounds(TITLE_X, TITLE_Y, TITLE_W, 20)
                 .tooltip(Tooltip.create(Component.literal(StreamerMode.hidesServerAddress() ? "Join your last server again" : "Join " + serverName + " (" + address + ") again"))).build());
