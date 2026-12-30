@@ -2,6 +2,127 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-3-2",
+   "version": "Network 2.3.2",
+   "date": "2026-12-30",
+   "mode": "Network",
+   "title": "Keep your items, and see who's capping",
+   "home": [
+    "Your items are safe if you lose connection or the server restarts with your inventory open",
+    "The KOTH bar says who's capping and for how much longer"
+   ],
+   "groups": [
+    {
+     "name": "Your items",
+     "items": [
+      "Lose connection with your inventory open and you keep everything. What was on your mouse, in the crafting grid or in an anvil used to fall on the ground.",
+      "The same goes for a server restart. Your items go back in your bag, or to <b>/claim</b> if it's full."
+     ]
+    },
+    {
+     "name": "HCF",
+     "items": [
+      "At a KOTH, the bar at the top and your sidebar say who's capping and for how much longer. Your own team is green, an enemy is red.",
+      "In Conquest, a team that's behind sees its own points under the leader's.",
+      "While you're not raidable, strangers can't change your signs, take your animals or use boats and carts on your land.",
+      "<b>/f uninvite</b> tells you when that player has no invite."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "Every hit counts in the Bloodlust event, and so does the kill. Only your first few hits on a player used to count.",
+      "Killing someone who held an outpost no longer counts twice towards the limit on killing the same player.",
+      "An outpost pays you coins and XP once every 30 minutes. You still get its bonus every time you take it."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "Type a command in the wrong place and you're told where it works, with a button that takes you there.",
+      "The Hub and KitPvP suggest the right command when you mistype one, and <b>/f invites</b> works there too.",
+      "The server does less work every couple of minutes, so there are fewer small stutters.",
+      "The anti-cheat gives staff fewer false alerts about fair players."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-2-0",
+   "version": "Network 2.2.0",
+   "date": "2026-12-30",
+   "mode": "Network",
+   "title": "Safer bases, and something to do every day in KitPvP",
+   "home": [
+    "/today shows your quests, rewards and next event on one page",
+    "KitPvP seasons start on January 1, free for everyone",
+    "Safer bases on HCF"
+   ],
+   "groups": [
+    {
+     "name": "Your base and team",
+     "items": [
+      "A few ways to take things from a base that wasn't raidable are fixed.",
+      "<b>/f chat hello</b> (or <b>/f c hello</b>) sends one line to your team without switching your chat.",
+      "Team commands you know from other servers work, such as <b>/f roster</b>, <b>/f captain</b>, <b>/f logs</b>, <b>/f unfocus</b> and <b>/f unrally</b>.",
+      "<b>/f join</b> works without a name when only one team invited you, and <b>/f invites</b> shows them all.",
+      "<b>/f disband</b> asks before it deletes your team.",
+      "The compass menu in the Hub has a <b>Find a team</b> button."
+     ]
+    },
+    {
+     "name": "HCF events",
+     "items": [
+      "If the leader logs off, the best team or player still online wins and gets the prize.",
+      "In Kill the King, a King who stays in spawn or leaves the map for a minute loses the crown. If the King logs out in a fight, whoever hit them last wins.",
+      "Conquest and the Citadel tell you why you aren't scoring: you have no team, or someone else is in the zone.",
+      "Holding the Citadel without moving no longer counts as AFK.",
+      "On the roof of a running KOTH, you're told the capture spot is below you."
+     ]
+    },
+    {
+     "name": "KitPvP every day",
+     "items": [
+      "<b>/today</b> puts your daily reward, quests, season and the next arena event on one page.",
+      "Seasons start on January 1, one each month, free for everyone. There are 30 tiers with coins, keys, a title, a kill message and a trail. The looks are yours for good. See it now with <b>/season</b>.",
+      "Each day has one fight quest, one you can do alone and one mixed. You can swap one a day and one a week.",
+      "Your first kill and first duel win of the day each pay 25 extra coins and 25 XP.",
+      "Once a week, missing a day doesn't end your streak. There are 9 new achievements too."
+     ]
+    },
+    {
+     "name": "Duels",
+     "items": [
+      "Click REMATCH after a duel, or type <b>/rematch</b>.",
+      "<b>/queue any</b> matches you with the first player who is waiting, whatever the kit.",
+      "You keep your place in the queue while you fight a bot, watch a fight or tour an arena.",
+      "<b>/bot</b> has 6 kits on easy, normal or hard. The bot has the same kit as you, moves around you and heals.",
+      "<b>/spectate</b> lists every fight, and <b>/party</b> opens a menu to invite, split into teams, queue 2v2 or start a free-for-all.",
+      "Results show damage, and your rating, division and place after a ranked duel.",
+      "Type <b>/leave</b> twice in a 1v1 to give up. It counts as a loss."
+     ]
+    },
+    {
+     "name": "KitPvP fixes",
+     "items": [
+      "Launch pads carry you over the walls and set you down on the outpost.",
+      "Supply crates, treasure chests, gold and the piñata are always somewhere you can walk to.",
+      "<b>/shop</b> works in KitPvP again.",
+      "The arrow to an arena event no longer covers your screen during a duel."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "Mistype a command on HCF and the server suggests the right one. Commands that are off there tell you what to use instead.",
+      "Crate keys you find as items each have their own number now, so they don't stack. Key items from before this update are on hold while we check them, so keep them. Keys you already added to <b>/keys</b> still work.",
+      "A crate key in your other hand goes to your keys instead of being placed as a tripwire hook.",
+      "A way to talk while muted is fixed."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-1-0",
    "version": "Network 2.1.0",
    "date": "2026-12-30",
