@@ -896,6 +896,19 @@ final class SelfTest {
         mlib.load();
         CaptureEngine me = new CaptureEngine(ms, mlib);
         CaptureSource.testGameInput = List.of("-f", "f32le", "-ar", "48000", "-ch_layout", "stereo", "-i", "tcp://127.0.0.1:" + stuck.getLocalPort());
+        // The window asks the engine how it's doing all the time: that must never wait for a restart to finish.
+        java.util.concurrent.atomic.AtomicLong slowest = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.atomic.AtomicBoolean asking = new java.util.concurrent.atomic.AtomicBoolean(true);
+        Thread asker = new Thread(() -> {
+            while (asking.get()) {
+                long q = System.nanoTime();
+                me.isLive();
+                slowest.accumulateAndGet((System.nanoTime() - q) / 1_000_000, Math::max);
+                try { Thread.sleep(20); } catch (InterruptedException e) { return; }
+            }
+        }, "asker");
+        asker.setDaemon(true);
+        asker.start();
         try {
             me.start();
             long t0 = System.currentTimeMillis();
@@ -918,7 +931,9 @@ final class SelfTest {
             while (System.currentTimeMillis() - t1 < 30_000 && me.problem().isEmpty()) Thread.sleep(250);
             check(me.memoryRestarts() == 3 && me.problem().contains("too much memory"),
                     "a recorder over its memory limit is restarted, and paused after the third time (" + me.memoryRestarts() + " restarts, \"" + me.problem() + "\")");
+            check(slowest.get() < 1500, "the window never waits on a capture restart (longest wait " + slowest.get() + " ms)");
         } finally {
+            asking.set(false);
             CaptureEngine.testMemoryCap = 0;
             CaptureSource.testGameInput = null;
             CaptureSource.clearPausedTracks();
