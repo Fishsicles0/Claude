@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.Direction;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -60,6 +62,8 @@ public final class CosmeticModel {
         /** The bone this one moves with (named by "parent"), or null. */
         public final String parentName;
         Bone parent;
+        /** How many bones it hangs below (0 = attached to the body part itself). */
+        int depth;
         final List<float[]> cubes = new ArrayList<>();   // x, y, z, w, h, d, u, v, inflate, mirror
         final List<Faces> faces = new ArrayList<>();     // per cube, null = box UV
         ModelPart part;
@@ -154,6 +158,8 @@ public final class CosmeticModel {
     public final Identifier texture;
     /** The texture's frames (null until registered), and the optional full-bright glow layer (emissive.png). */
     AnimatedTexture tex, glow;
+    /** A cape's art as elytra wings, left and right (see {@link CapeElytra}; built the first time it is worn with one). */
+    ModelPart[] elytra;
     /** Bones in draw order: cut-out first, translucent after (blended over what's behind them). */
     final List<Bone> drawOrder = new ArrayList<>();
 
@@ -204,6 +210,7 @@ public final class CosmeticModel {
             Bone b = out.get(i);
             if (b.parentName == null) continue;
             for (int j = 0; j < i; j++) if (out.get(j).name.equals(b.parentName)) b.parent = out.get(j);
+            if (b.parent != null) b.depth = b.parent.depth + 1;
             if (b.parent == null) throw new IllegalArgumentException("bone " + b.name + ": parent must be an earlier bone");
         }
         for (Bone b : out) if (!b.translucent()) drawOrder.add(b);
@@ -236,7 +243,7 @@ public final class CosmeticModel {
      * from the constructor's arguments, so a vanilla cuboid with its quads' UVs changed afterwards would be drawn with
      * box UVs from (0, 0) under Sodium (a cape's art sideways and wrapped round, v2.9.2).
      */
-    private ModelPart.Cube faceCuboid(float[] c, Faces f) {
+    ModelPart.Cube faceCuboid(float[] c, Faces f) {
         Set<Direction> dirs = EnumSet.noneOf(Direction.class);
         for (int i = 0; i < 6; i++) if (f.uv()[i] != null) dirs.add(DIR_ORDER[i]);
         // geometry from the game's own cuboid (UVs replaced below), so faces and normals match box-UV cubes exactly
@@ -266,6 +273,8 @@ public final class CosmeticModel {
      * from drawing it with box UVs.
      */
     static final class FaceCuboid extends ModelPart.Cube {
+        private final Vector3f normal = new Vector3f(), point = new Vector3f();
+
         FaceCuboid(float x, float y, float z, float w, float h, float d, float inflate, float texW, float texH, Set<Direction> dirs) {
             super(0, 0, x, y, z, w, h, d, inflate, inflate, inflate, false, texW, texH, dirs);
         }
@@ -273,7 +282,7 @@ public final class CosmeticModel {
         @Override
         public void compile(PoseStack.Pose entry, VertexConsumer vc, int light, int overlay, int color) {
             Matrix4f pose = entry.pose();
-            Vector3f n = new Vector3f(), p = new Vector3f();
+            Vector3f n = normal, p = point;
             for (ModelPart.Polygon quad : polygons) {
                 entry.transformNormal(quad.normal(), n);
                 float nx = n.x(), ny = n.y(), nz = n.z();
@@ -287,10 +296,21 @@ public final class CosmeticModel {
 
     private static final Direction[] DIR_ORDER = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};
 
+    // The game's own lookups make a key object on every call, one per part per player per frame: asked once instead.
+    private RenderType solid, blended, lit, shine;
+
+    RenderType solidLayer() { return solid != null ? solid : (solid = RenderTypes.entityCutoutNoCull(texture)); }
+    RenderType blendedLayer() { return blended != null ? blended : (blended = RenderTypes.entityTranslucent(texture)); }
+    RenderType emissiveLayer() { return lit != null ? lit : (lit = RenderTypes.entityTranslucentEmissive(texture)); }
+    RenderType glowLayer() { return shine != null ? shine : (shine = RenderTypes.eyes(glow.id)); }
+
     /** The textures' current frame on the GPU (once per item per change, whoever asks). Render thread. */
-    void updateTextures() {
-        if (tex != null) tex.update();
-        if (glow != null) glow.update();
+    void updateTextures() { updateTextures(0L); }
+
+    /** Same, but at most once every {@code restNanos} (see {@link AnimatedTexture#update(long)}). */
+    void updateTextures(long restNanos) {
+        if (tex != null) tex.update(restNanos);
+        if (glow != null) glow.update(restNanos);
     }
 
     public AnimatedTexture texture() { return tex; }

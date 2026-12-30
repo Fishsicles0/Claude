@@ -50,7 +50,7 @@ public final class PlayerCosmetics {
         if (inFlight || mc.level == null || mc.player == null || mc.getConnection() == null) return;
         long now = System.currentTimeMillis();
         if (now < nextTry) return;
-        CACHE.values().removeIf(e -> now - e.at > EMPTY_CACHE_MS * 2);
+        CACHE.values().removeIf(e -> now - e.at > EMPTY_CACHE_MS * 3);
         List<UUID> want = new ArrayList<>();
         double r2 = range * range;
         for (Player p : mc.level.players()) {
@@ -58,7 +58,8 @@ public final class PlayerCosmetics {
             UUID u = p.getUUID();
             if (p.distanceToSqr(mc.player) > r2 || mc.getConnection().getPlayerInfo(u) == null) continue;
             Entry e = CACHE.get(u);
-            if (e != null && now - e.at < ttl(e.loadout)) continue;
+            // while changes are pushed to us, a copy is only looked up again as a safety net
+            if (e != null && now - e.at < (CosmeticSync.live() ? EMPTY_CACHE_MS * 2 : ttl(e.loadout))) continue;
             want.add(u);
             if (want.size() >= CosmeticsApi.MAX_BATCH) break;
         }
@@ -92,6 +93,9 @@ public final class PlayerCosmetics {
 
     /** Test hook: pretend evadeclient.com said this player wears {@code l}. */
     public static void putForTest(UUID id, Loadout l) { CACHE.put(id, new Entry(l, System.currentTimeMillis())); }
+
+    /** evadeclient.com just told us what this player changed to. */
+    static void pushed(UUID id, Loadout l) { CACHE.put(id, new Entry(l, System.currentTimeMillis())); }
 
     public static void clear() { CACHE.clear(); }
 

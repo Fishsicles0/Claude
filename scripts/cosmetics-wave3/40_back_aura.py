@@ -377,8 +377,6 @@ def aura_frost_fn(cv, X, Z):
     w3_sigil_out(cv, A * (r < 1), C)
 
 
-w3_aura("frost_star", "Frost Star", "A great snowflake of ice at your feet, glints racing out along its arms as it turns.",
-        aura_frost_fn, {"type": "aura", "particle": "snow", "colors": ["#FFFFFF"], "rate": 3}, spin=18)
 
 
 def aura_galaxy_fn(cv, X, Z):
@@ -730,13 +728,3 @@ def ocean_style(t, u, ph, face, cv):
     return col, 0.2 + foam * 0.6
 
 
-w3_sword("molten_blade", "Molten Blade", "A sword of flowing magma, glowing cracks shifting up the blade.", lava_style,
-         ["#5a5a68", "#3a3a46", "#22222a"], ["#4a2e1a", "#2e1a10", "#1a0e08"], "#ff6a12")
-w3_sword("galaxy_blade", "Galaxy Blade", "A blade cut from the night sky: nebulae drift through it and stars glide past.", galaxy_style,
-         ["#d8c8ff", "#8a7ac8", "#4a3a8a"], ["#2a1a4a", "#1a0e30", "#0e0620"], "#ff9ad8")
-w3_sword("storm_blade", "Storm Blade", "A storm-blue sword with lightning forking down its blade, a new strike every moment.",
-         lightning_style, ["#a8c0e8", "#5a7ab8", "#2a3a6a"], ["#2a2e38", "#1a1e26", "#0e1016"], "#fff8a0", frametime=1)
-w3_sword("rainbow_blade", "Rainbow Blade", "A blade of pure colour, rainbow bands rolling up it from hilt to tip.", rainbow_style,
-         ["#ffffff", "#e0e4f0", "#a8acc0"], ["#ff8ac0", "#ff3a8a", "#a01a5a"], "#ffffff")
-w3_sword("venom_blade", "Venom Blade", "A sword dripping with glowing green venom.", toxic_style,
-         ["#3a3a46", "#22222a", "#101014"], ["#2a4a1a", "#1a2e10", "#0e1a08"], "#7aff3a")

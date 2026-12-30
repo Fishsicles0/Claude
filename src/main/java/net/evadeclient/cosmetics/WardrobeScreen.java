@@ -53,7 +53,9 @@ public final class WardrobeScreen extends Screen {
     private Slot slot = lastSlot;
     private CosmeticItem trying, focus;
     private Emotes.Playing previewEmote;
-    private float yawBase = 200, yawDrag, pitch = -6;
+    /** The stage as a photo studio: its angle, zoom, light and the figure's pose. */
+    private final StudioView studio = new StudioView();
+    private float pitch = -6;
     private boolean dragging;
     /** How fast the model is turning (degrees a second) and the turn the mouse asked for since the last frame. */
     private float spin, turned;
@@ -61,6 +63,8 @@ public final class WardrobeScreen extends Screen {
     private float idle = 1f;
     /** The Bandanas tab: bandanas and headbands of every slot. */
     private boolean bandanas;
+    /** The ready-made looks: whole outfits, shown in the grid in place of items. */
+    private boolean looks;
     private int sx1, sy1, sx2, sy2, gx1, gy1, gx2, gy2;
     private final ColorPicker picker = new ColorPicker();
     private ColorSetting colorTarget;
@@ -74,6 +78,7 @@ public final class WardrobeScreen extends Screen {
     public WardrobeScreen(Screen parent) {
         super(Component.literal("Wardrobe"));
         this.parent = parent;
+        faceFor(slot);
     }
 
     /** Opens over whatever is showing (the Evade menu comes back after). */
@@ -182,6 +187,7 @@ public final class WardrobeScreen extends Screen {
         lastNanos = now;
         scroll.frame(dt);
         coast(dt);
+        studio.step(dt, !Motion.decorative());
         float time = (now - opened) / 1e9f;
         int ww = Math.min(width - 20, 880), wh = Math.min(height - 16, 516);
         int wx = (width - ww) / 2, wy = (height - wh) / 2;
@@ -218,7 +224,9 @@ public final class WardrobeScreen extends Screen {
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
         int stageW = Math.min(280, Math.max(190, ww * 32 / 100));
-        stage(ctx, wx + pad, top, wx + pad + stageW, bottom - 56, time);
+        int under = bottom - 56 - MATERIAL_H;
+        stage(ctx, wx + pad, top, wx + pad + stageW, under, time);
+        material(wx + pad, under + 10, stageW);
         outfits(wx + pad, bottom - 44, stageW);
 
         int gx = wx + pad + stageW + 18, gw = wx + ww - pad - gx;
@@ -238,7 +246,7 @@ public final class WardrobeScreen extends Screen {
             turned = 0;
         } else if (Motion.decorative() && Math.abs(spin) > 2f) {
             float v = Math.max(-900, Math.min(900, spin)), keep = (float) Math.exp(-dt * 3.2);
-            yawDrag += v * (1f - keep) / 3.2f; // the exact distance covered while slowing down
+            studio.turn(v * (1f - keep) / 3.2f); // the exact distance covered while slowing down
             spin = v * keep;
         } else spin = 0;
         float want = dragging || spin != 0 ? 0f : 1f;
@@ -252,6 +260,12 @@ public final class WardrobeScreen extends Screen {
             Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_XL, Tokens.E2.noAmbient(), 0, kit.mx - x1);
             Paint.vgradient(ctx, x1 + 0.5f, y1 + 0.5f, x2 - 0.5f, y2 - 0.5f, Tokens.R_XL - 0.5f, Theme.alpha(Tokens.N150, 0.7f), Theme.alpha(Tokens.N25, 0.9f));
         }
+        // The light's own sky behind the figure, easing over when the light changes.
+        StudioView.Light light = studio.light();
+        for (StudioView.Light l : StudioView.Light.values()) {
+            float a = kit.anim("sky#" + l.name(), l == light ? 1f : 0f, Motion.SMOOTH);
+            if (a > 0.01f) Paint.vgradient(ctx, x1 + 0.5f, y1 + 0.5f, x2 - 0.5f, y2 - 0.5f, Tokens.R_XL - 0.5f, Theme.alpha(0xFF000000 | l.skyTop, SKY * a), Theme.alpha(0xFF000000 | l.skyBottom, SKY * a));
+        }
         Loadout shown = previewLoadout();
         CosmeticItem subject = previewing();
         CosmeticItem lit = subject != null ? subject : wornIn(slot);
@@ -259,7 +273,8 @@ public final class WardrobeScreen extends Screen {
         // The lit floor: an elliptical light pool and a thin ring, then a soft contact shadow under the feet.
         float fw = (x2 - x1) * 0.42f;
         // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).
-        float cx = (x1 + x2) / 2f, fy = Math.min(y2 - 34, y2 - 12 - fw * 0.26f);
+        int floorAt = y2 - 14 - ANGLE_H; // the view angles take the bottom edge
+        float cx = (x1 + x2) / 2f, fy = Math.min(floorAt - 22, floorAt - 6 - fw * 0.26f);
         var m = ctx.pose();
         ctx.enableScissor(x1 + 1, y1 + 1, x2 - 1, y2 - 1); // the light stays on the stage
         m.pushMatrix();
@@ -275,15 +290,17 @@ public final class WardrobeScreen extends Screen {
         }
         // Idle: a slow sway of ±12 degrees while nobody turns it (none with reduced motion).
         float sway = Motion.decorative() ? (float) Math.sin(time * 0.6) * 12f * idle : 0f;
-        float facing = kit.anim("facing", yawBase, Motion.SMOOTH);
+        studio.sway(sway);
         // An equip pops the model in (0.9 → 1, playful).
         float pop = kit.anim("pop", swapAt >= 0 && (System.nanoTime() / 1e6 - swapAt) < 60 ? 0.9f : 1f, Motion.PLAYFUL);
         int px1 = x1 + 10, px2 = x2 - 10, py1 = y1 + 36, py2 = (int) fy + 6; // under the top chip, so it never covers a hat
         // The 3D element is placed in screen GUI px (it doesn't follow the matrix): map the design rect, popping
         // about the feet.
         float ph = (py2 - py1) * pop, pw = (px2 - px1) * pop;
-        WardrobePreview.draw(ctx, shown, previewEmote, facing + yawDrag + sway, pitch, time,
-                Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs));
+        WardrobePreview.draw(ctx, shown, previewEmote, studio, pitch, time,
+                Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs),
+                Math.max(0, Math.round((cx - pw / 2 - x1 - 1) * vs)), Math.max(0, Math.round((py2 - ph - y1 - 1) * vs)), Math.max(0, Math.round((y2 - 1 - py2) * vs)));
+        studioControls(x1, y1, x2, y2);
         // While something is previewed, the chip owns the top centre (12 from the top) and the rarity drops below
         // it if the two would touch; "Drag to turn" gives way.
         int rarityY = y1 + 12;
@@ -303,8 +320,234 @@ public final class WardrobeScreen extends Screen {
         if (lit != null) {
             String r = lit.partner != null ? lit.partner : lit.rarity.label;
             if (x1 + 12 + Badge.width(kit, r) + 6 > chipX1) rarityY += 22;
-            Badge.draw(kit, x1 + 12, rarityY, r, lit.rarity == Rarity.REGULAR ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
+            Badge.draw(kit, x1 + 12, rarityY, r, Badge.Tone.NEUTRAL);
         }
+    }
+
+    // ------------------------------------------------------------------ the studio: poses, light, view, colour, finish
+
+    /** One control's square; the poses and lights stand in columns beside the figure. */
+    private static final int CELL = 24, CELL_GAP = 2;
+
+    /** Poses down the left edge, lights down the right, view angles along the bottom: the figure keeps the middle. */
+    private void studioControls(int x1, int y1, int x2, int y2) {
+        int top = y1 + 58, n = StudioView.Pose.values().length, colH = n * CELL + (n - 1) * CELL_GAP;
+        int px = x1 + 10, lx = x2 - 10 - CELL;
+        tray(px, top, CELL, colH);
+        for (StudioView.Pose p : StudioView.Pose.values()) {
+            int cy = top + p.ordinal() * (CELL + CELL_GAP);
+            int ink = cell("pose:" + p.name(), px, cy, CELL, CELL, studio.pose() == p, p.label, "Pose", () -> studio.pose(p));
+            poseGlyph(p, px + CELL / 2f, cy + CELL / 2f, ink);
+        }
+        n = StudioView.Light.values().length;
+        colH = n * CELL + (n - 1) * CELL_GAP;
+        tray(lx, top, CELL, colH);
+        for (StudioView.Light l : StudioView.Light.values()) {
+            int cy = top + l.ordinal() * (CELL + CELL_GAP);
+            cell("light:" + l.name(), lx, cy, CELL, CELL, studio.light() == l, l.label, "Light", () -> studio.light(l));
+            Paint.circle(kit.ctx, lx + CELL / 2f, cy + CELL / 2f, 10, 0xFF000000 | lightColour(l));
+            Paint.ring(kit.ctx, lx + CELL / 2f - 5, cy + CELL / 2f - 5, lx + CELL / 2f + 5, cy + CELL / 2f + 5, 5, Theme.alpha(Tokens.LINE, 0.25f), 1);
+        }
+        StudioView.Angle[] angles = StudioView.Angle.values();
+        int w = x2 - x1 - 20, ay = y2 - 10 - ANGLE_H;
+        tray(x1 + 10, ay, w, ANGLE_H);
+        for (int i = 0; i < angles.length; i++) {
+            StudioView.Angle a = angles[i];
+            int cx = x1 + 10 + w * i / angles.length, cw = x1 + 10 + w * (i + 1) / angles.length - cx;
+            int ink = cell("angle:" + a.name(), cx, ay, cw, ANGLE_H, studio.angle() == a, a.label, "View", () -> studio.look(a));
+            String t = kit.ellipsize(a.label, Role.LABEL, cw - 4);
+            kit.textCentredY(t, cx + (cw - kit.width(t, Role.LABEL)) / 2, ay + ANGLE_H / 2f, ink, Role.LABEL);
+        }
+    }
+
+    private static final int ANGLE_H = 22;
+    /** How strongly the light's sky shows on the stage. */
+    private static final float SKY = 0.6f;
+
+    private void tray(int x, int y, int w, int h) {
+        Paint.rect(kit.ctx, x - 2, y - 2, x + w + 2, y + h + 2, Tokens.R_SM + 2, Theme.alpha(Tokens.N100, 0.9f));
+        Paint.ring(kit.ctx, x - 2, y - 2, x + w + 2, y + h + 2, Tokens.R_SM + 2, Theme.alpha(Tokens.LINE, 0.08f), 1);
+    }
+
+    /** One choice in a tray: its press, hover, selection and tooltip. Returns the colour for what is drawn in it. */
+    private int cell(String id, int x, int y, int w, int h, boolean on, String name, String group, Runnable pick) {
+        int st = kit.state(id, x, y, x + w, y + h, true);
+        float hov = kit.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f), sel = kit.anim(id + "#s", on ? 1f : 0f);
+        float fill = Math.max(sel, 0.45f * hov);
+        if (fill > 0.01f) Paint.rect(kit.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N400, fill));
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
+        kit.hit(id, x, y, x + w, y + h, pick);
+        kit.tooltip(id, name, group, x, y, x + w, y + h);
+        return Theme.lerpColor(Tokens.N800, Tokens.N950, Math.max(sel, hov));
+    }
+
+    /** A little figure in the pose: head, body and two legs, about 14 px tall. */
+    private void poseGlyph(StudioView.Pose p, float cx, float cy, int ink) {
+        float lean = 0, legA = 0, legB = 0, dy = 0;
+        switch (p) {
+            case SPRINT -> { lean = 14; legA = 42; legB = -42; }
+            case SNEAK -> { lean = 32; legA = -8; legB = 14; dy = 1.5f; }
+            case FLY -> { lean = 0; legA = 24; legB = -14; dy = -2; }
+            default -> { }
+        }
+        var m = kit.ctx.pose();
+        m.pushMatrix();
+        try {
+            m.translate(cx, cy + 1 + dy); // the hip
+            m.pushMatrix();
+            m.rotate((float) Math.toRadians(lean));
+            Paint.rect(kit.ctx, -1.5f, -5.5f, 1.5f, 0.5f, 1, ink);
+            Paint.circle(kit.ctx, 0, -7.8f, 4, ink);
+            m.popMatrix();
+            for (float leg : new float[]{legA, legB}) {
+                m.pushMatrix();
+                m.rotate((float) Math.toRadians(leg));
+                Paint.rect(kit.ctx, p == StudioView.Pose.IDLE && leg == legA ? -1.5f : -1f, -0.5f, p == StudioView.Pose.IDLE ? 1.5f : 1f, 6, 1, ink);
+                m.popMatrix();
+            }
+            if (p == StudioView.Pose.FLY) Paint.rect(kit.ctx, -4, 8.5f, 4, 9.5f, 0.5f, Theme.alpha(ink, 0.5f)); // the ground it left
+        } finally {
+            m.popMatrix();
+        }
+    }
+
+    private static int lightColour(StudioView.Light l) {
+        return switch (l) {
+            case DAY -> 0xFFE9B8;
+            case NIGHT -> 0x6C86C4;
+            case NETHER -> 0xE0572B;
+            case END -> 0xB79BD8;
+        };
+    }
+
+    /** The one-tap colours: Evade's red first, then the ones players ask for most. */
+    static final int[] QUICK_COLOURS = {0xF42A3D, 0xFF7A1A, 0xFFD23F, 0x34D399, 0x22D3EE, 0x3B82F6, 0xA855F7, 0xF4F5F7};
+    private static final int MATERIAL_H = 58;
+
+    /**
+     * Colour and finish for the item worn in the open slot, under the figure. The rows stay where they are when
+     * something doesn't apply (nothing worn, an item with its own colours, a shader pack that draws no finishes): they
+     * dim, and pointing at them says why.
+     */
+    private void material(int x, int y, int w) {
+        CosmeticItem it = wornIn(slot);
+        Loadout.Worn worn = Wardrobe.equipped().get(slot);
+        boolean tint = it != null && it.colourable, solid = it != null && takesFinish(it);
+        int colour = it == null ? -1 : it.colorFor(worn);
+        int cells = QUICK_COLOURS.length + 1, pitch = Math.min(27, w / cells), d = Math.min(20, pitch - 4);
+        String why = it == null ? "Wear something in this tab first" : tint ? null : "This item keeps its own colours";
+        for (int i = 0; i < cells; i++) {
+            int cx = x + i * pitch, rgb = i < QUICK_COLOURS.length ? QUICK_COLOURS[i] : colour < 0 ? 0xFFFFFF : colour;
+            boolean custom = i == QUICK_COLOURS.length, known = isQuick(colour);
+            boolean on = tint && (custom ? !known : rgb == colour);
+            String id = "tint:" + (custom ? "own" : i);
+            int st = kit.state(id, cx, y, cx + d, y + d, tint);
+            float hov = kit.anim(id + "#h", tint && (st & Kit.HOVER) != 0 ? 1f : 0f), dim = tint ? 1f : 0.28f;
+            if (custom) {
+                Paint.rect(kit.ctx, cx, y, cx + d, y + d, Tokens.R_XS, Theme.alpha(Theme.lerpColor(Tokens.N250, Tokens.N300, hov), dim));
+                net.evadeclient.util.Icons.draw(kit.ctx, "plus", cx + (d - 10) / 2, y + (d - 10) / 2, 10, Theme.alpha(Tokens.N900, dim));
+            } else {
+                Paint.rect(kit.ctx, cx, y, cx + d, y + d, Tokens.R_XS, Theme.alpha(0xFF000000 | rgb, dim));
+                Paint.ring(kit.ctx, cx, y, cx + d, y + d, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.18f + 0.3f * hov), 1);
+            }
+            if (on) Paint.ring(kit.ctx, cx - 2, y - 2, cx + d + 2, y + d + 2, Tokens.R_XS + 2, Tokens.N950, 2);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, y, cx + d, y + d, Tokens.R_XS, Tokens.FOCUS_RING);
+            if (tint) kit.hit(id, cx, y, cx + d, y + d, custom ? () -> openColour(it, worn, cx + d + 6, y) : () -> applyColour(slot, rgb));
+            kit.tooltip(id, custom ? "Any colour" : String.format("#%06X", rgb), why != null ? why : custom ? "Picker and hex code" : null, cx, y, cx + d, y + d);
+        }
+        // Finishes: a small ball of each material in the item's own colour, then Reset.
+        int fy = y + 28, base = colour >= 0 ? colour : it != null ? it.rarity.color & 0xFFFFFF : 0x8A8D93;
+        String no = finishesOff();
+        boolean can = solid && no == null;
+        CosmeticFinish now = worn == null ? CosmeticFinish.STANDARD : worn.finish();
+        for (CosmeticFinish f : CosmeticFinish.values()) {
+            int cx = x + f.ordinal() * pitch;
+            String id = "finish:" + f.name();
+            int st = kit.state(id, cx, fy, cx + d, fy + d, can);
+            float hov = kit.anim(id + "#h", can && (st & Kit.HOVER) != 0 ? 1f : 0f), dim = can ? 1f : 0.3f;
+            Paint.rect(kit.ctx, cx, fy, cx + d, fy + d, Tokens.R_XS, Theme.alpha(Theme.lerpColor(Tokens.N200, Tokens.N300, hov), dim));
+            finishBall(f, cx + d / 2f, fy + d / 2f, d - 8, base, dim);
+            if (can && f == now) Paint.ring(kit.ctx, cx - 2, fy - 2, cx + d + 2, fy + d + 2, Tokens.R_XS + 2, Tokens.N950, 2);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, fy, cx + d, fy + d, Tokens.R_XS, Tokens.FOCUS_RING);
+            if (can) kit.hit(id, cx, fy, cx + d, fy + d, () -> applyFinish(slot, f));
+            kit.tooltip(id, f.label, it == null ? "Wear something in this tab first" : !solid ? "This kind of item has no finish" : no != null ? no : "Material",
+                    cx, fy, cx + d, fy + d);
+        }
+        boolean changed = worn != null && (now != CosmeticFinish.STANDARD || tint && worn.color() >= 0 && worn.color() != it.defaultColor);
+        int rx = x + CosmeticFinish.values().length * pitch, rw = Math.min(x + w - rx, Button.width(kit, "Reset", Button.Size.SM, null, false));
+        Button.draw(kit, "unmake", rx, fy + (d - 20) / 2, rw, Button.Size.SM, Button.Variant.GHOST, "Reset", null, changed, () -> resetMaterial(slot));
+        kit.tooltip("unmake", "Back to how it was made", "Its own colour and finish", rx, fy, rx + rw, fy + d);
+    }
+
+    private static boolean isQuick(int rgb) {
+        for (int c : QUICK_COLOURS) if (c == rgb) return true;
+        return false;
+    }
+
+    /** A ball of the material, {@code d} across. */
+    private void finishBall(CosmeticFinish f, float cx, float cy, float d, int rgb, float dim) {
+        float r = d / 2f;
+        int c = 0xFF000000 | rgb, white = 0xFFFFFFFF, black = 0xFF000000;
+        GuiGraphics g = kit.ctx;
+        switch (f) {
+            case MATTE -> Paint.circle(g, cx, cy, d, Theme.alpha(Theme.lerpColor(c, 0xFF77797D, 0.18f), dim));
+            case METAL -> {
+                Paint.vgradient(g, cx - r, cy - r, cx + r, cy + r, r, Theme.alpha(Theme.lerpColor(c, white, 0.75f), dim), Theme.alpha(Theme.lerpColor(c, black, 0.7f), dim));
+                Paint.rect(g, cx - r * 0.72f, cy + r * 0.1f, cx + r * 0.72f, cy + r * 0.34f, 1, Theme.alpha(white, 0.55f * dim));
+            }
+            case GLOW -> {
+                Paint.radial(g, cx - r * 1.6f, cy - r * 1.6f, cx + r * 1.6f, cy + r * 1.6f, r * 1.6f, Theme.alpha(c, 0.75f * dim), rgb, cx, cy, r * 1.6f);
+                Paint.circle(g, cx, cy, d * 0.8f, Theme.alpha(Theme.lerpColor(c, white, 0.6f), dim));
+            }
+            case GLASS -> {
+                Paint.circle(g, cx, cy, d, Theme.alpha(c, 0.3f * dim));
+                Paint.ring(g, cx - r, cy - r, cx + r, cy + r, r, Theme.alpha(Theme.lerpColor(c, white, 0.6f), 0.9f * dim), 1.5f);
+                Paint.circle(g, cx - r * 0.35f, cy - r * 0.4f, d * 0.22f, Theme.alpha(white, 0.9f * dim));
+            }
+            case HOLO -> {
+                Paint.hgradient(g, cx - r, cy - r, cx + r, cy + r, r, Theme.alpha(0xFF8FE3D0, dim), Theme.alpha(0xFFF2A7C3, dim));
+                Paint.vgradient(g, cx - r, cy - r, cx + r, cy + r, r, Theme.alpha(white, 0.55f * dim), Theme.alpha(c, 0.55f * dim));
+            }
+            default -> {
+                Paint.circle(g, cx, cy, d, Theme.alpha(c, dim));
+                Paint.circle(g, cx - r * 0.3f, cy - r * 0.35f, d * 0.3f, Theme.alpha(white, 0.45f * dim));
+            }
+        }
+    }
+
+    /** Whether an item has solid parts a finish can change (emotes, trails and effects are light and movement only). */
+    static boolean takesFinish(CosmeticItem it) {
+        return switch (it.slot) {
+            case EMOTE, TRAIL, KILL_EFFECT, WIN_EFFECT -> false;
+            default -> true;
+        };
+    }
+
+    /** Why finishes can't show right now, or null when they can. */
+    private static String finishesOff() {
+        if (CosmeticFinish.available()) return null;
+        return net.evadeclient.render.ui.Glass.irisPack() ? "Finishes don’t show with a shader pack on" : "Finishes don’t show on this Minecraft version yet";
+    }
+
+    /** Gives what you wear in {@code s} a finish. */
+    public void applyFinish(Slot s, CosmeticFinish f) {
+        Loadout.Worn w = Wardrobe.equipped().get(s);
+        if (w != null) Wardrobe.equip(s, w.id(), w.color(), f);
+        showWorn();
+    }
+
+    /** Puts what you wear in {@code s} back to its own colour and finish. */
+    public void resetMaterial(Slot s) {
+        Loadout.Worn w = Wardrobe.equipped().get(s);
+        CosmeticItem it = w == null ? null : CosmeticsCatalog.get(w.id());
+        if (it != null) Wardrobe.equip(s, w.id(), it.defaultColor, CosmeticFinish.STANDARD);
+        showWorn();
+    }
+
+    /** Back from trying something on to what you wear, so a new colour or finish is seen at once. */
+    private void showWorn() {
+        trying = null;
+        focus = null;
     }
 
     private CosmeticItem wornIn(Slot s) {
@@ -386,6 +629,7 @@ public final class WardrobeScreen extends Screen {
     private static final Slot[] MORE = {Slot.OUTFIT, Slot.MASK, Slot.BACK, Slot.AURA, Slot.TRAIL, Slot.PET, Slot.ITEM_SKIN, Slot.KILL_EFFECT, Slot.WIN_EFFECT};
     private static final String[] MORE_NAMES = {"Full sets", "Masks", "Back", "Auras", "Trails", "Pets", "Item skins", "Kill effects", "Win effects"};
     private static final int CHIP_H = 20;
+    private static final String LOOKS_NAME = "Ready-made looks";
 
     /** A bandana or a headband, whichever slot it is worn in. */
     static boolean bandana(CosmeticItem i) {
@@ -404,27 +648,38 @@ public final class WardrobeScreen extends Screen {
     /** The five big tabs and the chips for everything else; every kind is one click away. Returns the height used. */
     private int kinds(int x, int y, int w, int tabsW, boolean searching) {
         String open = null;
-        if (!searching) for (int i = 0; i < MAIN.length; i++) if (bandanas ? MAIN[i] == null : MAIN[i] == slot) open = MAIN_NAMES[i];
+        if (!searching && !looks) for (int i = 0; i < MAIN.length; i++) if (bandanas ? MAIN[i] == null : MAIN[i] == slot) open = MAIN_NAMES[i];
         Tabs.draw(kit, "kinds", x, y, tabsW, MAIN_LIST, open, t -> {
             int i = MAIN_LIST.indexOf(t);
             if (MAIN[i] == null) selectBandanas(); else selectSlot(MAIN[i]);
         });
         int cy = y + Tabs.H + 8, cx = x, rows = 1;
-        for (int i = 0; i < MORE.length; i++) {
-            Slot s = MORE[i];
-            int cw = kit.width(MORE_NAMES[i], Role.LABEL) + 18;
+        for (int i = -1; i < MORE.length; i++) {
+            // The ready-made looks come first, then every kind that has no tab.
+            Slot s = i < 0 ? null : MORE[i];
+            String label = i < 0 ? LOOKS_NAME : MORE_NAMES[i];
+            int cw = kit.width(label, Role.LABEL) + 18;
             if (cx + cw > x + w && cx > x) { cx = x; cy += CHIP_H + 4; rows++; }
-            String id = "kind:" + s.name();
-            boolean on = !searching && !bandanas && s == slot;
+            String id = "kind:" + (s == null ? "LOOKS" : s.name());
+            boolean on = !searching && (s == null ? looks : !looks && !bandanas && s == slot);
             int st = kit.state(id, cx, cy, cx + cw, cy + CHIP_H, true);
             float hov = kit.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f), sel = kit.anim(id + "#s", on ? 1f : 0f);
             Paint.pill(kit.ctx, cx, cy, cx + cw, cy + CHIP_H, Theme.lerpColor(Theme.lerpColor(Tokens.N200, Tokens.N250, hov), Tokens.N950, sel));
-            kit.textCentredY(MORE_NAMES[i], cx + 9, cy + CHIP_H / 2f, Theme.lerpColor(Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Tokens.N100, sel), Role.LABEL);
+            kit.textCentredY(label, cx + 9, cy + CHIP_H / 2f, Theme.lerpColor(Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Tokens.N100, sel), Role.LABEL);
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, cy, cx + cw, cy + CHIP_H, CHIP_H / 2f, Tokens.FOCUS_RING);
-            kit.hit(id, cx, cy, cx + cw, cy + CHIP_H, () -> selectSlot(s));
+            kit.hit(id, cx, cy, cx + cw, cy + CHIP_H, () -> { if (s == null) selectLooks(); else selectSlot(s); });
             cx += cw + 5;
         }
         return Tabs.H + 8 + rows * CHIP_H + (rows - 1) * 4;
+    }
+
+    /** Opens the ready-made looks. */
+    public void selectLooks() {
+        selectSlot(slot);
+        scroll.reset();
+        wheelRest = 0;
+        looks = true;
+        kit.focus(null, false);
     }
 
     private void selectBandanas() {
@@ -448,6 +703,7 @@ public final class WardrobeScreen extends Screen {
         int headH = kinds(x, y, w, w - sw - 14, searching);
         int top = y + headH + 8;
         gx1 = x; gy1 = top; gx2 = x + w; gy2 = bottom;
+        if (looks && !searching) { looks(ctx, x, top, w, bottom, y + headH); return; }
         List<CosmeticItem> items = searching ? search(query) : shown();
         items.removeIf(i -> !listed(i));
         lastResults = searching ? items.size() : -1;
@@ -486,6 +742,75 @@ public final class WardrobeScreen extends Screen {
         scroll.chrome(kit, "wgrid", x - 8, top, x + w, bottom);
         kit.barrier("grid#top", x - 8, y + headH, x + w + 8, top, null);
         kit.barrier("grid#bottom", x - 8, bottom, x + w + 8, bottom + 60, null);
+    }
+
+    /** The ready-made looks: your own figure in each whole outfit; one click wears it. */
+    private void looks(GuiGraphics ctx, int x, int top, int w, int bottom, int barrierTop) {
+        lastResults = -1;
+        int gap = 10, cols = Math.max(2, (w + gap) / (170 + gap)), cw = (w - gap * (cols - 1)) / cols;
+        int ch = Math.min(Math.round(cw * 1.2f), Math.max(150, bottom - top - 12)), n = ReadyLook.ALL.size(), rows = (n + cols - 1) / cols;
+        rowPitch = ch + gap;
+        int contentH = rows * rowPitch - gap + 12, viewH = bottom - top;
+        if (contentH > viewH) contentH = viewH + (int) Math.ceil((contentH - viewH) / (double) rowPitch) * rowPitch;
+        scroll.clamp(contentH, viewH);
+        int si = scroll.px();
+        ctx.enableScissor(x - 8, top, x + w + 8, bottom);
+        scroll.push(ctx);
+        try {
+            for (int i = 0; i < n; i++) {
+                int cx = x + (i % cols) * (cw + gap), cy = top + 4 + (i / cols) * rowPitch - si;
+                if (cy + ch >= top && cy <= bottom) lookCard(ctx, ReadyLook.ALL.get(i), cx, cy, cw, ch);
+            }
+        } finally {
+            scroll.pop(ctx);
+            ctx.disableScissor();
+        }
+        scroll.chrome(kit, "wgrid", x - 8, top, x + w, bottom);
+        kit.barrier("grid#top", x - 8, barrierTop, x + w + 8, top, null);
+        kit.barrier("grid#bottom", x - 8, bottom, x + w + 8, bottom + 60, null);
+    }
+
+    private void lookCard(GuiGraphics ctx, ReadyLook look, int x, int y, int w, int h) {
+        String id = "look:" + look.id();
+        Loadout l = look.loadout();
+        boolean wearing = !l.isEmpty() && look.over(Wardrobe.equipped()).equals(Wardrobe.equipped());
+        Surface.card(kit, id, x, y, x + w, y + h, false, null);
+        kit.hit(id, x, y, x + w, y + h, () -> wearLook(look));
+        float hov = kit.anim(id + "#h", kit.hovered(id) ? 1f : 0f), sel = kit.anim(id + "#s", wearing ? 1f : 0f);
+        if (sel > 0.01f) {
+            Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.6f * sel));
+            Paint.ring(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.28f * sel), 1);
+        }
+        List<String> lines = kit.wrap(look.purpose(), Role.SMALL, w - 20, 2);
+        int textTop = y + h - 24 - 10 * lines.size() - 6, pad = 6;
+        // The back is where most of a look is, so the figure stands three-quarters turned; pointing at it turns it.
+        float t = (System.nanoTime() - opened) / 1e9f, yaw = 205 + (Motion.decorative() ? 60 * hov * (float) Math.sin(t * 0.9) : 0);
+        var clip = new net.minecraft.client.gui.navigation.ScreenRectangle(Math.round(gx1 * vs), Math.round(gy1 * vs), Math.round((gx2 - gx1) * vs), Math.round((gy2 - gy1) * vs));
+        float frac = (float) (scroll.pos - scroll.px());
+        WardrobePreview.draw(ctx, l, null, yaw, -4, t, Math.round((x + pad) * vs), Math.round((y + pad - frac) * vs),
+                Math.round((x + w - pad) * vs), Math.round((textTop - 4 - frac) * vs), 1f, 0f, clip);
+        if (wearing) Badge.draw(kit, x + 10, y + 10, "Wearing", Badge.Tone.ACCENT);
+        kit.textCentredY(kit.ellipsize(look.name(), Role.STRONG, w - 20), x + 10, textTop + 6, Tokens.N950, Role.STRONG);
+        int ly = textTop + 16;
+        for (String s : lines) { kit.text(s, x + 10, ly, Tokens.N800, Role.SMALL); ly += 10; }
+    }
+
+    /** Wears a ready-made look; Undo on its toast brings the old one back. */
+    public void wearLook(ReadyLook look) {
+        trying = null;
+        focus = null;
+        previewEmote = null;
+        if (look.loadout().isEmpty()) {
+            Notifications.push("Wardrobe", "This look is still loading. Try again in a moment.", false);
+            return;
+        }
+        Loadout before = Wardrobe.equipped(), after = look.over(before);
+        if (after.equals(before)) return;
+        for (Loadout.Worn w : after.all().values()) CosmeticAssets.request(CosmeticsCatalog.get(w.id()));
+        Wardrobe.wear(after);
+        swapAt = System.nanoTime() / 1e6;
+        Notifications.push(look.name(), "You’re wearing it. Your saved outfits are unchanged.", Notifications.Level.INFO, 6000,
+                List.of(new Notifications.Action("Undo", () -> Wardrobe.wear(before))));
     }
 
     /** The camera for a card of {@code s}: zoom, lift (blocks), yaw. Null: the slot shows its thumbnail. */
@@ -543,7 +868,7 @@ public final class WardrobeScreen extends Screen {
                 // A search result from another slot: that slot becomes the open one, so the detail bar and the
                 // stage follow it (the search stays, so you can carry on looking).
                 if (it.slot != slot) { slot = it.slot; lastSlot = it.slot; trying = null; }
-                if (searching) bandanas = false;
+                if (searching) bandanas = looks = false;
                 preview(it);
             }, true);
             float hov = kit.anim(id + "#h", kit.hovered(id) ? 1f : 0f);
@@ -641,6 +966,10 @@ public final class WardrobeScreen extends Screen {
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
     private void detail(int x, int y, int w) {
         Paint.fadeLine(kit.ctx, x, y - 6, x + w, Theme.alpha(Tokens.LINE, 0.06f));
+        if (looks && SearchField.text(kit, SEARCH).isBlank()) {
+            kit.text(kit.ellipsize("Click a look to wear it. Save it as an outfit to keep your own version.", Role.BODY, w), x, y + 18, Tokens.N800, Role.BODY);
+            return;
+        }
         CosmeticItem cur = wornIn(slot);
         Loadout.Worn worn = Wardrobe.equipped().get(slot);
         CosmeticItem it = trying != null ? trying : focus != null && focus.slot == slot ? focus : cur;
@@ -658,15 +987,6 @@ public final class WardrobeScreen extends Screen {
             // Wear and Play are the view's primary; taking an item off is a secondary step (CRITIQUE3).
             Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, "Take off".equals(action) ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, action, null, true, act);
             right -= aw + 8;
-        }
-        if (cur != null && cur.colourable && trying == null && it == cur) {
-            int c = cur.colorFor(worn);
-            int cw = Button.width(kit, "Colour", Button.Size.LG, null, false) + 18;
-            final int ax = right;
-            Button.draw(kit, "colour", right - cw, y + 10, cw, Button.Size.LG, Button.Variant.SECONDARY, "      Colour", null, true, () -> openColour(cur, worn, ax));
-            Paint.rect(kit.ctx, right - cw + 10, y + 18, right - cw + 22, y + 30, Tokens.R_XS, 0xFF000000 | (c < 0 ? 0xFFFFFF : c));
-            Paint.ring(kit.ctx, right - cw + 10, y + 18, right - cw + 22, y + 30, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.2f), 1);
-            right -= cw + 8;
         }
         int tw = right - x - 8;
         if (slot == Slot.EMOTE && it == null) {
@@ -708,22 +1028,33 @@ public final class WardrobeScreen extends Screen {
 
     // ------------------------------------------------------------------ actions (also used by the tests)
 
+    /** Turns the figure to where a kind of item is worn: capes, wings and packs on the back, hats and masks in front. */
+    private void faceFor(Slot s) {
+        switch (s) {
+            case CAPE, WINGS, BACK -> studio.look(StudioView.Angle.BACK);
+            case HAT, MASK, PET -> studio.look(StudioView.Angle.FRONT);
+            default -> { }
+        }
+    }
+
     public void selectSlot(Slot s) {
         if (s != slot) { scroll.reset(); wheelRest = 0; }
         slot = s;
-        bandanas = false;
+        bandanas = looks = false;
         lastSlot = s;
         trying = null;
         focus = null;
         if (s != Slot.EMOTE) previewEmote = null;
-        yawBase = switch (s) { case CAPE, WINGS, BACK -> 200; case HAT, MASK, PET -> 20; default -> yawBase; };
-        yawDrag = 0;
+        faceFor(s);
         spin = 0;
     }
 
     /** Test hooks: how far the model has been turned, and where a control is (GUI px). */
-    public float turnForTest() { return yawDrag; }
+    public float turnForTest() { return studio.yaw(); }
     public double[] controlCentreForTest(String id) { Kit.Hit h = kit.hitForTest(id); return h == null ? null : new double[]{(h.x1() + h.x2()) / 2.0 * vs, (h.y1() + h.y2()) / 2.0 * vs}; }
+
+    /** The stage's camera, light and pose (also used by the tests). */
+    public StudioView studio() { return studio; }
 
     public Slot slot() { return slot; }
     public CosmeticItem trying() { return trying; }
@@ -746,7 +1077,7 @@ public final class WardrobeScreen extends Screen {
         trying = null;
         Loadout.Worn worn = Wardrobe.equipped().get(it.slot);
         if (worn != null && worn.id().equals(it.id)) Wardrobe.equip(it.slot, null, -1);
-        else Wardrobe.equip(it.slot, it.id, worn != null && worn.color() >= 0 ? worn.color() : it.defaultColor);
+        else Wardrobe.equip(it.slot, it.id, worn != null && worn.color() >= 0 ? worn.color() : it.defaultColor, worn != null && takesFinish(it) ? worn.finish() : CosmeticFinish.STANDARD);
     }
 
     /** Outfit chip: left-click wears a saved outfit (or saves into an empty one), right-click saves over it. */
@@ -827,17 +1158,18 @@ public final class WardrobeScreen extends Screen {
     /** Test hook: a seeded random look. */
     public static Loadout surpriseLookForTest(long seed) { return surpriseLook(new java.util.Random(seed)); }
 
-    private void openColour(CosmeticItem item, Loadout.Worn worn, int anchorX) {
+    private void openColour(CosmeticItem item, Loadout.Worn worn, int anchorX, int anchorY) {
         int c = item.colorFor(worn);
         colorTarget = new ColorSetting("Colour", 0xFF000000 | (c < 0 ? 0xFFFFFF : c)).opaque();
         colorSlot = item.slot;
-        picker.open(colorTarget, anchorX - 26, gy2 + 36); // the Colour button: right edge anchorX, centre gy2 + 36
+        picker.open(colorTarget, anchorX, anchorY);
     }
 
     /** Applies a colour to what you wear in {@code s} (also what the picker does when it closes). */
     public void applyColour(Slot s, int rgb) {
         Loadout.Worn w = Wardrobe.equipped().get(s);
-        if (w != null) Wardrobe.equip(s, w.id(), rgb & 0xFFFFFF);
+        if (w != null) Wardrobe.equip(s, w.id(), rgb & 0xFFFFFF, w.finish());
+        showWorn();
     }
 
     private void closePicker() {
@@ -879,7 +1211,7 @@ public final class WardrobeScreen extends Screen {
         if (picker.isOpen()) return picker.mouseDragged(click.x() / vs, click.y() / vs);
         if (dragging) {
             float by = (float) dx / vs * 1.6f;
-            yawDrag += by;
+            studio.turn(by);
             turned += by;
             pitch = Math.max(-40, Math.min(40, pitch - (float) dy / vs * 1.6f));
             return true;
@@ -898,6 +1230,9 @@ public final class WardrobeScreen extends Screen {
     @Override
     public boolean mouseScrolled(double x, double y, double h, double v) {
         if (picker.isOpen()) return true;
+        // Over the figure the wheel moves the camera; everywhere else it scrolls the items.
+        double mx = x / vs, my = y / vs;
+        if (mx >= sx1 && mx < sx2 && my >= sy1 && my < sy2) { studio.wheel(v); return true; }
         if (rowPitch <= 0) { scroll.wheel(v); return true; }
         // A row per wheel notch; a touchpad's small steps add up to a notch first (and start over on a turn).
         if (wheelRest != 0 && Math.signum(wheelRest) != Math.signum(v)) wheelRest = 0;
