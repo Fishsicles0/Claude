@@ -325,8 +325,8 @@ final class EvadeShadersTest {
             try { sp.getClientWorld().waitForChunksRender(false, rebuild ? 600 : 100); }
             catch (AssertionError e) { System.out.println("[shadershots] " + s.name() + ": chunk builds still pending"); }
             waitStable(s);
-            // Rain/thunder strength ramps up over a few seconds.
-            if (!s.weather().equals("clear")) ctx.waitTicks(360); // and puddles take a while to fill
+            // The ground gets wet and puddles fill over about 20 real seconds.
+            if (!s.weather().equals("clear")) for (long end = System.nanoTime() + 22_000_000_000L; System.nanoTime() < end; ) ctx.waitTicks(5);
         }
 
         /** Waits (a few seconds) until two screenshots 20 frames apart barely differ: chunks are built. */

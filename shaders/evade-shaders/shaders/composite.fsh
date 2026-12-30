@@ -106,7 +106,7 @@ vec3 shine(vec3 color, vec3 viewPos, vec3 viewDir, vec4 info) {
         refl = mix(refl, ssr.rgb, ssr.a);
     }
   #endif
-    if (metal > 0.5) refl *= mix(vec3(1.0), color / max(luma(color), 1e-4), 0.75);
+    if (metal > 0.5) refl *= mix(vec3(1.0), color / max(max(color.r, max(color.g, color.b)), 1e-4), 0.9); // metal colours what it mirrors
     return mix(color, refl, amount);
 }
 #endif
