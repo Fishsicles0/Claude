@@ -198,7 +198,7 @@ public final class Kit {
             float a = Motion.standard((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
             if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) a = 1f;
             Tooltip.boundsW = boundsW; Tooltip.boundsH = boundsH;
-            try { if (a > 0) Tooltip.draw(this, tipText, tipSub, tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }
+            try { if (a > 0) Tooltip.draw(this, net.evadeclient.util.Lang.tr(tipText), tipSub == null ? null : net.evadeclient.util.Lang.tr(tipSub), tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }
         } else {
             shownTip = null;
         }

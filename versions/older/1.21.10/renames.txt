@@ -1,0 +1,118 @@
+# What 1.21.10 (and every version below it) calls differently from 1.21.11, beyond plain renames (remap.sh does those).
+# Same format as versions/26.3/renames.txt. One line at a time; bigger differences are "//#if MC12110" blocks in the
+# shared sources or whole files in 1.21.10/src.
+
+# ---- textures hold their own filtering (net.evadeclient.older.Samplers)
+re: com\.mojang\.blaze3d\.textures\.GpuSampler => net.evadeclient.older.GpuSampler
+re: (com\.mojang\.blaze3d\.systems\.)?RenderSystem\.getSamplerCache\(\) => net.evadeclient.older.Samplers.get()
+@ScreenPass.java re: pass\.bindTexture\( => net.evadeclient.older.Samplers.bind(pass, 
+@ScreenPass.java re: pass\.draw\(0, 3\); => pass.draw(0, 3); net.evadeclient.older.Samplers.restore();
+@MapDraw.java,MinimapHud.java,HudCache.java re: TextureSetup\.singleTexture\( => net.evadeclient.older.Samplers.single(
+@Glass.java re: TextureSetup\.doubleTexture\( => net.evadeclient.older.Samplers.pair(
+@CosmeticAssets.java re: \{ sampler = (.*?); \} => { $1.applyTo(getTexture()); }
+@EvadeSplash.java re: sampler = net => var sampler = net
+@EvadeSplash.java re: FilterMode\.LINEAR, FilterMode\.LINEAR, false\); => FilterMode.LINEAR, FilterMode.LINEAR, false); sampler.applyTo(getTexture());
+
+# ---- buffer sizes and offsets are ints
+@SceneLight.java,Clips.java,ReplayRender.java re: \(long\) (\w+) \* (\w+) \* => $1 * $2 *
+@SceneLight.java,Clips.java,ReplayRender.java re: , 0L, => , 0,
+
+# ---- render types and lines
+re: net\.minecraft\.client\.renderer\.rendertype\.RenderTypes => net.minecraft.client.renderer.RenderType
+RenderTypes -> RenderType
+@RenderContext.java re: getBuffer\(EvadeRenderLayers\.LINES\) => getBuffer(EvadeRenderLayers.lines(width))
+@RenderContext.java re: getBuffer\(EvadeRenderLayers\.LINES_DEPTH\) => getBuffer(EvadeRenderLayers.linesDepth(width))
+@RenderContext.java re: consumers\.endBatch\(EvadeRenderLayers\.LINES\) => EvadeRenderLayers.endLines(consumers)
+@RenderContext.java re: consumers\.endBatch\(EvadeRenderLayers\.LINES_DEPTH\) => EvadeRenderLayers.endLinesDepth(consumers)
+@RenderContext.java,BlockOutline.java re: \.setLineWidth\(\w+\) => ""
+@BlockOutline.java re: RenderType\.lines\(\) => net.evadeclient.render.EvadeRenderLayers.vanillaLines(width.getFloat())
+@TextureTransformMixin.java re: net\.minecraft\.client\.renderer\.rendertype\.TextureTransform => net.minecraft.client.renderer.RenderStateShard
+@TextureTransformMixin.java re: @Mixin\(TextureTransform\.class\) => @Mixin(RenderStateShard.class)
+@Crosshair.java,MinimapHud.java,MapDraw.java re: Matrix3x2fc => Matrix3x2f
+@HudCache.java re: new GuiGraphics\(mc, state, -1, -1\) => new GuiGraphics(mc, state)
+
+# ---- buttons draw in renderWidget
+@TitleButton.java,FriendsStrip.java,ServerRow.java renderContents -> renderWidget
+
+# ---- small ones
+re: org\.jspecify\.annotations\.Nullable => org.jetbrains.annotations.Nullable
+hasControlDownWithQuirk -> hasControlDown
+re: net\.minecraft\.client\.gui\.screens\.inventory\.AbstractMountInventoryScreen<\?> => net.minecraft.client.gui.screens.inventory.HorseInventoryScreen
+re: mc\.options\.keyDebugModifier\.isDown\(\) => InputConstants.isKeyDown(mc.getWindow(), InputConstants.KEY_F3)
+@PvpPack.java re: net\.fabricmc\.fabric\.api\.resource\.v1\.pack\.PackActivationType => net.fabricmc.fabric.api.resource.ResourcePackActivationType
+@PvpPack.java re: net\.fabricmc\.fabric\.api\.resource\.v1\.ResourceLoader => net.fabricmc.fabric.api.resource.ResourceManagerHelper
+@PvpPack.java re: ResourceLoader\.registerBuiltinPack => ResourceManagerHelper.registerBuiltinResourcePack
+@PvpPack.java PackActivationType -> ResourcePackActivationType
+@ServerBrowserScreen.java,RecentServers.java re: ^import .*\.EventLoopGroupHolder; => ""
+@ServerBrowserScreen.java,RecentServers.java re: EventLoopGroupHolder backend = .* => ""
+re: player\.permissions\(\)\.hasPermission\(new Permission\.HasCommandLevel\(PermissionLevel\.GAMEMASTERS\)\) => player.hasPermissions(2)
+re: ^import net\.minecraft\.server\.permissions\..* => ""
+re: sounds\.refreshCategoryVolume\( => sounds.updateSourceVolume(
+@WeatherChanger.java re: (world|w)\.canHaveWeather\(\) => ($1.dimensionType().hasSkyLight() && !$1.dimensionType().hasCeiling() && $1.dimension() != Level.END)
+@Fullbright.java re: camera\.attributeProbe\(\)\.getValue\(EnvironmentAttributes\.SKY_LIGHT_FACTOR, 1f\) => (world instanceof net.minecraft.client.multiplayer.ClientLevel cl ? cl.getSkyDarken(1f) : 1f)
+re: ^import net\.minecraft\.world\.attribute\..* => ""
+@ClockHud.java re: d\.skybox\(\) != DimensionType\.Skybox\.OVERWORLD => !d.effectsLocation().equals(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS)
+@CosmeticsEngine.java re: .*ItemTags\.SPEARS.* => ""
+
+# ---- moon phases are numbers, 0 (full moon) to 7
+re: ^import net\.minecraft\.world\.level\.MoonPhase; => ""
+@TimeChanger.java MoonPhase moonPhase -> Integer moonPhase
+@TimeChanger.java re: MoonPhase\.values\(\)\[i - 1\] => (Integer) (i - 1)
+
+# ---- video options 1.21.10 doesn't have: Graphics (Fast, Fancy, Fabulous) covers leaves, weather and transparency
+@Performance.java re: .*Map\.entry\("(weatherRadius|improvedTransparency|chunkFade|textureFiltering|vignette)", Options::.* => ""
+@Performance.java re: Map\.entry\("clouds", "Clouds"\) => Map.entry("graphicsMode", "Graphics"), Map.entry("clouds", "Clouds")
+@Performance.java re: Map\.entry\("cutoutLeaves", Options::cutoutLeaves\) => Map.entry("graphicsMode", Options::graphicsMode)
+@Performance.java re: .*change\(\w+, "(weatherRadius|chunkFade|textureFiltering|vignette)".* => ""
+@Performance.java re: change\(lighterChanged, "improvedTransparency", false\); => if (o.graphicsMode().get() == net.minecraft.client.GraphicsStatus.FABULOUS) change(lighterChanged, "graphicsMode", net.minecraft.client.GraphicsStatus.FANCY);
+@Performance.java re: change\(lowEndChanged, "improvedTransparency", false\); => ""
+@Performance.java re: change\(lowEndChanged, "cutoutLeaves", false\); => change(lowEndChanged, "graphicsMode", net.minecraft.client.GraphicsStatus.FAST);
+@Performance.java re: if \(mc\.options\.textureFiltering\(\).* => ""
+@Performance.java,GraphicsUpgradesTest.java re: ^import .*TextureFilteringMethod; => ""
+@Performance.java re: add\(new BooleanSetting\("Sharper Distant Textures" => (new BooleanSetting("Sharper Distant Textures"
+@Performance.java re: a smaller rain and snow area, shorter cloud distance and Improved Transparency off\. => shorter cloud distance and Fabulous graphics off.
+@Performance.java re: Also solid leaves, no smooth lighting, no chunk fade-in, no biome blending, no vignette, plain texture filtering and the smallest rain and snow area\. => Also Fast graphics (solid leaves, less rain and snow), no smooth lighting and no biome blending.
+
+# ---- the mixins only this version needs
+@evade.mixins.json re: "EntityHitboxDebugRendererMixin", => "EntityHitboxDebugRendererMixin", "HitboxFilterMixin", "TextureModesAccessor", "ChatLinesAccessor",
+
+# ---- classes this version doesn't have, imported by code that is switched off here
+re: ^import net\.minecraft\.gizmos\..* => ""
+re: ^import .*\.AttackRange; => ""
+@ChatCoordinates.java re: ^import .*(ActiveTextCollector|TextAlignment); => ""
+@Targets.java re: \s*\|\| s\.is\(ItemTags\.SPEARS\) => ""
+@AmbientScan.java re: EnvironmentAttribute<\?> attribute => Object attribute
+@AmbientScan.java re: EnvironmentAttributeSystem system, EnvironmentAttribute attr => Object system, Object attr
+@AmbientScan.java re: system\.getValue\(attr, pos\) => biome.value().getAmbientParticle()
+@ServerBrowserScreen.java,RecentServers.java re: INCOMPATIBLE\), backend\); => INCOMPATIBLE));
+
+# ---- mixin targets whose arguments changed
+@ChatHudV25Mixin.java,ChatPeekMixin.java re: GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ\)V => GuiGraphics;IIIZ)V
+@ChatHudV25Mixin.java re: GuiGraphics ctx, Font tr, int tick, int mx, int my, boolean interactable, boolean shift => GuiGraphics ctx, int tick, int mx, int my, boolean interactable
+@ChatHudV25Mixin.java re: render\(Lnet/minecraft/client/gui/components/ChatComponent\$ChatGraphicsAccess;IIZ\)V => render(Lnet/minecraft/client/gui/GuiGraphics;IIIZ)V
+@ChatHudV25Mixin.java re: Matrix3x2fStack;", shift => Matrix3x2fStack;", ordinal = 0, shift
+@ChatPeekMixin.java re: index = 5 => index = 4
+@FogRendererMixin.java,ReplayFogMixin.java re: Camera;ILnet/minecraft/client/DeltaTracker; => Camera;IZLnet/minecraft/client/DeltaTracker;
+@FogRendererMixin.java,ReplayFogMixin.java re: int viewDistance, DeltaTracker => int viewDistance, boolean thickFog, DeltaTracker
+@InventorySearchMixin.java,ShinyPotsSlotMixin.java,ItemHighlightSlotMixin.java re: Slot slot, int mouseX, int mouseY, => Slot slot,
+@ShinyPotsSlotMixin.java,ItemHighlightSlotMixin.java re: Slot;II\)V => Slot;)V
+@GameRendererBlurMixin.java re: DeltaTracker;ILnet/minecraft/client/Camera;Z\)V => DeltaTracker;I)V
+@ClearGlassMixin.java re: Ljava/util/List;Ljava/util/Optional;\)V => Ljava/util/List;)V
+@ClearGlassMixin.java re: List<\?> metadata, Optional<\?> textureMetadata, => List<?> metadata,
+@MinecraftClientReconfigMixin.java re: Screen;ZZ\)V => Screen;Z)V
+@CameraMixin.java re: \bLevel (level|area)\b => net.minecraft.world.level.BlockGetter $1
+
+# ---- tests
+@PerfV25Test.java re: GuiRenderState\(\), 0, 0\) => GuiRenderState())
+@TechQolTest.java re: .*public VertexConsumer setLineWidth.* => ""
+@EvadeClientGameTest.java re: c\.options\.cutoutLeaves\(\)\.get\(\) => (c.options.graphicsMode().get() != net.minecraft.client.GraphicsStatus.FAST)
+@AllContentTest.java,FpsPassTest.java re: GuiRenderState\(\), 0, 0\) => GuiRenderState())
+@AllContentTest.java re: level\.environmentAttributes\(\)\.getValue\(net\.minecraft\.world\.attribute\.EnvironmentAttributes\.AMBIENT_PARTICLES, pos\) => level.getBiome(pos).value().getAmbientParticle()
+@WorkSkipTest.java re: var system = level\.environmentAttributes\(\); => ""
+@WorkSkipTest.java re: var attr = EnvironmentAttributes\.AMBIENT_PARTICLES; => ""
+@WorkSkipTest.java re: AmbientScan\.ambient\(level, system, attr, p\) => level.getBiome(p).value().getAmbientParticle()
+@WorkSkipTest.java re: system\.getValue\(attr, p\) => level.getBiome(p).value().getAmbientParticle()
+
+# ---- the model layer isn't told which item it draws: it is the one in that hand
+@CosmeticsHeldItemFeatureMixin.java re: @Local\(argsOnly = true\) ItemStack stack, => ""
+@CosmeticsHeldItemFeatureMixin.java re: drawItemSkin\(mc\.player, stack, => drawItemSkin(mc.player, mc.player.getItemHeldByArm(arm),
