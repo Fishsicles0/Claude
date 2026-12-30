@@ -132,7 +132,7 @@ float sdShape(vec2 p) {
     if ((gFlags & 16) != 0) {
         vec2 q = p - shapeM.xy;
         float d2 = sdBox(q, shapeA.xy, cornerRadius(q, shapeR));
-        float k = clamp(2.0 * length(shapeM.xy), 1e-3, max(shapeM.z, 1e-3)); // two shapes on one spot are one shape, not a bigger one
+        float k = clamp(dot(shapeM.xy, shapeM.xy) / (2.0 * min(shapeA.x, shapeA.y)), 1e-3, max(shapeM.z, 1e-3)); // the join never bulges past the shapes themselves
         float h = max(k - abs(d - d2), 0.0) / k;
         d = min(d, d2) - h * h * k * 0.25;
     }
@@ -148,7 +148,7 @@ float sdSoft(vec2 p, float soft) {
     if ((gFlags & 16) != 0) {
         vec2 q = p - shapeM.xy;
         float d2 = sdBox(q, shapeA.xy, rr);
-        float k = clamp(2.0 * length(shapeM.xy), 1e-3, max(shapeM.z, 1e-3)); // two shapes on one spot are one shape, not a bigger one
+        float k = clamp(dot(shapeM.xy, shapeM.xy) / (2.0 * min(shapeA.x, shapeA.y)), 1e-3, max(shapeM.z, 1e-3)); // the join never bulges past the shapes themselves
         float h = max(k - abs(d - d2), 0.0) / k;
         d = min(d, d2) - h * h * k * 0.25;
     }
