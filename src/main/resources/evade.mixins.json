@@ -181,7 +181,8 @@
     "CosmeticsHeldItemFeatureMixin",
     "GuiRendererGlassMixin",
     "GlassGuiDrawAccessor",
-    "GlassGameRendererAccessor"
+    "GlassGameRendererAccessor",
+    "FontPagesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

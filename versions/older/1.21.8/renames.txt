@@ -205,3 +205,8 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @ScreenPass.java re: core/screenquad => core/blit_screen
 @ScreenPass.java re: DefaultVertexFormat\.EMPTY, VertexFormat\.Mode\.TRIANGLES => DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS
 @ScreenPass.java re: pass\.draw\(0, 3\); => var quad = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS); pass.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer()); pass.setIndexBuffer(quad.getBuffer(6), quad.type()); pass.drawIndexed(0, 0, 6, 1);
+
+# ---- a font keeps its own pages (there is no GlyphStitcher yet)
+@FontPagesMixin.java re: \bGlyphStitcher\b => FontSet
+@FontPagesMixin.java re: ResourceLocation texturePrefix => ResourceLocation name
+@FontPagesMixin.java re: texturePrefix\.getNamespace => name.getNamespace

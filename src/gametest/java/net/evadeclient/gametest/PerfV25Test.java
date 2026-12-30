@@ -209,8 +209,9 @@ public final class PerfV25Test {
             }
             return;
         }
+        String defer = ctx.computeOnClient(c -> SodiumBridge.deferPath()), deferOn = ctx.computeOnClient(c -> String.valueOf(SodiumBridge.deferValue()));
         String[] keys = {"extra:animationSettings.water", "extra:animationSettings.lava", "extra:animationSettings.fire",
-                "extra:animationSettings.portal", "extra:detailSettings.stars", "sodium:performance.chunkBuildDeferMode",
+                "extra:animationSettings.portal", "extra:detailSettings.stars", "sodium:" + defer,
                 "sodium:performance.chunkBuilderThreads", "sodium:performance.animateOnlyVisibleTextures"};
         // Your own Sodium values: with the bridge off (the laptop profile above switched Performance to Max FPS).
         ctx.runOnClient(c -> EvadeClient.modules.get(Performance.class).tuneSodium.set(false));
@@ -229,13 +230,23 @@ public final class PerfV25Test {
         });
         ctx.waitTicks(3);
         String applied = ctx.computeOnClient(c -> sodiumField("extra", "animationSettings.water") + "|" + sodiumField("extra", "detailSettings.stars")
-                + "|" + sodiumField("sodium", "performance.chunkBuildDeferMode") + "|" + sodiumField("sodium", "performance.chunkBuilderThreads")
+                + "|" + sodiumField("sodium", defer) + "|" + sodiumField("sodium", "performance.chunkBuilderThreads")
                 + "|" + SodiumBridge.buildThreads() + "|" + Files.exists(c.gameDirectory.toPath().resolve("config/evade/sodium-restore.json"))
                 + "|" + EvadeClient.modules.get(Performance.class).sodiumNow.get());
         String[] a = applied.split("\\|");
         perf("sodium bridge, Max FPS: %s", applied);
-        check(a[0].equals("false") && a[1].equals("false") && a[2].equals("ALWAYS") && a[3].equals(a[4]) && a[5].equals("true") && a[6].contains("water animation off"),
+        check(a[0].equals("false") && a[1].equals("false") && a[2].equals(deferOn) && a[3].equals(a[4]) && a[5].equals("true") && a[6].contains("water animation off"),
                 "Sodium bridge: Max FPS turns off Sodium Extra's animations and stars, defers chunk updates, sizes build threads, and keeps a restore file (" + applied + ")");
+
+        // Sodium's own file has to agree, or its menu shows one thing after a restart and the game does another.
+        String disk = ctx.computeOnClient(c -> {
+            try {
+                return Files.readString(c.gameDirectory.toPath().resolve("config/sodium-options.json")).replaceAll("\\s", "");
+            } catch (Exception e) {
+                return e.toString();
+            }
+        });
+        check(disk.contains("\"chunk_builder_threads\":" + a[4]), "Sodium bridge: Sodium's own settings file holds the new values too (" + a[4] + " build threads)");
 
         // Quality: everything back exactly as it was.
         ctx.runOnClient(c -> EvadeClient.modules.get(Performance.class).fpsMode.set("Quality"));
@@ -277,16 +288,16 @@ public final class PerfV25Test {
                 SodiumBridge.restore();
                 // the "crashed" state: Evade's values in Sodium, the restore file left behind
                 setField("extra", "animationSettings.lava", false);
-                setField("sodium", "performance.chunkBuildDeferMode", "ALWAYS");
+                setField("sodium", defer, SodiumBridge.deferValue());
                 Files.writeString(f, saved);
                 SodiumBridge.resetRecoveryForTest();
                 SodiumBridge.follow("");
-                return sodiumField("extra", "animationSettings.lava") + "|" + sodiumField("sodium", "performance.chunkBuildDeferMode") + "|" + Files.exists(f);
+                return sodiumField("extra", "animationSettings.lava") + "|" + sodiumField("sodium", defer) + "|" + Files.exists(f);
             } catch (Exception e) {
                 return e.toString();
             }
         });
-        check(recovered.equals(before.get("extra:animationSettings.lava") + "|" + before.get("sodium:performance.chunkBuildDeferMode") + "|false"),
+        check(recovered.equals(before.get("extra:animationSettings.lava") + "|" + before.get("sodium:" + defer) + "|false"),
                 "Sodium bridge: after a crash, the next start puts your Sodium values back and forgets the restore file (" + recovered + ")");
         ctx.waitTicks(2);
     }

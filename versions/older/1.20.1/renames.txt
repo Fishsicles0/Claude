@@ -138,3 +138,4 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @MinecraftClientMixin.java re: deferStartIntegratedServer\( => deferStartIntegratedServer(String id, 
 @MinecraftClientMixin.java re: method = "disconnect\(Lnet/minecraft/client/gui/screens/Screen;\)V" => method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V"
 @ClientConnectionMixin.java re: PacketSendListener;Z\)V => PacketSendListener;)V
+@EvadeTitleScreen.java re: Component\.translatable\("title\.credits"\) => Component.literal("Copyright Mojang AB. Do not distribute!")

@@ -101,3 +101,5 @@ re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older
 @HudCache.java re: ^(\s*)redirect = target; => $1redirect = target; target.bindWrite(true);
 @HudCache.java re: ^(\s*)redirect = before; => $1redirect = before; Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
 @RenderScale.java re: ^(\s*)lastW = sw; => $1scaled.bindWrite(true); lastW = sw;
+@FontPagesMixin.java re: Supplier<String> label, => ""
+@FontPagesMixin.java re: original\.call\(label, => original.call(
