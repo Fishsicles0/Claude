@@ -61,5 +61,5 @@ Replace a file in `public/audio` with any 130 BPM track of the same length and t
 - `src/shorts` the vertical videos
 - `src/ui` type, the menu, captions, end card
 - `public/audio` is made by `python3 tools/music.py` and also ships with the project files
-- `public/footage` real in-game takes, filmed with the client's own test harness (`FootageAds.java` in the client repo). They are too big for git, so they live in the project's files
+- `public/footage` real in-game takes, filmed with the client's own test harness (`FootageAds.java` in the client repo). They are too big for git, so they ship as five zips, `evade-footage-1-of-5.zip` to `5-of-5.zip`. Unzip all five into the same place as the code zip, so the clips land in `suite/public/footage`
 - `tools/site-film.cjs` films the website one exact frame at a time
