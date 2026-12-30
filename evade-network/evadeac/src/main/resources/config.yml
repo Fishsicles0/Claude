@@ -485,6 +485,8 @@ checks:
   pingspoof:
     # keep-alives answered this much later than our own pings, three times in a row
     enabled: true
+    # every 30 seconds or so the game is asked a tiny question it answers by itself; that shows a held back ping even at 50 ms (0 = off)
+    ask-seconds: 30
     min-ms: 150
     alert-vl: 1
     cancel: false

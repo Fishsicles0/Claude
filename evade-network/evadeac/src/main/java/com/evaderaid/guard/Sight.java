@@ -198,6 +198,12 @@ final class Sight implements org.bukkit.event.Listener {
         return v.lastPid;
     }
 
+    /** 3.4.3: our newest ping to them, -1 before the first. */
+    int lastPing(UUID id) {
+        V v = views.get(id);
+        return v == null ? -1 : v.lastPid;
+    }
+
     /** 3.4.1: they haven't answered that ping yet. */
     boolean waitsFor(UUID id, int pid) {
         V v = views.get(id);

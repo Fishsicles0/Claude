@@ -104,6 +104,7 @@ final class Motion implements org.bukkit.event.Listener  {
         double[] kb; // confirmed knockback, used by the next movement
         int kbAgo = 99;
         UUID world;
+        long inBlockAt;
         int skipTicks = 40; // ticks to sit out (join, teleport, explosion, effect change...)
         boolean tpPending;
         // 3.4.2: this version forgets sprint and sneak on a respawn; one was sent; can't tell if they sprint or sneak until they say so again
@@ -287,6 +288,15 @@ final class Motion implements org.bukkit.event.Listener  {
         return d.nativeClient && g.sight != null && g.sight.isPlayer(target) && (d.attackSpeed >= 40 || (d.mTick - d.ksResetTick - 1) * d.attackSpeed / 20.0 > 0.95) ? 1 : 0;
     }
 
+    /** 3.4.3: after a death every game starts over with a new player; to another world the newer ones take the old one's keys along. */
+    private static boolean newPlayer(PacketSendEvent e) {
+        try {
+            return (new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRespawn(e).getKeptData() & 2) == 0;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     /** Network thread: packets the server sends them that change how they move. */
     void send(PacketSendEvent e) {
         if (!enabled() || e.getUser() == null || e.getUser().getUUID() == null) return;
@@ -294,7 +304,7 @@ final class Motion implements org.bukkit.event.Listener  {
         if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.RESPAWN || t == PacketType.Play.Server.JOIN_GAME
                 || t == PacketType.Play.Server.ENTITY_POSITION_SYNC && isSelf(e)) {
             state(e.getUser().getUUID()).q.add(new Ev(TP_SENT, 0, 0, 0, 0, 0,
-                    t == PacketType.Play.Server.RESPAWN ? 1 : t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK ? 2 : 0));
+                    t == PacketType.Play.Server.RESPAWN ? newPlayer(e) ? 3 : 1 : t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK ? 2 : 0));
         } else if (t == PacketType.Play.Server.EXPLOSION || t == PacketType.Play.Server.UPDATE_ATTRIBUTES && newSpeed(e)
                 || (t == PacketType.Play.Server.ENTITY_EFFECT || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT) && moves(e)
                 || t == PacketType.Play.Server.PLAYER_ABILITIES || t == PacketType.Play.Server.SET_PASSENGERS
@@ -486,13 +496,11 @@ final class Motion implements org.bukkit.event.Listener  {
             }
             case TP_SENT -> {
                 s.tpPending = true;
-                if (s.freshBody) {
-                    if (e.bits() == 1) s.newBody = true;
-                    if (e.bits() == 2) {
-                        s.answers.addLast(s.newBody); // the answer to this one is the new player's first word
-                        s.newBody = false;
-                        if (s.answers.size() > 20) s.answers.pollFirst();
-                    }
+                if (e.bits() == 3 || e.bits() == 1 && s.freshBody) s.newBody = true;
+                if (e.bits() == 2) {
+                    s.answers.addLast(s.newBody); // the answer to this one is the new player's first word
+                    s.newBody = false;
+                    if (s.answers.size() > 20) s.answers.pollFirst();
                 }
                 reset(s, 2, "teleport");
             }
@@ -502,6 +510,18 @@ final class Motion implements org.bukkit.event.Listener  {
                 if (!s.answers.isEmpty() && s.answers.pollFirst()) {
                     // 3.4.2: up to 1.15 a respawn or another world makes a new player who neither sprints nor sneaks, and the game never
                     // says so (ViaVersion keeps the old keys too). Until they press or let go of one, both ways are possible.
+                    // 3.4.3: newer games do the same after a death. There it is sure: no key is down until they say so.
+                    if (!s.freshBody) {
+                        if (s.keys >= 0) {
+                            s.prevKeys = s.keys;
+                            s.keys = 0;
+                            s.keysChangedAgo = 0;
+                        }
+                        s.sprint = s.sneak = s.jumpHeld = false;
+                        s.sprintChangedAgo = s.sneakChangedAgo = 0;
+                        reset(s, 3, "respawn");
+                        return;
+                    }
                     s.sprintUnsure = s.sprint;
                     s.sneakUnsure = s.sneak || s.keys >= 0 && (s.keys & 32) != 0;
                     s.bodyAt = System.currentTimeMillis();
@@ -1117,6 +1137,12 @@ final class Motion implements org.bukkit.event.Listener  {
             if (step) vErr = 0; // stepped up a slab, stair or carpet
         }
         if (held) hErr = Math.max(0, hErr - 0.04);
+        // 3.4.3: stuck in a block (sand on the head, a block placed on them, a teleport into one) the game shoves the player out at 0.1 a tick
+        if (hErr > 0) {
+            long t = System.currentTimeMillis();
+            if (inBlock(w, box)) s.inBlockAt = t;
+            if (t - s.inBlockAt < 200 + d.pingMax) hErr = Math.max(0, hErr - 0.3);
+        }
         // 3.4.1: held at an edge while sneaking, the game keeps the speed it had; it shows in the one tick after they fall off
         if (hErr > 0 && !s.ground && s.prevGround && s.dy < 0 && ody < 0 && Math.hypot(s.dx, s.dz) < 0.01
                 && (sneakNow || sneakUnsure || lagged || s.prevKeys >= 0 && (s.prevKeys & 32) != 0)) hErr = Math.max(0, hErr - 0.13);
@@ -1284,6 +1310,21 @@ final class Motion implements org.bukkit.event.Listener  {
             return "pushed by " + en.getType().name().toLowerCase(Locale.ROOT);
         }
         return null;
+    }
+
+    /** The game looks at four spots a bit inside the sides of the player, over their whole height. */
+    private static boolean inBlock(World w, BoundingBox box) {
+        double r = box.getWidthX() * 0.35, cx = box.getCenterX(), cz = box.getCenterZ();
+        for (int i = 0; i < 4; i++) {
+            int x = (int) Math.floor(cx + ((i & 1) == 0 ? -r : r)), z = (int) Math.floor(cz + (i < 2 ? -r : r));
+            for (int y = (int) Math.floor(box.getMinY() + 1.0E-7); y <= (int) Math.floor(box.getMaxY() - 1.0E-7); y++) {
+                Block b = w.getBlockAt(x, y, z);
+                if (!b.getType().isSolid()) continue;
+                var shape = b.getCollisionShape().getBoundingBoxes();
+                if (shape.size() == 1 && shape.iterator().next().getVolume() > 0.999) return true;
+            }
+        }
+        return false;
     }
 
     private static void trail(S s) {

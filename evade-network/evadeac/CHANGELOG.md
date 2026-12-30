@@ -1,5 +1,17 @@
 # EvadeAC changelog
 
+## EvadeAC 3.4.3
+
+Fixes for false alerts that any player could get, also on the newest Minecraft, and proof of a faked ping without waiting for a teleport. No settings to change; everything stays alert only.
+
+### Fixed
+- **False "Motion", and possibly "Inventory Move", after a death.** Whoever died with a movement key down and let go of it before they came back seemed to hold that key until they pressed the next one. The game starts over with a new player there and doesn't tell the server. Affected 1.21.2 and newer the most; 1.16 to 1.21.1 could have the same with sneaking and sprinting.
+- **False "Motion" while stuck in a block.** Sand on the head, a block placed on a player or a teleport into one: the game shoves the player out, and EvadeAC didn't know that.
+- **False "Aim Grid" after changing the mouse sensitivity.** A fight that cleanly follows other mouse steps now counts as a new sensitivity.
+
+### New
+- **Proof of a faked ping, at any time.** About every 30 seconds EvadeAC sends a ping and right behind it a tiny question that every game since 1.20.5 answers by itself (it asks for a cookie nobody ever stored; nothing is saved on the player's computer). The game answers both in order. Whoever answers the question first twice in 10 minutes is holding back their ping answers. The same goes for clicking in a window, clicking items or hitting something new that was sent behind a ping they haven't answered. A constant fake ping was only noticed after teleports before. `checks.pingspoof.ask-seconds` sets how often, 0 turns the question off.
+
 ## EvadeAC 3.4.2
 
 Fixes for false alerts on players with Minecraft 1.7 to 1.15 after a world change or death, and a sharper check for kill auras that lock onto mobs. No settings to change; everything stays alert only.

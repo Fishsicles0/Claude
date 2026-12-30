@@ -96,6 +96,9 @@ final class Rules implements Listener {
         final ArrayDeque<double[]> kaOpen = new ArrayDeque<>(); // 3.4.1: answered keep-alives {sent at (ns), took ms} waiting for the pings around them
         final Map<Integer, Integer> tpAfter = new ConcurrentHashMap<>(); // 3.4.1: teleport id -> our last ping before it
         final java.util.Set<Integer> seenTeleportIds = ConcurrentHashMap.newKeySet();
+        final Seen seen = new Seen(); // 3.4.3: what they can only know from us -> our last ping before it
+        volatile long askNext, askSentAt; // 3.4.3: our own small question (main thread asks, network thread clears)
+        volatile int askAfter = -1;
         boolean sawKeepAlive;
         int lastInput = -1;
         boolean clientGround = true;
@@ -146,6 +149,70 @@ final class Rules implements Listener {
         all.remove(id);
     }
 
+    /**
+     * 3.4.3: things the game only learns from the server (a new entity, an opened window, a new item list), with the last ping we sent
+     * before each. Only the first time counts: a plugin menu may use the same number again while an older click is still on its way.
+     */
+    static final class Seen {
+        static final long ENTITY = 1L << 60, WINDOW = 2L << 60, ITEMS = 3L << 60;
+        private final java.util.LinkedHashMap<Long, Integer> m = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, Integer> e) {
+                return size() > 1500;
+            }
+        };
+
+        synchronized boolean has(long key) {
+            return m.get(key) != null;
+        }
+
+        synchronized void sent(long key, int ping) {
+            if (m.get(key) == null) m.put(key, ping);
+        }
+
+        /** They used it: the ping they must have answered by now, -1 when there is nothing to say. Each thing counts once. */
+        synchronized int used(long key) {
+            Integer p = m.get(key);
+            if (p == null || p < 0) return -1;
+            m.put(key, -1);
+            return p;
+        }
+    }
+
+    static long items(int window, int state) {
+        return Seen.ITEMS | (long) window << 32 | state & 0xFFFFFFFFL;
+    }
+
+    private static final org.bukkit.NamespacedKey ASK = new org.bukkit.NamespacedKey("evadeac", "ask");
+    private boolean canAsk = true;
+
+    /**
+     * 3.4.3: now and then one small question every game since 1.20.5 answers by itself (a cookie nobody ever stored), right behind a
+     * ping of ours. The game answers both in the order they came, whatever the line does, so an answer that overtakes the ping means
+     * the ping's answer was held back. Before, only a teleport could show that.
+     */
+    private void ask(Player p, S s, long now) {
+        int every = g.ci("checks.pingspoof.ask-seconds", 30);
+        if (!canAsk || every <= 0 || s.askSentAt != 0 || now < s.askNext) return; // one that never got an answer is not asked again
+        boolean first = s.askNext == 0;
+        s.askNext = now + (long) (every * 1000L * (0.6 + 0.8 * java.util.concurrent.ThreadLocalRandom.current().nextDouble()));
+        PData d = g.data(p);
+        if (first || d == null || !d.nativeClient && !d.midClient || g.sight == null || !g.packetCheck(d, "pingspoof")) return;
+        s.askSentAt = now;
+        try {
+            p.retrieveCookie(ASK);
+        } catch (Throwable t) {
+            canAsk = false; // a server without cookies
+        }
+    }
+
+    /** 3.4.3: they used something we sent behind a ping they still haven't answered. */
+    private void knew(PData d, S s, long key, String what) {
+        int ping = s.seen.used(key);
+        if (ping >= 0 && d.nativeClient && g.sight != null && g.sight.waitsFor(d.id, ping))
+            strike(d, s, "pingspoof", "order", 2, 600_000, what + " while an older ping of ours was still open (it holds back its ping answers)");
+    }
+
     private volatile boolean oddRate; // /tick rate: clients follow the server's speed
 
     private void tick() {
@@ -158,6 +225,7 @@ final class Rules implements Listener {
             if (p.isSleeping()) s.sleepAt = now;
             if (p.isInsideVehicle()) s.vehicleAt = now;
             speed(p, s, now);
+            ask(p, s, now);
             if (m == GameMode.SPECTATOR) s.spectateAt = now;
             if (m == GameMode.CREATIVE) s.creativeAt = now;
             if (p.isDead() || p.getHealth() <= 0 || p.getWorld().getEnvironment() == World.Environment.THE_END) s.deadAt = now;
@@ -291,6 +359,7 @@ final class Rules implements Listener {
 
     void send(PacketSendEvent e) {
         var t = e.getPacketType();
+        learn(e, t);
         if (t == PacketType.Play.Server.SPAWN_ENTITY) {
             var w = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity(e);
             UUID id = e.getUser().getUUID();
@@ -324,6 +393,32 @@ final class Rules implements Listener {
         else {
             s.lastInput = -1;
             fresh(s, System.currentTimeMillis());
+        }
+    }
+
+    /** 3.4.3: remembers what this packet tells them, and which ping went out before it. */
+    private void learn(PacketSendEvent e, com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon t) {
+        boolean ask = t == PacketType.Play.Server.COOKIE_REQUEST;
+        if (!ask && t != PacketType.Play.Server.SPAWN_ENTITY && t != PacketType.Play.Server.OPEN_WINDOW
+                && t != PacketType.Play.Server.SET_SLOT && t != PacketType.Play.Server.WINDOW_ITEMS) return;
+        UUID id = e.getUser().getUUID();
+        PData d = id == null || g.sight == null ? null : g.dataAsync(id);
+        if (d == null || !d.nativeClient && !(ask && d.midClient)) return;
+        S s = s(id);
+        if (ask) {
+            var k = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCookieRequest(e).getKey();
+            if (k.toString().equals(ASK.toString())) s.askAfter = g.sight.pingAhead(id);
+        } else if (t == PacketType.Play.Server.SPAWN_ENTITY) {
+            s.seen.sent(Seen.ENTITY | new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity(e).getEntityId() & 0xFFFFFFFFL, g.sight.lastPing(id));
+        } else if (t == PacketType.Play.Server.OPEN_WINDOW) {
+            long key = Seen.WINDOW | new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow(e).getContainerId();
+            if (!s.seen.has(key)) s.seen.sent(key, g.sight.pingAhead(id));
+        } else if (t == PacketType.Play.Server.SET_SLOT) {
+            var w = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot(e);
+            if (w.getWindowId() >= 0) s.seen.sent(items(w.getWindowId(), w.getStateId()), g.sight.lastPing(id));
+        } else {
+            var w = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems(e);
+            s.seen.sent(items(w.getWindowId(), w.getStateId()), g.sight.lastPing(id));
         }
     }
 
@@ -410,6 +505,7 @@ final class Rules implements Listener {
                 }
             }
             if (attack && ticks && !s.crystals.isEmpty()) crystal(d, s, target);
+            knew(d, s, Seen.ENTITY | target & 0xFFFFFFFFL, attack ? "hit something new" : "clicked something new");
             if (attack && ticks) {
                 if (s.attackTarget != Integer.MIN_VALUE && s.attackTarget != target) {
                     strike(d, s, "multiaura", "tick", 2, 30_000, "hit two different targets in one game tick, twice in 30 s (the crosshair can only be on one)");
@@ -525,6 +621,9 @@ final class Rules implements Listener {
             if (stale(d, s.creativeAt)) crash(e, d, s, "a creative item request in survival");
         } else if (t == PacketType.Play.Client.CLICK_WINDOW) {
             WrapperPlayClientClickWindow w = new WrapperPlayClientClickWindow(e);
+            knew(d, s, Seen.WINDOW | w.getWindowId(), "clicked in a window that had just opened");
+            int state = w.getStateId().orElse(-1);
+            if (state > 0) knew(d, s, items(w.getWindowId(), state), "clicked items it had just been shown");
             // opening any screen lets go of every key, so a real player can't click items with a movement key still down
             if (w.getButton() == 40 && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.SWAP
                     && s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.heldTick > 4 && s.tickEnds && d.nativeClient)
@@ -537,6 +636,16 @@ final class Rules implements Listener {
             if (w.getWindowId() != 0 && s.tickEnds && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.QUICK_MOVE) steady(d, s, w.getSlot());
             String bad = click(w);
             if (bad != null) crash(e, d, s, bad);
+        } else if (t == PacketType.Play.Client.CLOSE_WINDOW) {
+            knew(d, s, Seen.WINDOW | new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCloseWindow(e).getWindowId(), "closed a window that had just opened");
+        } else if (t == PacketType.Play.Client.COOKIE_RESPONSE) {
+            var k = new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCookieResponse(e).getKey();
+            if (!k.toString().equals(ASK.toString())) return;
+            int before = s.askAfter;
+            s.askAfter = -1;
+            s.askSentAt = 0;
+            if (before >= 0 && g.sight != null && g.sight.waitsFor(d.id, before))
+                strike(d, s, "pingspoof", "order", 2, 600_000, "answered our question while an older ping of ours was still open (it holds back its ping answers)");
         } else if (t == PacketType.Play.Client.NAME_ITEM) {
             String n = new WrapperPlayClientNameItem(e).getItemName();
             if (n != null && n.length() > 50) crash(e, d, s, "an anvil name of " + n.length() + " letters (the game stops at 50)");

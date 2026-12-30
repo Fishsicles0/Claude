@@ -384,6 +384,16 @@ final class Proto {
         if (g.cb("checks.aimgrid.debug", false)) g.getLogger().info(String.format(Locale.ROOT, "aimgrid %s: fight off-grid %.2f, step %.4f, outside off-grid %.2f", d.name, off, s.step, s.baseOff));
         if (!g.packetCheck(d, "aimgrid")) return;
         double max = g.cd("checks.aimgrid.fight-off-grid", 0.6);
+        if (off >= max) {
+            // 3.4.3: a fight that keeps cleanly to other steps is somebody who changed their mouse sensitivity, not a hack
+            double[] other = steps(s.fight);
+            if (other[0] > 0 && other[1] <= 0.15) {
+                s.step = other[0];
+                s.baseOff = other[1];
+                s.baseFill = s.baseN = 0;
+                return;
+            }
+        }
         if (off >= max)
             strike(d, "aimgrid", g.ci("checks.aimgrid.buffer", 2), 120_000, String.format(Locale.ROOT,
                     "aim left their mouse's steps in a fight: %.0f%% of 40 pitch moves off the %.4f° grid, while %.0f%% were off it outside fights (something else is turning their head)",
@@ -392,8 +402,16 @@ final class Proto {
 
     /** The mouse step: the biggest step that the calm, non-fight moves are (nearly) all whole multiples of. */
     private void learn(S s) {
+        double[] l = steps(s.base);
+        s.step = l[0];
+        s.baseOff = l[1];
+        if (g.cb("checks.aimgrid.debug", false)) g.getLogger().info(String.format(Locale.ROOT, "aimgrid learn: step %.4f, off-grid %.2f", l[0], l[1]));
+    }
+
+    /** {step, share of the moves that don't fit it} */
+    static double[] steps(double[] moves) {
         double best = 0, bestOff = 1;
-        double[] v = s.base.clone();
+        double[] v = moves.clone();
         java.util.Arrays.sort(v);
         // candidates: each small move, and halves/thirds of it (one count of the mouse is the smallest move)
         for (int i = 0; i < Math.min(12, v.length); i++) {
@@ -407,9 +425,7 @@ final class Proto {
                 }
             }
         }
-        s.step = best;
-        s.baseOff = bestOff;
-        if (g.cb("checks.aimgrid.debug", false)) g.getLogger().info(String.format(Locale.ROOT, "aimgrid learn: step %.4f, off-grid %.2f", best, bestOff));
+        return new double[]{best, bestOff};
     }
 
     private static double offGrid(double[] v, int n, double step) {
