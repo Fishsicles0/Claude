@@ -474,6 +474,11 @@ public final class ReplayRender {
             com.mojang.blaze3d.opengl.GlStateManager._glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER, 0);
             int before = com.mojang.blaze3d.opengl.GlStateManager._getInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
             com.mojang.blaze3d.opengl.GlStateManager._bindTexture(gt.glId());
+            // The game leaves the row length of the last picture it read (a screenshot, an earlier video). With a wider one
+            // left over, OpenGL would write past the end of buf.
+            org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_ROW_LENGTH, 0);
+            org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_SKIP_ROWS, 0);
+            org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_SKIP_PIXELS, 0);
             org.lwjgl.opengl.GL11.glGetTexImage(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT, org.lwjgl.opengl.GL11.GL_FLOAT, buf);
             com.mojang.blaze3d.opengl.GlStateManager._bindTexture(before);
             int err = org.lwjgl.opengl.GL11.glGetError();

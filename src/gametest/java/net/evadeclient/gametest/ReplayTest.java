@@ -500,6 +500,9 @@ final class ReplayTest {
             r.from = start + 10; r.to = start + 30;
             r.format = "png"; r.depth = true;
             ReplayRender.start();
+            // what an earlier picture of another width leaves behind (the game never resets it); a wider one would write
+            // past the end of the depth map's memory and crash the game now or later, a narrower one only spoils the picture
+            org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_ROW_LENGTH, 1);
         });
         ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
         Path seq = ReplayRender.lastResult, depth = ReplayRender.lastDepth;
@@ -516,6 +519,12 @@ final class ReplayTest {
             check(depths == frames, "a depth frame for every picture frame (" + depths + " / " + frames + ")");
             var d = javax.imageio.ImageIO.read(depth.resolve("depth_000010.png").toFile());
             var raster = d.getRaster();
+            var firstDepth = javax.imageio.ImageIO.read(depth.resolve("depth_000001.png").toFile()).getRaster();
+            var secondDepth = javax.imageio.ImageIO.read(depth.resolve("depth_000002.png").toFile()).getRaster();
+            double apart = 0;
+            for (int y = 0; y < 180; y += 3) apart += Math.abs(rowMean(firstDepth, y) - rowMean(secondDepth, y)) / 60;
+            check(apart < 1500, String.format(java.util.Locale.ROOT,
+                    "depth map: the first picture is whole, whatever size was read off the screen before (%.0f apart from the second)", apart));
             int near = 0, sky = 0, n = 0, min = 65535, max = 0;
             for (int y = 0; y < d.getHeight(); y += 2) for (int x = 0; x < d.getWidth(); x += 2) {
                 int v = raster.getSample(x, y, 0);
