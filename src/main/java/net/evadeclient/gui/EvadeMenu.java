@@ -267,6 +267,7 @@ public class EvadeMenu extends Screen implements MenuHost {
             if (!f.isBlank() && !matches(mod, f)) continue;
             out.add(mod);
         }
+        if (p == MenuPage.PVP) out.sort(java.util.Comparator.comparingInt(MenuPage::fightingOrder));
         return out;
     }
 

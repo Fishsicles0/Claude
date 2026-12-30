@@ -59,8 +59,50 @@ final class DesignTest {
         if (part("wardrobe")) wardrobe(ctx);
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
+        if (part("accent")) accent(ctx);
+        if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    /** Every theme on the mods page and the pause menu, and the picker with all of them open. */
+    private static void themes(ClientGameTestContext ctx) {
+        for (String t : net.evadeclient.util.Theme.PRESETS) {
+            ctx.runOnClient(c -> { cs().accent.reset(); cs().theme.set(t); cs().applyTheme(); EvadeMenu.openAllForTest(); });
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(20);
+            shot(ctx, "theme-" + t.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
+            boolean own = ctx.computeOnClient(c -> net.evadeclient.util.Theme.RED == net.evadeclient.util.Theme.ownAccent(t)
+                    && (t.equals("Classic") || net.evadeclient.util.Tokens.contrast(net.evadeclient.util.Tokens.N950, net.evadeclient.util.Tokens.N200) >= 7 && net.evadeclient.util.Tokens.contrast(net.evadeclient.util.Tokens.ON_ACCENT, net.evadeclient.util.Tokens.A600) >= 3));
+            check(own, "Themes: " + t + " brings its own accent and reads clearly");
+        }
+        ctx.runOnClient(c -> { cs().theme.set("Slate"); cs().applyTheme(); });
+        ctx.setScreen(() -> EvadeMenu.open(cs()));
+        ctx.waitTicks(10);
+        shot(ctx, "theme-settings");
+        click(ctx, "c:" + cs().getName() + "/Theme");
+        ctx.waitTicks(10);
+        shot(ctx, "theme-picker");
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().accent.reset(); cs().applyTheme(); });
+    }
+
+    /** The same two screens in Evade red and in the brief's blue, for choosing between them. */
+    private static void accent(ClientGameTestContext ctx) {
+        for (String a : new String[]{"red", "blue"}) {
+            ctx.runOnClient(c -> {
+                cs().customAccent.set(0xFF3B82F6);
+                cs().accent.set(a.equals("red") ? "Red" : "Custom");
+                cs().applyTheme();
+                EvadeMenu.openAllForTest();
+            });
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(20);
+            shot(ctx, "accent-" + a + "-menu");
+            ctx.setScreen(net.evadeclient.gui.EvadeTitleScreen::new);
+            ctx.waitTicks(60);
+            shot(ctx, "accent-" + a + "-title");
+        }
+        ctx.runOnClient(c -> { cs().customAccent.reset(); cs().accent.reset(); cs().applyTheme(); });
     }
 
     /** The main menu, the pause menu and the server list, with three servers that answer (no network involved). */
@@ -94,7 +136,20 @@ final class DesignTest {
         ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
         ctx.waitTicks(20);
         shot(ctx, "pause-light");
-        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); net.evadeclient.gui.PauseMenu.remoteForTest = true; });
+        // On a server there's one more button, and resting on it shows Evade's own tooltip.
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        int[] at = ctx.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen).stream()
+                .filter(b -> b.getMessage().getString().equals("Switch Server")).findFirst().map(b -> new int[]{b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2}).orElse(null));
+        check(at != null, "Pause menu: Switch Server is there on a server");
+        if (at != null) ctx.getInput().setCursorPos(at[0] * 2, at[1] * 2);
+        ctx.waitTicks(30);
+        shot(ctx, "pause-server");
+        ctx.runOnClient(c -> net.evadeclient.gui.PauseMenu.remoteForTest = false);
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        check(ctx.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen).stream().noneMatch(b -> b.getMessage().getString().equals("Switch Server"))),
+                "Pause menu: no Switch Server in your own world");
+        ctx.getInput().setCursorPos(1900, 20);
         for (int[] s : new int[][]{{1920, 1080, 2}, {1280, 720, 3}, {854, 480, 2}, {3840, 2160, 6}}) {
             size(ctx, s[0], s[1], s[2]);
             ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));

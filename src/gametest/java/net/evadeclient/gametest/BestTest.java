@@ -211,9 +211,10 @@ final class BestTest {
             boolean hc = cs.highContrast.get();
             StringBuilder bad = new StringBuilder();
             try {
-                for (String t : new String[]{"Modern", "Midnight", "OLED", "Clean Light"}) for (boolean h : new boolean[]{false, true}) {
+                for (String t : net.evadeclient.util.Theme.PRESETS) if (!t.equals("Classic")) for (boolean h : new boolean[]{false, true}) {
                     cs.theme.set(t);
                     cs.highContrast.set(h);
+                    cs.applyTheme();
                     Tokens.refresh();
                     float need = h ? Tokens.TEXT_CONTRAST_HIGH : Tokens.TEXT_CONTRAST;
                     int[] cols = {Tokens.DANGER, Tokens.WARN, Tokens.OK, Tokens.INFO, Tokens.A400, Tokens.A500, Tokens.A600,
@@ -224,14 +225,14 @@ final class BestTest {
                     }
                 }
                 // Before the floor the red label (danger on n300) was 4.28:1; now it is lifted but stays red.
-                cs.theme.set("Modern"); cs.highContrast.set(false); Tokens.refresh();
+                cs.theme.set("Modern"); cs.highContrast.set(false); cs.applyTheme(); Tokens.refresh();
                 int d = Tokens.readable(Tokens.DANGER);
                 boolean red = (d >> 16 & 255) > (d >> 8 & 255) + 60;
                 if (!red) bad.append("danger lost its hue ").append(Integer.toHexString(d));
                 // Dark text on a light fill is left alone.
                 if (Tokens.readable(0xFF141418) != 0xFF141418) bad.append("dark text changed");
             } finally {
-                cs.theme.set(theme); cs.highContrast.set(hc); Tokens.refresh();
+                cs.theme.set(theme); cs.highContrast.set(hc); cs.applyTheme(); Tokens.refresh();
             }
             return bad.toString();
         });

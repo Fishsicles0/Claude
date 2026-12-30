@@ -7,7 +7,7 @@ import net.evadeclient.module.hud.*;
 import net.evadeclient.module.mods.*;
 import net.evadeclient.module.visuals.*;
 
-import java.util.Set;
+import java.util.List;
 
 /** The pages of the Evade menu: the module lists (all, one category, favourites) and the other hub pages. */
 public enum MenuPage {
@@ -15,8 +15,9 @@ public enum MenuPage {
     MISC("Misc", Category.MISC), HUD("HUD", Category.HUD), VISUALS("Visuals", Category.VISUALS),
     PROFILES("Loadout Profiles", null), FRIENDS("Friends", null), SETTINGS("Performance & Settings", Category.CLIENT), PINNED("Favourites", null);
 
-    /** The PvP tab: the mods people fight with, whatever category they live in (they keep their own tab too). */
-    private static final Set<Class<? extends Module>> FIGHTING = Set.<Class<? extends Module>>of(ToggleSprint.class, KeystrokesHud.class, CpsHud.class,
+    /** The PvP tab: the mods people fight with, whatever category they live in (they keep their own tab too),
+     *  in the order they are shown. */
+    private static final List<Class<? extends Module>> FIGHTING = List.of(ToggleSprint.class, KeystrokesHud.class, CpsHud.class,
             ReachHud.class, ComboHud.class, TargetHud.class, ArmorHud.class, PotionHud.class, CooldownHud.class, TotemCounterHud.class,
             ItemCounterHud.class, PingHud.class, FpsHud.class, Crosshair.class, Hitboxes.class, HitColor.class, DamageNumbers.class,
             OldAnimations.class, NoHurtCam.class, DamageTint.class, TntTimer.class, ShinyPots.class, Particles.class,
@@ -26,6 +27,9 @@ public enum MenuPage {
     public boolean lists(Module m) {
         return this == PVP ? FIGHTING.contains(m.getClass()) : category == null || m.getCategory() == category;
     }
+
+    /** Where {@code m} stands on the PvP tab. */
+    public static int fightingOrder(Module m) { return FIGHTING.indexOf(m.getClass()); }
 
     public final String label;
     public final Category category;

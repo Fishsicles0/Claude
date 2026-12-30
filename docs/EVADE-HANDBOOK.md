@@ -133,7 +133,9 @@ This replaces the older notes below wherever they differ. The working rules for 
 
 - Surfaces: `#09090B` base, `#121215` cards, `#19191D` controls, `#FAFAFA` text and `#A1A1AA` secondary text. Evade red `#E11D2E` is the only accent, and it is used for
   switches that are on, sliders, the main button and focus. Selection is neutral.
-- Themes: Obsidian Dark (default) and Clean Light join the older ones. The title screen, the pause menu and the HUD
+- Themes: Obsidian Dark (default), Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED, Clean Light, Frost, Blush
+  and Classic. A theme is a 16-stop neutral ramp in `Tokens.neutrals` and an accent in `Theme.ownAccent`; Accent Color
+  "Theme" (the default) uses that accent. The title screen, the pause menu and the HUD
   plates stay dark in every theme.
 - Inter for text, JetBrains Mono for numbers. Springs and curves of 140 to 240 ms; Reduce Motion turns them off.
 - The mod menu has a sidebar, search (Ctrl+F) and one page per mod. Clicking a card switches the mod; the gear or a right

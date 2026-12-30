@@ -71,7 +71,7 @@ public final class PauseMenu {
             buttons.add(button("HUD Editor", 6, 6, "Move and resize what's on your screen", () -> client.setScreen(new HudEditorScreen(screen))));
             if (net.evadeclient.gui.title.WardrobeTeaser.available())
                 buttons.add(button("Wardrobe", 6, 6, "Capes, wings, hats, bandanas and emotes", () -> client.setScreen(new WardrobeScreen(screen))));
-            if (client.getSingleplayerServer() == null)
+            if (client.getSingleplayerServer() == null || remoteForTest)
                 buttons.add(button("Switch Server", 6, 6, "Your servers, with live ping. You stay here until you join one.", () -> client.setScreen(new ServerBrowserScreen(screen))));
         });
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LAST);
@@ -80,6 +80,9 @@ public final class PauseMenu {
             arrange(client, screen, w, h);
         });
     }
+
+    /** Tests: show the menu as it is on a server (Switch Server). */
+    public static boolean remoteForTest;
 
     private static Button button(String label, int x, int y, String tip, Runnable action) {
         return Button.builder(Component.literal(label), b -> action.run()).bounds(x, y, 110, 20)

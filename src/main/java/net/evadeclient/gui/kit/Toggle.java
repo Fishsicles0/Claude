@@ -75,7 +75,7 @@ public final class Toggle {
             float kxs = Theme.snap(k.ctx, kx);
             float mdx = morph ? Math.max(-0.45f * d, Math.min(0.45f * d, (trail - t) * (w - h))) : 0;
             if (halo > 0.01f && !dis && !muted) Paint.glow(k, kxs, ky, kxs + d, ky + d, d / 2, large ? 4 : 3, Theme.alpha(Tokens.A600, 0.5f * halo));
-            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : 0xFFFFFFFF, t);
+            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : Theme.relLum(Tokens.A600) > 0.45f ? Tokens.ON_ACCENT : 0xFFFFFFFF, t);
             if (Paint.gpu()) {
                 UiShape.shape(kxs, ky, kxs + d, ky + d).radius(d / 2).fill(Theme.alpha(0xFF000000, 0.35f))
                         .morph(mdx, 0, d * 0.8f).asShadow(0.8f, 0.6f, false).draw(k.ctx);

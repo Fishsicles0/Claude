@@ -17,8 +17,8 @@ public class ClientSettings extends Module {
             add(new net.evadeclient.setting.ModeSetting("Theme", "Modern", net.evadeclient.util.Theme.PRESETS)
                     .describe("The colour preset for the Evade menu and its screens."));
     public final net.evadeclient.setting.ModeSetting accent =
-            add(new net.evadeclient.setting.ModeSetting("Accent Color", "Red", net.evadeclient.util.ThemeStudio.accentOptions())
-                    .describe("The highlight colour for selection marks, sliders and the main buttons. Pick Custom to choose your own in Custom Accent below."));
+            add(new net.evadeclient.setting.ModeSetting("Accent Color", net.evadeclient.util.Theme.OWN, net.evadeclient.util.ThemeStudio.accentOptions())
+                    .describe("The highlight colour for selection marks, sliders and the main buttons. Theme uses the colour that comes with your theme. Pick Custom to choose your own in Custom Accent below."));
     public final net.evadeclient.setting.ColorSetting customAccent = add(new net.evadeclient.setting.ColorSetting("Custom Accent", 0xFFE11D2E)
             .opaque().describe("Any accent colour you like, used when Accent Color is Custom."));
     public final net.evadeclient.setting.ColorSetting windowColor = add(new net.evadeclient.setting.ColorSetting("Window Color", 0x00000000)
@@ -74,13 +74,16 @@ public class ClientSettings extends Module {
 
     /** Set once this config has been moved to the two-column cards (see {@link #onConfigLoaded}). */
     private final net.evadeclient.setting.StringSetting layoutVersion =
-            add((net.evadeclient.setting.StringSetting) new net.evadeclient.setting.StringSetting("Menu Layout", "2", "").hidden());
+            add((net.evadeclient.setting.StringSetting) new net.evadeclient.setting.StringSetting("Menu Layout", "3", "").hidden());
 
-    /** Configs from before the two-column cards were on the old default, List: they move to Cards once. */
+    /** Older configs move once: List to the two-column Cards, and the red every theme had to the theme's own accent (the
+     *  same red on the themes they could have). */
     @Override
     public void onConfigLoaded(com.google.gson.JsonObject settings) {
         if (!settings.has("Menu Layout") && settings.has("GUI Style") && guiStyle.is("List")) guiStyle.set("Cards");
-        layoutVersion.set("2");
+        // Before themes had an accent of their own, every one of them came with red.
+        if (!(settings.has("Menu Layout") && layoutVersion.get().equals("3")) && accent.is("Red")) accent.reset();
+        layoutVersion.set("3");
     }
 
     public ClientSettings() {

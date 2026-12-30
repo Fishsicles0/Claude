@@ -3,7 +3,6 @@ package net.evadeclient.util;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
 import net.minecraft.client.Minecraft;
-import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -18,9 +17,11 @@ public final class ThemeStudio {
     public static final String CUSTOM = "Custom";
     private static String appliedKey = "";
 
-    /** Accent Color's choices: the preset accents plus Custom. */
+    /** Accent Color's choices: the theme's own, the named accents and Custom. */
     public static String[] accentOptions() {
-        String[] out = Arrays.copyOf(Theme.ACCENTS, Theme.ACCENTS.length + 1);
+        String[] out = new String[Theme.ACCENTS.length + 2];
+        out[0] = Theme.OWN;
+        System.arraycopy(Theme.ACCENTS, 0, out, 1, Theme.ACCENTS.length);
         out[out.length - 1] = CUSTOM;
         return out;
     }
