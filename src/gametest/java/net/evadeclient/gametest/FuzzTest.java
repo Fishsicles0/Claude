@@ -99,17 +99,17 @@ final class FuzzTest {
 
     /** Every setting's value for one round: 0 smallest, 1 largest, 2 empty text / clear colour, then random. */
     private static void scramble(Setting<?> s, Random r, int round) {
-        switch (s) {
-            case BooleanSetting b -> b.set(round == 0 ? false : round == 1 || r.nextBoolean());
-            case NumberSetting n -> n.set(round == 0 ? n.getMin() : round == 1 ? n.getMax() : r.nextInt(4) == 0 ? (r.nextBoolean() ? n.getMin() : n.getMax())
-                    : n.getMin() + r.nextDouble() * (n.getMax() - n.getMin()));
-            case ModeSetting m -> {
-                List<String> l = m.getModes();
-                m.fromJson(new com.google.gson.JsonPrimitive(l.get(round == 0 ? 0 : round == 1 ? l.size() - 1 : r.nextInt(l.size()))));
-            }
-            case ColorSetting col -> col.set(round == 0 ? 0 : round == 1 ? 0xFFFFFFFF : r.nextInt());
-            case StringSetting t -> t.set(TEXTS[round < 3 ? 0 : r.nextInt(TEXTS.length)]);
-            default -> {}
+        if (s instanceof BooleanSetting b) {
+            b.set(round == 0 ? false : round == 1 || r.nextBoolean());
+        } else if (s instanceof NumberSetting n) {
+            n.set(round == 0 ? n.getMin() : round == 1 ? n.getMax() : r.nextInt(4) == 0 ? (r.nextBoolean() ? n.getMin() : n.getMax()) : n.getMin() + r.nextDouble() * (n.getMax() - n.getMin()));
+        } else if (s instanceof ModeSetting m) {
+            List<String> l = m.getModes();
+            m.fromJson(new com.google.gson.JsonPrimitive(l.get(round == 0 ? 0 : round == 1 ? l.size() - 1 : r.nextInt(l.size()))));
+        } else if (s instanceof ColorSetting col) {
+            col.set(round == 0 ? 0 : round == 1 ? 0xFFFFFFFF : r.nextInt());
+        } else if (s instanceof StringSetting t) {
+            t.set(TEXTS[round < 3 ? 0 : r.nextInt(TEXTS.length)]);
         }
     }
 

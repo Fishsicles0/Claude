@@ -162,19 +162,17 @@ public final class ChatCompletion {
     }
 
     private static List<String> valueOptions(Setting<?> s) {
-        return switch (s) {
-            case BooleanSetting b -> List.of(b.get() ? "off" : "on", b.get() ? "on" : "off", "toggle");
-            case ModeSetting md -> {
-                // The next option first, so Tab moves the value along like clicking the chip does.
-                List<String> modes = CommandManager.modeOptions(md);
-                int i = modes.indexOf(md.get());
-                List<String> out = new ArrayList<>();
-                for (int k = 1; k <= modes.size(); k++) out.add(modes.get((i + k) % modes.size()));
-                yield out;
-            }
-            case KeySetting k -> List.of("none");
-            default -> List.of();
-        };
+        if (s instanceof BooleanSetting b) return List.of(b.get() ? "off" : "on", b.get() ? "on" : "off", "toggle");
+        if (s instanceof ModeSetting md) {
+            // The next option first, so Tab moves the value along like clicking the chip does.
+            List<String> modes = CommandManager.modeOptions(md);
+            int i = modes.indexOf(md.get());
+            List<String> out = new ArrayList<>();
+            for (int k = 1; k <= modes.size(); k++) out.add(modes.get((i + k) % modes.size()));
+            return out;
+        }
+        if (s instanceof KeySetting k) return List.of("none");
+        return List.of();
     }
 
     private static Result waypoint(int start, String rest) {

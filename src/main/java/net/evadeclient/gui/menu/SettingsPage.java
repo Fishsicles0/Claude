@@ -1308,23 +1308,19 @@ public final class SettingsPage {
         editor = null;
         if (e == null || e.text.equals(e.initial)) return;
         boolean applied = false;
-        switch (e.target) {
-            case NumberSetting n -> {
-                try {
-                    double d = Double.parseDouble(e.text.trim().replace(',', '.'));
-                    if (Double.isFinite(d)) {
-                        n.set(d);
-                        applied = true;
-                        if (d < n.getMin() || d > n.getMax())
-                            Notifications.push(n.getName(), "Allowed " + net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) + ": set to " + n.display(), false);
-                    }
-                } catch (NumberFormatException ignored) { }
-            }
-            case StringSetting st -> {
-                String v = e.text.strip();
-                if (!v.isEmpty()) { st.set(v.length() > e.max ? v.substring(0, e.max) : v); applied = true; }
-            }
-            default -> { }
+        if (e.target instanceof NumberSetting n) {
+            try {
+                double d = Double.parseDouble(e.text.trim().replace(',', '.'));
+                if (Double.isFinite(d)) {
+                    n.set(d);
+                    applied = true;
+                    if (d < n.getMin() || d > n.getMax())
+                        Notifications.push(n.getName(), "Allowed " + net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) + ": set to " + n.display(), false);
+                }
+            } catch (NumberFormatException ignored) { }
+        } else if (e.target instanceof StringSetting st) {
+            String v = e.text.strip();
+            if (!v.isEmpty()) { st.set(v.length() > e.max ? v.substring(0, e.max) : v); applied = true; }
         }
         if (applied) EvadeClient.config.save();
         else Notifications.push(e.target.getName(), "Not a valid value: kept " + e.target.display(), false);

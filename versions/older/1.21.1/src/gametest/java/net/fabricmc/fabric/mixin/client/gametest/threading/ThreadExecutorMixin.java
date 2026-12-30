@@ -28,21 +28,19 @@ import net.fabricmc.fabric.impl.client.gametest.threading.NetworkSynchronizer;
 public class ThreadExecutorMixin {
 	@Inject(method = "tell(Ljava/lang/Runnable;)V", at = @At("HEAD"))
 	private void onPacketHandlerSchedule(Runnable task, CallbackInfo ci) {
-		switch ((Object) this) {
-		case net.minecraft.client.Minecraft $ -> NetworkSynchronizer.CLIENTBOUND.preTaskAdded(task);
-		case MinecraftServer $ -> NetworkSynchronizer.SERVERBOUND.preTaskAdded(task);
-		default -> {
-		}
+		if ((Object) this instanceof net.minecraft.client.Minecraft) {
+			NetworkSynchronizer.CLIENTBOUND.preTaskAdded(task);
+		} else if ((Object) this instanceof MinecraftServer) {
+			NetworkSynchronizer.SERVERBOUND.preTaskAdded(task);
 		}
 	}
 
 	@Inject(method = "doRunTask(Ljava/lang/Runnable;)V", at = @At(value = "INVOKE", target = "Ljava/lang/Runnable;run()V", remap = false, shift = At.Shift.AFTER))
 	private void onPacketHandlerRun(Runnable task, CallbackInfo ci) {
-		switch ((Object) this) {
-		case net.minecraft.client.Minecraft $ -> NetworkSynchronizer.CLIENTBOUND.postTaskRun(task);
-		case MinecraftServer $ -> NetworkSynchronizer.SERVERBOUND.postTaskRun(task);
-		default -> {
-		}
+		if ((Object) this instanceof net.minecraft.client.Minecraft) {
+			NetworkSynchronizer.CLIENTBOUND.postTaskRun(task);
+		} else if ((Object) this instanceof MinecraftServer) {
+			NetworkSynchronizer.SERVERBOUND.postTaskRun(task);
 		}
 	}
 }

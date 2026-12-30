@@ -248,28 +248,25 @@ public final class Keybinds {
 
     /** Bind {@code b} to {@code code} (keeping a mod's modifiers). False when that binding can't take it. */
     public static boolean rebind(Binding b, int code) {
-        switch (b.owner()) {
-            case Module m -> {
-                if (code != Keys.NONE && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
-                m.setKey(code);
-            }
-            case KeySetting k -> {
-                if (!k.accepts(code)) return false;
-                if (code == Keys.NONE && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
-                k.set(code);
-            }
-            case net.evadeclient.module.misc.TextHotkeys.Hotkey h -> {
-                if (code != Keys.NONE && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
-                h.key = code;
-                if (code == Keys.NONE) h.mods = 0;
-            }
-            case KeyMapping kb -> {
-                InputConstants.Key key = code == Keys.NONE ? InputConstants.UNKNOWN
-                        : KeySetting.isMouse(code) ? InputConstants.Type.MOUSE.getOrCreate(KeySetting.mouseButton(code))
-                        : Keys.KEYBOARD.getOrCreate(code);
-                setGameKey(kb, key);
-            }
-            default -> { return false; }
+        Object owner = b.owner();
+        if (owner instanceof Module m) {
+            if (code != Keys.NONE && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
+            m.setKey(code);
+        } else if (owner instanceof KeySetting k) {
+            if (!k.accepts(code)) return false;
+            if (code == Keys.NONE && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
+            k.set(code);
+        } else if (owner instanceof net.evadeclient.module.misc.TextHotkeys.Hotkey h) {
+            if (code != Keys.NONE && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
+            h.key = code;
+            if (code == Keys.NONE) h.mods = 0;
+        } else if (owner instanceof KeyMapping kb) {
+            InputConstants.Key key = code == Keys.NONE ? InputConstants.UNKNOWN
+                    : KeySetting.isMouse(code) ? InputConstants.Type.MOUSE.getOrCreate(KeySetting.mouseButton(code))
+                    : Keys.KEYBOARD.getOrCreate(code);
+            setGameKey(kb, key);
+        } else {
+            return false;
         }
         saveAfter(b);
         return true;
@@ -277,27 +274,26 @@ public final class Keybinds {
 
     /** Put {@code b} back to its default key (and, for a mod, a plain toggle bind). */
     public static void reset(Binding b) {
-        switch (b.owner()) {
-            case Module m -> {
-                m.setKey(EvadeClient.config.defaultKey(m));
-                m.setBindMods(0);
-                m.setHoldBind(false);
-            }
-            case KeySetting k -> k.reset();
-            case KeyMapping kb -> setGameKey(kb, kb.getDefaultKey());
-            default -> {}
+        Object owner = b.owner();
+        if (owner instanceof Module m) {
+            m.setKey(EvadeClient.config.defaultKey(m));
+            m.setBindMods(0);
+            m.setHoldBind(false);
+        } else if (owner instanceof KeySetting k) {
+            k.reset();
+        } else if (owner instanceof KeyMapping kb) {
+            setGameKey(kb, kb.getDefaultKey());
         }
         saveAfter(b);
     }
 
     /** Whether {@code b} is at its default. */
     public static boolean isDefault(Binding b) {
-        return switch (b.owner()) {
-            case Module m -> m.getKey() == EvadeClient.config.defaultKey(m) && m.getBindMods() == 0 && !m.isHoldBind();
-            case KeySetting k -> k.isDefault();
-            case KeyMapping kb -> kb.isDefault();
-            default -> true;
-        };
+        Object owner = b.owner();
+        if (owner instanceof Module m) return m.getKey() == EvadeClient.config.defaultKey(m) && m.getBindMods() == 0 && !m.isHoldBind();
+        if (owner instanceof KeySetting k) return k.isDefault();
+        if (owner instanceof KeyMapping kb) return kb.isDefault();
+        return true;
     }
 
     private static void setGameKey(KeyMapping kb, InputConstants.Key key) {

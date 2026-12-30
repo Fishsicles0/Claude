@@ -1,0 +1,166 @@
+# Minecraft 1.20.3 and 1.20.4, from the 1.20.6 sources. This version runs on Java 17.
+
+# ---- item data: read from the item's NBT by net.evadeclient.older.data
+re: ^import net\.minecraft\.core\.component\.(\w+); => import net.evadeclient.older.data.$1;
+re: ^import net\.minecraft\.world\.item\.component\.(ItemContainerContents|BundleContents|SuspiciousStewEffects|WrittenBookContent|WritableBookContent); => import net.evadeclient.older.data.$1;
+re: ^import net\.minecraft\.world\.level\.block\.entity\.BannerPatternLayers; => import net.evadeclient.older.data.BannerPatternLayers;
+re: ^import net\.minecraft\.world\.level\.saveddata\.maps\.MapId; => import net.evadeclient.older.data.MapId;
+re: ^import net\.minecraft\.world\.food\.FoodProperties; => import net.evadeclient.older.data.FoodProperties;
+re: \b(\w+(?:\.\w+)*(?:\(\w*\))?)\.(get|has|getOrDefault)\(DataComponents\. => DataComponents.$2($1, DataComponents.
+@ShinyPots.java re: ^import net\.minecraft\.world\.item\.alchemy\.PotionUtils; => import net.evadeclient.older.data.PotionContents;
+@ShinyPots.java re: \bPotionUtils\b => PotionContents
+@ShinyPots.java re: item == Items\.OMINOUS_BOTTLE => false
+@ShinyPots.java re: Integer amp = .*OMINOUS_BOTTLE_AMPLIFIER\); => Integer amp = null;
+@BetterTooltips.java re: getMapData\(id\) => getMapData(id.key())
+@MapPreviewComponent.java re: getMapData\(data\.id\(\)\) => getMapData(data.id().key())
+@GuiDraw.java re: getMapRenderer\(\)\.render\(ctx\.pose\(\), (.*), state\.id, => getMapRenderer().render(ctx.pose(), $1, state.id.id(),
+@GuiDraw.java re: ModelBakery\.BANNER_BASE, true, base, patterns\); => ModelBakery.BANNER_BASE, true, patterns.on(base));
+re: \bisSameItemSameComponents\( => isSameItemSameTags(
+@ItemCounterHud.java re: held\.getComponents\(\)\.hashCode\(\) => java.util.Objects.hashCode(held.getTag())
+
+# ---- items this version doesn't have
+re: \s*\|\| s\.getItem\(\) instanceof MaceItem => ""
+re: ^import net\.minecraft\.world\.item\.MaceItem; => ""
+re: \s*\|\| s\.is\(Items\.MACE\) => ""
+@CosmeticsEngine.java re: if \(stack\.is\(Items\.MACE\)\) return "mace"; => ""
+@ItemCounterHud.java re: Map\.entry\("Wind Charges", .*\), => ""
+@ItemCounterHud.java re: case "Wind Charges" -> Items\.WIND_CHARGE; => ""
+@ArmorHud.java re: Supply\.of\(Items\.WIND_CHARGE\),\s? => ""
+@CooldownHud.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
+
+# ---- effects and attributes are given as themselves
+re: \.getEffect\(\)\.value\(\) => .getEffect()
+re: \b(?:net\.minecraft\.core\.)?Holder<((?:net\.minecraft\.world\.effect\.)?MobEffect)> => $1
+@CooldownHud.java re: \btype\.value\(\) => type
+re: \bHolder<Attribute> => Attribute
+@ShinyPots.java re: MobEffects\.BAD_OMEN\.value\(\) => MobEffects.BAD_OMEN
+@MountHud.java re: AttributeInstance g = attr\(e, Attributes\.GRAVITY\); => AttributeInstance g = null;
+re: SoundEvents\.GENERIC_EXPLODE\.value\(\) => SoundEvents.GENERIC_EXPLODE
+@BetterTooltips.java,ArmorHud.java re: for \(var e : (\w+)\.getEnchantments\(\)\.entrySet\(\)\)( \{)? => for (var e : java.util.Map.of(Enchantments.UNBREAKING, net.evadeclient.older.Items.enchantment(Enchantments.UNBREAKING, $1)).entrySet())$2
+@BetterTooltips.java re: Holder<Enchantment> ench = e\.getKey\(\); => Enchantment ench = e.getKey();
+@BetterTooltips.java,ArmorHud.java re: (ench|e\.getKey\(\))\.value\(\) == Enchantments => $1 == Enchantments
+@BetterTooltips.java,ArmorHud.java re: e\.getIntValue\(\) => e.getValue()
+@BetterTooltips.java re: stack\.is\(ItemTags\.ARMOR_ENCHANTABLE\) => stack.getItem() instanceof net.minecraft.world.item.ArmorItem
+@Particles.java re: living\.getType\(\)\) <= 0f => living.getMobType()) <= 0f
+re: \b(\w+(?:\.\w+)*)\.hasInfiniteMaterials\(\) => $1.getAbilities().instabuild
+re: \b(\w+(?:\.\w+)*)\.blockInteractionRange\(\) => net.evadeclient.older.Items.blockReach($1)
+re: \b(\w+(?:\.\w+)*)\.entityInteractionRange\(\) => net.evadeclient.older.Items.entityReach($1)
+
+# ---- tooltips
+@BetterTooltips.java re: EVENT\.register\(\(stack, context, type, lines\) -> => EVENT.register((stack, type, lines) ->
+@BetterTooltips.java re: \blines\(stack, context, type, lines\) => lines(stack, type, lines)
+@BetterTooltips.java re: ItemStack stack, Item\.TooltipContext context, => ItemStack stack,
+@BetterTooltips.java re: TooltipDisplay display, Item\.TooltipContext context, => TooltipDisplay display,
+@BetterTooltips.java re: effectLines\(stack, display, context, details\) => effectLines(stack, display, details)
+@BetterTooltips.java re: context\.tickRate\(\) => mc.level == null ? 20f : mc.level.tickRateManager().tickrate()
+@InventorySearch.java re: getTooltipLines\(Item\.TooltipContext\.of\(mc\.level\), => getTooltipLines(
+@ContainerComponentMixin.java re: Item\.TooltipContext context => net.minecraft.world.level.BlockGetter world
+
+# ---- plugin messages, packets
+re: ^import net\.fabricmc\.fabric\.api\.networking\.v1\.PayloadTypeRegistry; => import net.evadeclient.older.net.PayloadTypeRegistry;
+re: ^import net\.fabricmc\.fabric\.api\.client\.networking\.v1\.ClientPlayNetworking; => import net.evadeclient.older.net.ClientPlayNetworking;
+re: ^import net\.minecraft\.network\.codec\.StreamCodec; => import net.evadeclient.older.net.StreamCodec;
+re: ^import net\.minecraft\.network\.protocol\.common\.custom\.CustomPacketPayload; => import net.evadeclient.older.net.CustomPacketPayload;
+re: ^import net\.minecraft\.network\.(ProtocolInfo|RegistryFriendlyByteBuf); => import net.evadeclient.older.net.$1;
+re: ^import net\.minecraft\.network\.protocol\.(?:configuration|game)\.(ConfigurationProtocols|GameProtocols); => import net.evadeclient.older.net.$1;
+@PingResultMixin.java re: packet\.time\(\) => packet.getTime()
+@ReplayRecorder.java re: ItemStack\.OPTIONAL_STREAM_CODEC\.encode\(eb, now\) => eb.writeItem(now)
+@ReplayPlayer.java re: ItemStack\.OPTIONAL_STREAM_CODEC\.decode\(buf\) => buf.readItem()
+@ReplayPlayer.java re: ^import net\.minecraft\.network\.protocol\.(?:common\.ClientboundStoreCookiePacket|common\.ClientboundTransferPacket|cookie\.ClientboundCookieRequestPacket); => ""
+@ReplayPlayer.java re: \s*\|\| p instanceof ClientboundStoreCookiePacket => ""
+@ReplayPlayer.java re: \|\| p instanceof ClientboundCookieRequestPacket \|\| p instanceof ClientboundTransferPacket => ""
+@ReplayPlayer.java re: exitScreen, new HashMap<>\(\), null, false\); => exitScreen);
+@ReplayPlayer.java re: connection\.setupInboundProtocol\(ConfigurationProtocols\.CLIENTBOUND, (.*)\);$ => ProtocolInfo.setup(connection, channel, ConfigurationProtocols.CLIENTBOUND, $1);
+@ReplayPlayer.java re: ^(\s*)\(\(Packet\) packet\)\.handle\((\w+)\); => $1ProtocolInfo.follow(channel, packet); ((Packet) packet).handle($2);
+@ReplayPlayer.java re: j\.commonPlayerSpawnInfo\(\), false$ => j.commonPlayerSpawnInfo()
+@ReplayPlayer.java re: mc\.disconnect\((.*), false\); => mc.disconnect($1);
+
+@ReplayPlayer.java re: (?<![\w.])GameProtocols\. => net.evadeclient.older.net.GameProtocols.
+
+# ---- servers and worlds
+re: \b(?:net\.minecraft\.client\.multiplayer\.)?ServerData\.State\b => net.evadeclient.older.ServerState
+@RecentServers.java,ServerBrowserScreen.java,ServerRow.java re: \b((?:\w+\.)*\w+)\.state\(\) => net.evadeclient.older.ServerState.of($1)
+@RecentServers.java,ServerBrowserScreen.java re: \b((?:\w+\.)*\w+)\.setState\( => net.evadeclient.older.ServerState.set($1, 
+@RecentServers.java,ServerBrowserScreen.java re: pinger\.pingServer\(s, => net.evadeclient.older.ServerState.ping(pinger, s,
+re: (ConnectScreen\.startConnecting\(.*), false, null\); => $1, false);
+@ConnectScreenMixin.java re: ZLnet/minecraft/client/multiplayer/TransferState;\)V => Z)V
+@ConnectScreenMixin.java re: boolean quickPlay, TransferState cookieStorage, => boolean quickPlay,
+@ConnectScreenMixin.java re: ^import net\.minecraft\.client\.multiplayer\.TransferState; => ""
+@LauncherJoinScreen.java re: \.openWorld\( => .checkForBackupAndLoad(
+@Worlds.java re: \bGenericMessageScreen\b => GenericDirtMessageScreen
+
+# ---- drawing
+re: Matrix4fStack view = RenderSystem => com.mojang.blaze3d.vertex.PoseStack view = RenderSystem
+re: \bview\.pushMatrix\(\) => view.pushPose()
+re: \bview\.popMatrix\(\) => view.popPose()
+re: \bview\.identity\(\) => view.setIdentity()
+@RenderContext.java,GhostMesh.java,BlockOutline.java re: \.vertex\((e|entry), => .vertex($1.pose(),
+@RenderContext.java,GhostMesh.java,BlockOutline.java re: \.normal\((e|entry), => .normal($1.normal(),
+@CosmeticModel.java re: entry\.transformNormal\(quad\.normal, n\); => net.evadeclient.older.Items.turn(entry, quad.normal.x(), quad.normal.y(), quad.normal.z(), n);
+@SkinLayers3D.java re: pose\.transformNormal\( => net.evadeclient.older.Items.turn(pose, 
+@TitleScene.java re: r\.render\(ctx, w, h, 1f, 0f\); => { ctx.flush(); r.render(0f, 1f); }
+@TitleScene.java re: PanoramaRenderer\.PANORAMA_OVERLAY => net.evadeclient.older.Panorama.OVERLAY
+@GuiDraw.java re: Minecraft\.getInstance\(\)\.gameRenderer\.processBlurEffect\(0f\); => MenuBlurFx.run();
+@Zoom.java re: FastColor\.ARGB32\.colorFromFloat\(1f, strength, strength, strength\) => 0xFF000000 | Math.round(strength * 255f) * 0x010101
+@ItemEntityRendererMixin.java re: ItemEntityRenderer\.getSeedForItemStack\(stack\) => stack.isEmpty() ? 187 : net.minecraft.world.item.Item.getId(stack.getItem()) + stack.getDamageValue()
+
+# ---- text
+re: \bnet\.minecraft\.util\.StringUtil\.isAllowedChatCharacter\( => net.minecraft.SharedConstants.isAllowedChatCharacter(
+re: (?<![\w.])StringUtil\.isAllowedChatCharacter\( => net.minecraft.SharedConstants.isAllowedChatCharacter(
+re: (?<![\w.])StringUtil\.filterText\( => net.minecraft.SharedConstants.filterText(
+
+# ---- what newer Java has built in
+re: (?<![\w.)])((?:[\w$]+(?:\(\w*\))?\.)*[\w$]+(?:\(\w*\))?)\.get(First|Last)\(\) => net.evadeclient.older.J17.$2_($1)
+re: (?<![\w.)])((?:[\w$]+(?:\(\w*\))?\.)*[\w$]+(?:\(\w*\))?)\.(removeFirst|removeLast)\(\) => net.evadeclient.older.J17.$2($1)
+re: (?<![\w.)])((?:[\w$]+(?:\(\w*\))?\.)*[\w$]+(?:\(\w*\))?)\.addFirst\( => net.evadeclient.older.J17.addFirst($1, 
+re: J17\.First_\( => J17.first(
+re: J17\.Last_\( => J17.last(
+re: \bMath\.(clamp|ceilDiv)\( => net.evadeclient.older.J17.$1(
+re: \bThread\.startVirtualThread\( => net.evadeclient.older.J17.start(
+@HitColor.java,ItemPhysics.java re: state instanceof EntityVisualsDuck duck\b => (Object) state instanceof EntityVisualsDuck duck
+@PauseMenu.java re: evade\$tooltip\(\)\.get\(\) => evade\$tooltip()
+@GhostModels.java re: vc\.putBulkData\(pose, quad, r, g, b, alpha, light, overlay\); => new net.evadeclient.older.SeeThrough(vc, alpha).putBulkData(pose, quad, r, g, b, light, overlay);
+
+# ---- hooks
+@InGameHudMixin.java re: evade\$freelookCrosshair\(GuiGraphics ctx, float tickCounter, => evade\$freelookCrosshair(GuiGraphics ctx,
+@HotbarKeysMixin.java re: evade\$hotbarKeys\(GuiGraphics g, float delta, => evade\$hotbarKeys(float delta, GuiGraphics g,
+@MountHudGuiMixin.java re: method = \{"renderHotbarAndDecorations", "isExperienceBarVisible"\}, => method = "render",
+@LivingEntityRendererMixin.java re: PoseStack;FFFF\)V => PoseStack;FFF)V
+@LivingEntityRendererMixin.java re: float age, float body, float tick, float scale, Operation => float age, float body, float tick, Operation
+@LivingEntityRendererMixin.java re: (original\.call\(self, who, pose, age, .*), tick, scale\); => $1, tick);
+@EntityHitboxDebugRendererMixin.java re: vertex\(Lcom/mojang/blaze3d/vertex/PoseStack\$Pose;FFF\) => vertex(Lorg/joml/Matrix4f;FFF)
+@EntityHitboxDebugRendererMixin.java re: VertexConsumer lines, PoseStack\.Pose pose, => VertexConsumer lines, org.joml.Matrix4f pose,
+@RenderScaleGameRendererMixin.java re: GameRenderer;renderLevel\(FJ\)V => GameRenderer;renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V
+@ReplayGameRendererMixin.java re: "renderLevel\(FJ\)V" => "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"
+@ReplayGameRendererMixin.java re: LevelRenderer;renderLevel\(FJZ(.*)Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;\)V => LevelRenderer;renderLevel(Lcom/mojang/blaze3d/vertex/PoseStack;FJZ$1Lorg/joml/Matrix4f;)V
+@ReplayGameRendererMixin.java re: evade\$worldDrawn\(float tickCounter, long nanos, => evade\$worldDrawn(float tickCounter, long nanos, com.mojang.blaze3d.vertex.PoseStack pose,
+@GameRendererMixin.java re: evade\$world(Start|End)\(float counter, long nanos, => evade\$world$1(float counter, long nanos, PoseStack pose,
+
+# ---- tests
+@TestServerContextImpl.java re: createCommandSourceStack\(\), command\) => createCommandSourceStack(), net.evadeclient.gametest.Old1204.command(command))
+@TestClientWorldContextImpl.java re: ^import net\.minecraft\.world\.level\.chunk\.status\.ChunkStatus; => import net.minecraft.world.level.chunk.ChunkStatus;
+@TestSingleplayerContextImpl.java re: \bGenericMessageScreen\b => GenericDirtMessageScreen
+@TestWorldSaveImpl.java re: \.openWorld\( => .checkForBackupAndLoad(
+@MinecraftClientMixin.java re: disconnect\(Lnet/minecraft/client/gui/screens/Screen;Z\)V => disconnect(Lnet/minecraft/client/gui/screens/Screen;)V
+@MinecraftClientMixin.java re: Screen disconnectionScreen, boolean transferring, => Screen disconnectionScreen,
+@MinecraftClientMixin.java re: disconnect\(disconnectionScreen, transferring\) => disconnect(disconnectionScreen)
+@NewModsTest.java re: key\.serializer\(\) => key.getSerializer()
+@SiteScenes.java,EvadeClientGameTest.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
+@EvadeClientGameTest.java re: new net\.minecraft\.network\.protocol\.game\.ClientboundDamageEventPacket\((.*), java\.util\.Optional\.empty\(\)\) => Old1204.hit(c.level, $1)
+@EvadeClientGameTest.java re: c\.level\.createFireworks\( => Old1204.fireworks(c.level, 
+@EvadeClientGameTest.java re: new net\.minecraft\.world\.item\.component\.FireworkExplosion\( => new Old1204.Burst(
+@EvadeClientGameTest.java re: net\.minecraft\.world\.item\.component\.FireworkExplosion\.Shape\.LARGE_BALL => 1
+@EvadeClientGameTest.java re: pot\.set\(net\.minecraft\.core\.component\.DataComponents\.POTION_CONTENTS,$ => net.minecraft.world.item.alchemy.PotionUtils.setPotion(pot,
+@EvadeClientGameTest.java re: new net\.minecraft\.world\.item\.alchemy\.PotionUtils\((net\.minecraft\.world\.item\.alchemy\.Potions\.STRENGTH)\) => $1
+@EvadeClientGameTest.java re: PotionUtils\.createItemStack\(([\w.]+), ([\w.]+)\) => PotionUtils.setPotion(new ItemStack($1), $2)
+@EvadeClientGameTest.java re: ^.*var tctx = .*$ => ""
+@EvadeClientGameTest.java re: getTooltipLines\((?:tctx|net\.minecraft\.world\.item\.Item\.TooltipContext\.EMPTY), => getTooltipLines(
+@AllContentTest.java re: getTooltipLines\(Item\.TooltipContext\.of\(c\.level\), => getTooltipLines(
+@EvadeClientGameTest.java re: box\.set\(net\.minecraft\.core\.component\.DataComponents\.CONTAINER, => Old1204.fill(box,
+@EvadeClientGameTest.java re: net\.minecraft\.world\.item\.component\.ItemContainerContents\.fromItems\(List\.of\(new ItemStack\(Items\.DIAMOND, 5\)\)\)\); => List.of(new ItemStack(Items.DIAMOND, 5)));
+@EvadeClientGameTest.java re: net\.minecraft\.world\.item\.component\.ItemContainerContents\.fromItems\($ => ""
+@EvadeClientGameTest.java re: new ItemStack\(Items\.DIRT, 5\)\)\)\); => new ItemStack(Items.DIRT, 5)));
+@GraphicsUpgradesTest.java re: overrideMapData\(new MapId\(4242\), => overrideMapData("map_4242",
+re: currentThread\(\)\.threadId\(\) => currentThread().getId()
+@DesignTest.java re: \bd\.setState\( => net.evadeclient.older.ServerState.set(d, 
+@SchematicsTest.java re: net\.fabricmc\.fabric\.api\.networking\.v1\.ServerPlayNetworking\.registerGlobalReceiver\((net\.evadeclient\.api\.\w+\.(\w+))\.ID, => Old1204.onServer($1.ID, $1.CODEC, net.evadeclient.api.ServerApi.ApiPayload.CODEC,

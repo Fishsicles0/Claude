@@ -194,11 +194,11 @@ public final class NetworkSynchronizer {
 	private record RunnableBox(Runnable runnable) {
 		@Override
 		public boolean equals(Object other) {
-			if (!(other instanceof RunnableBox(Runnable otherRunnable))) {
+			if (!(other instanceof RunnableBox box)) {
 				return false;
 			}
 
-			return otherRunnable == this.runnable;
+			return box.runnable == this.runnable;
 		}
 
 		@Override

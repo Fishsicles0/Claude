@@ -308,22 +308,24 @@ public class CommandManager {
             return;
         }
         String note = "";
-        switch (s) {
-            case BooleanSetting b -> b.set(parseBoolean(v, b.get()));
-            case NumberSetting n -> {
-                double d = parseNumber(v);
-                n.set(d);
-                if (d < n.getMin() || d > n.getMax()) note = " §7(allowed " + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
-            }
-            case ModeSetting md -> md.set(parseMode(md, v));
-            case KeySetting k -> {
-                int key = parseKey(v, k.allowMouse);
-                if (!k.accepts(key)) throw new CommandError(label + " can't use a mouse button.");
-                k.set(key);
-            }
-            case ColorSetting c -> c.set(parseColor(v));
-            case StringSetting st -> st.set(v);
-            default -> throw new CommandError(label + " can't be set from chat. Open the menu with .menu");
+        if (s instanceof BooleanSetting b) {
+            b.set(parseBoolean(v, b.get()));
+        } else if (s instanceof NumberSetting n) {
+            double d = parseNumber(v);
+            n.set(d);
+            if (d < n.getMin() || d > n.getMax()) note = " §7(allowed " + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
+        } else if (s instanceof ModeSetting md) {
+            md.set(parseMode(md, v));
+        } else if (s instanceof KeySetting k) {
+            int key = parseKey(v, k.allowMouse);
+            if (!k.accepts(key)) throw new CommandError(label + " can't use a mouse button.");
+            k.set(key);
+        } else if (s instanceof ColorSetting c) {
+            c.set(parseColor(v));
+        } else if (s instanceof StringSetting st) {
+            st.set(v);
+        } else {
+            throw new CommandError(label + " can't be set from chat. Open the menu with .menu");
         }
         print(label + " = §d" + (s.display().isEmpty() ? "(empty)" : s.display()) + note);
         if (s instanceof KeySetting k) warnConflicts(k.get(), k);
@@ -332,14 +334,12 @@ public class CommandManager {
 
     /** What a setting accepts, for ".set <mod> <setting>" without a value. */
     private static String hint(Setting<?> s) {
-        return switch (s) {
-            case BooleanSetting b -> " (on, off or toggle)";
-            case NumberSetting n -> " (" + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
-            case ModeSetting md -> " (" + String.join(", ", modeOptions(md)) + ")";
-            case KeySetting k -> k.allowMouse ? " (a key, mouse3-mouse8 or none)" : " (a key or none)";
-            case ColorSetting c -> " (#RRGGBB)";
-            default -> "";
-        };
+        if (s instanceof BooleanSetting b) return " (on, off or toggle)";
+        if (s instanceof NumberSetting n) return " (" + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
+        if (s instanceof ModeSetting md) return " (" + String.join(", ", modeOptions(md)) + ")";
+        if (s instanceof KeySetting k) return k.allowMouse ? " (a key, mouse3-mouse8 or none)" : " (a key or none)";
+        if (s instanceof ColorSetting c) return " (#RRGGBB)";
+        return "";
     }
 
     private static boolean parseBoolean(String v, boolean current) {
