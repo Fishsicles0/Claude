@@ -14,11 +14,11 @@ const EACH = 3, INTRO = 4;
 const Look: React.FC<{id: string; name: string; n: number}> = ({id, name, n}) => (
   <AbsoluteFill>
     <Take src={`v_${id}.mp4`} w={1080} h={1920} />
-    <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(9,9,11,0) 58%, rgba(9,9,11,.7) 92%)'}} />
-    <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, bottom: SAFE.bottom + 10}}>
-      <Display size={128} weight={820} style={{textShadow: '0 4px 40px rgba(0,0,0,.45)'}}><Slam at={0} from={1.12}>{name}</Slam></Display>
+    <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(9,9,11,.56) 0%, rgba(9,9,11,0) 40%)'}} />
+    <div style={{position: 'absolute', left: SAFE.left, right: 60, top: 216}}>
+      <span className="font-mono" style={{fontSize: 60, fontWeight: 600, color: '#fff', letterSpacing: '-.05em', textShadow: '0 2px 18px rgba(0,0,0,.45)'}}>{n}<span style={{opacity: .6}}>/{looks.length}</span></span>
+      <Display size={150} weight={840} style={{marginTop: 14, lineHeight: 0.98, textShadow: '0 4px 40px rgba(0,0,0,.45)'}}><Slam at={0} from={1.12}>{name}</Slam></Display>
     </div>
-    <div className="font-mono" style={{position: 'absolute', left: SAFE.left, top: 190, fontSize: 40, color: '#fff', textShadow: '0 2px 12px rgba(0,0,0,.6)'}}>{n} / {looks.length}</div>
   </AbsoluteFill>
 );
 

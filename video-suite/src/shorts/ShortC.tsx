@@ -58,7 +58,7 @@ const Sum: React.FC = () => (
 
 const Nope: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
-    <Captions top={620} list={[{at: 0, text: 'No shop.', size: 230}, {at: 2, text: 'No coins.', size: 230}, {at: 4, text: <>No premium<br />tier.</>, size: 180}]} />
+    <Captions top={620} list={[{at: 0, text: <>No price<br />tags.</>, size: 210}, {at: 2, text: 'No coins.', size: 230}, {at: 4, text: <>No premium<br />tier.</>, size: 180}]} />
   </AbsoluteFill>
 );
 
