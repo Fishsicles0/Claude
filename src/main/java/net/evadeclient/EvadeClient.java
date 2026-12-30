@@ -54,7 +54,7 @@ public class EvadeClient implements ClientModInitializer {
         // Evade PvP Essentials: the optional resource pack in the jar (off until the player turns it on).
         net.evadeclient.util.PvpPack.register();
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; modules.onTick(); net.evadeclient.cosmetics.CosmeticAssets.tick(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; net.evadeclient.util.UiFont.tick(); modules.onTick(); net.evadeclient.cosmetics.CosmeticAssets.tick(); });
         ClientTickEvents.END_CLIENT_TICK.register(client -> { net.evadeclient.util.FpsDoctor.tick(); net.evadeclient.util.FpsWatch.tick(); net.evadeclient.util.AwayRecap.tick(); });
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));

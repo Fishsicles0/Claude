@@ -58,7 +58,7 @@ public class AutoTip extends Module {
     /** Tips sent since you connected (reset on disconnect, not on Hypixel's lobby and game switches). */
     private int sessionTips;
     /** The connection the timer belongs to (survives Hypixel's lobby and game switches, not a reconnect). */
-    private Object connection;
+    private final net.evadeclient.util.Held<Object> connection = new net.evadeclient.util.Held<>();
 
     public AutoTip() {
         super("Auto Tip", "Tips everyone on a timer with /tip all. Hypixel only.", Category.SERVER);
@@ -83,7 +83,7 @@ public class AutoTip extends Module {
         // Never in singleplayer, and only where Server Filter allows.
         if (mc.isLocalServer() || !allowedOn(mc.getCurrentServer())) return;
         Object conn = mc.getConnection().getConnection();
-        if (conn != connection) { connection = conn; lastSent = 0; } // a connection onJoin didn't see
+        if (conn != connection.get()) { connection.set(conn); lastSent = 0; } // a connection onJoin didn't see
         long now = System.currentTimeMillis();
         if (lastSent == 0) { lastSent = now; return; } // start the timer: the first tip waits a whole interval
         if (now - lastSent < interval()) return;
@@ -103,8 +103,8 @@ public class AutoTip extends Module {
         Minecraft mc = EvadeClient.mc();
         Object conn = mc.getConnection() == null ? null : mc.getConnection().getConnection();
         // A server switch behind a proxy joins again on the same connection: keep the timer running.
-        if (conn != null && conn == t.connection) return;
-        t.connection = conn;
+        if (conn != null && conn == t.connection.get()) return;
+        t.connection.set(conn);
         long now = System.currentTimeMillis();
         boolean here = !mc.isLocalServer() && t.allowedOn(entry);
         t.lastSent = here && t.tipOnJoin.get() ? now - t.interval() + (long) (t.joinDelay.get() * 1000) : now;
@@ -115,7 +115,7 @@ public class AutoTip extends Module {
         AutoTip t = instance();
         if (t == null) return;
         t.sessionTips = 0;
-        t.connection = null;
+        t.connection.set(null);
     }
 
     /**

@@ -70,7 +70,7 @@ public class Protection extends Module {
      */
     private final Map<Integer, Stage> stages = new HashMap<>();
     /** The connection seen last: a new server or world starts afresh. */
-    private Object session;
+    private final net.evadeclient.util.Held<Object> session = new net.evadeclient.util.Held<>();
 
     public Protection() {
         super("Protection", "Warns you before your armour, elytra or held items break.", Category.MISC);
@@ -85,7 +85,7 @@ public class Protection extends Module {
     @Override
     protected void onDisable() {
         stages.clear();
-        session = null;
+        session.set(null);
     }
 
     /** How far an armour slot has been warned about: 0 not, 1 warned, 2 critical (for the tests). */
@@ -99,8 +99,8 @@ public class Protection extends Module {
         LocalPlayer p = mc.player;
         if (p == null) return;
         Object s = mc.getConnection();
-        if (s != session) {
-            session = s;
+        if (s != session.get()) {
+            session.set(s);
             stages.clear();
         }
         if (armor.get()) {

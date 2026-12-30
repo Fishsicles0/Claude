@@ -1,16 +1,15 @@
 package net.evadeclient.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.evadeclient.module.hud.MountHud;
 import net.evadeclient.util.Guard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -24,14 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MountHudGuiMixin {
     @Shadow private boolean willPrioritizeJumpInfo() { throw new AssertionError(); }
 
-    @Redirect(method = "renderPlayerHealth", at = @At(value = "INVOKE",
+    @ModifyExpressionValue(method = "renderPlayerHealth", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;getVehicleMaxHearts(Lnet/minecraft/world/entity/LivingEntity;)I"))
-    //#if MC26
-    //$$ private int evade$keepHunger(net.minecraft.client.gui.Hud gui, LivingEntity vehicle) {
-    //#else
-    private int evade$keepHunger(Gui gui, LivingEntity vehicle) {
-    //#endif
-        int hearts = ((GuiVehicleInvoker) gui).evade$vehicleMaxHearts(vehicle);
+    private int evade$keepHunger(int hearts) {
         return Guard.getInt(MountHud.class, "keep hunger", () -> MountHud.keepHungerNow() ? 0 : hearts, hearts);
     }
 

@@ -79,7 +79,7 @@ public class TntTimer extends Module {
     /** The fuse each TNT had when first seen (at least {@link #DEFAULT_FUSE}), the bar's full length. */
     private final Int2IntOpenHashMap startFuse = new Int2IntOpenHashMap();
     private final IntOpenHashSet seen = new IntOpenHashSet();
-    private ClientLevel trackedWorld;
+    private final net.evadeclient.util.Held<ClientLevel> trackedWorld = new net.evadeclient.util.Held<>();
     private int shown;
 
     public TntTimer() {
@@ -93,21 +93,24 @@ public class TntTimer extends Module {
     @Override
     protected void onDisable() { clear(); }
 
+    @Override
+    protected void onWorldLeft() { clear(); }
+
     private void clear() {
         tracked.clear();
         candidates.clear();
         startFuse.clear();
         seen.clear();
-        trackedWorld = null;
+        trackedWorld.set(null);
         shown = 0;
     }
 
     @Override
     public void onTick() {
         if (mc.level == null || mc.player == null) return;
-        if (mc.level != trackedWorld) {
+        if (mc.level != trackedWorld.get()) {
             clear();
-            trackedWorld = mc.level;
+            trackedWorld.set(mc.level);
         }
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         double r2 = range.get() * range.get();
@@ -162,7 +165,7 @@ public class TntTimer extends Module {
     @Override
     public void onHud(GuiGraphics ctx, float tickDelta) {
         shown = 0;
-        if (mc.level == null || mc.player == null || mc.level != trackedWorld || tracked.isEmpty()) return;
+        if (mc.level == null || mc.player == null || mc.level != trackedWorld.get() || tracked.isEmpty()) return;
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         double below = showBelow.get();
         boolean ticksFmt = format.is("Ticks"), barOnly = format.is("Bar");
