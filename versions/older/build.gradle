@@ -67,6 +67,11 @@ processResources {
     inputs.properties modJson
     filesMatching("fabric.mod.json") { expand modJson }
 }
+// 1.20.4 and older run on Java 17, where Mixin refuses a config that asks for Java 21 and the game stops at the start.
+tasks.withType(ProcessResources).configureEach {
+    inputs.property("mixinJava", javaVer)
+    filesMatching("*.mixins.json") { filter { it.replace('"JAVA_21"', "\"JAVA_$javaVer\"") } }
+}
 tasks.withType(JavaCompile).configureEach { it.options.release = javaVer as int; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '9000'] }
 jar { from("$root/LICENSE") { rename { "${it}_${base.archivesName.get()}" } } }
 // Development and test runs stop at a hook that doesn't fit, so we notice. In the jar players get, a hook that another
