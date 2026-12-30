@@ -6,7 +6,7 @@ net.minecraft.client.renderer.state.MapRenderState -> net.evadeclient.older.stat
 re: extends RenderLayer<PlayerRenderState, PlayerModel> => extends net.evadeclient.older.state.StateLayer
 re: RenderLayerParent<PlayerRenderState, PlayerModel> => RenderLayerParent<net.minecraft.client.player.AbstractClientPlayer, PlayerModel<net.minecraft.client.player.AbstractClientPlayer>>
 @SkinLayers3D.java re: LivingEntityRenderer\.getOverlayCoords\(s, 0\) => LivingEntityRenderer.getOverlayCoords((net.minecraft.world.entity.LivingEntity) s.entity, 0)
-@CosmeticDraw.java re: model\.root\(\)\.translateAndRotate\(m\); => ""
+@CosmeticDraw.java re: place\(model\.root\(\), m\); => ""
 @Emotes.java re: \bmodel\.root\(\) => net.evadeclient.older.DrawnMob.ROOT
 @WardrobePreview.java,TeaserFigure.java re: model\.setupAnim\(st\.player\(\)\); => net.evadeclient.older.DrawnMob.pose(model, st.player(), m);
 @PaperDollHud.java re: \w+\.createRenderState\(player, tickDelta\) => net.evadeclient.older.state.States.create(player, tickDelta)
@@ -189,7 +189,7 @@ re: ^import net\.minecraft\.network\.protocol\.game\.ServerboundPickItemFromBloc
 @AllContentTest.java re: c\.getItemModelResolver\(\) => c.getItemRenderer()
 @AllContentTest.java re: resolver\.updateForTopItem\(state, stack, where, false, c\.level, c\.player, 0\); => resolver.getModel(stack, c.level, c.player, 0).getTransforms().getTransform(where);
 @WorkSkipTest.java,FlightTest.java re: \.getOrThrow\(WorldPresets\.NORMAL\) => .getHolderOrThrow(WorldPresets.NORMAL)
-@WorkSkipTest.java,FlightTest.java,TenXTest.java,EvadeClientGameTest.java re: c\.options\.inactivityFpsLimit\(\)\.set\(net\.minecraft\.client\.InactivityFpsLimit\.\w+\); => ""
+@WorkSkipTest.java,EvadeShadersTest.java,FlightTest.java,TenXTest.java,EvadeClientGameTest.java re: c\.options\.inactivityFpsLimit\(\)\.set\(net\.minecraft\.client\.InactivityFpsLimit\.\w+\); => ""
 @FpsPassTest.java re: ^\s*(var option = c\.options\.inactivityFpsLimit\(\)|var old = option\.get\(\)|option\.set\(.*\)); => ""
 @EvadeClientGameTest.java,PerfV25Test.java,FpsPassTest.java re: c\.getFramerateLimitTracker\(\) => TestCompat.limiter(c)
 @EvadeClientGameTest.java re: ^\s*check\(afk\[2\] > afk\[3\].* => ""
@@ -220,3 +220,16 @@ re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScis
 @Cooldowns.java re: RecordComponent\[\] comps = entry\.getClass\(\)\.getRecordComponents\(\); => var comps = java.util.Arrays.stream(entry.getClass().getDeclaredFields()).filter(f -> f.getType() == int.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())).toArray(java.lang.reflect.Field[]::new);
 @Cooldowns.java re: comps\[(\d)\]\.getAccessor\(\) => comps[$1]
 @Cooldowns.java re: (startTick|endTick)\.invoke\(entry\) => $1.get(entry)
+
+# ---- cosmetics and server menus of 3.9.1
+@evade.mixins.json re: "ChunkQueueCountMixin", => ""
+@CapeElytra.java re: ^import net\.minecraft\.world\.item\.equipment\..*; => ""
+@CapeElytra.java re: ^\s*Equippable e = .* => ""
+@CapeElytra.java re: return e != null && e\.assetId\(\).*; => return true;
+@Doll.java re: \w+(\.\w+\(\))*\.getRenderer\(player\)\.createRenderState\(player, 1f\) => net.evadeclient.older.state.States.create(player, 1f)
+@Doll.java re: ^\s*s\.(isPassenger|mainArm|rightArmPose|leftArmPose) = .* => ""
+@Doll.java re: ^\s*(mc\.getItemModelResolver\(\)|s\.leftHandItemState).* => ""
+@Doll.java re: (net\.evadeclient\.older\.GuiDraw\.entity\(.*\)); => net.evadeclient.older.Dressed.draw(player, armour, hand, () -> $1);
+@UiData.java re: Optional\.of\(c\), List\.of\(\), Optional\.empty\(\)\) => Optional.of(c), List.of())
+@UiData.java re: reg\.get\(ResourceKey\.create\(key, i\)\)\.orElse\(null\) => reg.getHolder(ResourceKey.create(key, i)).orElse(null)
+@CosmeticSystemTest.java re: = r\.createRenderState\(b, 1f\); => = (PlayerRenderState) net.evadeclient.older.state.States.create(b, 1f);

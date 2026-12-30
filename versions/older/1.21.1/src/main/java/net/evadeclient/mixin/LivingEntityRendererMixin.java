@@ -108,6 +108,8 @@ public abstract class LivingEntityRendererMixin {
                                  float tick, float age, float yRot, float xRot, Operation<Void> original) {
         LivingEntityRenderState s = DrawnMob.of(who);
         if (s != null && FarDetail.skip(layer, s)) return;
+        if (s != null && layer instanceof net.minecraft.client.renderer.entity.layers.ElytraLayer
+                && net.evadeclient.cosmetics.CosmeticsEngine.drawsElytra(s)) return;   // the wings carry your cape's art
         original.call(layer, pose, buffers, light, who, walk, speed, tick, age, yRot, xRot);
     }
 }

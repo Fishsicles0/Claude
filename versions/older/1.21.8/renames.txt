@@ -216,3 +216,4 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @CosmeticsTest.java re: check\(withUs < 1500 && emptyUs < 60, => check(withUs < 6000 && emptyUs < 120,
 # the test's stand-in website answers a moment later, like the real one, instead of in the middle of the click
 @CosmeticsTest.java,CosmeticsFreeTest.java re: return CompletableFuture\.completedFuture\((.*)\); => return new CompletableFuture<JsonObject>().completeOnTimeout($1, 5, java.util.concurrent.TimeUnit.MILLISECONDS);
+@CosmeticsFreeTest.java re: ctx\.waitTicks\(5\); => ctx.waitTicks(20);

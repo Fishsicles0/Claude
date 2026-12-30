@@ -98,7 +98,7 @@ public final class Old1204 {
         c = swap(c, "(with|give @\\w) (\\S+)\\[damage=(\\d+)]", m -> m[1] + " " + m[2] + "{Damage:" + m[3] + "}");
         c = swap(c, "\\[minecraft:banner_patterns=\\[(.*)]]", m -> "{BlockEntityTag:{Patterns:[" + swap(m[1],
                 "\\{pattern:\"minecraft:(\\w+)\",color:\"(\\w+)\"}", p -> "{Pattern:\"" + PATTERNS.get(p[1]) + "\",Color:" + DYES.indexOf(p[2]) + "}") + "]}}");
-        c = swap(c, "\\[minecraft:written_book_content=\\{(.*),pages:\\[(.*)]}]", m -> "{" + m[1] + ",pages:[" + m[2].replaceAll("\"([^\"]*)\"", "'\"$1\"'") + "]}");
+        c = swap(c, "\\[minecraft:written_book_content=\\{(.*),pages:\\[(.*)]}]", m -> "{" + m[1] + ",pages:[" + m[2] + "]}");
         return c;
     }
 
@@ -118,5 +118,10 @@ public final class Old1204 {
             for (int i = 0; i < g.length; i++) g[i] = r.group(i);
             return Matcher.quoteReplacement(with.apply(g));
         });
+    }
+
+    /** Damage events name their kind by its number in this world. */
+    static int typeId(net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> type) {
+        return net.minecraft.client.Minecraft.getInstance().level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getId(type.value());
     }
 }

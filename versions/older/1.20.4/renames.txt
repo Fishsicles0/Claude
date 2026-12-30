@@ -83,7 +83,7 @@ re: \b(?:net\.minecraft\.client\.multiplayer\.)?ServerData\.State\b => net.evade
 @RecentServers.java,ServerBrowserScreen.java,ServerRow.java re: \b((?:\w+\.)*\w+)\.state\(\) => net.evadeclient.older.ServerState.of($1)
 @RecentServers.java,ServerBrowserScreen.java re: \b((?:\w+\.)*\w+)\.setState\( => net.evadeclient.older.ServerState.set($1, 
 @RecentServers.java,ServerBrowserScreen.java re: pinger\.pingServer\(s, => net.evadeclient.older.ServerState.ping(pinger, s,
-re: (ConnectScreen\.startConnecting\(.*), false, null\); => $1, false);
+re: (ConnectScreen\.startConnecting\(.*), false, null\) => $1, false)
 @ConnectScreenMixin.java re: ZLnet/minecraft/client/multiplayer/TransferState;\)V => Z)V
 @ConnectScreenMixin.java re: boolean quickPlay, TransferState cookieStorage, => boolean quickPlay,
 @ConnectScreenMixin.java re: ^import net\.minecraft\.client\.multiplayer\.TransferState; => ""
@@ -148,7 +148,6 @@ re: \bThread\.startVirtualThread\( => net.evadeclient.older.J17.start(
 @NewModsTest.java re: key\.serializer\(\) => key.getSerializer()
 @SiteScenes.java,EvadeClientGameTest.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
 @EvadeClientGameTest.java re: "wind_charge" => "fire_charge"
-@CosmeticsTest.java re: , \{"mace", "mace"\} => ""
 @EvadeClientGameTest.java re: new net\.minecraft\.network\.protocol\.game\.ClientboundDamageEventPacket\((.*), java\.util\.Optional\.empty\(\)\) => Old1204.hit(c.level, $1)
 @EvadeClientGameTest.java re: c\.level\.createFireworks\( => Old1204.fireworks(c.level, 
 @EvadeClientGameTest.java re: new net\.minecraft\.world\.item\.component\.FireworkExplosion\( => new Old1204.Burst(
@@ -173,3 +172,36 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @SoftParticleMixin.java re: @At\("TAIL"\) => @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V")
 @PartQueue.java re: e\.pose\.mulPose\(m\.last\(\)\.pose\(\)\); => e.pose.last().pose().set(m.last().pose()); e.pose.last().normal().set(m.last().normal());
 @EvadeClientGameTest.java re: "Wind Charge: => "Fire Charge:
+
+# ---- server menus and damage numbers of 3.9.1
+@ServerChestScreen.java,UiData.java re: ^import net\.minecraft\.world\.item\.component\.(ItemLore|DyedItemColor); => import net.evadeclient.older.ItemData;
+@ServerChestScreen.java re: ItemLore lore = .*; => List<Component> lore = ItemData.lore(s);
+@ServerChestScreen.java re: : lore\.lines\(\)\) => : lore)
+@UiData.java re: s\.set\(DataComponents\.CUSTOM_NAME, (.*)\);$ => s.setHoverName($1);
+@UiData.java re: s\.set\(DataComponents\.ENCHANTMENT_GLINT_OVERRIDE, true\) => ItemData.glint(s)
+@UiData.java re: if \(.*DataComponents\.POTION_CONTENTS.*$ => ItemData.color(s, c);
+@UiData.java re: ^\s*else s\.set\(DataComponents\.DYED_COLOR.*$ => ""
+@UiData.java re: s\.set\(DataComponents\.TRIM, (.*)\);$ => ItemData.trim(s, $1);
+@ReplayPlayer.java re: c\.payload\(\) instanceof net\.evadeclient\.serverui\.ServerUi\.CorePayload\) => c.payload().id().equals(net.evadeclient.serverui.ServerUi.CHANNEL))
+@HitConfirm.java,NamelessHit.java,JumpTimingHud.java re: (\w+)\.sourceTypeId\(\)\.is\([\w.]+GENERIC\) => net.evadeclient.older.ItemData.generic($1.sourceTypeId())
+@CooldownHud.java re: \s*\|\| icon\.is\(Items\.WIND_CHARGE\) => ""
+@DamageNumbers.java re: ^import net\.minecraft\.tags\.EntityTypeTags; => import net.minecraft.world.entity.MobType; import net.evadeclient.older.ItemData;
+@DamageNumbers.java re: ^\s*base \+= weapon\.getItem\(\)\.getAttackDamageBonus.*$ => ""
+@DamageNumbers.java re: ^\s*boolean smash = .*$ => ""
+@DamageNumbers.java re: weapon\.getEnchantments\(\) => net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(weapon)
+@DamageNumbers.java re: \bench\.value\(\) == => ench ==
+@DamageNumbers.java re: e\.getIntValue\(\) => e.getValue()
+@DamageNumbers.java re: var type = target\.getType\(\)\.builtInRegistryHolder\(\); => var type = ItemData.mobType(target);
+@DamageNumbers.java re: target\.getType\(\)\.builtInRegistryHolder\(\)\.is\( => ItemData.mobType(target).is(
+@DamageNumbers.java re: (\S)\.is\(EntityTypeTags\.SENSITIVE_TO_SMITE\) => $1 == MobType.UNDEAD
+@DamageNumbers.java re: (\S)\.is\(EntityTypeTags\.SENSITIVE_TO_BANE_OF_ARTHROPODS\) => $1 == MobType.ARTHROPOD
+@DamageNumbers.java re: (\S)\.is\(EntityTypeTags\.SENSITIVE_TO_IMPALING\) => $1 == MobType.WATER
+@DamageNumbers.java re: \.forEachModifier\(slot, => .getAttributeModifiers(slot).forEach(
+@DamageNumbers.java re: effect\.getEffect\(\)\.createModifiers\(effect\.getAmplifier\(\), => ItemData.modifiers(effect).forEach(
+@DamageNumbers.java re: attribute\.is\(Attributes\.ATTACK_DAMAGE\) => attribute == Attributes.ATTACK_DAMAGE
+@DamageNumbers.java re: damage\.addOrUpdateTransientModifier\(modifier\); => { damage.removeModifier(modifier.getId()); damage.addTransientModifier(modifier); }
+@ServerUiLive.java,OldServerLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\)), false\) => c.disconnect($1)
+@OldServerLive.java re: DataComponents\.get\(s, DataComponents\.ATTRIBUTE_MODIFIERS\) => s.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+@OldServerLive.java re: s\.getEnchantments\(\) => s.getEnchantmentTags()
+@OldServerLive.java re: getMainHandItem\(\)\.getComponents\(\) => getMainHandItem().getTag()
+@PvpModsTest.java re: = (c\.level\.damageSources\(\)\.[\w.()]+\.typeHolder\(\)); => = Old1204.typeId($1);

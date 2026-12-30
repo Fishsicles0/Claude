@@ -93,8 +93,35 @@ public final class States {
         s.showRightPants = p.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
         cape(p, s, tick);
         CosmeticsEngine.extract(p, s);
+        elytra(p, s);
         SkinLayers3D.extract(p, s); // after Cosmetics: layers a worn outfit turned off stay off
         if (PackTweaks.hidesStuckIn(p)) s.arrowCount = s.stingerCount = 0;
+    }
+
+    /**
+     * The angles of the wings. The game's own elytra moves them along each time it is drawn; while a cape's art is drawn
+     * in its place, that is done here with the same numbers (ElytraModel).
+     */
+    private static void elytra(AbstractClientPlayer p, PlayerRenderState s) {
+        if (CosmeticsEngine.drawsElytra(s)) {
+            float x = 0.2617994f, y = 0f, z = -0.2617994f;
+            if (s.isFallFlying) {
+                var v = p.getDeltaMovement();
+                float k = v.y < 0 ? 1f - (float) Math.pow(-v.normalize().y, 1.5) : 1f;
+                x = k * 0.34906584f + (1f - k) * x;
+                z = k * -Mth.HALF_PI + (1f - k) * z;
+            } else if (s.isCrouching) {
+                x = 0.6981317f;
+                y = 0.08726646f;
+                z = -0.7853982f;
+            }
+            p.elytraRotX += (x - p.elytraRotX) * 0.1f;
+            p.elytraRotY += (y - p.elytraRotY) * 0.1f;
+            p.elytraRotZ += (z - p.elytraRotZ) * 0.1f;
+        }
+        s.elytraRotX = p.elytraRotX;
+        s.elytraRotY = p.elytraRotY;
+        s.elytraRotZ = p.elytraRotZ;
     }
 
     /** How far the cape lifts and leans, as the game's own cape does. */

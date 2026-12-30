@@ -7,5 +7,5 @@ public class PlayerRenderState extends HumanoidRenderState {
     public PlayerSkin skin;
     public boolean isSpectator, showCape = true, showHat = true, showJacket = true, showLeftSleeve = true, showRightSleeve = true,
             showLeftPants = true, showRightPants = true;
-    public float capeFlap, capeLean, capeLean2;
+    public float capeFlap, capeLean, capeLean2, elytraRotX, elytraRotY, elytraRotZ;
 }

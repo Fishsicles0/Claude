@@ -104,3 +104,11 @@ re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older
 @RenderScale.java re: ^(\s*)lastW = sw; => $1scaled.bindWrite(true); lastW = sw;
 @FontPagesMixin.java re: Supplier<String> label, => ""
 @FontPagesMixin.java re: original\.call\(label, => original.call(
+
+# ---- server menus (3.9.1)
+@Doll.java re: ItemDisplayContext\.(THIRD_PERSON_(RIGHT|LEFT)_HAND), player\) => ItemDisplayContext.$1, "$2".equals("LEFT"), player)
+@UiData.java re: new DyedItemColor\(c\) => new DyedItemColor(c, true)
+# a book's pages are JSON inside a string until 1.21.5
+@GraphicsUpgradesTest.java re: pages:\[\\"(.*?)\\",\\"(.*?)\\"\] => pages:['\\"$1\\"','\\"$2\\"']
+@CosmeticSystemTest.java re: b\.moveOrInterpolateTo\(new net\.minecraft\.world\.phys\.Vec3\((.*?), b\.getY\(\), b\.getZ\(\)\), 270f, 0f\) => b.lerpTo($1, b.getY(), b.getZ(), 270f, 0f, 3)
+@PvpModsTest.java re: fallDistance = fall; => fallDistance = (float) fall;
