@@ -145,6 +145,25 @@ public final class StabilityTest {
     }
 
     /** A proxy's server switch: play, configuration, play again on the same connection. */
+    /**
+     * The test server runs in the same process as the game: chunks it is still making would count as the game's memory
+     * (over 1,400 half-made ones, 16 MB, on a slow machine). Waits until their number stands still for 2 seconds.
+     */
+    private static void settle(ClientGameTestContext ctx, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+        int last = -1, still = 0;
+        for (int i = 0; i < 120 && still < 4; i++) {
+            int n = server.computeOnServer(s -> {
+                int sum = 0;
+                for (var l : s.getAllLevels()) sum += l.getChunkSource().getLoadedChunksCount() + l.getChunkSource().getPendingTasksCount();
+                return sum;
+            });
+            still = n == last ? still + 1 : 0;
+            last = n;
+            ctx.waitTicks(10);
+        }
+        EvadeClient.LOG.info("[stability] the server's chunks stand still at {}", last);
+    }
+
     private static void reconfigure(ClientGameTestContext ctx) {
         WORLDS.clear();
         try (var server = ctx.worldBuilder().createServer(); var conn = server.connect()) {
@@ -163,10 +182,11 @@ public final class StabilityTest {
                 });
                 ctx.waitFor(c -> c.level != null && c.player != null && c.screen == null, 20 * 60);
                 ctx.waitTicks(20);
-                if (i == 4) first = snap(ctx, "after 4 switches");
+                if (i == 4) { settle(ctx, server); first = snap(ctx, "after 4 switches"); }
             }
             ctx.waitTicks(20);
             left(ctx, "a proxy server switch");
+            settle(ctx, server);
             if (first != null) grown(first, snap(ctx, "after " + ROUNDS + " switches"), ROUNDS - 4, "switching server behind a proxy " + ROUNDS + " times");
         }
         ctx.waitFor(c -> c.level == null && c.getConnection() == null, 20 * 30);
