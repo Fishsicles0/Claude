@@ -30,7 +30,7 @@ SITE = "https://evadeclient.com"
 
 NAV = [("home", "/", "Home"), ("features", "/features", "Features"), ("clips", "/clips", "Clips"), ("download", "/download", "Download"),
        ("docs", "/docs", "Docs"), ("changelog", "/changelog", "Changelog"), ("showcase", "/showcase", "Showcase"),
-       ("faq", "/faq", "FAQ"), ("shop", "/shop", "Cosmetics")]
+       ("guides", "/guides", "Guides"), ("faq", "/faq", "FAQ"), ("shop", "/shop", "Cosmetics")]
 # The desktop nav bar, in order (see page()).
 NAV_BAR = ["features", "shop", "clips", "docs", "changelog"]
 # The shop isn't open yet: its nav link carries a "Soon" pill. Set to False when the shop opens.
@@ -113,9 +113,9 @@ LAYOUT = """<!doctype html>
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
-      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
       <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
-      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v{version} &middot; Minecraft {mc} &middot; Fabric</span></div>
@@ -1139,6 +1139,8 @@ def main() -> None:
                "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"), "{{STORE_FIRST}}": store_first(cosmetics / "store.json"),
                "{{COS_TOTAL}}": str(len(public_items(cosmetics / "catalog.json"))),
                "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
+    guides = load_guides()
+    tokens |= {"{{FPS_TABLE}}": fps_table(), "{{CAPES}}": cape_row(cosmetics / "catalog.json"), "{{GUIDE_LIST}}": guide_cards(guides)}
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's own page under /mods).
     hud_cards = "".join(
         f'<a class="card hud-card" href="/mods/{mod_slug(m["name"])}">'
@@ -1187,8 +1189,127 @@ def main() -> None:
         out.write_text(responsive_imgs(first_block_now(html_out)))
         print(f"built {out.relative_to(ROOT)}")
     mod_pages = write_mod_pages(mods, ver, keys)
+    write_guides(guides, tokens, ver, keys)
     write_search_index(mods)
-    write_seo_files(ver, mod_pages)
+    write_seo_files(ver, mod_pages, guides)
+
+
+# ---------- the guides (site-src/guides, see its README) ----------
+
+GUIDES = ROOT / "site-src" / "guides"
+
+
+def load_guides() -> list:
+    """Every guide's header lines and text, in the order /guides lists them."""
+    out = []
+    for f in GUIDES.glob("*.html"):
+        head, body = f.read_text().split("\n---\n", 1)
+        meta = dict(line.split(": ", 1) for line in head.strip().splitlines())
+        out.append(meta | {"slug": f.stem, "body": body})
+    return sorted(out, key=lambda g: int(g["order"]))
+
+
+def guide_cards(guides: list) -> str:
+    return "".join(f'<a class="card g-card" href="/guides/{g["slug"]}"><h2>{html.escape(g["short"])}</h2>'
+                   f'<p>{html.escape(g["description"])}</p></a>' for g in guides)
+
+
+def fps_table() -> str:
+    """bench.json's measured scenes as a plain table: average FPS, then the slowest 1% of frames."""
+    bench = json.loads((ROOT / "site-src" / "bench.json").read_text())
+    out = []
+    for m in bench["machines"]:
+        if not m.get("runs"):
+            continue
+        cell = lambda r: f'{r[0]:g} <small>slowest {r[1]:g}</small>' if r else "Not measured yet"
+        rows = "".join(f'<tr><th scope="row">{html.escape(label)}</th><td>{cell(m["runs"].get(k, {}).get("vanilla"))}</td>'
+                       f'<td>{cell(m["runs"].get(k, {}).get("evade"))}</td></tr>' for k, label in bench["scenes"])
+        out.append('<div class="g-tablewrap g-fps"><table class="g-table"><thead><tr><th>Scene</th><th>Plain Minecraft</th><th>With Evade</th></tr></thead>'
+                   f'<tbody>{rows}</tbody></table></div><p class="note">{html.escape(m["spec"])}</p>')
+    return "".join(out)
+
+
+def cape_row(catalog: pathlib.Path, n: int = 8) -> str:
+    """A few of the free capes, as links into the cosmetics page."""
+    capes = [i for i in public_items(catalog) if str(i.get("slot", "")).upper() == "CAPE" and i.get("thumbHd")]
+    random.Random(4).shuffle(capes)
+    out = []
+    for it in capes[:n]:
+        still = catalog.parent / it["id"] / "still.webp"
+        thumb = (f'/cosmetics/{html.escape(it["id"])}/still.webp?v={file_key(still)}', 256) if still.is_file() else cosmetic_thumb(it, catalog.parent)
+        name = html.escape(it.get("name") or it["id"])
+        out.append(f'<a href="/shop#item={html.escape(it["id"])}"><img src="{thumb[0]}" alt="" width="{thumb[1]}" height="{thumb[1]}" '
+                   f'loading="lazy" decoding="async"><span>{name}</span></a>')
+    return "".join(out)
+
+
+def label_cells(table: re.Match) -> str:
+    """Each cell of a guide's table carries its column's name, which phones show beside it (guides.css)."""
+    heads = [html.escape(plain(h), quote=True) for h in re.findall(r"<th>(.*?)</th>", table.group(0))]
+
+    def row(m):
+        n = iter(heads[1:])
+        return re.sub(r"<td\b", lambda _: f'<td data-l="{next(n)}"', m.group(0))
+    return re.sub(r'<tr><th scope="row">.*?</tr>', row, table.group(0), flags=re.S)
+
+
+def write_guides(guides: list, tokens: dict, ver: dict, keys: dict) -> None:
+    """site/guides/<slug>.html: the guide with its side menu, the next guides and the way to the download."""
+    (OUT / "guides").mkdir(exist_ok=True)
+    for old in (OUT / "guides").glob("*.html"):
+        if old.stem not in {g["slug"] for g in guides}:
+            old.unlink()
+
+    def fill(text):
+        for _ in range(2):
+            for k, v in tokens.items():
+                text = text.replace(k, v)
+        return text
+    for i, g in enumerate(guides):
+        body = re.sub(r'<table class="g-table">.*?</table>', label_cells, fill(g["body"]).strip(), flags=re.S)
+        meta = {k: fill(g[k]) for k in ("title", "h1", "description", "lead", "short")}
+        left = re.findall(r"\{\{[A-Z_]+\}\}", body + "".join(meta.values()))
+        if left:
+            raise SystemExit(f"guides/{g['slug']}.html: unknown tokens {sorted(set(left))}")
+        if len(meta["description"]) > 160:
+            warn(f"guides/{g['slug']}.html: the description is {len(meta['description'])} characters; search results cut it near 160")
+        toc = "".join(f'<a href="#{a}">{t}</a>' for a, t in re.findall(r'<section class="doc-sec" id="([^"]+)">\s*<h2>(.*?)</h2>', body))
+        more = "".join(f'<a href="/guides/{x["slug"]}">{html.escape(x["short"])}</a>' for x in guides if x is not g)
+        y, mo, d = g["updated"].split("-")
+        day = f'{int(d)} {__import__("calendar").month_name[int(mo)]} {y}'
+        end = ('<p>Still stuck? We read every message.</p><a class="btn btn-red" href="/discord">Ask in the Discord</a>'
+               if g["slug"] == "install-help" else
+               '<p>Evade is free, with every mod and cosmetic unlocked.</p><a class="btn btn-red" href="/download">Download Evade</a>')
+        text = f"""<header class="page-hero wrap">
+  <p class="g-crumb"><a href="/guides">Guides</a></p>
+  <h1 class="rv d1">{html.escape(meta["h1"])}</h1>
+  <p class="rv d2">{html.escape(meta["lead"])}</p>
+</header>
+<section class="wrap page-body">
+  <div class="faq-layout guide">
+    <aside class="faq-nav" aria-label="On this page">{toc}</aside>
+    <div class="doc">
+{body}
+      <p class="note">Last checked <time datetime="{g["updated"]}">{day}</time>, with Evade {ver["version"]}.</p>
+      <div class="card help">{end}</div>
+      <nav class="g-more" aria-label="More guides"><h2>More guides</h2><p class="mod-links">{more}</p></nav>
+    </div>
+  </div>
+</section>"""
+        out = page(f'guides/{g["slug"]}', {"title": meta["title"], "description": meta["description"], "nav": "guides", "css": "guides.css",
+                   "image": f'/assets/og-guides/{g["slug"]}.jpg', "image_alt": f'{meta["h1"]}, a guide from Evade Client'}, text, ver, keys)
+        ld = json.dumps({"@context": "https://schema.org", "@graph": [
+            {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Guides", "item": SITE + "/guides"},
+                {"@type": "ListItem", "position": 2, "name": meta["short"], "item": f'{SITE}/guides/{g["slug"]}'}]},
+            {"@type": "Article", "headline": meta["title"], "description": meta["description"], "dateModified": g["updated"],
+             "mainEntityOfPage": f'{SITE}/guides/{g["slug"]}', "author": {"@type": "Organization", "name": "Evade Client", "url": SITE + "/"}}]},
+            ensure_ascii=False).replace("<", "\\u003c")
+        out = out.replace("</head>", f'<script type="application/ld+json">{ld}</script>\n</head>', 1)
+        for f in sorted((OUT / "downloads").glob("*")):
+            out = out.replace(f'href="/downloads/{f.name}"', f'href="/downloads/{f.name}?v={file_key(f)}"')
+        (OUT / "guides" / f'{g["slug"]}.html').write_text(responsive_imgs(first_block_now(out)))
+    print(f"built {len(guides)} guides in site/guides/")
 
 
 LOG_TAGS = {"added": "Added", "improved": "Improved", "fixed": "Fixed"}
@@ -1337,7 +1458,7 @@ def write_search_index(mods: list) -> None:
     def text(h):
         return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
     out = []
-    for f in sorted(OUT.glob("*.html")):
+    for f in sorted(OUT.glob("*.html")) + sorted((OUT / "guides").glob("*.html")):
         if f.stem == "404":
             continue
         doc = f.read_text()
@@ -1346,6 +1467,9 @@ def write_search_index(mods: list) -> None:
         page_title = {"index": "Home", "shop": "Cosmetics", "faq": "FAQ", "press": "Press kit", "privacy": "Privacy policy",
                       "clips": "Evade Clips"}.get(f.stem, f.stem.capitalize())
         url = "/" if f.stem == "index" else "/" + f.stem
+        if f.parent.name == "guides":
+            page_title = re.sub(r"\s+", " ", next(g["short"] for g in load_guides() if g["slug"] == f.stem))
+            url = "/guides/" + f.stem
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
         lead = re.search(r"<h1[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>", main, re.S)
         out.append({"t": page_title, "p": "Page", "u": url,
@@ -1462,7 +1586,7 @@ def page_date(page: str, ver: dict) -> str:
     return max(dates) if dates else ver["date"]
 
 
-def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
+def write_seo_files(ver: dict, mod_pages: list = (), guides: list = ()) -> None:
     """sitemap.xml and robots.txt for search engines, and _headers: HTTPS only, the security headers and caching."""
     # Pages whose header says "robots: noindex" stay out of the sitemap.
     pages = sorted(p.stem for p in SRC.glob("*.html") if p.stem != "404" and not noindex(p))
@@ -1473,6 +1597,8 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
     # Each mod's page changes with the release that changes the mod list (mods.json comes from the client source).
     urls += "".join(f"  <url><loc>{SITE}/mods/{m}</loc><lastmod>{ver['date']}</lastmod><priority>0.5</priority></url>\n"
                     for m in mod_pages)
+    urls += "".join(f"  <url><loc>{SITE}/guides/{g['slug']}</loc><lastmod>{g['updated']}</lastmod><priority>0.7</priority></url>\n"
+                    for g in guides)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
@@ -1499,6 +1625,8 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
 - [Evade Clips]({SITE}/clips): instant replay, editor and share links
 - [Servers]({SITE}/servers): where Evade is fine to use, and controls for server owners
 - [FAQ]({SITE}/faq): safety, versions, installing and updating
+- [Guides]({SITE}/guides): install help and how-tos
+{chr(10).join(f"- [{g['short']}]({SITE}/guides/{g['slug']}): {g['title'].replace('{{MCS}}', mc_list(ver))}" for g in guides)}
 - [Docs]({SITE}/docs): launcher, menu, keybinds, HUD editor and replay
 - [Changelog]({SITE}/changelog): what changed in each version
 - [Privacy]({SITE}/privacy): exactly what is sent, to whom, and how to turn it off

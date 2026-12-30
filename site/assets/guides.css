@@ -1,0 +1,36 @@
+/* /guides, the guide pages, and the box on /download that says what comes next. Loaded with the pages' "css:" line. */
+.g-crumb { margin-bottom: 14px !important; font-size: 15px !important; } .g-crumb a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .4); display: inline-block; padding: 6px 0; }
+.g-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.g-card { padding: 26px 24px 28px; } .g-card h2 { font: italic 900 24px/1.12 var(--display); letter-spacing: -.02em; }
+.g-card:first-child { grid-column: 1 / -1; }
+.g-card p { margin-top: 12px; color: var(--muted); font-size: 15px; }
+.guide .doc-sec { scroll-margin-top: calc(var(--nav-h) + 24px); }
+.guide .doc-sec :is(ol, ul, figure, .g-tablewrap, .code) { margin-top: 18px; }
+.guide .doc-sec ol.steps-num { padding-left: 0; gap: 14px; }
+.guide .doc-sec :is(ol, ul, figure, .g-tablewrap, .code, .g-capes) + p { margin-top: 18px; }
+.g-tablewrap { border: 1px solid var(--stroke); border-radius: 4px; }
+.g-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.g-table :is(th, td) { padding: 13px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--stroke); color: var(--muted); }
+.g-table thead th { font-weight: 600; font-size: 13px; color: var(--faint); background: rgba(255, 255, 255, .02); }
+.g-table tbody th { color: var(--text); font-weight: 600; min-width: 150px; } .g-table .def { color: var(--text); font-weight: 600; }
+.g-table tbody th small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--faint); max-width: 340px; }
+.g-table tr:last-child > * { border-bottom: 0; }
+.g-fps small { display: block; color: var(--faint); font-size: 13px; }
+.g-shot { padding: 0; overflow: hidden; max-width: 860px; } .g-shot img { width: 100%; }
+.guide .code { display: flex; align-items: flex-start; gap: 10px; max-width: 720px; padding: 12px; border-radius: 4px; background: var(--elev); border: 1px solid var(--stroke); }
+.guide .code code { flex: 1; min-width: 0; font: 500 13px/1.6 var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.g-capes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; max-width: 720px; }
+.guide .g-capes a { display: block; padding: 10px; border: 1px solid var(--stroke); border-radius: 4px; background: var(--elev); text-align: center; font-size: 13px; line-height: 1.35; text-decoration: none; }
+.g-capes a:hover { border-color: var(--stroke-2); } .g-capes img { width: 100%; margin-bottom: 8px; }
+.g-more { margin-top: 48px; } .g-more h2 { font: italic 900 24px var(--display); letter-spacing: -.02em; margin-bottom: 14px; }
+
+.dl-after { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--stroke-2); border-radius: 4px; background: var(--elev-2); }
+.dl-after h2 { font-size: 20px; } .dl-after ol { list-style: none; display: grid; gap: 10px; margin: 14px 0 16px; color: var(--muted); }
+.dl-after li a { color: var(--text); } .dl-after b { color: var(--text); }
+@media (max-width: 760px) {
+  .g-list { grid-template-columns: minmax(0, 1fr); } .g-capes { grid-template-columns: 1fr 1fr; }
+  .g-table, .g-table tbody, .g-table tr, .g-table :is(td, tbody th) { display: block; } .g-table thead { display: none; }
+  .g-table tr { padding: 14px 16px; border-bottom: 1px solid var(--stroke); } .g-table tr:last-child { border-bottom: 0; }
+  .g-table :is(td, tbody th) { padding: 0; border: 0; } .g-table td { margin-top: 6px; }
+  .g-table td::before { content: attr(data-l) ": "; color: var(--faint); font-weight: 500; } .g-fps small { display: inline; margin-left: 4px; }
+ }

@@ -1,0 +1,66 @@
+title: How to get more FPS in Minecraft Java
+h1: More FPS in Minecraft
+description: Raise your FPS in Minecraft Java: which video settings cost the most, laptop power settings, free Fabric mods for {{MCS}}, and how to measure it.
+lead: Start at the top. The first steps cost nothing and help on every PC, with or without Evade.
+short: Get more FPS
+order: 2
+updated: 2026-12-30
+---
+<section class="doc-sec" id="measure">
+  <h2>Measure before you change anything</h2>
+  <p>Press <span class="kbd">F3</span> and read the FPS at the top left. Stand in the same spot, look the same way, and write down the number before and after each change. Otherwise you can't tell a real gain from looking at a different hill.</p>
+  <p>The average isn't the whole story. A fight feels bad because of the slowest frames, so watch for the dips too.</p>
+</section>
+
+<section class="doc-sec" id="settings">
+  <h2>Change these video settings first</h2>
+  <div class="g-tablewrap"><table class="g-table"><thead><tr><th>Setting</th><th>Try</th><th>What you give up</th></tr></thead><tbody>
+    <tr><th scope="row">Render Distance</th><td class="def">8 to 12</td><td>Far hills. This is usually the biggest single gain.</td></tr>
+    <tr><th scope="row">Simulation Distance</th><td class="def">5 to 8</td><td>Farms and mobs far from you stop moving in singleplayer. A server sets its own.</td></tr>
+    <tr><th scope="row">VSync</th><td class="def">Off</td><td>You may see tearing. With it on, FPS can't go above your screen's refresh rate.</td></tr>
+    <tr><th scope="row">Max Framerate</th><td class="def">Unlimited</td><td>More heat and fan noise. On a laptop, a cap just above your refresh rate can be steadier.</td></tr>
+    <tr><th scope="row">Clouds</th><td class="def">Off</td><td>Clouds.</td></tr>
+    <tr><th scope="row">Particles</th><td class="def">Decreased</td><td>Some smoke and splashes.</td></tr>
+    <tr><th scope="row">Entity Shadows</th><td class="def">Off</td><td>The round shadow under players and mobs.</td></tr>
+    <tr><th scope="row">Biome Blend</th><td class="def">Off or 3x3</td><td>Grass colour changes more sharply between biomes.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="doc-sec" id="laptop">
+  <h2>On a laptop, check the power first</h2>
+  <ul>
+    <li><b>Plug it in.</b> On battery, Windows can cut your frame rate in half.</li>
+    <li><b>Set the power mode.</b> In Windows, open Settings, System, Power, and pick Best performance.</li>
+    <li><b>Use the fast graphics card.</b> If your laptop has two, open Settings, System, Display, Graphics, and set Minecraft's Java to High performance. The Evade Launcher does this for you.</li>
+    <li><b>Update the graphics driver</b> from the maker of your card or laptop.</li>
+  </ul>
+</section>
+
+<section class="doc-sec" id="memory">
+  <h2>Don't give Minecraft all your memory</h2>
+  <p>More memory isn't faster. Too much makes the pauses longer when Java cleans up. For Minecraft with a set of light mods, 4 GB is a good start. If your graphics are built into the processor, they share the same memory, so leave them some.</p>
+</section>
+
+<section class="doc-sec" id="mods">
+  <h2>Add the free FPS mods</h2>
+  <p>On Fabric, <a href="https://modrinth.com/mod/sodium" target="_blank" rel="noopener">Sodium</a> replaces how the game draws the world and does the most. <a href="https://modrinth.com/mod/lithium" target="_blank" rel="noopener">Lithium</a> speeds up the game's own work, <a href="https://modrinth.com/mod/entityculling" target="_blank" rel="noopener">EntityCulling</a> skips what's hidden behind walls, <a href="https://modrinth.com/mod/immediatelyfast" target="_blank" rel="noopener">ImmediatelyFast</a> speeds up text and menus, and <a href="https://modrinth.com/mod/ferrite-core" target="_blank" rel="noopener">FerriteCore</a> saves memory. All of them are free on Modrinth and have builds for 1.21.11 and 26.3.</p>
+  <p>You can add them yourself: install Fabric, then put each .jar in your mods folder. Or let the Evade Launcher do it. It adds these and a few more in builds that work together, and keeps them updated.</p>
+</section>
+
+<section class="doc-sec" id="numbers">
+  <h2>What Evade changes, measured</h2>
+  <p>Our test machine is slow on purpose: a cloud computer with no graphics card. Each cell shows the average, then the slowest 1% of frames.</p>
+  {{FPS_TABLE}}
+  <p>In four of the five scenes Evade was faster. In the room full of chests it was slower, and we leave that in. We haven't measured home PCs yet, so we won't guess your number. Type <span class="mono">.bench</span> in Evade to measure your own.</p>
+</section>
+
+<section class="doc-sec" id="evade">
+  <h2>If you use Evade</h2>
+  <ul>
+    <li><b>Pick an FPS Mode</b> under Performance. Max FPS is for weak PCs, Balanced is the default, and Quality only lifts the frame cap.</li>
+    <li><b>Lower Render Scale</b> if you play fullscreen on built-in graphics. The world is drawn smaller and sharpened, while your HUD and menus stay crisp.</li>
+    <li><b>Run <span class="mono">.bench all</span>.</b> It tries all three modes and recommends one for your screen.</li>
+    <li><b>Leave shaders off</b> when you want FPS. They cost more than everything above saves.</li>
+  </ul>
+  <p><a href="/docs#performance">Every performance setting, explained</a></p>
+</section>

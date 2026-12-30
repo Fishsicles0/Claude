@@ -16,6 +16,14 @@
 - [Evade Clips](https://evadeclient.com/clips): instant replay, editor and share links
 - [Servers](https://evadeclient.com/servers): where Evade is fine to use, and controls for server owners
 - [FAQ](https://evadeclient.com/faq): safety, versions, installing and updating
+- [Guides](https://evadeclient.com/guides): install help and how-tos
+- [Install help](https://evadeclient.com/guides/install-help): Install help: Windows warnings, Java and Play
+- [Get more FPS](https://evadeclient.com/guides/more-fps): How to get more FPS in Minecraft Java
+- [Zoom without OptiFine](https://evadeclient.com/guides/zoom-without-optifine): How to zoom in Minecraft without OptiFine
+- [Free capes](https://evadeclient.com/guides/free-capes): Free Minecraft capes: what you can get and who sees them
+- [Record and clip](https://evadeclient.com/guides/record-clips): How to record and clip Minecraft on PC for free
+- [Set up a PvP HUD](https://evadeclient.com/guides/pvp-hud): How to show keystrokes, CPS and armor in Minecraft
+- [Choose a client](https://evadeclient.com/guides/choose-a-client): How to choose a Minecraft client: 8 things to check
 - [Docs](https://evadeclient.com/docs): launcher, menu, keybinds, HUD editor and replay
 - [Changelog](https://evadeclient.com/changelog): what changed in each version
 - [Privacy](https://evadeclient.com/privacy): exactly what is sent, to whom, and how to turn it off

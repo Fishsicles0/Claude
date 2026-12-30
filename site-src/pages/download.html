@@ -1,7 +1,7 @@
 title: Download the free Minecraft client
 description: Download Evade Client v{{VERSION}} for Minecraft {{MCS}}: the free launcher for Windows, macOS and Linux, the mod jar, and SHA-256 checksums.
 nav: download
-css: bench.css hub.css
+css: bench.css hub.css guides.css
 image: /assets/og-download.png
 ---
 <header class="page-hero wrap">
@@ -45,6 +45,16 @@ image: /assets/og-download.png
         <div class="dl-sha"><b>SHA-256</b><code id="sha-linux">{{SHA_IJAR}}</code><button type="button" class="copy" data-copy="#sha-linux" aria-label="Copy the SHA-256 of EvadeInstaller.jar">Copy</button></div>
       </div>
       <ol class="dl-steps"><li><b>Run the file</b><p>With <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a> installed, run <span class="mono">java -jar EvadeInstaller.jar</span>.</p></li><li><b>Click Install</b><p>It sets up Fabric, Evade and, if you leave them on, the FPS mods and voice chat. They get their own folder, so your normal game stays as it is.</p></li><li><b>Press Play</b><p>The Minecraft Launcher opens with Evade Client selected. Press its Play button, and <span class="kbd">Right Shift</span> in game opens the menu.</p></li></ol>
+    </div>
+    <div class="dl-after" id="after" role="status" hidden>
+      <h2>Your download has started</h2>
+      <ol>
+        <li data-for="windows"><b>Did the browser hold it back?</b> Open its downloads list and choose to keep <span class="mono">Evade-Installer.exe</span>.</li>
+        <li data-for="windows"><b>"Windows protected your PC"?</b> <a href="/guides/install-help#windows">Check the file</a>, then click <b>More info</b> and <b>Run anyway</b>.</li>
+        <li data-for="windows"><b>"Did not find Java"?</b> Play Minecraft {{MC}} once in the Minecraft Launcher, close it and open Evade again.</li>
+        <li data-for="mac linux"><b>Nothing opens?</b> Install <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a>, then run <span class="mono">java -jar EvadeInstaller.jar</span>.</li>
+      </ol>
+      <a class="link" href="/guides/install-help">Something else? See all install help</a>
     </div>
     <div class="dl-mc"><b>Minecraft Java Edition</b><ul>{{MC_PILLS}}</ul><p>26.4.1 and 1.8.9 are in the works. You pick the version on the launcher's Versions page.</p></div>
   </div>

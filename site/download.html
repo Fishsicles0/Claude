@@ -29,9 +29,10 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=29685ee6b4">
+<link rel="stylesheet" href="/assets/site.css?v=ecd9ffa179">
 <link rel="stylesheet" href="/assets/bench.css?v=f79041ac87">
 <link rel="stylesheet" href="/assets/hub.css?v=91a3c7e754">
+<link rel="stylesheet" href="/assets/guides.css?v=28c975e577">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="download">
@@ -61,6 +62,7 @@
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
+    <a href="/guides">Guides</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
@@ -113,6 +115,16 @@
         <div class="dl-sha"><b>SHA-256</b><code id="sha-linux">9dc4502c68e8dd68fab8af0ab59eb8c49bccff137a8a2d7ed864b478ec2aab12</code><button type="button" class="copy" data-copy="#sha-linux" aria-label="Copy the SHA-256 of EvadeInstaller.jar">Copy</button></div>
       </div>
       <ol class="dl-steps"><li><b>Run the file</b><p>With <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a> installed, run <span class="mono">java -jar EvadeInstaller.jar</span>.</p></li><li><b>Click Install</b><p>It sets up Fabric, Evade and, if you leave them on, the FPS mods and voice chat. They get their own folder, so your normal game stays as it is.</p></li><li><b>Press Play</b><p>The Minecraft Launcher opens with Evade Client selected. Press its Play button, and <span class="kbd">Right Shift</span> in game opens the menu.</p></li></ol>
+    </div>
+    <div class="dl-after" id="after" role="status" hidden>
+      <h2>Your download has started</h2>
+      <ol>
+        <li data-for="windows"><b>Did the browser hold it back?</b> Open its downloads list and choose to keep <span class="mono">Evade-Installer.exe</span>.</li>
+        <li data-for="windows"><b>"Windows protected your PC"?</b> <a href="/guides/install-help#windows">Check the file</a>, then click <b>More info</b> and <b>Run anyway</b>.</li>
+        <li data-for="windows"><b>"Did not find Java"?</b> Play Minecraft 1.21.11 once in the Minecraft Launcher, close it and open Evade again.</li>
+        <li data-for="mac linux"><b>Nothing opens?</b> Install <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a>, then run <span class="mono">java -jar EvadeInstaller.jar</span>.</li>
+      </ol>
+      <a class="link" href="/guides/install-help">Something else? See all install help</a>
     </div>
     <div class="dl-mc"><b>Minecraft Java Edition</b><ul><li class="mono">26.3</li><li class="mono">1.21.11</li></ul><p>26.4.1 and 1.8.9 are in the works. You pick the version on the launcher's Versions page.</p></div>
   </div>
@@ -212,7 +224,7 @@
 
 <div class="lightbox" id="lightbox" aria-hidden="true"><figure><img alt="" hidden><figcaption></figcaption></figure></div>
 <script src="/assets/bench.js?v=b85c163189" defer></script>
-<script src="/assets/hub.js?v=7856392a1f" defer></script>
+<script src="/assets/hub.js?v=01b0105e42" defer></script>
 </main>
 
 <footer>
@@ -224,15 +236,15 @@
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
-      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
       <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
-      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=730660a8e1" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=8f7c23eeba" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

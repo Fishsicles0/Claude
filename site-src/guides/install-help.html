@@ -1,0 +1,91 @@
+title: Install help: Windows warnings, Java and Play
+h1: Stuck installing?
+description: Fix an Evade install: the "Windows protected your PC" screen, a missing Java message, Play not opening Minecraft, or no Evade Client in the launcher.
+lead: Find what you see on your screen. Most of these take a minute.
+short: Install help
+order: 1
+updated: 2026-12-30
+---
+<section class="doc-sec" id="normal">
+  <h2>What should happen</h2>
+  <ol class="steps-num">
+    <li><b>Open the file.</b> On Windows that's <span class="mono">Evade-Installer.exe</span>, on macOS and Linux <span class="mono">EvadeInstaller.jar</span>. The Evade Launcher opens.</li>
+    <li><b>Click Install.</b> It fetches Fabric, Evade and the FPS mods into a folder of their own.</li>
+    <li><b>Press Play.</b> The Minecraft Launcher opens with Evade Client selected. Press its Play button too.</li>
+    <li><b>Press <span class="kbd">Right Shift</span> in game.</b> If the Evade menu opens, you're done.</li>
+  </ol>
+  <p>You need Minecraft: Java Edition and the official Minecraft Launcher on a computer. Evade doesn't run on phones, consoles or Bedrock.</p>
+</section>
+
+<section class="doc-sec" id="browser">
+  <h2>The browser holds the download back</h2>
+  <p>Browsers are careful with files that few people have downloaded. Open your browser's downloads list, find <span class="mono">Evade-Installer.exe</span> and choose to keep it. In some browsers the choice is behind a small arrow or the three dots beside the file.</p>
+  <p>Keep it only if it came from <b>evadeclient.com</b>. That's the only place we publish it.</p>
+</section>
+
+<section class="doc-sec" id="windows">
+  <h2>"Windows protected your PC"</h2>
+  <p>Windows shows this for apps that aren't code-signed, and the Evade Launcher isn't signed yet. So check the file yourself before you run it:</p>
+  <ol class="steps-num">
+    <li><b>Open your Downloads folder</b>, right-click an empty spot and choose <b>Open in Terminal</b>.</li>
+    <li><b>Paste this and press Enter:</b> <span class="mono">certutil -hashfile Evade-Installer.exe SHA256</span></li>
+    <li><b>Compare the long line</b> with this one. They must be the same:<div class="code g-sha"><code id="g-sha">{{SHA_EXE}}</code><button type="button" class="copy" data-copy="#g-sha" aria-label="Copy the SHA-256 of Evade-Installer.exe">Copy</button></div></li>
+    <li><b>If they match</b>, open the file, click <b>More info</b>, then <b>Run anyway</b>. If they don't, delete it and download it again from <a href="/download">the download page</a>.</li>
+  </ol>
+</section>
+
+<section class="doc-sec" id="blocked">
+  <h2>Windows or an antivirus blocks it with no way to run it</h2>
+  <p>Two things cause this, and neither is something to work around:</p>
+  <ul>
+    <li><b>A school, work or family PC.</b> Whoever manages it decides which apps may run. Only they can allow Evade.</li>
+    <li><b>Smart App Control in Windows 11.</b> It stops unsigned apps and has no "Run anyway" button. We don't suggest turning off your PC's protection to run Evade.</li>
+  </ul>
+  <p>If your own antivirus removed the file, <a href="/discord">tell us which one</a> and the name it gave. We'll look into it.</p>
+</section>
+
+<section class="doc-sec" id="java">
+  <h2>"Evade Launcher did not find Java"</h2>
+  <p>On Windows, Evade uses the Java that the Minecraft Launcher installs. If you've never played Minecraft {{MC}} on this PC, it isn't there yet.</p>
+  <ol class="steps-num">
+    <li><b>Open the Minecraft Launcher</b> and play Minecraft {{MC}} once, without mods.</li>
+    <li><b>Close the game</b> when you see the title screen.</li>
+    <li><b>Open Evade again.</b></li>
+  </ol>
+  <p>Or install Java 21 from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a>. The Java on java.com is Java 8, which is too old.</p>
+</section>
+
+<section class="doc-sec" id="jar">
+  <h2>Double-clicking the .jar does nothing (macOS and Linux)</h2>
+  <p>Install Java 21 from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a> first. If a double-click still does nothing, open a terminal in the folder with the file and run <span class="mono">java -jar EvadeInstaller.jar</span>. When that fails, the terminal says why.</p>
+</section>
+
+<section class="doc-sec" id="play">
+  <h2>Play doesn't open Minecraft</h2>
+  <ul>
+    <li><b>It says to get the Minecraft Launcher.</b> Evade starts the game through the official one, so install it from <a href="https://www.minecraft.net/download" target="_blank" rel="noopener">minecraft.net</a> and sign in there once.</li>
+    <li><b>The Minecraft Launcher opens and stops there.</b> That's right. Check that <b>Evade Client</b> is chosen beside the green Play button, then press it.</li>
+    <li><b>Another client opens, or is already running.</b> Close it and its game, then press Play in Evade again.</li>
+  </ul>
+</section>
+
+<section class="doc-sec" id="missing">
+  <h2>There's no "Evade Client" in the Minecraft Launcher</h2>
+  <p>Close the Minecraft Launcher completely and open it again. It reads its list of versions only when it starts. Still missing? In the Evade Launcher, open Settings and check that the Minecraft folder is the one your Minecraft Launcher uses.</p>
+</section>
+
+<section class="doc-sec" id="crash">
+  <h2>The game crashes or closes on the way in</h2>
+  <p>Go back to the Evade Launcher. It reads the crash report, says in plain words what probably went wrong, and offers a fix when there is one. If you had just added a mod, take that one out first.</p>
+  <p>You can also choose <b>Start in safe mode</b>, which starts the game with every Evade mod off, so you can turn them back on one at a time. <a href="/docs#safe-start">How Safe Start works</a></p>
+</section>
+
+<section class="doc-sec" id="menu">
+  <h2>The game runs but there's no Evade menu</h2>
+  <p>Press the <b>right</b> Shift key, not the left one. If nothing opens, look at the title screen: when it's plain Minecraft, the Minecraft Launcher started another version. Close the game, choose <b>Evade Client</b> beside the Play button and start again.</p>
+</section>
+
+<section class="doc-sec" id="ask">
+  <h2>None of these?</h2>
+  <p>Ask in the <a href="/discord">Discord</a>, or write to <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a>. Tell us what you clicked, what the message said and which system you're on. A screenshot helps most. In the launcher, <b>Logs</b> has a <b>Share log</b> button that hides your name, IP address and sign-in details before it copies the log.</p>
+</section>

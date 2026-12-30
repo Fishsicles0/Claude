@@ -877,7 +877,7 @@ summary { font-weight: 560; min-height: 60px; }
 summary::after { background-color: var(--elev-2); }
 details.hl > summary::after { border-color: var(--stroke-2); background-color: var(--elev-3); }
 .toast { background: var(--elev-2); border-color: var(--stroke-2); border-radius: 4px; box-shadow: var(--shadow); }
-.toast b { color: var(--text); }
+.toast b { color: var(--text); } .toast { width: max-content; } .toast a { text-decoration: underline; text-underline-offset: 3px; }
 .band { margin-top: clamp(88px, 11vw, 152px); text-align: left; border-radius: var(--r-lg); background: var(--elev); border-color: var(--stroke); padding: clamp(32px, 6vw, 72px); }
 .band p { margin-left: 0; } .band .cta { justify-content: flex-start; }
 .ticks li::before { filter: grayscale(1) brightness(1.6); }

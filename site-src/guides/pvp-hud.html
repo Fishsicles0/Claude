@@ -1,0 +1,48 @@
+title: How to show keystrokes, CPS and armor in Minecraft
+h1: Set up a PvP HUD
+description: Put keystrokes, CPS, FPS, ping, armor and cooldowns on your screen in Minecraft Java, place them where you can read them, and copy a ready setup.
+lead: What's worth having on screen in a fight, where to put it, and a setup you can paste in.
+short: Set up a PvP HUD
+order: 6
+updated: 2026-12-30
+---
+<section class="doc-sec" id="what">
+  <h2>What to show</h2>
+  <div class="g-tablewrap"><table class="g-table"><thead><tr><th>Widget</th><th>Why it helps</th><th>When you install Evade</th></tr></thead><tbody>
+    <tr><th scope="row"><a href="/mods/keystrokes">Keystrokes</a></th><td>Shows W, A, S, D, clicks and space. Good for videos and for checking your W-taps.</td><td class="def">On</td></tr>
+    <tr><th scope="row"><a href="/mods/cps">CPS</a></th><td>Your clicks per second, left and right.</td><td class="def">On</td></tr>
+    <tr><th scope="row"><a href="/mods/armor-hud">Armor HUD</a></th><td>How much armor and how many totems you have left, without opening your inventory.</td><td class="def">On</td></tr>
+    <tr><th scope="row"><a href="/mods/cooldowns">Cooldowns</a></th><td>When your pearl, wind charge or golden apple is ready again.</td><td class="def">On</td></tr>
+    <tr><th scope="row"><a href="/mods/potion-effects">Potion Effects</a></th><td>What's active and how long it lasts.</td><td class="def">On</td></tr>
+    <tr><th scope="row"><a href="/mods/ping">Ping</a></th><td>Tells you whether a bad hit was you or the connection.</td><td class="def">Off</td></tr>
+    <tr><th scope="row"><a href="/mods/combo-counter">Combo Counter</a></th><td>Hits in a row without being hit.</td><td class="def">Off</td></tr>
+    <tr><th scope="row"><a href="/mods/reach-display">Reach Display</a></th><td>How far away your last hit was. It only shows the distance; it doesn't add any.</td><td class="def">Off</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="doc-sec" id="place">
+  <h2>Where to put it</h2>
+  <figure class="card g-shot"><img src="/assets/hud-editor.webp" alt="Evade's HUD editor with keystrokes, armor, cooldowns and potion effects placed around the screen" width="1920" height="1080" loading="lazy" decoding="async"></figure>
+  <ol class="steps-num">
+    <li><b>Open the editor.</b> Press <span class="kbd">Right Shift</span> and choose Edit HUD Layout.</li>
+    <li><b>Drag each piece.</b> They snap to the edges and to each other. Scroll over one to resize it.</li>
+    <li><b>Keep the middle clear.</b> Put what you read in a fight, like cooldowns and armor, just below or beside the crosshair. Put the rest in the corners.</li>
+    <li><b>Hide what you don't need.</b> With Only In Combat, a widget shows up when a fight starts and goes away after it.</li>
+  </ol>
+</section>
+
+<section class="doc-sec" id="code">
+  <h2>Or paste a ready setup</h2>
+  <p>This code turns on a PvP set: keystrokes, CPS, FPS, ping, cooldowns, armor, totems, combo, reach and a custom crosshair. In Evade, open Profiles, choose <b>Import</b> and paste it. It's added as a new profile, so your own stays as it is.</p>
+  <div class="code g-code"><code id="g-pvp">{{PVP_CODE}}</code><button class="copy" type="button" data-copy="#g-pvp" aria-label="Copy the PvP setup code">Copy</button></div>
+</section>
+
+<section class="doc-sec" id="without">
+  <h2>Without Evade</h2>
+  <p>Most of these exist as separate Fabric mods too. Search Modrinth for "keystrokes" or "armor hud", and check that the build matches your Minecraft version. You'll set each one up on its own.</p>
+</section>
+
+<section class="doc-sec" id="allowed">
+  <h2>Is this allowed?</h2>
+  <p>All of these show things your own game already knows, and most PvP servers are fine with that. Rules differ, so check your server's list of allowed mods. A server owner can also switch off any single Evade mod for their players.</p>
+</section>

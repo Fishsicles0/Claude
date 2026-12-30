@@ -180,12 +180,12 @@ if (document.documentElement.scrollHeight > innerHeight * 4) {
 // ---------- toast (download started, link copied...)
 const toast = one("#toast"), toastText = one("#toastText");
 let toastTimer;
-const showToast = htmlText => {
+const showToast = (htmlText, ms = 5000) => {
   if (!toast) return;
   toastText.innerHTML = htmlText;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 5000);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
 };
 
 // ---------- nav: border once scrolled, mobile menu
@@ -469,10 +469,11 @@ if (os === "mac" || os === "linux") {
 // ---------- download toast
 all("a[download]").forEach(a => a.addEventListener("click", () => {
   const href = a.getAttribute("href");
+  if (a.classList.contains("os-btn") && one("#after")) return; // /download shows its own "what's next" box (hub.js)
   showToast(/evade-client/.test(href)
     ? "Mod downloaded. Put it in your <b>mods</b> folder with Fabric API."
     : /Clips/.test(href) ? "Download started. Open it to start <b>Evade Clips</b>."
-    : "Download started. Open it and click <b>Install</b>.");
+    : 'Download started. Open it and click <b>Install</b>. <a href="/guides/install-help">Won\'t open?</a>', 12000);
 }));
 
 })();
