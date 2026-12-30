@@ -921,7 +921,7 @@ public class HudEditorScreen extends Screen {
             Map.entry("Connection Watch", "hub:wifi"), Map.entry("Cooldowns", "hub:hourglass"), Map.entry("Coordinates", "pin"),
             Map.entry("Custom Text", "hub:text"), Map.entry("Day Counter", "hub:sun"), Map.entry("Direction HUD", "hub:compass"),
             Map.entry("FPS", "hub:gauge"), Map.entry("Frame Profiler", "hub:bars"), Map.entry("Frame Time Graph", "hub:graph"),
-            Map.entry("Inventory Viewer", "hub:grid"), Map.entry("Item Counter", "hub:hash"), Map.entry("Keystrokes", "keyboard"),
+            Map.entry("Inventory Viewer", "hub:grid"), Map.entry("Item Counter", "hub:hash"), Map.entry("Jump Timing", "hub:trophy"), Map.entry("Keystrokes", "keyboard"),
             Map.entry("Look Info", "hub:highlight"), Map.entry("Memory", "hub:chip"), Map.entry("Minimap", "map"),
             Map.entry("Module List", "hub:list_ordered"), Map.entry("Network", "hub:broadcast"), Map.entry("Pack Display", "hub:cube"),
             Map.entry("Paper Doll", "hub:person"), Map.entry("Ping Graph", "hub:lines"), Map.entry("Ping", "hub:ping"),

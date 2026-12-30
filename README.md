@@ -191,6 +191,7 @@ The tables follow the menu's pages. Each mod has its own settings and keybind.
 | **ToggleSprint** | Tap sprint (and optionally sneak) to toggle it. Shows the state on screen. |
 | **Zoom** | Hold **Z** to zoom and scroll to change the level. Zooms smoothly and lowers mouse sensitivity while zoomed, with an optional cinematic camera. |
 | **Freelook** | Hold **Left Alt** to look around your player without turning. Off by default, and always off on servers that forbid it. |
+| **Hit Sound** / **Hit Direction** | A sound when the server confirms your hit, and an arc showing which side you were just hit from. |
 | **Crosshair** | Cross, dot, circle, cross + dot, T, X, square, arrow, circle + dot, or your own pixel pattern (with share codes). Set the size, gap, thickness, rotation, outline and colour, with a second colour while it's over a mob or player. Can also show in third person. |
 | **No Hurt Cam** | Removes the screen shake when you're hit. |
 | **Block Outline** | Colour, thickness and a translucent fill for the block you're looking at. |
@@ -235,7 +236,8 @@ These send something to the server for you, so they have their own page and star
 | **Potion Effects** | Your effects with icon, level and time left. Blinks when one is about to run out, and can replace the vanilla display. |
 | **Direction HUD** | A compass strip with your heading. |
 | **Clock** / **Server Address** / **Memory** / **Speed** | Real-world time (12h/24h), the server you're on, Java memory use, and your horizontal speed in blocks per second. |
-| **Reach Display** / **Combo Counter** | Distance of your last hit, and hits in a row without being hit. |
+| **Reach Display** / **Combo Counter** | Distance of your last hit (every swing, or registered hits only), and hits in a row without being hit. |
+| **Jump Timing** | How early or late you jumped for the last hit you took. |
 | **Inventory Viewer** | Your main inventory on screen. |
 | **Item Counter** | How many of an item you carry: what you're holding, blocks, arrows, food, gapples or pearls. |
 | **Saturation** | Your hunger saturation. |

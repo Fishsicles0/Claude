@@ -4,7 +4,10 @@ import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
+import net.evadeclient.util.HitConfirm;
 import net.evadeclient.util.Theme;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +31,8 @@ public class ReachHud extends TextHudModule {
             .describe("A label before the distance (works with Label/Value Colors)."));
     private final ModeSetting show = add(new ModeSetting("Show", "Last Hit", "Last Hit", "Average", "Last + Best")
             .describe("Your last hit, the average of your last five, or your last hit with the longest one this fight."));
+    private final ModeSetting count = add(new ModeSetting("Count", "Every Swing", "Every Swing", "Registered Hits")
+            .describe("Every Swing measures each attack you make. Registered Hits leaves out the ones the server didn’t accept."));
     private final BooleanSetting playersOnly = add(new BooleanSetting("Players Only", false)
             .describe("Only measure hits on other players, not mobs."));
     private final NumberSetting fadeAfter = add(new NumberSetting("Dim After (s)", 3, 1, 30, 1)
@@ -44,17 +49,37 @@ public class ReachHud extends TextHudModule {
 
     public ReachHud() { super("Reach Display", "Distance of your last hit, the average of your last ones or your best.", 4, 152); }
 
-    @Override
-    public void onAttack(Entity target) {
-        if (mc.player == null || target == null) return;
-        if (playersOnly.get() && !(target instanceof Player)) return;
+    /** Distance from your eyes to the nearest point of {@code target}'s box, as the server measures it; -1 if unknown. */
+    public static double distanceTo(Entity target) {
+        if (mc.player == null || target == null) return -1;
         Vec3 eye = mc.player.getEyePosition();
         var box = target.getBoundingBox();
         double x = Math.max(box.minX, Math.min(eye.x, box.maxX));
         double y = Math.max(box.minY, Math.min(eye.y, box.maxY));
         double z = Math.max(box.minZ, Math.min(eye.z, box.maxZ));
         double d = Math.sqrt(eye.distanceToSqr(x, y, z));
-        if (!Double.isFinite(d)) return;
+        return Double.isFinite(d) ? d : -1;
+    }
+
+    @Override
+    public void onAttack(Entity target) {
+        if (count.is("Every Swing") && counts(target)) measured(distanceTo(target));
+    }
+
+    /** Count: Registered Hits. The distance is the one from when you swung, not from when the answer came back. */
+    @Override
+    public void onServerPacket(Packet<?> packet) {
+        if (!(packet instanceof ClientboundDamageEventPacket p) || !isEnabled() || !count.is("Registered Hits") || mc.level == null) return;
+        HitConfirm.Hit hit = HitConfirm.of(p);
+        if (hit != null && counts(mc.level.getEntity(hit.entityId()))) measured(hit.reach());
+    }
+
+    private boolean counts(Entity target) {
+        return target != null && (!playersOnly.get() || target instanceof Player);
+    }
+
+    private void measured(double d) {
+        if (d < 0) return;
         long now = System.currentTimeMillis();
         // A new fight (after Hide After of no hits) starts a fresh best and average.
         if (last >= 0 && now - when > hideAfter.get() * 1000) { best = -1; recentCount = 0; }

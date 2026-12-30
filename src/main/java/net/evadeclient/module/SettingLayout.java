@@ -34,7 +34,7 @@ public final class SettingLayout {
     private static final String HUD_SHARED = """
             Look: Compact, Scale, Background, Background Opacity<Background, Adaptive Background<Background, Corner Radius<Background, Accent Bar<Background, Background Style<Background, Smooth Font
             Text: Text Color, Chroma, Text Shadow, Brackets, Text Align, Label/Value Colors, Value Color<Label/Value Colors
-            Visibility: Hide In Menus, Only In Combat, Locked, Stack Order
+            Visibility: Only While, Hide In Menus, Only In Combat, Locked, Stack Order
             """;
 
     private static final Map<String, String> LAYOUT = new LinkedHashMap<>();
@@ -70,6 +70,10 @@ public final class SettingLayout {
                 Counting: Count, Count Projectiles, Players Only, Reset After, Reset When Hurt, Reset On Target Switch
                 Display: Format, When Idle, Show Best, Highlight At, Highlight Color, Timer Bar
                 Sound: Milestone Sound
+                """);
+        mod("Jump Timing", """
+                Display: Show, Unit, Show Score, Hide When Idle, Hide After (s)<Hide When Idle
+                Colours: Good Color, Off Color
                 """);
         mod("Direction HUD", """
                 Strip: Width, Field Of View, Minor Ticks, Edge Fade, Points, Degree Numbers
@@ -145,7 +149,7 @@ public final class SettingLayout {
                 Card: Show Distance, Show Armor, Show Server Health, Keep For
                 """);
         mod("Reach Display", """
-                Display: Show, Decimals, Suffix, Label, Players Only
+                Display: Show, Count, Decimals, Suffix, Label, Players Only
                 Fading: Dim After (s), Hide When Idle, Hide After (s)
                 """);
         mod("Saturation", """
@@ -270,8 +274,16 @@ public final class SettingLayout {
                 Colour: Color Mode, Color, Chroma Speed<Color Mode=Chroma, Opacity, Highlight Targets, Target Color<Highlight Targets
                 Outline: Outline, Outline Color<Outline, Outline Thickness<Outline
                 Movement: Dynamic Gap, Dynamic Strength, Dynamic Smoothing
-                Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
+                Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Crit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
                 More: Show In 3rd Person
+                """);
+        mod("Hit Sound", """
+                Sound: Sound, Volume, Pitch, Higher On Crits, Rising Pitch
+                When: Players Only, Projectile Hits
+                """);
+        mod("Hit Direction", """
+                Arc: Color, Radius, Thickness, Width, Opacity
+                When: Duration
                 """);
         mod("FOV Changer", """
                 FOV: Mode, Use Game FOV, FOV, Transition Speed, Smooth Switch
