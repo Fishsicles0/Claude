@@ -4466,136 +4466,6 @@
    }
   },
   {
-   "id": "shadow_wings",
-   "name": "Shadow Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Smoky black feathers trailing violet wisps that curl off them and drift away as you move.",
-   "assets": {
-    "files": {
-     "item.json": "a6730f3d4a21e9766cff0e3124599ae4db1188c9065429b11fe1cc464e14cab5",
-     "model.json": "0cfa03507731bd7785ac564233787f1dc0f37fc9e019b8c56cad0c742b6c35f8",
-     "texture.png": "bf5f10655df253487b735c455e7b0cf1360e618fd6724f1112e03bf4c0cdbd74",
-     "emissive.png": "ad93b6769d264d0ee3061149e0c5b3ab603ac684a09fea2c26be74087b5b3aa0",
-     "thumb.png": "49e66de73de9c794dadd914585fc62aa2682be88d7cfbec4c017e5c60b86cda4"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "b804201a7fe6a9b6fbd581f95de80e6523210decdea384bc7453fa5f3ad8e944"
-   }
-  },
-  {
-   "id": "hologram_wings",
-   "name": "Hologram Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "See-through cyan wings drawn in light by a projector, scanlines rolling down them and the edges flickering.",
-   "assets": {
-    "files": {
-     "item.json": "3feadbbbcf09770bcf9064caec21b50ef7ec72a1364872f00f2bddc5044ef85c",
-     "model.json": "1481d8fceb7fb4e1ae075db627334060de5a77b2dcaa41fa8b4ba432846d0110",
-     "texture.png": "a5b7505e02d57c1ee4489239a385d8b7ca46fb3e42c64a4cb7565f9ddc369534",
-     "emissive.png": "ae4078b20cdbfe93dc229950b83a757c8cbbb5d156b2b467921543fbd851ebe2",
-     "thumb.png": "0d2ea256685d5085d3fc99f5c0022b815020ce50430e5fbba6e453cc38fed5fa"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "bb465f3871de6b4d1d4d035192b90ea2c8255c58f71fa842ecab39b445119e6a"
-   }
-  },
-  {
-   "id": "tidal_wings",
-   "name": "Tidal Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Feathers of seawater, deep blue at your shoulders, with waves of white foam rolling out to the tips.",
-   "assets": {
-    "files": {
-     "item.json": "5b8bc325b418a3b114412c5cbd66d63305ee7c0bbccbb615945f14ece470c7e6",
-     "model.json": "0cfa03507731bd7785ac564233787f1dc0f37fc9e019b8c56cad0c742b6c35f8",
-     "texture.png": "1c75f4cbb0f9cf4cf320dab1d968fc83b173274e38cbb7cfd4f3b77466c5517e",
-     "emissive.png": "344bfdbc9842bf6de414f4abd02943bfb546e12203196d26cd0d62797b2c16d6",
-     "thumb.png": "b5b3cacdd81d7892238a289723ff16e3adc98e2a707103366c7cd76500456670"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "310c3c537e0b86fff84cb12ceffc82a33bb054c24087788c3a37492ec24a5e61"
-   }
-  },
-  {
-   "id": "thunderbird_wings",
-   "name": "Thunderbird Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
-   "assets": {
-    "files": {
-     "item.json": "43c9e85612380aa971b898e2dcf4b46b2f882c1231a870a0115fce10107a5656",
-     "model.json": "0cfa03507731bd7785ac564233787f1dc0f37fc9e019b8c56cad0c742b6c35f8",
-     "texture.png": "87e458c7d4c62560a1ba3f2b48ab32de7de3761dbe31a0329396f5115c0e1e35",
-     "emissive.png": "17ef34854388d291d387c1b961c3890c42b5f928d3f9edbd8afabc528b11b801",
-     "thumb.png": "df930af0447f520f87f6e48a7ebd25521f04cbce7ca00bb7898b10ed5c0be839"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "24d01b4e4166486068bfe5942baad0e461e3459f4ab3d060d3867b5b94848e66"
-   }
-  },
-  {
-   "id": "candy_wings",
-   "name": "Candy Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Sugar-twist wings: pink and white stripes swirl round every feather, with sprinkles on top.",
-   "assets": {
-    "files": {
-     "item.json": "38491036f94e6858f8de9a71243c4c74472ed4d08ae990362cd0a81ae30aab70",
-     "model.json": "1481d8fceb7fb4e1ae075db627334060de5a77b2dcaa41fa8b4ba432846d0110",
-     "texture.png": "2be9a928f0df201b5561afca88c56d68dbef86271f9f6f0b580aaf9f4c3c78c0",
-     "emissive.png": "ba9df93ee814f55e4ba0a96e51a144899aefe5e932526053f3df1f54f909b9cf",
-     "thumb.png": "6188ca2f26d8f7a15cfe01853590995434719f06571539569ccf8e5ba4c09e58"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "8dcf1fface6c724ff8a7fda9b9a4371d32c9348cbed20a1e341be031b8782c7a"
-   }
-  },
-  {
    "id": "solar_system_hat",
    "name": "Solar System",
    "slot": "HAT",
@@ -4697,32 +4567,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "fb775e4e652de134b076c87c6e98de1aa1cf30dd5e7598e8dc9aee85fe346b8c"
-   }
-  },
-  {
-   "id": "bright_idea",
-   "name": "Bright Idea",
-   "slot": "HAT",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A light bulb floats over your head and flickers into life, again and again. You've had a thought.",
-   "assets": {
-    "files": {
-     "item.json": "efc16c18b08985a5716a87e5b1d46f0e16dceefe9ca43acd7a3dd312df73a464",
-     "model.json": "ff75897e1d008627e8cc55dd56dbc3d6758794b948965231a83ba28444873b15",
-     "texture.png": "92ffe75558f90a803f50386cce3daa057fc5f925fda898554c97dce1d795576b",
-     "emissive.png": "a4408d95bb8b32bde688d70bbe89f45fa1f76d0852245dbf0dfad23ce11ff108",
-     "thumb.png": "d37ae60f85a40e427db898942bed87877f06848feadb833f0d08598f31729431"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "e76337cf5c198db3fd76e16bf32e4f9004d4c4368df733523a908e3733eafba5"
    }
   },
   {
@@ -4931,32 +4775,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "b5ae7e3b2b1665331ea7568b27e11b8160fc38b068b0cdd43ee121c76d0a443f"
-   }
-  },
-  {
-   "id": "oni_mask",
-   "name": "Oni Mask",
-   "slot": "MASK",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A red demon mask with gold horns and fangs, its eyes burning brighter and dimmer like coals.",
-   "assets": {
-    "files": {
-     "item.json": "d195824217f8ea4462fa0b721a0cea547e67b36d5e8afd0b306136bdeb1a78d4",
-     "model.json": "f9f9c7deec02a074b400728a002c087f1b66d430628d78e02dffe74aa08ccaa6",
-     "texture.png": "628ee292d552bb7398867d78635d43d5cb347e728335242f2666710d42094712",
-     "emissive.png": "6a5e164a62dfd7bf6cfaffaef559750cd1b11d0298617c4347dcee3da53f2772",
-     "thumb.png": "34e95f5d34cc40bfb1a463e0f2eaabbd0330412a7bd7f4d5897b2c8649ee1784"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "c67e470b9b01fb11d045d507e4dc03b7b33d50c007844a850299bb76a05d5db5"
    }
   },
   {
@@ -5246,32 +5064,6 @@
    }
   },
   {
-   "id": "frost_star",
-   "name": "Frost Star",
-   "slot": "AURA",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A great snowflake of ice at your feet, glints racing out along its arms as it turns.",
-   "assets": {
-    "files": {
-     "item.json": "ed1de5b15b36136a1efcbd5edbdf5730eec5c459b031cf2c4d0ccf29a7d62fb9",
-     "model.json": "7a76f6a134454373ce53aa9eb9d36cbfd1bb48dcc0fa5f7d8f1a976d8d46009f",
-     "texture.png": "d1162af3c9d3b0d1cde15422c3b5de2b004ce79e96491bea33335ca78926e4b8",
-     "emissive.png": "86dbd2e1e3b7eabc8626b59497f291b146c7f1206bc25dbbdae595f26cc860f3",
-     "thumb.png": "c51d7638bb6b396d5e312629905765d69797db46b504b1ae9f18f8347fef3cb0"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "18d0066ea091d4611220691f6afc837179831d32e8818e237f96ea8c73899bb7"
-   }
-  },
-  {
    "id": "galaxy_swirl",
    "name": "Galaxy Swirl",
    "slot": "AURA",
@@ -5451,141 +5243,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "f4ec6f8587b48cfa7a2d54e65fe0306d8d7b971c418f76bdc7a9ce78f927c48f"
-   }
-  },
-  {
-   "id": "molten_blade",
-   "name": "Molten Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A sword of flowing magma, glowing cracks shifting up the blade.",
-   "assets": {
-    "files": {
-     "item.json": "2dc2ab9c6d6980f696e0d46a164404e60bdc5f5e6758d2aac1f9a85c0ef11b27",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "ff979c691a533b2dd020caca39c186b49ebcc28d61d5ba8bee3df0d8fec690a8",
-     "emissive.png": "1b27f03398ccbe49aac42fdc54501078f01cfb5f601fa559c6255d48ddf566ce",
-     "thumb.png": "90a126445e567f1577940126086d037cf6e330e9a2651692b4c097f10fb9d8b0",
-     "thumb-anim.png": "a89d1b3fe1957ee240e235546d1c3385bd8fc2c6bd56acab8f09f30e21258afa"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "a89d1b3fe1957ee240e235546d1c3385bd8fc2c6bd56acab8f09f30e21258afa"
-   }
-  },
-  {
-   "id": "galaxy_blade",
-   "name": "Galaxy Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A blade cut from the night sky: nebulae drift through it and stars glide past.",
-   "assets": {
-    "files": {
-     "item.json": "afb8e80e48158d0c0299887c7811674f28590bcdcc21f5ccdaefe61955fbd033",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "cb14f0f4d7d873c56a7540bd3fd6e7533cd109b57c50ae8cc1a515426ed0a6cb",
-     "emissive.png": "7b0d286e4000085b3bb1f59e185604a65cb7de7b1efda3c1d8100694d9d0897a",
-     "thumb.png": "dc0010e60f41da99be368467837149ba911a1313850aefa252be3e6ef043f880",
-     "thumb-anim.png": "015130167ac2bd87538f89ecd55cf8719c9e4f04ce783ea9b4e93460c1faf199"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "015130167ac2bd87538f89ecd55cf8719c9e4f04ce783ea9b4e93460c1faf199"
-   }
-  },
-  {
-   "id": "storm_blade",
-   "name": "Storm Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A storm-blue sword with lightning forking down its blade, a new strike every moment.",
-   "assets": {
-    "files": {
-     "item.json": "c62eaafc8a36449222ef9eaa6b33e81037496c4514cbc08a43f4a18a8b5ee957",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "1b123b74007ac2339cfc6331d75d2338fc739baf33e3eef0e050fe0d32e83127",
-     "emissive.png": "7fce996af721f266234b85902f49f14e2cbae1fd933f2f4e568c684e88532a8b",
-     "thumb.png": "95a85030e8c8d5b1e236334c8080a32008a91b7da801919f4248de309556e0d3",
-     "thumb-anim.png": "130c2c403dc5ab73a6cca9639c348078766c88e556ae5858449788490e90414f"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "130c2c403dc5ab73a6cca9639c348078766c88e556ae5858449788490e90414f"
-   }
-  },
-  {
-   "id": "rainbow_blade",
-   "name": "Rainbow Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A blade of pure colour, rainbow bands rolling up it from hilt to tip.",
-   "assets": {
-    "files": {
-     "item.json": "789b08c472d16b3450a461140564386a38b2cdc5ba7dcc3fe576e7fa2eb2c956",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "c3c84762f65620721bfa98122d2494c5171af2e1ae40c2df77de022c8fb27dcf",
-     "emissive.png": "c21385b1fbee1372b4883c843af1e64cc7c756ae705d3535adae5f1174840cab",
-     "thumb.png": "a74d069b43ee02901e09bd05a21b34bcd7d96fc1a45ac3d5a8a5014160eaffb2",
-     "thumb-anim.png": "db760310d2eda625c15901afd6e0ea1e6133579dff45b2c5ebb3a9cf56f565f6"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "db760310d2eda625c15901afd6e0ea1e6133579dff45b2c5ebb3a9cf56f565f6"
-   }
-  },
-  {
-   "id": "venom_blade",
-   "name": "Venom Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A sword dripping with glowing green venom.",
-   "assets": {
-    "files": {
-     "item.json": "bbb7e04eea6c6c8e4688002af54227384495cf101c105e876f285d08d4e04029",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "2db5bbb901e33c68de74368ef950352ed08c5938fce34c0de5b23cf610087576",
-     "emissive.png": "381d6719af93f27a03a6c03f13cf832a32acbcc1e461bfb06d264f9da339cd44",
-     "thumb.png": "c6b50015184d32414977259a5a657dd1c57a734de5b7785d2c9db9e5ba553603",
-     "thumb-anim.png": "557eabd637f3facba2e984cf9e66793407fafc646654dd8a9bd1195d96346d06"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "557eabd637f3facba2e984cf9e66793407fafc646654dd8a9bd1195d96346d06"
    }
   },
   {
@@ -6941,58 +6598,6 @@
    }
   },
   {
-   "id": "circuit_wings",
-   "name": "Circuit Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
-   "assets": {
-    "files": {
-     "item.json": "2e40c265260516b69eccc072fb27e47c7f4c4b3ede9c5cfa337af990a01920b5",
-     "model.json": "46285598858d94e8839425372dfa6cfe78f249b82f1ec716ea6f52f5732712ae",
-     "texture.png": "e9b6f0ec4792dce94c65518b65616bae6e2f5f47b9794e82e6e931be5199fcd5",
-     "emissive.png": "d92a593b4d7bb61b62c072b317658340876256f64ba825da1174c5f495eef19c",
-     "thumb.png": "17bfd61056480a50c63cf859ff2e7e629bfc8e89620cb4314856340a9736e1c3"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "c58c55b1974334c5b473301390b543e73ce6a9753cd5b65794c823fe2b9a99bb"
-   }
-  },
-  {
-   "id": "venom_wings",
-   "name": "Venom Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
-   "assets": {
-    "files": {
-     "item.json": "0c80bfac1dd7f03320ead455151cdd79452150545d0ecb578feae23adea47644",
-     "model.json": "70168745adea623aa019239a002a5dc6de39f9ed322dc9027fbde5511344b53d",
-     "texture.png": "ed8679e7b4bd6fdac99182e6c332f89a1604879937860adbec30e5eefbfef907",
-     "emissive.png": "23ce5806569cdaa89bf20853a07e03942c51f030779a1f927d76c7d177c05402",
-     "thumb.png": "023e492493bf0dab2bafc3734754e8cf3568c62d5ecc8d1f2a590b22d34680cc"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "4eeb92cbcff50b1262f5d69786ad6d72e6cec60a7bc934756a36da2c42255d57"
-   }
-  },
-  {
    "id": "rose_gold_wings",
    "name": "Rose Gold Wings",
    "slot": "WINGS",
@@ -7068,32 +6673,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "4e3c468a27b35e0a5a72790e012656bb095ffc1c1a44b3301050f07d7a13745d"
-   }
-  },
-  {
-   "id": "crystal_tiara",
-   "name": "Crystal Tiara",
-   "slot": "HAT",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A silver tiara set with three violet crystals, glints of light chasing across them.",
-   "assets": {
-    "files": {
-     "item.json": "09094cdc7c574468bbbd4b350ac989d3de41eac0540de038305307bfde2312d8",
-     "model.json": "996669cf2bc8e8bc36800ddeaa31b6453460de0d78e1f441a6140eb9d62370af",
-     "texture.png": "a284f419ae5bf05045314aa8011e54d96956f7baf602866b67e4ff2f3ff9c8f2",
-     "emissive.png": "1252f8e2561bb5f932be73ee83a858de634fc13c39eda3e65743b912d348a8c2",
-     "thumb.png": "ccb0ea283ce393779b07f35c9e0843b90ff18734cf8969b3bac19ab0072165f6"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "bece71fc169705698b5898eb03a409324bf76786ec04855a42b691830dfcd094"
    }
   },
   {
@@ -7227,32 +6806,6 @@
    }
   },
   {
-   "id": "crystal_cluster",
-   "name": "Crystal Cluster",
-   "slot": "BACK",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Three crystals of ice, amethyst and jade float behind your back, bobbing and glinting.",
-   "assets": {
-    "files": {
-     "item.json": "96b4e3fc08dbf8602488a5a24fca33b731b065b44c507abae13cb10a1339d6d7",
-     "model.json": "6f79b8f1301676cecb2011f8e2b0ca0476c6f08f945e2a6c9bf3d37cd85c0984",
-     "texture.png": "0fdc8a2e073b1ca01fbcd0b3193fb0331b3bb30281df308b6a18418a01d24a76",
-     "emissive.png": "041d696719ac95b14388cf27061954db38d402a7cef29e104a855e208b84d32c",
-     "thumb.png": "56be322404a821e8f28fc815ae86c49308416182e7b2f2178c06054d1567c45a"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "c801bf67f76ad71f6d8c2149651e2f4334d51bab2e6d83a89d9ff40101b66d28"
-   }
-  },
-  {
    "id": "boombox",
    "name": "Boombox",
    "slot": "BACK",
@@ -7380,168 +6933,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "6020947d4abdf046b90e023ef9eaf08c98e7652a44201a1620f047e874c8fda9"
-   }
-  },
-  {
-   "id": "sakura_blade",
-   "name": "Sakura Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A pale pink blade with cherry-blossom petals drifting up through it.",
-   "assets": {
-    "files": {
-     "item.json": "206e805f44843da71e96b87ceb9f9d8e6f8252af9c0dd618c85a3c80810d8506",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "662db1703c993b2cd905aff1d36cd441318c16c600bea1e6945b0964113422bc",
-     "emissive.png": "650fe240521241a3642e5c18c8c2a5eb32b77fa14a7797a8aab9198e3b4bb3d1",
-     "thumb.png": "ce7dd4c0e037b36620c55a6956a77ed8ea8c35a35e2271e7ac2373a93d634a20",
-     "thumb-anim.png": "36cdeb75405aa3a11dd218bebbbd709aff3582786438aa22c4565e4173c2db23"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "36cdeb75405aa3a11dd218bebbbd709aff3582786438aa22c4565e4173c2db23"
-   }
-  },
-  {
-   "id": "matrix_blade",
-   "name": "Code Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A black blade with green code raining down it, column after column.",
-   "assets": {
-    "files": {
-     "item.json": "1f9bcbb781b7d9d1cc930e4436328e18dfa4b67cbbbcd8fbbbe52db61dd1eb73",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "0decafcc58f4e041edde21d5fb5b5d458ff1ea1b97d9fa997984175311ed0403",
-     "emissive.png": "12c929a677d3659a1278bfdbe2a3cb9af55195d7b1997105c5fe815cc591366e",
-     "thumb.png": "514d0a4797eb9d9467eff2995a14a8d8a5491be73ec80fc2eb20cb3ab57bd881",
-     "thumb-anim.png": "8235d523ebc65312d79d56b934fccd7b99f92d6f7940b90302e85f67d840c954"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "8235d523ebc65312d79d56b934fccd7b99f92d6f7940b90302e85f67d840c954"
-   }
-  },
-  {
-   "id": "heartbeat_blade",
-   "name": "Heartbeat Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A dark blade with a red heartbeat line racing up it from hilt to tip.",
-   "assets": {
-    "files": {
-     "item.json": "0550ab17492ad7c8d43d43405e281a31de04f0bcffa8cda2f0e23d6c030748d5",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "66eb2daba3c832c1ccc2bfe8c95bce8163f13062fd086c895dbba0917b2c3c29",
-     "emissive.png": "8024ee6ba57b8aab07a86caa87695eb8782525a35e00e7e153767dc0e0c1003e",
-     "thumb.png": "5084fb559b1a7aaf08ac1c351cf521acdeb0e9897b732d5a96395404959d4588",
-     "thumb-anim.png": "20a28b984c85815580c75b8d8c367efd342230daece1126bf788eea633c00a40"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "20a28b984c85815580c75b8d8c367efd342230daece1126bf788eea633c00a40"
-   }
-  },
-  {
-   "id": "amethyst_blade",
-   "name": "Amethyst Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A faceted violet crystal blade, light pulsing up through its core.",
-   "assets": {
-    "files": {
-     "item.json": "d73e37ca186d4981c336a4c2fef7c2fafb4104dc8e33fb8a810a337d763c7f96",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "bab04535c684befa3fa9baece843ac9dd67d1add3c04e49e7936bcd52039f3a0",
-     "emissive.png": "79dd777392737f9b3b933363ef78a7ea68694c548a65ac6398e49d48e9130017",
-     "thumb.png": "acfd6ecb4303c9e7e5708ba9bfcd1d90abe14caf08bf46b04ea5bcf3e56d0c08",
-     "thumb-anim.png": "4753d4a6f86b79e123b998ef9279db86f19d248a1347467bec2a37ac1fa3ae76"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "4753d4a6f86b79e123b998ef9279db86f19d248a1347467bec2a37ac1fa3ae76"
-   }
-  },
-  {
-   "id": "aurora_blade",
-   "name": "Aurora Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A blade full of northern lights, green, teal and violet rolling through it.",
-   "assets": {
-    "files": {
-     "item.json": "18afb7fbd5837567bc8c24dd4db059a32ff896647dff40849b3f280dd64234aa",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "754c718cd9ecc9947d72bc582590a4aafd7a11f9b1de1c4889acb29ab684faf5",
-     "emissive.png": "8a095515e44ea7393b0527f377adaa3cf6f1d576b863c30d7a69b29f77590798",
-     "thumb.png": "90957e45d41747a77de464029acabc170ad4c5b96b4682e4e10e2f53fb752621",
-     "thumb-anim.png": "faaa5c35017dfbbc17142cef22f6190626eb507a9b74ec13494fd9205bf3eab9"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "faaa5c35017dfbbc17142cef22f6190626eb507a9b74ec13494fd9205bf3eab9"
-   }
-  },
-  {
-   "id": "shadowflame_blade",
-   "name": "Shadowflame Blade",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A blade of black and violet fire, flames licking up it from the hilt.",
-   "assets": {
-    "files": {
-     "item.json": "397782f12dce312950d89073fd007042ea7e7651202e5c0f5d9d4c693d000d3b",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "6f98df641f914dc57bc21aa1c31233fa0205451daa193b8caafdad8da01a86f3",
-     "emissive.png": "323059b570d61c8817904980bb71239f831142f03cc750f71034423fc162efb3",
-     "thumb.png": "27fc1d1cd3f6a80dc544dad54f881b14ed66ce154d0f4fea7467bca1a40c8a8d",
-     "thumb-anim.png": "d1ec29a0b9792303317c91a8de8e1909680d1d37a26122f9af5ac3e52f4e4281"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "d1ec29a0b9792303317c91a8de8e1909680d1d37a26122f9af5ac3e52f4e4281"
    }
   },
   {
@@ -9564,6 +8955,771 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "6d681327e9576d30d5e62e1bb691e87f298ff42178d194f380d0de5963b3bea0"
+   }
+  },
+  {
+   "id": "oni_mask",
+   "name": "Oni Mask",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A snarling demon carved in red lacquer, gold tusks in its jaw and its brows burning with real fire.",
+   "assets": {
+    "files": {
+     "item.json": "f63a60b47918d0c273de2517bc56a703082afe4f77b69ec716d6ef2a642f0c89",
+     "model.json": "a1725823365cce270c6260b5a12b18cb074b20a74ef5ff00a636a25978ef0501",
+     "texture.png": "fdb1e945ac6c03b0e6d430bf734e6fd22604273939eeaa92a8f72c21f11d447b",
+     "emissive.png": "c2ed8a3129fb27adf29d3dc0ea8db0e288726fe4e818ab0632188925e84ffe2f",
+     "thumb.png": "263d06758aa4988bf956f06d189fc0c20a9fa611a9ec68996fbcaa3b857b65b4"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "c7a4d39eb9aee12172c1cc0201a5db61f318aedb50f3722ad15ae508ff6ec8b9"
+   }
+  },
+  {
+   "id": "bright_idea",
+   "name": "Bright Idea",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A filament bulb over your head that sputters twice, then blazes. You've had a thought.",
+   "assets": {
+    "files": {
+     "item.json": "9b09385f93b5b817fe82096afbfeabc6fb534fe4904fcd4d64c27e58db36dec1",
+     "model.json": "27bb2fde8407ef7aa16d3e7330ed32ba24220613ab0317b1d08d84339076dbb5",
+     "texture.png": "8733f7a98862043d14c97adcba164d11c7fb4e8ee6f24ab41383963198c29f1c",
+     "emissive.png": "9654929a413600d8ce5b99a6774d29f7156c888dbfe5c5e60e1cc8cca188ce80",
+     "thumb.png": "f611cc8b526bdb65d64e5b5722173581ef67c8d15bdb8e3c4d89f4322d405b5c"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "a8cf9427ed112b84fa85addfa42889fd5a3bbdd4c527a7d7d806a08df0ee465d"
+   }
+  },
+  {
+   "id": "crystal_tiara",
+   "name": "Crystal Tiara",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Silver filigree climbing to a teardrop amethyst, sparkles catching on its points one by one.",
+   "assets": {
+    "files": {
+     "item.json": "7eacefa2cac4f4b9a7ee79c137ec7b36fd1a6804cc5bef6e3f90729b44ad2f11",
+     "model.json": "89d0b1478f718e57e186d44d4b22744e3b865c71b649fb7a8cc5fc0ac2fcc82d",
+     "texture.png": "42f7ca935154a1050acbca78283d60866adc6e56048dee5416d2ad4e1f9b849f",
+     "emissive.png": "51e39658e583c51bfdecb94416f1c1d321950c77573f06450d79a8c1a9c419dc",
+     "thumb.png": "cddb30a36ac2dc93faf83e0e23228c4f38d4efa92619c64d8a1e499a4321a95d"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "c57340288908b0499e276fd30d4abb7de71ec19c37b662417f32d35178187e1d"
+   }
+  },
+  {
+   "id": "crystal_cluster",
+   "name": "Crystal Cluster",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Five long cut crystals fanned out behind your shoulders, light running up each one in turn.",
+   "assets": {
+    "files": {
+     "item.json": "6fcc81630592a9678f5ff18773c544b2f4d4885f78c7237cd3f28aa47da53f98",
+     "model.json": "9c49fa2ff013d0f5134921e1eac948e9ec0e4d1da62024ea48310f5ee05da4aa",
+     "texture.png": "71c4175ee05e14d5f47e37553642a21c798f1d4ec79e5720d1fce2a95492195e",
+     "emissive.png": "0a98f831337970bded1777a1a533750a484787d17427cf5bd12845ae47309909",
+     "thumb.png": "5f62020b4b2ee44e0ec615a902d78ca3a1639467a43645f1947205e309a469f7"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "0d8719994a2bb7e3bcdfc636c3aab0358be57d622af529cb0eaca342729062d5"
+   }
+  },
+  {
+   "id": "frost_star",
+   "name": "Frost Star",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A great star of cut ice at your feet, frost ferns growing between its points and glints racing out along them.",
+   "assets": {
+    "files": {
+     "item.json": "a697e8299ccb0cbd59faea3707076a54e2cd7821fb6d7a83f7a78ed18cf4d86b",
+     "model.json": "d4a7a3dd05b39686d11b50ec35851bdbf222691962fa2c90e8fe99418c2bb3f3",
+     "texture.png": "3cb5159738fd70b7138d8677bdfe068d3be4f3d58862c382e98142b331a7b3b2",
+     "emissive.png": "5b9ce98dbc08a81cbe7037e8e4904deeb2b18597ff4c9ccb9a18e68634ea410e",
+     "thumb.png": "5ee9b7ca21f8029d8afe9d3e8fc3563973b3da692f94baf33a4999e1d1932fe6"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "203531024d603721e26990727c0ab788263353d935adfa14471d56b275f4ae3c"
+   }
+  },
+  {
+   "id": "bonsai_hat",
+   "name": "Bonsai",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little old pine in a blue glazed tray, a stone lantern lit beneath it and fireflies drifting through its branches.",
+   "assets": {
+    "files": {
+     "item.json": "7d29ea54a5923134903366bfb1bff972d241e64714cf6f8b2a74d856e2f25501",
+     "model.json": "7a97011a7f93a3de12789642ef278cec057db5932d0675b509694a3403fd5e6c",
+     "texture.png": "497f3696ccf61df1d082ef01d83f83de7a70a0763d4ce6db667347eeb5a51069",
+     "emissive.png": "a390777e75840dd45e1da1a67de85254cc60cc3111a3bb37cc705260a7b3b6b0",
+     "thumb.png": "34165c0c7e0409d33d1a24ff8eaac339918987795e6686077d434d4ebea657a0"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "1b8c12c1e9032fc5617edbade418c50b849b251b357e39bf5d614591ee9ce08f"
+   }
+  },
+  {
+   "id": "carousel_hat",
+   "name": "Carousel",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A fairground carousel turning on your head: four painted horses rising and falling under a striped, lit-up canopy.",
+   "assets": {
+    "files": {
+     "item.json": "51a9a65b9de1b654e1a8a37aa3963b815a12a86a7cd5ae1bc16a135acc23adbe",
+     "model.json": "c0bb868e2937f791a3e3d510872f03a6c419d2d8ae528f8bd4c86a3e19041cb2",
+     "texture.png": "64d72841d0c29784f87055aaa2536441870d626a7f1dba46c1a56b44b101b72e",
+     "emissive.png": "03f4e11a0ed52dd3f567109ae4583062264e1fae5ce7d4637eab7b8259b39680",
+     "thumb.png": "0bce81c487dc14b9d58e83a4f6af92a0a5bca51052be1a8653c68064c621f162"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3e374ebb354064bf05e48483d58e27290337ff5536655ee9dbd92ec35f688ab7"
+   }
+  },
+  {
+   "id": "dreamcatcher",
+   "name": "Dreamcatcher",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A violet hoop with a starlit web on your back, good dreams caught in it as drops of light and long feathers swaying below.",
+   "assets": {
+    "files": {
+     "item.json": "ed69355a6ea1b40e43d97bf207ab4a36c099b0ae32ad890bb1c3e63d26accdc1",
+     "model.json": "f558971baac00f9039cfa6262466991cc669f7bbaba8b98c175f43009faf1716",
+     "texture.png": "09f610f698787365d07b89dbb66dae007ff8c0382775c67431f0a4ca96bcd34d",
+     "emissive.png": "f6329cc15cd4b7bc091722fba02324185670b91a1e80abf84d834823abe05f79",
+     "thumb.png": "60d50b67e5b0108fd4dbc7b7eab2d0e0e26bafee8dff575ef4b1c4f8d1b844a2"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "af5d70b5bc7dc572c97e41ed1c059c7b4b10e3dab54dfb1697b0ca6abca0ab78"
+   }
+  },
+  {
+   "id": "hedgehog",
+   "name": "Hedgehog",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A round little hedgehog snuffling about on your shoulder, a strawberry stuck on its quills.",
+   "assets": {
+    "files": {
+     "item.json": "2db4ec42a0bcab2dc966e2347f18d9317d5fe615f70d30cc739f00d25a7cf8ff",
+     "model.json": "034bab6c514141304af74fe8807450614f3a2274247b1331fe50811d70af703d",
+     "texture.png": "c9e749949e87611d8c8b366714eee325e67f134bda2c1a37bad5535eb1453b15",
+     "thumb.png": "ccabce34ce85f1244e99b8d6696257b7616517cb08cc3fc8304b9eb651369fb3"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "d0e410249f5d3f51da6172634eda41d02f2f11ff09287ebf2cf58e2654742e08"
+   }
+  },
+  {
+   "id": "dragon_circle",
+   "name": "Dragon Circle",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Four red-gold dragons chase each other's tails round a flaming pearl at your feet.",
+   "assets": {
+    "files": {
+     "item.json": "31e718de18d0652a66433dd76f23681ea0de302361902a3746e63954d86c1d24",
+     "model.json": "b1cf2bcd3c95822e719b2eb33dd4a2d2764067765aa3187887616a4e29a7f312",
+     "texture.png": "c2b17d067a1c711906ba3e1bd8876c65314dccce55c8fd56f7c39e211f9a1a46",
+     "emissive.png": "bd6d309b385f3b70a90003bf9ab101dd3ec71b37d098b3dcf2df3288fa9bdb09",
+     "thumb.png": "1f8ae9b47c4272cc15d05d48a809ea5ffd4c940c48602f013a08503ecf776455"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "8e96646ae4762d8ddea53537f836d9345f4ee68a7f70eb22f2fe9949dc912529"
+   }
+  },
+  {
+   "id": "paintbrush",
+   "name": "Paintbrush",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "An artist's brush loaded with every colour at once, wet paint running up it and dripping onto the palette below.",
+   "assets": {
+    "files": {
+     "item.json": "3f994a70add12516bc79a0d702f0a7038019b040cdd582a4eb1b709e9c0817fa",
+     "model.json": "d4d5dcdaa0a9c9355b431f80ea76e47b32569ab026048f357be6247300d2fe4f",
+     "texture.png": "665faf6ce0e94ada9215e5b0c3f03c77997acb04cd90adf296e5e01f3b69426e",
+     "emissive.png": "dca7dc89550fe70dd5cbd6f6c37e39eb074cb7c3dece4cc14e8d44b57acc2d3a",
+     "thumb.png": "b871df30dea484969f9dc771e28c3ab4e767847dedc5a2bb9fdb97990260ed88",
+     "thumb-anim.png": "be5a8c03b85f6a1f95eb9717a990c233295fa1c44de1d019244160941e922654"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "be5a8c03b85f6a1f95eb9717a990c233295fa1c44de1d019244160941e922654"
+   }
+  },
+  {
+   "id": "molten_blade",
+   "name": "Molten Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A chipped slab of obsidian, lava pulsing up through the cracks from hilt to tip.",
+   "assets": {
+    "files": {
+     "item.json": "31e7c3893207384b16a4229a96759c7a4de63974f35218eefe7c580aa340baab",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "0304f82efc8565e3f2a87f4b4a5c3e0fc78c74aebd099ce7b549a21a6bd35726",
+     "emissive.png": "24c0a5cdf69d7a3d799b4e2c8bed9a9d28e79c5ade4602e91b5e92fc184358e1",
+     "thumb.png": "5162db3f6bee676eea23b899e63ce3ef50c970897a5f247107ccf79947e5d29c",
+     "thumb-anim.png": "d0e78a3015e8354d18631c0ac614b9b106ba2cbcffe1ebe0d92a3ee51c287d00"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "d0e78a3015e8354d18631c0ac614b9b106ba2cbcffe1ebe0d92a3ee51c287d00"
+   }
+  },
+  {
+   "id": "storm_blade",
+   "name": "Storm Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A bolt of lightning held by a thundercloud, crackling and throwing off sparks.",
+   "assets": {
+    "files": {
+     "item.json": "333f6a2d6daae1d0f1788e7a9706ec821aab540cd8f0f48dec706a3c3e7f0113",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "2a16a6637a3351e22d6755dccb373fb986d653d4ab7f6b979385943e7b67a534",
+     "emissive.png": "82c92cb1a4e45f20a9fc3edff55faecadd84675e48199de95d84fda0468aba3f",
+     "thumb.png": "9e8dd349963bd98a8a136af6a50bd0c1c5b281ddf029435e070e3ac0426c9a43",
+     "thumb-anim.png": "9e984fa02e197fd7d01b6cabb6f737dc76aba9874a09b6bc1c0aa1cfbff4bb83"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9e984fa02e197fd7d01b6cabb6f737dc76aba9874a09b6bc1c0aa1cfbff4bb83"
+   }
+  },
+  {
+   "id": "galaxy_blade",
+   "name": "Galaxy Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A blade of drifting nebula rising out of a crescent moon, with a bright star for a tip.",
+   "assets": {
+    "files": {
+     "item.json": "2feddcceb232fc31113d52d25ddd1eb5e0582c45cc7e8b8b220c6cffaf6198a7",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "ec0fcc66391f16935fae7fe93b52784478a9c3bcf3b5fbfe7957cdc38cc887cc",
+     "emissive.png": "362901954ff250a27b2ccbf27d95df8b671db3cc83058fcca2600ac8671d1d07",
+     "thumb.png": "bd9140cb3af6bd8e0d1d198de8c6e9a9aecd79a327bfe7580f956d1e7d96d5d2",
+     "thumb-anim.png": "19b7e573b15275064dbd3c51101b8858844b1d2ada4f81506240598f3fc578a6"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "19b7e573b15275064dbd3c51101b8858844b1d2ada4f81506240598f3fc578a6"
+   }
+  },
+  {
+   "id": "rainbow_blade",
+   "name": "Rainbow Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A whole rainbow standing up out of two soft clouds, light sweeping along its colours.",
+   "assets": {
+    "files": {
+     "item.json": "91734e34e720160ddddef784bf8696160e3b13cce8a16f372dfbfae2f7dbba84",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "e2f4a38d655b3c7e38a326ad4c7654b9657d725026aa682107ac7fef4cffb62b",
+     "emissive.png": "3222def84e6897fe190ba4d319b53e668527c6106dcc397b3bcf2b41bba10c58",
+     "thumb.png": "00a919fe97e469d889d4cb97a91773c7a004b3d3f61be2555cd111c869a12fd6",
+     "thumb-anim.png": "dd1a50f8848d516361d2f03f9ae5cb49fe2148f71b3c5621ae168262fe569d24"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "dd1a50f8848d516361d2f03f9ae5cb49fe2148f71b3c5621ae168262fe569d24"
+   }
+  },
+  {
+   "id": "venom_blade",
+   "name": "Venom Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A curved fang of dark steel with a green viper coiled up it, its tongue flicking and venom dripping.",
+   "assets": {
+    "files": {
+     "item.json": "c9a38b5d4aecd09ed24eed0792a10c0a047709a8d4e67a3ad60ad45999ec8746",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "c328a521bc11174ffbe7705741d55d80eca9c9888b86732c91fec59291ebef12",
+     "emissive.png": "bb8448662948a5606ad369ee298f28ffe1cb52f8f6de7baa5b6b92f91ee827fc",
+     "thumb.png": "658d7b836680f3f7d6fa82ccd1c789477d30ff5283ee14d6af1539bc35226508",
+     "thumb-anim.png": "b667d512f74f99e99dca9db2d79429b7660da5646961ab5571aca44e62040ded"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "b667d512f74f99e99dca9db2d79429b7660da5646961ab5571aca44e62040ded"
+   }
+  },
+  {
+   "id": "sakura_blade",
+   "name": "Sakura Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pale petal of steel growing out of a cherry blossom, a flowering twig up its side and petals drifting off.",
+   "assets": {
+    "files": {
+     "item.json": "fdaa0cc1448f1915f3827443a32344096b942713b3a6f0637aebcabde083972a",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "d3a2cf137f56d0048cceae7c96a42709cd96feb29ffd9af5a99bf2d9f0c60703",
+     "emissive.png": "2a74502c937c6f123fc567f7473a8d85f5112a476d9f0bf90e5be8faedded7d7",
+     "thumb.png": "5f56aad1f86d82185ea0c031cdb50eb786e8328fef2e3adc969789a8ff29e739",
+     "thumb-anim.png": "501105c0ea9b274435d6f507cc27fffe7b7f35e3ae515919e75889d67dc5186f"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "501105c0ea9b274435d6f507cc27fffe7b7f35e3ae515919e75889d67dc5186f"
+   }
+  },
+  {
+   "id": "matrix_blade",
+   "name": "Code Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Slices of a black screen that glitch out of line, green code raining down them between two brackets.",
+   "assets": {
+    "files": {
+     "item.json": "dafce212bda1676dfca20b19a4d576c6e08a245e32c4de38ab5efdaf470d26d7",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "798466518530df1f9826606591c05424e9a2f530681d2db765b328e4522ac3f5",
+     "emissive.png": "88fa8585d920f5fed9f991dbec88a80b23d3fd89d52a418f091fbb9bbe270731",
+     "thumb.png": "4d3de9d22dbebe8aebb7564f10fc7471eef813f8611e7abe8a4bd8c5ce147035",
+     "thumb-anim.png": "0070f6dd27b29bfea832bfe10c83cfc729f6c018039a4a3681fc2621abb4345f"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "0070f6dd27b29bfea832bfe10c83cfc729f6c018039a4a3681fc2621abb4345f"
+   }
+  },
+  {
+   "id": "heartbeat_blade",
+   "name": "Heartbeat Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A dark blade with a live heartbeat racing up it, thumping out of the winged heart in its guard.",
+   "assets": {
+    "files": {
+     "item.json": "ccb551b975ccf39e988085853036d86d691e741afead1262f38a9d3ce221a2e8",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "05da9dd0eea73daee2e6fa5838e8e4ad400292622d3d69ddc9fa5c55a05c9f1f",
+     "emissive.png": "dee2668760ed73ed3eee7bd662b123a0b55e99d40f3641879ab7c513786dff38",
+     "thumb.png": "d973a13da2ff51fee961db8d81429875d9b4f6b0ce47073400e35ca51bd028b9",
+     "thumb-anim.png": "9e428d4a52b91721f94adc2ff351250dc48e3e1f4ab38e0e70e31c50108bb140"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9e428d4a52b91721f94adc2ff351250dc48e3e1f4ab38e0e70e31c50108bb140"
+   }
+  },
+  {
+   "id": "amethyst_blade",
+   "name": "Amethyst Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "One great cut amethyst growing out of half a geode, light welling up through its facets.",
+   "assets": {
+    "files": {
+     "item.json": "77c07f88bc1e2e2073e12ce8d7fabba93767ea7e9a8cff9bd26841dc5f658d4c",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "7cadbe52d61cd786e20fdf08acab331008d866a90143fb3d0e94fcbdc6839990",
+     "emissive.png": "f1a3fa2ae82b0cb368b5bf9275d1eccea58975d0f91e905a992e52c6f00e219e",
+     "thumb.png": "a544587b62cb51db8a707e73c96efa77ebf19b6758295d8ccb36dae28339b9c7",
+     "thumb-anim.png": "3410ae7a30e13d3291a404a7663e5c8269d3a28efc8bb813f1cd0d8fd9a06927"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3410ae7a30e13d3291a404a7663e5c8269d3a28efc8bb813f1cd0d8fd9a06927"
+   }
+  },
+  {
+   "id": "aurora_blade",
+   "name": "Aurora Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Ribbons of northern light twisting up out of a snowy mountain ridge.",
+   "assets": {
+    "files": {
+     "item.json": "92f8d5cc6bd8476c13a4b9f74da1a8973c63b1925ff2307f3cc33648ded0b62f",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "bad3ed56672f73b7dfdd5a0dd1db2913b59747832bd2f1a45290179e935e2bab",
+     "emissive.png": "c2a69304771520f21765f97cafe8e59af586d82021b992ce75e3000006389ad1",
+     "thumb.png": "e59c1ac2871df3c29601a31dc01621ea88746ac45358d66db0e201ca3438cdfa",
+     "thumb-anim.png": "ce019d8c67d3679d5ae77e160d58b868ff0e36013727fb599de476c1c10df286"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "ce019d8c67d3679d5ae77e160d58b868ff0e36013727fb599de476c1c10df286"
+   }
+  },
+  {
+   "id": "shadowflame_blade",
+   "name": "Shadowflame Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "No steel at all: a tongue of black fire edged in violet, held between two dark claws.",
+   "assets": {
+    "files": {
+     "item.json": "26fbd960ffc882666c01aaf2a49c0bf9b463849cd7be7d139a7fbadfb82db8b8",
+     "model.json": "19964229b294202c0c447fc99b674a5ee5e2fbf8dc86c180080d8c5a8c8cb546",
+     "texture.png": "b6c1b79b2eaac3fb9998fbf2ac20898013eb420d87d086ca618343e67e247569",
+     "emissive.png": "1314a279d33a4f7cc728a49dea7e0fbe10f74fce85f7cc62d59e8b4a07bae6cf",
+     "thumb.png": "087f932c0175991c5375bc5a4a33f571813b380b6996e2dbe62873ae217f1bef",
+     "thumb-anim.png": "6aee49b25f70711b83fa025fbf4c292ce969805e257761481f43fce62e0088cd"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "6aee49b25f70711b83fa025fbf4c292ce969805e257761481f43fce62e0088cd"
+   }
+  },
+  {
+   "id": "candy_wings",
+   "name": "Candy Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A sugar rush in the shape of wings: big swirl lollipops turning on their sticks and a striped candy cane.",
+   "assets": {
+    "files": {
+     "item.json": "4aada22702f28090d0b5dd9dc41414dcf4e50c89592d0c1ae7b1ab300005ccc4",
+     "model.json": "5ee94dafcd05489ea65ce9451fa126d076c86b562cb9b577756bebc216a847d0",
+     "texture.png": "b97d81caca8024059b232988f91d78314eca2c498ca859caa8717522f37cfdc1",
+     "emissive.png": "33ed0c684fd9cdbc07bab17500e42d1001bd29373faf57a285b53cb661e9dcc6",
+     "thumb.png": "3b24d18591c8ebac86dbc95d23bb438cc6e64f447ae7aee5219ba8b38af3df54"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9eb1f3134fb7f3a676daa7aebba5755237f8e6de0fdc725c8e7037a9119e7cdb"
+   }
+  },
+  {
+   "id": "circuit_wings",
+   "name": "Circuit Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pair of cut circuit boards with gold edges, pulses of light racing down the traces into their chips.",
+   "assets": {
+    "files": {
+     "item.json": "d84d61d31630b01958806aa9387abeb84940f065cafe80c261c70c575503fdf3",
+     "model.json": "3afcd75d1a362c01c939913243517ceda481a5467c30033cdee5c375748ed719",
+     "texture.png": "ee649064c8f591994bda189e201d290bd72c528db13a297b7968c0b435e74562",
+     "emissive.png": "44249e0eabdda2bba53c0ef23c285e506c7542d2971e63d1b6e5b297119f774e",
+     "thumb.png": "924bcbf9e72f6e01a7b9d380e240839e88efec66f01a4d2a0784c849abded9c0"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9a4648ef2cfa421f69f22182dcf0eedaa87f6592b7d109b0c6d28b1c02afb060"
+   }
+  },
+  {
+   "id": "venom_wings",
+   "name": "Venom Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Two splashes of toxic slime frozen mid-air, long drips stretching off them while bubbles swell and pop.",
+   "assets": {
+    "files": {
+     "item.json": "fb7ec1fbb6608f40d8bcaddef973d209476154b02a7aeb9a880c5ad75184ac25",
+     "model.json": "a1feb9ea6a9aa1b849d773bc645804bfc3b0c89904ca3778daa7c385aa357243",
+     "texture.png": "c0a44417f149eccc8cd0d8fdd7eed10b48813282ac3c111857ac2b11425b19c9",
+     "emissive.png": "c8272f84b9b1e9e1a46ba0a5a70b97d0fa416697301b10705c0905900df8a7bf",
+     "thumb.png": "b4d3d9619a15b826d276589378bffa04ed22d088f9acffb6ab15f2ab8ade8e4b"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "b81064036287906af075fa21fb8bed8bcdd7be726806bc4176a046c0f11f553a"
+   }
+  },
+  {
+   "id": "hologram_wings",
+   "name": "Hologram Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Low-poly wings projected in blue light: glowing wireframe, flickering facets and a scan line rolling through.",
+   "assets": {
+    "files": {
+     "item.json": "a3bd88816b4364c6b75af34466e5e445053eb7886c888c20edff16983376fcb7",
+     "model.json": "27cc38bbf6bb3e16cdb0659c579b7082711dbc1c4e576052dcc3df5141645060",
+     "texture.png": "1349b677f951a8f91a5160e8b884611f87543daa0fa76e3124a02298e9de1df2",
+     "emissive.png": "60d1055bed43b94ec6ad9cd9dbb1b531e4e2aabdf888b2f59a4947116d43d919",
+     "thumb.png": "be7238d60105399ff538b6e6590ddf221868bfed42b13d4d6fb3148315f9f0df"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "883eb09bc56e59bb8b52648ca9d01a118fe6a698f311894b66a7fa57a7bc5453"
+   }
+  },
+  {
+   "id": "thunderbird_wings",
+   "name": "Thunderbird Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A painted totem shoulder whose feathers are bolts of lightning, striking one after another down the wing.",
+   "assets": {
+    "files": {
+     "item.json": "183570479c38bfffacfb6c6235b4bfd6c0460f6269697bf6d2659ce76e286b3f",
+     "model.json": "e5db32652683af73aba3a9257dd73c0401024acbb1cc6ab001124b5f19269414",
+     "texture.png": "629e342821f51c5a4354f91e2e154fa504227d09cce8b17c946fbe543b012687",
+     "emissive.png": "a0ecdfa5541a0b1d049d901b561fc31ebd681bad0e17fe9a00283c8adeb3b115",
+     "thumb.png": "7b4cf07164d711d720a36614933bf7e3346aba0b8241bc4054279a17e00381ea"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "57f62dcf07271054b97e9e918ea991123c981e6ebdd1cb5427479eef2866fbbd"
+   }
+  },
+  {
+   "id": "tidal_wings",
+   "name": "Tidal Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Two breaking waves that curl over at the crest, foam and spray running off them as the water rolls round.",
+   "assets": {
+    "files": {
+     "item.json": "c3fcdb563ad0cdf147d835403df0600e59691a3fa47e086267f63e1ea53b5fa6",
+     "model.json": "4b1a92e5ae0e53e4af00b4628a2a84bf01efbae4cbd49d7edabf0b349d61f016",
+     "texture.png": "2d5d25a499b261878332ab73539fb8c3d05f5427144657136accbdc1c696bbcb",
+     "emissive.png": "980956f3e3310ff6fec7630be454acdffd7affa21691fe2aa8832f9e51c69a64",
+     "thumb.png": "b6a25def608b8420462e8224e28799199d362a56759369f51d17f4d1b3f73090"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "caed599e895292ec72a1adcfdd2e1a01398daa387db5fa89ecb0fc3a6938f913"
+   }
+  },
+  {
+   "id": "shadow_wings",
+   "name": "Shadow Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Torn wings of living shadow, their ends boiling away into smoke while violet eyes open and close in the dark.",
+   "assets": {
+    "files": {
+     "item.json": "afe221aa5e45135a925bebaecd6b94704aada167d20b55ff89c64f5dab763119",
+     "model.json": "7aec825a601566c91c0f1c7cc420b7fb07fd16ae06f3babf155ea6fb5cc30413",
+     "texture.png": "edc48b5a145dc7f0400c1052af10965ed80468c8d688cee017e5f1a65f327022",
+     "emissive.png": "e6b3b7072944a40b2a117f35d8ec9dd5c52325735b46d062301d84e507e1093e",
+     "thumb.png": "71f4412f6172bb5a523a46f00e400dd952f19b0762aa46e5f2533c25d5e9be74"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "cc2536c062708b67a511d4f8bed979254183b50482fa9b6b86533e60de8ca6e5"
    }
   }
  ]

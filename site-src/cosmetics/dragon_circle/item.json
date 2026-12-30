@@ -1,0 +1,29 @@
+{
+ "id": "dragon_circle",
+ "name": "Dragon Circle",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Four red-gold dragons chase each other's tails round a flaming pearl at your feet.",
+ "fx": {
+  "type": "aura",
+  "pattern": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#FFCC4A",
+   "#FF5A2A"
+  ],
+  "rate": 4,
+  "size": 0.35,
+  "life": 1.2,
+  "sizeEnd": 0.05,
+  "gravity": -0.12
+ },
+ "animation": {
+  "frames": 20,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

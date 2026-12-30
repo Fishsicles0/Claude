@@ -32,15 +32,21 @@
       11,
       0
      ],
-     "uv": [
-      0,
-      0
-     ]
+     "faces": {
+      "south": {
+       "uv": [
+        11.0,
+        0.0,
+        22.0,
+        11.0
+       ]
+      }
+     }
     }
    ],
    "anim": {
     "type": "spin",
-    "speed": 18
+    "speed": 12
    },
    "emissive": true
   },
@@ -69,15 +75,21 @@
       11,
       0
      ],
-     "uv": [
-      0,
-      0
-     ]
+     "faces": {
+      "south": {
+       "uv": [
+        11.0,
+        0.0,
+        22.0,
+        11.0
+       ]
+      }
+     }
     }
    ],
    "anim": {
     "type": "spin",
-    "speed": 18
+    "speed": 12
    },
    "emissive": true
   },
@@ -106,15 +118,21 @@
       11,
       0
      ],
-     "uv": [
-      0,
-      0
-     ]
+     "faces": {
+      "south": {
+       "uv": [
+        11.0,
+        0.0,
+        22.0,
+        11.0
+       ]
+      }
+     }
     }
    ],
    "anim": {
     "type": "spin",
-    "speed": 18
+    "speed": 12
    },
    "emissive": true
   },
@@ -143,15 +161,21 @@
       11,
       0
      ],
-     "uv": [
-      0,
-      0
-     ]
+     "faces": {
+      "south": {
+       "uv": [
+        11.0,
+        0.0,
+        22.0,
+        11.0
+       ]
+      }
+     }
     }
    ],
    "anim": {
     "type": "spin",
-    "speed": 18
+    "speed": 12
    },
    "emissive": true
   }
