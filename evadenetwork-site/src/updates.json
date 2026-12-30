@@ -2,6 +2,52 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "hcf-2-0-2-2",
+   "version": "HCF 2.0.2.2",
+   "date": "2026-12-30",
+   "mode": "HCF",
+   "title": "A new Crate Court",
+   "home": [
+    "The steps from spawn open straight into a rebuilt Crate Court",
+    "Common crates on the left, Rare on the right, Legendary at the back"
+   ],
+   "groups": [
+    {
+     "items": [
+      "The Crate Court is rebuilt from the ground up. The whole top of the steps from spawn opens into it, with no gate off to one side.",
+      "The steps are now one even ramp, as wide as the court, so you walk up without jumping.",
+      "Stone walls with battlements join the court to the tower beside it. The floor is plain gray stone with a smooth walkway to the crest on the back wall.",
+      "Common crates line the left wall, Rare the right and Legendary the back. The Nether crate and the Key Master stand in the back corners.",
+      "One name hangs over the entrance and each row has its own sign, so the labels no longer overlap."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hcf-2-0-2-1",
+   "version": "HCF 2.0.2.1",
+   "date": "2026-12-30",
+   "mode": "HCF",
+   "title": "See your claim, know your fights, get back in sooner",
+   "home": [
+    "Glass pillars show your claim: green if you can take it, red if you can't",
+    "Deathbanned with a life left? Type /lives use to go straight back"
+   ],
+   "groups": [
+    {
+     "items": [
+      "Claiming shows glass pillars at every corner: green when you can claim it, red when you can't, and it tells you why. Sneak and left-click the air to claim, or right-click the air to start over.",
+      "<b>/f map</b> puts pillars round every claim near you for 20 seconds, each team in its own color.",
+      "Death messages show both players' kill counts and the weapon. Hover over the weapon to see its enchants.",
+      "<b>/f who</b> shows the leader, captains and members with their kills, who is online or deathbanned, and when the team's DTR is full again.",
+      "Deathbanned with a life left? Click the button in chat or type <b>/lives use</b> to go straight back.",
+      "/lives, /f who, /f list, /f top and /f invite now work from the Hub and KitPvP too.",
+      "The server guide now works in the Hub and in KitPvP."
+     ]
+    }
+   ]
+  },
+  {
    "id": "kitpvp-2-0-2",
    "version": "KitPvP 2.0.2",
    "date": "2026-12-30",
@@ -54,10 +100,7 @@
    "date": "2026-12-29",
    "mode": "HCF",
    "title": "The Crate Court faces the steps",
-   "home": [
-    "The Crate Court opens straight off the steps up from spawn",
-    "The Key Master shows your Nether keys and how to earn more"
-   ],
+   "home": [],
    "groups": [
     {
      "items": [
@@ -74,12 +117,7 @@
    "date": "2026-12-29",
    "mode": "HCF",
    "title": "The biggest HCF update yet",
-   "home": [
-    "16 custom enchants and 16 ability items, all earned by playing",
-    "The Rift, a team dungeon you can clear once a day",
-    "A free Map Pass with 50 tiers of rewards",
-    "New roads, towers and event sites across the overworld"
-   ],
+   "home": [],
    "groups": [
     {
      "name": "New things to do",
