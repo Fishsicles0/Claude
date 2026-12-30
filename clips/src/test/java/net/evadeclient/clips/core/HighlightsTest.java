@@ -35,4 +35,22 @@ class HighlightsTest {
         assertEquals(1, none.segments.size());
         assertEquals(60, none.segments.get(0).length(), 1e-9);
     }
+
+    /** Markers carry player names ("Kill Wallace"): those, and words like "place", aren't aces or wins. */
+    @Test
+    void namesAndOtherWordsAreNotEvents() throws Exception {
+        for (String l : List.of("Nice place", "Window", "Spawn", "Popped Winston", "Popped Ace", "Death", "Game end", "Skilled"))
+            assertFalse(Highlights.isEvent(l), l);
+        for (String l : List.of("Kill Steve", "ACE", "Win", "Victory", "Triple kill", "Multikill", "PENTAKILL", "Clutch 1v3", "Winner"))
+            assertTrue(Highlights.isEvent(l), l);
+        Clip c = new Clip();
+        c.duration = 60;
+        c.markers.addAll(List.of(5.0, 20.0, 40.0));
+        c.markerLabels.put(Clip.key(5), "Kill Wallace");
+        c.markerLabels.put(Clip.key(20), "Triple kill");
+        c.markerLabels.put(Clip.key(40), "Kill Ace");
+        List<Highlights.Moment> best = Highlights.detect(c, java.nio.file.Path.of("unused"), 1, null);
+        assertEquals(1, best.size());
+        assertEquals("Triple kill", best.get(0).label());
+    }
 }

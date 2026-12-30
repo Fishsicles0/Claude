@@ -22,7 +22,6 @@ import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -35,16 +34,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Wardrobe (spec 7.6): a stage on the left with your 3D model on a lit floor (the floor glows in the rarity of
- * what you wear in the open slot; drag to turn it, it sways gently on its own), six outfit chips under it; on the
- * right the slot tabs and a scrolling grid of item cards (the model large on a rarity floor glow, a rarity gem, the
- * name and a status chip; cards tilt toward the cursor), and a detail bar with the full description, Colour and the
- * one primary action (Wear, Take off, Get it in the shop, Play). Locked items are tried on in the stage.
+ * The Wardrobe: your 3D model on the left (drag to spin it; it coasts to a stop), with six outfit chips and the loadout
+ * code under it; on the right the kinds of cosmetic, a search across all of them, and a grid of everything you can wear.
+ * Every card is something you have: nothing is locked, priced or advertised here. Clicking a card tries it on, the bar
+ * at the bottom wears it.
  */
 public final class WardrobeScreen extends Screen {
-    public static final String SHOP_URL = "https://evadeclient.com/shop";
     private static Slot lastSlot = Slot.CAPE;
-    private static final int DESIGN_W = 820, DESIGN_H = 500;
+    /** Room the layout wants: from 2 device px per design px up, and on smaller windows. */
+    private static final int DESIGN_W = 900, DESIGN_H = 532, SMALL_W = 700, SMALL_H = 420;
 
     private final Screen parent;
     private final Kit kit = new Kit();
@@ -57,11 +55,16 @@ public final class WardrobeScreen extends Screen {
     private Emotes.Playing previewEmote;
     private float yawBase = 200, yawDrag, pitch = -6;
     private boolean dragging;
+    /** How fast the model is turning (degrees a second) and the turn the mouse asked for since the last frame. */
+    private float spin, turned;
+    /** How much of the idle sway shows: none while it is dragged or coasting. */
+    private float idle = 1f;
+    /** The Bandanas tab: bandanas and headbands of every slot. */
+    private boolean bandanas;
     private int sx1, sy1, sx2, sy2, gx1, gy1, gx2, gy2;
     private final ColorPicker picker = new ColorPicker();
     private ColorSetting colorTarget;
     private Slot colorSlot;
-    private String linkText;
     private final long opened = System.nanoTime();
     private long lastNanos = System.nanoTime();
     private float vs = 1f;
@@ -90,7 +93,22 @@ public final class WardrobeScreen extends Screen {
     private String subtitle() {
         Cosmetics m = Cosmetics.get();
         if (m != null && !m.isEnabled()) return "Cosmetics are off (or switched off by this server): turn the Cosmetics mod on to see them in game";
-        return Wardrobe.status();
+        String s = Wardrobe.status();
+        return s.startsWith("Signed in") ? net.evadeclient.util.Lang.fmt("{0} cosmetics, all free", count()) : s;
+    }
+
+    private int count;
+    private int countedOf = -1;
+
+    /** How many cosmetics you can wear (counted again when the catalogue grows). */
+    private int count() {
+        java.util.Collection<CosmeticItem> all = CosmeticsCatalog.all();
+        if (all.size() != countedOf) {
+            countedOf = all.size();
+            count = 0;
+            for (CosmeticItem i : all) if (listed(i)) count++;
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------ render
@@ -107,7 +125,13 @@ public final class WardrobeScreen extends Screen {
         var win = minecraft.getWindow();
         double gs = Math.max(1, win.getGuiScale());
         double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
-        double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
+        double k;
+        if (fit >= 2) k = Math.floor(fit);
+        else { // small windows: a smaller canvas in quarter steps, so text keeps an atlas of its own and stays sharp
+            fit = Math.min(win.getWidth() / (double) SMALL_W, win.getHeight() / (double) SMALL_H);
+            k = fit >= 1 ? Math.min(2, Math.floor(fit * 4) / 4) : fit;
+        }
+        k = Math.min(gs, k);
         vs = (float) (k / gs);
         menuPx = k;
     }
@@ -157,33 +181,23 @@ public final class WardrobeScreen extends Screen {
         float dt = Math.min(0.1f, (now - lastNanos) / 1e9f);
         lastNanos = now;
         scroll.frame(dt);
+        coast(dt);
         float time = (now - opened) / 1e9f;
-        int ww = Math.min(width - 20, 800), wh = Math.min(height - 16, 480);
+        int ww = Math.min(width - 20, 880), wh = Math.min(height - 16, 516);
         int wx = (width - ww) / 2, wy = (height - wh) / 2;
         Surface.window(kit, wx, wy, wx + ww, wy + wh);
-        // Toasts start below the header (never on Link the shop / Shop / ×).
+        // Toasts start below the header (never on its buttons).
         net.evadeclient.util.Notifications.screenTopInset = Math.round((wy + Surface.HEADER_H + 8) * vs);
         net.evadeclient.util.Notifications.screenRightInset = Math.round((wx + ww) * vs);
         net.evadeclient.util.Notifications.screenBottomInset = Math.round((wy + wh) * vs);
         int right = Surface.header(kit, "wd", wx, wy, wx + ww, "wardrobe", "Wardrobe", subtitle(), parent != null ? this::onClose : null, this::onClose);
-        // Header actions: the shop link code and the shop (secondary: the view's one primary is in the detail bar).
-        // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
-        int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
-        Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
-        int hx = right - sw;
+        // Header actions, one dialect: the same size, each with its glyph, all Secondary (the primary is in the bar below).
         // Skins: your Minecraft skin itself, changed without a restart.
         int skw = Button.width(kit, "Skins", Button.Size.MD, "hub:person", false);
-        hx -= 6 + skw;
+        int hx = right - skw;
         Button.draw(kit, "skins", hx, wy + 8, skw, Button.Size.MD, Button.Variant.SECONDARY, "Skins", "hub:person", true,
                 () -> { if (minecraft != null) minecraft.setScreen(new net.evadeclient.skins.SkinLibraryScreen(this)); });
         kit.tooltip("skins", "Skin Library", "Change your Minecraft skin and cape without restarting", hx, wy + 8, hx + skw, wy + 32);
-        // Every cosmetic free (3.2): nothing to buy, so no link code. It comes back if any item is ever priced.
-        if (!allFree()) {
-            int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
-            hx -= 6 + lw;
-            Button.draw(kit, "link", hx, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
-            kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", hx, wy + 8, hx + lw, wy + 32);
-        }
         // Take off all: every cosmetic off in one press; right after, the same button puts them all back.
         boolean back = Wardrobe.takenOff() != null;
         String offLabel = back ? "Put all back" : "Take off all";
@@ -199,11 +213,11 @@ public final class WardrobeScreen extends Screen {
         int rw = Button.width(kit, "Surprise me", Button.Size.MD, "hub:sparkles", false);
         hx -= 6 + rw;
         Button.draw(kit, "surprise", hx, wy + 8, rw, Button.Size.MD, Button.Variant.SECONDARY, "Surprise me", "hub:sparkles", true, this::surprise);
-        kit.tooltip("surprise", "Try a random look", "A cape or wings, a hat and more from what you own. Undo from the toast.",
+        kit.tooltip("surprise", "Try a random look", "A cape or wings, a hat and more. Undo from the toast.",
                 hx, wy + 8, hx + rw, wy + 32);
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
-        int stageW = Math.min(250, Math.max(180, ww * 30 / 100));
+        int stageW = Math.min(280, Math.max(190, ww * 32 / 100));
         stage(ctx, wx + pad, top, wx + pad + stageW, bottom - 56, time);
         outfits(wx + pad, bottom - 44, stageW);
 
@@ -212,7 +226,26 @@ public final class WardrobeScreen extends Screen {
         detail(gx, bottom - 52, gw);
     }
 
-    /** The stage: an r.xl plate, a lit floor in the worn item's rarity, the turning model and its shadow. */
+    /**
+     * The model's turn: the mouse moves it one to one, and let go mid-swing it keeps turning and slows to a stop
+     * (friction, the same at any frame rate). The idle sway fades back in once it is still.
+     */
+    private void coast(float dt) {
+        if (dt <= 0) return;
+        if (dragging) {
+            // The speed of the last few frames, so a hand that stopped before letting go doesn't throw it.
+            spin += (turned / dt - spin) * (1f - (float) Math.exp(-dt * 24));
+            turned = 0;
+        } else if (Motion.decorative() && Math.abs(spin) > 2f) {
+            float v = Math.max(-900, Math.min(900, spin)), keep = (float) Math.exp(-dt * 3.2);
+            yawDrag += v * (1f - keep) / 3.2f; // the exact distance covered while slowing down
+            spin = v * keep;
+        } else spin = 0;
+        float want = dragging || spin != 0 ? 0f : 1f;
+        idle += (want - idle) * (1f - (float) Math.exp(-dt * (want == 0 ? 18 : 1.6)));
+    }
+
+    /** The stage: an r.xl plate, a lit floor in the worn item's rarity (neutral with nothing worn), the turning model and its shadow. */
     private void stage(GuiGraphics ctx, int x1, int y1, int x2, int y2, float time) {
         sx1 = x1; sy1 = y1; sx2 = x2; sy2 = y2;
         { // a solid stage, as in 2.9 (Evade Glass only on the showpieces)
@@ -222,12 +255,13 @@ public final class WardrobeScreen extends Screen {
         Loadout shown = previewLoadout();
         CosmeticItem subject = previewing();
         CosmeticItem lit = subject != null ? subject : wornIn(slot);
-        int floor = lit != null ? lit.rarity.color : Tokens.A600;
+        int floor = lit != null ? lit.rarity.color : Tokens.N700;
         // The lit floor: an elliptical light pool and a thin ring, then a soft contact shadow under the feet.
         float fw = (x2 - x1) * 0.42f;
         // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).
         float cx = (x1 + x2) / 2f, fy = Math.min(y2 - 34, y2 - 12 - fw * 0.26f);
         var m = ctx.pose();
+        ctx.enableScissor(x1 + 1, y1 + 1, x2 - 1, y2 - 1); // the light stays on the stage
         m.pushMatrix();
         try {
             m.translate(cx, fy);
@@ -237,28 +271,28 @@ public final class WardrobeScreen extends Screen {
             Paint.radial(ctx, -fw * 0.55f, -fw * 0.55f, fw * 0.55f, fw * 0.55f, fw * 0.55f, Theme.alpha(0xFF000000, 0.55f), 0, 0, 0, fw * 0.55f);
         } finally {
             m.popMatrix();
+            ctx.disableScissor();
         }
-        // Idle: a slow sway of ±12 degrees while nobody drags (none with reduced motion).
-        float sway = Motion.decorative() && !dragging ? (float) Math.sin(time * 0.6) * 12f : 0f;
+        // Idle: a slow sway of ±12 degrees while nobody turns it (none with reduced motion).
+        float sway = Motion.decorative() ? (float) Math.sin(time * 0.6) * 12f * idle : 0f;
+        float facing = kit.anim("facing", yawBase, Motion.SMOOTH);
         // An equip pops the model in (0.9 → 1, playful).
         float pop = kit.anim("pop", swapAt >= 0 && (System.nanoTime() / 1e6 - swapAt) < 60 ? 0.9f : 1f, Motion.PLAYFUL);
         int px1 = x1 + 10, px2 = x2 - 10, py1 = y1 + 36, py2 = (int) fy + 6; // under the top chip, so it never covers a hat
         // The 3D element is placed in screen GUI px (it doesn't follow the matrix): map the design rect, popping
         // about the feet.
         float ph = (py2 - py1) * pop, pw = (px2 - px1) * pop;
-        WardrobePreview.draw(ctx, shown, previewEmote, yawBase + yawDrag + sway, pitch, time,
+        WardrobePreview.draw(ctx, shown, previewEmote, facing + yawDrag + sway, pitch, time,
                 Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs));
-        Paint.ignite(kit, "ig:stage");
         // While something is previewed, the chip owns the top centre (12 from the top) and the rarity drops below
         // it if the two would touch; "Drag to turn" gives way.
         int rarityY = y1 + 12;
         int chipX1 = Integer.MAX_VALUE;
         if (subject != null) {
-            boolean own = Wardrobe.owns(subject.id);
-            String chip = own ? "Previewing · Esc to revert" : "Trying on · not yours yet · Esc";
+            String chip = "Trying on · Esc to revert";
             int cw = Badge.width(kit, chip);
             chipX1 = Math.round(cx - cw / 2f);
-            Badge.draw(kit, chipX1, y1 + 12, chip, own ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
+            Badge.draw(kit, chipX1, y1 + 12, chip, Badge.Tone.NEUTRAL);
         } else {
             // The same chip in the same place as "Previewing" (CRITIQUE6: two hint styles in two places).
             String hint = "Drag to turn";
@@ -280,6 +314,7 @@ public final class WardrobeScreen extends Screen {
 
     private void outfits(int x, int y, int w) {
         UiFont.caps(kit.ctx, kit.tr, "OUTFITS", x + 2, y + 2, Tokens.N700, Role.CAPS, 0.9f, kit.smooth);
+        codeButtons(x + w, y - 6);
         int n = Wardrobe.OUTFITS, gap = 6, cw = (w - gap * (n - 1)) / n, cy = y + 14;
         boolean none = true;
         for (int i = 0; i < n; i++) none &= Wardrobe.outfit(i) == null;
@@ -309,7 +344,7 @@ public final class WardrobeScreen extends Screen {
             }
             String label = String.valueOf(i + 1);
             kit.textCentredY(label, cx + (cw - kit.width(label, Role.STRONG)) / 2, cy + 13, o != null ? Tokens.N950 : Tokens.N600, Role.STRONG);
-            if (o != null) Paint.circle(kit.ctx, cx + cw - 6, cy + 6, 4, Tokens.A500);
+            if (o != null) Paint.circle(kit.ctx, cx + cw - 6, cy + 6, 4, o.loadout().equals(Wardrobe.equipped()) ? Tokens.A500 : Tokens.N600);
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, cy, cx + cw, cy + 26, Tokens.R_SM, Tokens.FOCUS_RING);
             final int idx = i;
             kit.hit(id, cx, cy, cx + cw, cy + 26, (b, mx, my) -> clickOutfit(idx, b), true);
@@ -318,52 +353,85 @@ public final class WardrobeScreen extends Screen {
         }
     }
 
-    /**
-     * The slot tabs: LABEL text with the slanted accent underline under the open slot. They start at the left edge and
-     * only scroll (with an edge fade) when the open slot would be cut off, so the first tab is never clipped at rest.
-     */
-    private void slotTabs(int x, int y, int w, boolean searching) {
-        // Every tab in full first: a smaller size and tighter gaps before any scrolling (at 1389x868 the last tabs
-        // sat under the edge fade as "Item...").
-        Role role = Role.STRONG;
-        int gap = 14, total = tabsWidth(role, gap);
-        if (total > w) { role = Role.LABEL; gap = 10; total = tabsWidth(role, gap); }
-        if (total > w) { role = Role.SMALL; gap = 8; total = tabsWidth(role, gap); }
-        int selX = 0, selW = 0, acc = 0;
-        for (Slot s : Slot.values()) {
-            int tw = kit.width(s.label, role);
-            if (s == slot) { selX = acc; selW = tw; }
-            acc += tw + gap;
-        }
-        float target = total <= w ? 0 : Math.max(0, Math.min(total - w, Math.max(0, selX + selW + 24 - w)));
-        float off = kit.anim("slotScroll", target, Motion.SMOOTH);
-        kit.ctx.enableScissor(x, y - 2, x + w, y + Tabs.H + 2);
-        try {
-            float tx = x - off;
-            for (Slot s : Slot.values()) {
-                int tw = kit.width(s.label, role);
-                String id = "slot:" + s.name();
-                boolean hot = kit.hovered(id);
-                kit.textCentredY(s.label, Math.round(tx), y + (Tabs.H - 4) / 2f, s == slot ? Tokens.N950 : hot ? Tokens.N900 : Tokens.N700, role);
-                int ix = Math.round(tx);
-                kit.hit(id, ix - gap / 2, y, ix + tw + gap / 2, y + Tabs.H, () -> selectSlot(s));
-                tx += tw + gap;
-            }
-            float ux = kit.anim("slotUx", x - off + selX, Motion.SMOOTH), uw = kit.anim("slotUw", selW, Motion.SMOOTH);
-            Paint.fadeLine(kit.ctx, x, y + Tabs.H - 1, x + Math.min(w, total), Theme.alpha(0xFFFFFFFF, 0.08f));
-            // While searching, results come from every slot: the open slot's underline steps back.
-            Paint.slant(kit.ctx, ux, y + Tabs.H - 3, ux + uw, y + Tabs.H - 1, searching ? Theme.alpha(Tokens.A500, 0.3f) : Tokens.A500);
-        } finally {
-            kit.ctx.disableScissor();
-        }
-        if (off > 1) Paint.hgradient(kit.ctx, x, y, x + 20, y + Tabs.H, 0, Tokens.N100, Tokens.N100 & 0xFFFFFF);
-        if (off < total - w - 1 && total > w) Paint.hgradient(kit.ctx, x + w - 20, y, x + w, y + Tabs.H, 0, Tokens.N100 & 0xFFFFFF, Tokens.N100);
+    /** Copy and paste one short code for the whole look, one click each, right-aligned at {@code right}. */
+    private void codeButtons(int right, int y) {
+        int pw = Button.width(kit, "Paste code", Button.Size.SM, null, false), cw = Button.width(kit, "Copy code", Button.Size.SM, null, false);
+        Button.draw(kit, "code:paste", right - pw, y, pw, Button.Size.SM, Button.Variant.GHOST, "Paste code", null, true, this::pasteCode);
+        kit.tooltip("code:paste", "Wear a loadout code", "Paste one a friend sent you", right - pw, y, right, y + 20);
+        Button.draw(kit, "code:copy", right - pw - 4 - cw, y, cw, Button.Size.SM, Button.Variant.GHOST, "Copy code", null, true, this::copyCode);
+        kit.tooltip("code:copy", "Copy your loadout code", "What you wear, your HUD and your mod settings in one code", right - pw - 4 - cw, y, right - pw - 4, y + 20);
     }
 
-    private int tabsWidth(Role role, int gap) {
-        int total = -gap;
-        for (Slot s : Slot.values()) total += kit.width(s.label, role) + gap;
-        return total;
+    public void copyCode() {
+        var profiles = net.evadeclient.EvadeClient.profiles;
+        String code = profiles == null ? null : profiles.loadoutCode(profiles.active());
+        if (code == null || minecraft == null) {
+            Notifications.push("Couldn’t copy your loadout", "Your profile file couldn’t be read. Close this screen and try again.", false);
+            return;
+        }
+        minecraft.keyboardHandler.setClipboard(code);
+        Notifications.push("Loadout code copied", "Your look, HUD and mod settings. Anyone can paste it into their Wardrobe.", true);
+    }
+
+    /** Reads the copied code (a loadout becomes a profile, with Use it on its toast). */
+    private void pasteCode() {
+        if (minecraft != null && net.evadeclient.EvadeClient.profiles != null)
+            net.evadeclient.EvadeClient.profiles.importAny(minecraft.keyboardHandler.getClipboard());
+    }
+
+    /** The kinds most people come for, in the big tabs; the rest are the chips under them. */
+    private static final Slot[] MAIN = {Slot.CAPE, Slot.WINGS, Slot.HAT, null, Slot.EMOTE};
+    private static final String[] MAIN_NAMES = {"Capes", "Wings", "Hats", "Bandanas", "Emotes"};
+    private static final List<String> MAIN_LIST = List.of(MAIN_NAMES);
+    private static final Slot[] MORE = {Slot.OUTFIT, Slot.MASK, Slot.BACK, Slot.AURA, Slot.TRAIL, Slot.PET, Slot.ITEM_SKIN, Slot.KILL_EFFECT, Slot.WIN_EFFECT};
+    private static final String[] MORE_NAMES = {"Full sets", "Masks", "Back", "Auras", "Trails", "Pets", "Item skins", "Kill effects", "Win effects"};
+    private static final int CHIP_H = 20;
+
+    /** A bandana or a headband, whichever slot it is worn in. */
+    static boolean bandana(CosmeticItem i) {
+        String n = i.name.toLowerCase(java.util.Locale.ROOT);
+        return n.contains("bandana") || n.contains("headband");
+    }
+
+    /** What the open tab shows. */
+    private List<CosmeticItem> shown() {
+        if (!bandanas) return CosmeticsCatalog.forSlot(slot);
+        List<CosmeticItem> out = new ArrayList<>();
+        for (CosmeticItem i : CosmeticsCatalog.all()) if (bandana(i)) out.add(i);
+        return out;
+    }
+
+    /** The five big tabs and the chips for everything else; every kind is one click away. Returns the height used. */
+    private int kinds(int x, int y, int w, int tabsW, boolean searching) {
+        String open = null;
+        if (!searching) for (int i = 0; i < MAIN.length; i++) if (bandanas ? MAIN[i] == null : MAIN[i] == slot) open = MAIN_NAMES[i];
+        Tabs.draw(kit, "kinds", x, y, tabsW, MAIN_LIST, open, t -> {
+            int i = MAIN_LIST.indexOf(t);
+            if (MAIN[i] == null) selectBandanas(); else selectSlot(MAIN[i]);
+        });
+        int cy = y + Tabs.H + 8, cx = x, rows = 1;
+        for (int i = 0; i < MORE.length; i++) {
+            Slot s = MORE[i];
+            int cw = kit.width(MORE_NAMES[i], Role.LABEL) + 18;
+            if (cx + cw > x + w && cx > x) { cx = x; cy += CHIP_H + 4; rows++; }
+            String id = "kind:" + s.name();
+            boolean on = !searching && !bandanas && s == slot;
+            int st = kit.state(id, cx, cy, cx + cw, cy + CHIP_H, true);
+            float hov = kit.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f), sel = kit.anim(id + "#s", on ? 1f : 0f);
+            Paint.pill(kit.ctx, cx, cy, cx + cw, cy + CHIP_H, Theme.lerpColor(Theme.lerpColor(Tokens.N200, Tokens.N250, hov), Tokens.N950, sel));
+            kit.textCentredY(MORE_NAMES[i], cx + 9, cy + CHIP_H / 2f, Theme.lerpColor(Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Tokens.N100, sel), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, cy, cx + cw, cy + CHIP_H, CHIP_H / 2f, Tokens.FOCUS_RING);
+            kit.hit(id, cx, cy, cx + cw, cy + CHIP_H, () -> selectSlot(s));
+            cx += cw + 5;
+        }
+        return Tabs.H + 8 + rows * CHIP_H + (rows - 1) * 4;
+    }
+
+    private void selectBandanas() {
+        selectSlot(Slot.MASK);
+        scroll.reset();
+        bandanas = true;
+        kit.focus(null, false);
     }
 
     /** Slot tabs and the item grid (scrolls; no paging). */
@@ -377,10 +445,10 @@ public final class WardrobeScreen extends Screen {
         String query = SearchField.draw(kit, SEARCH, x + w - sw, y + Math.round((Tabs.H - 2 - SearchField.H) / 2f), sw, "Search all items", "Ctrl F", true).strip();
         boolean searching = !query.isEmpty();
         if (!query.equals(lastQuery)) { lastQuery = query; scroll.reset(); wheelRest = 0; }
-        slotTabs(x, y, w - sw - 14, searching);
-        int top = y + Tabs.H + 10;
+        int headH = kinds(x, y, w, w - sw - 14, searching);
+        int top = y + headH + 8;
         gx1 = x; gy1 = top; gx2 = x + w; gy2 = bottom;
-        List<CosmeticItem> items = searching ? search(query) : CosmeticsCatalog.forSlot(slot);
+        List<CosmeticItem> items = searching ? search(query) : shown();
         items.removeIf(i -> !listed(i));
         lastResults = searching ? items.size() : -1;
         int gap = 10, cols = Math.max(2, (w + gap) / (132 + gap));
@@ -396,9 +464,9 @@ public final class WardrobeScreen extends Screen {
         if (items.isEmpty()) {
             if (searching) {
                 kit.text("Nothing matches “" + query + "”", x, top + 8, Tokens.N900, Role.BODY);
-                kit.text("Try a colour, a slot (cape, hat) or a rarity (legendary)", x, top + 26, Tokens.N700, Role.SMALL);
+                kit.text("Try a colour, a kind (cape, hat) or a rarity (legendary)", x, top + 26, Tokens.N700, Role.SMALL);
             } else {
-                kit.text("Nothing here yet: new items arrive with the shop.", x, top + 8, Tokens.N700, Role.BODY);
+                kit.text("Nothing here yet.", x, top + 8, Tokens.N700, Role.BODY);
             }
             return;
         }
@@ -416,7 +484,7 @@ public final class WardrobeScreen extends Screen {
             ctx.disableScissor();
         }
         scroll.chrome(kit, "wgrid", x - 8, top, x + w, bottom);
-        kit.barrier("grid#top", x - 8, y + Tabs.H, x + w + 8, top, null);
+        kit.barrier("grid#top", x - 8, y + headH, x + w + 8, top, null);
         kit.barrier("grid#bottom", x - 8, bottom, x + w + 8, bottom + 60, null);
     }
 
@@ -468,23 +536,23 @@ public final class WardrobeScreen extends Screen {
         boolean wearing = worn != null && worn.id().equals(it.id) && owned;
         boolean tryingThis = trying == it || (previewEmote != null && previewEmote.item() == it);
         String id = "card:" + it.id;
-        Surface.card(kit, id, x, y, x + w, y + h, false, true, null);
+        Surface.card(kit, id, x, y, x + w, y + h, false, null);
         try {
             kit.hit(id, x, y, x + w, y + h, (b, mx, my) -> {
                 if (b != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
                 // A search result from another slot: that slot becomes the open one, so the detail bar and the
                 // stage follow it (the search stays, so you can carry on looking).
                 if (it.slot != slot) { slot = it.slot; lastSlot = it.slot; trying = null; }
+                if (searching) bandanas = false;
                 preview(it);
             }, true);
             float hov = kit.anim(id + "#h", kit.hovered(id) ? 1f : 0f);
             if (kit.hovered(id)) focus = it;
             float sel = kit.anim(id + "#s", wearing || tryingThis ? 1f : 0f);
             if (sel > 0.01f) {
-                // Selected: one step lighter (neutral) and a straight 2-unit red edge on the card's left side, 10 in
-                // from top and bottom: one quiet red cue (a slanted bar read as a rendering glitch).
+                // Selected: one step lighter with a neutral ring (the badge says it is worn).
                 Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.6f * sel));
-                Paint.rect(ctx, x, y + 10, x + 2, y + h - 10, 1, Theme.alpha(Tokens.A500, sel));
+                Paint.ring(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.LINE, 0.28f * sel), 1);
             }
             // Rarity floor glow under the model, brighter on hover.
             int rc = it.rarity.color;
@@ -517,7 +585,7 @@ public final class WardrobeScreen extends Screen {
                 Identifier thumb = CosmeticAssets.thumb(it);
                 if (thumb != null) {
                     float ts = Math.min(w - 16, mh);
-                    int color = owned ? Theme.fa(0xFFFFFFFF) : Theme.fa(0xB8FFFFFF);
+                    int color = Theme.fa(0xFFFFFFFF);
                     float[] fr = CosmeticAssets.thumbFrame(it);
                     int frames = fr == null ? 1 : (int) fr[3], fa = fr == null ? 0 : (int) fr[0];
                     int sz = Math.round(ts * (1f + 0.04f * hov)), tx = Math.round(tcx - sz / 2f), ty = y + 8 - Math.round(2 * hov);
@@ -542,14 +610,13 @@ public final class WardrobeScreen extends Screen {
                 mm.popMatrix();
             }
             // Status only when it says something: owned is the norm, so it has no chip.
-            String chip = wearing ? "Wearing" : tryingThis ? (owned ? "Previewing" : "Trying on") : it.free() && !owned ? "Free" : owned ? null : "Locked";
-            Badge.Tone tone = wearing ? Badge.Tone.ACCENT : tryingThis ? (owned ? Badge.Tone.NEUTRAL : Badge.Tone.WARN) : it.free() && !owned ? Badge.Tone.OK : Badge.Tone.NEUTRAL;
+            String chip = wearing ? "Wearing" : tryingThis ? "Trying on" : null;
+            Badge.Tone tone = wearing ? Badge.Tone.ACCENT : Badge.Tone.NEUTRAL;
             int cx2 = x + 10;
             if (chip != null) cx2 += Badge.draw(kit, x + 10, y + h - 18, chip, tone) + 6;
             // Search results mix slots: say which one each item is for.
             if (searching) kit.textCentredY(it.slot.label, cx2, y + h - 18 + Badge.H / 2f, Tokens.N700, Role.SMALL);
         } finally {
-            Surface.endCard(kit);
         }
     }
 
@@ -568,18 +635,12 @@ public final class WardrobeScreen extends Screen {
         swapAt = System.nanoTime() / 1e6;
     }
 
+    /** Only what you can wear is shown: every free item, and the few made for one account when it is yours. */
+    public static boolean listed(CosmeticItem i) { return Wardrobe.owns(i.id); }
+
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
-    /** An exclusive item (granted by hand to single accounts) is listed only for a player who owns it. */
-    public static boolean listed(CosmeticItem i) { return !i.exclusive || Wardrobe.owns(i.id); }
-
-    /** True when no item in the catalog is sold (partner rewards and exclusive items aside): then the shop link code has no use. */
-    private static boolean allFree() {
-        for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.free() && i.rarity != Rarity.PARTNER && !i.exclusive) return false;
-        return true;
-    }
-
     private void detail(int x, int y, int w) {
-        Paint.fadeLine(kit.ctx, x, y - 6, x + w, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(kit.ctx, x, y - 6, x + w, Theme.alpha(Tokens.LINE, 0.06f));
         CosmeticItem cur = wornIn(slot);
         Loadout.Worn worn = Wardrobe.equipped().get(slot);
         CosmeticItem it = trying != null ? trying : focus != null && focus.slot == slot ? focus : cur;
@@ -588,25 +649,14 @@ public final class WardrobeScreen extends Screen {
         String action = null;
         Runnable act = null;
         if (it != null) {
-            boolean owned = Wardrobe.owns(it.id);
-            boolean wearing = worn != null && worn.id().equals(it.id) && owned;
-            if (it.slot == Slot.EMOTE) {
-                if (owned) { action = net.evadeclient.util.Lang.fmt("Play {0}", it.name); act = () -> { onClose(); Emotes.play(it); }; }
-                else { action = "Get it in the shop"; act = this::openShop; }
-            } else if (!owned) { action = "Get it in the shop"; act = this::openShop; }
-            else {
-                action = wearing ? "Take off" : "Wear";
-                act = () -> {
-                    clickItem(it);
-                    // Wearing it ignites the stage: a slanted light sweep and embers from the floor.
-                    if (!wearing) Paint.igniteStart(kit, "ig:stage", new int[]{sx1, sy1, sx2, sy2}, (sx1 + sx2) / 2f, sy2 - 34);
-                };
-            }
+            boolean wearing = worn != null && worn.id().equals(it.id);
+            if (it.slot == Slot.EMOTE) { action = net.evadeclient.util.Lang.fmt("Play {0}", it.name); act = () -> { onClose(); Emotes.play(it); }; }
+            else { action = wearing ? "Take off" : "Wear"; act = () -> clickItem(it); }
         }
         if (action != null) {
-            int aw = Button.width(kit, action, Button.Size.LG, null, action.startsWith("Get"));
-            // Wear / Get / Play are the view's primary; taking an item off is a secondary step (CRITIQUE3).
-            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, "Take off".equals(action) ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, action, null, action.startsWith("Get"), true, act);
+            int aw = Button.width(kit, action, Button.Size.LG, null, false);
+            // Wear and Play are the view's primary; taking an item off is a secondary step (CRITIQUE3).
+            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, "Take off".equals(action) ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, action, null, true, act);
             right -= aw + 8;
         }
         if (cur != null && cur.colourable && trying == null && it == cur) {
@@ -615,7 +665,7 @@ public final class WardrobeScreen extends Screen {
             final int ax = right;
             Button.draw(kit, "colour", right - cw, y + 10, cw, Button.Size.LG, Button.Variant.SECONDARY, "      Colour", null, true, () -> openColour(cur, worn, ax));
             Paint.rect(kit.ctx, right - cw + 10, y + 18, right - cw + 22, y + 30, Tokens.R_XS, 0xFF000000 | (c < 0 ? 0xFFFFFF : c));
-            Paint.ring(kit.ctx, right - cw + 10, y + 18, right - cw + 22, y + 30, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.2f), 1);
+            Paint.ring(kit.ctx, right - cw + 10, y + 18, right - cw + 22, y + 30, Tokens.R_XS, Theme.alpha(Tokens.LINE, 0.2f), 1);
             right -= cw + 8;
         }
         int tw = right - x - 8;
@@ -631,7 +681,6 @@ public final class WardrobeScreen extends Screen {
             int ly = y + 22;
             for (String l : lines) { kit.text(l, x, ly, Tokens.N800, Role.SMALL); ly += 10; }
         }
-        if (linkText != null) kit.text(kit.ellipsize(linkText, Role.SMALL, w), x, y + 44, Tokens.OK, Role.SMALL);
     }
 
     private int emoteKey() {
@@ -662,18 +711,24 @@ public final class WardrobeScreen extends Screen {
     public void selectSlot(Slot s) {
         if (s != slot) { scroll.reset(); wheelRest = 0; }
         slot = s;
+        bandanas = false;
         lastSlot = s;
         trying = null;
         focus = null;
         if (s != Slot.EMOTE) previewEmote = null;
         yawBase = switch (s) { case CAPE, WINGS, BACK -> 200; case HAT, MASK, PET -> 20; default -> yawBase; };
         yawDrag = 0;
+        spin = 0;
     }
+
+    /** Test hooks: how far the model has been turned, and where a control is (GUI px). */
+    public float turnForTest() { return yawDrag; }
+    public double[] controlCentreForTest(String id) { Kit.Hit h = kit.hitForTest(id); return h == null ? null : new double[]{(h.x1() + h.x2()) / 2.0 * vs, (h.y1() + h.y2()) / 2.0 * vs}; }
 
     public Slot slot() { return slot; }
     public CosmeticItem trying() { return trying; }
 
-    /** A card was clicked: wear or take off an owned item, try on a locked one, preview an emote. */
+    /** A card was clicked: wear it or take it off, preview an emote. */
     public void clickItem(CosmeticItem it) {
         CosmeticAssets.request(it);
         focus = it;
@@ -708,10 +763,6 @@ public final class WardrobeScreen extends Screen {
         }
     }
 
-    private void openShop() {
-        if (minecraft != null) ConfirmLinkScreen.confirmLinkNow(this, SHOP_URL);
-    }
-
     /** The header's Take off all / Put all back button. */
     public void takeOffAll() {
         trying = null;
@@ -737,7 +788,7 @@ public final class WardrobeScreen extends Screen {
         Loadout before = Wardrobe.equipped();
         Loadout l = surpriseLook(SURPRISE);
         if (l.isEmpty()) {
-            net.evadeclient.util.Notifications.push("Wardrobe", "Nothing to mix yet: get a few cosmetics first", false);
+            net.evadeclient.util.Notifications.push("Wardrobe", "Nothing to mix yet: the cosmetics are still loading", false);
             return;
         }
         // Keep what isn't part of a look (emote, kill and win effects, item skins) as it is.
@@ -775,17 +826,6 @@ public final class WardrobeScreen extends Screen {
 
     /** Test hook: a seeded random look. */
     public static Loadout surpriseLookForTest(long seed) { return surpriseLook(new java.util.Random(seed)); }
-
-    private void link() {
-        linkText = "Getting a code…";
-        CosmeticsApi.linkCode().whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
-            if (err != null || r == null || !r.has("code")) { linkText = "Couldn't get a code: " + (err == null ? "no code" : CosmeticsApi.reason(err)); return; }
-            String code = r.get("code").getAsString();
-            long mins = r.has("expiresAt") ? Math.max(1, (r.get("expiresAt").getAsLong() - System.currentTimeMillis()) / 60_000) : 10;
-            if (minecraft != null) minecraft.keyboardHandler.setClipboard(code);
-            linkText = net.evadeclient.util.Lang.fmt("Link code {0} (copied) · enter it on evadeclient.com/shop within {1} min", code, mins);
-        }));
-    }
 
     private void openColour(CosmeticItem item, Loadout.Worn worn, int anchorX) {
         int c = item.colorFor(worn);
@@ -828,6 +868,7 @@ public final class WardrobeScreen extends Screen {
         if (kit.mouseClicked(mx, my, click.button())) return true;
         if (mx >= sx1 && mx < sx2 && my >= sy1 && my < sy2) {
             dragging = true;
+            spin = turned = 0;
             return true;
         }
         return super.mouseClicked(click, doubled);
@@ -837,8 +878,10 @@ public final class WardrobeScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         if (picker.isOpen()) return picker.mouseDragged(click.x() / vs, click.y() / vs);
         if (dragging) {
-            yawDrag += (float) dx / vs * 2.5f;
-            pitch = Math.max(-40, Math.min(40, pitch - (float) dy / vs * 2.5f));
+            float by = (float) dx / vs * 1.6f;
+            yawDrag += by;
+            turned += by;
+            pitch = Math.max(-40, Math.min(40, pitch - (float) dy / vs * 1.6f));
             return true;
         }
         return kit.mouseDragged(click.x() / vs, click.y() / vs, click.button()) || super.mouseDragged(click, dx, dy);

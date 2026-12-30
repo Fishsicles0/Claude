@@ -19,8 +19,8 @@
 /cosmetics/:id/thumb-anim.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
-/cosmetics/_store/*
+/cosmetics/:id/still.webp
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
-/shop-terms
-  X-Robots-Tag: noindex
+/cosmetics/_store/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

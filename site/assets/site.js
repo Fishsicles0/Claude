@@ -28,6 +28,12 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
   }, { passive: true });
 }
 
+// ---------- the main download buttons lean a few pixels towards the pointer
+if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) all("[data-magnet]").forEach(b => {
+  b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.translate = `${((e.clientX - r.left) / r.width - .5) * 8}px ${((e.clientY - r.top) / r.height - .5) * 6}px`; });
+  b.addEventListener("pointerleave", () => { b.style.translate = ""; });
+});
+
 // ---------- side-scrolling boxes (code, card rows on phones) can be scrolled with the keyboard: Tab to them, then arrows
 const scrollers = () => all("pre, .steps, .shots, .settable-wrap").forEach(el => {
   const scrolls = el.scrollWidth > el.clientWidth + 1;
@@ -73,6 +79,8 @@ const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
+    // One Escape closes it (a search field would use the first one to clear itself)
+    searchDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); searchDlg.close(); } });
     searchDlg.setAttribute("aria-label", "Search evadeclient.com");
     searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -146,10 +154,13 @@ if (searchBtn) {
 // ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
 if (document.documentElement.scrollHeight > innerHeight * 4) {
   const up = document.createElement("button");
-  up.className = "to-top"; up.type = "button"; up.setAttribute("aria-label", "Back to top");
-  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
+  up.className = "to-top"; up.type = "button";
+  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg><span>Back to top</span>';
   up.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); const s = one(".sr-only[href='#main']"); if (s) s.focus({ preventScroll: true }); });
-  document.body.append(up);
+  // Beside the page where there is room for it; on phones, tablets and small windows it would cover text, so it waits in the footer.
+  const foot = one(".foot-bottom"), room = matchMedia("(min-width: 1360px)");
+  const place = () => { const inFoot = !room.matches && foot; up.classList.toggle("in-foot", !!inFoot); (inFoot ? foot : document.body).append(up); };
+  place(); room.addEventListener("change", place);
   const showUp = () => up.classList.toggle("show", scrollY > innerHeight * 1.5);
   showUp();
   addEventListener("scroll", showUp, { passive: true });
@@ -242,7 +253,7 @@ if (grid) {
   });
   // A representative screenshot for each category, used on a module's detail hero.
   const CAT_IMG = { server: "/assets/menu-settings.webp", visuals: "/assets/hud.webp", hud: "/assets/hud-editor.webp",
-    mods: "/assets/play-clip.webp", misc: "/assets/menu.webp" };
+    mods: "/assets/hud.webp", misc: "/assets/menu.webp" };
   const TYPE = { slider: "Number", toggle: "Toggle", mode: "Mode", color: "Colour", key: "Key", text: "Text" };
   const RANGE = st => st.type === "slider" ? `${esc(st.min)} to ${esc(st.max)}`
     : st.type === "mode" ? (st.options.length ? st.options.map(esc).join(", ") : "&mdash;")
@@ -263,7 +274,6 @@ if (grid) {
       <div class="detail-hero">
         <img src="${CAT_IMG[c] || "/assets/menu.webp"}" alt="" loading="lazy">
         <div class="detail-hero-in">
-          <div class="mod-top"><span class="cat">${esc(m.cat)}${m.new ? ' <em class="new">New</em>' : ""}</span><span class="risk low">Server-safe</span></div>
           <h1>${esc(m.name)}</h1>
           <p>${esc(m.desc)}</p>
         </div>
@@ -271,7 +281,7 @@ if (grid) {
       <div class="detail-body">
         <section class="card detail-sec">
           <h2>What does ${esc(m.name)} do?</h2>
-          <p>${esc(m.desc)} It's in the <b>${esc(m.cat)}</b> category, and it's server-safe &mdash; quality of life, not a cheat.</p>
+          <p>${esc(m.desc)} It's in the <b>${esc(m.cat)}</b> category, and it's server-safe: quality of life, not a cheat.</p>
           <p class="mod-share">Its own page, to link or share: <a href="/mods/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}">evadeclient.com/mods/${esc(m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}</a></p>
         </section>
         <section class="card detail-sec">
@@ -313,9 +323,8 @@ if (grid) {
     if (!one(".mod", grid)) grid.innerHTML = mods.map(m => {
       const n = m.settings.length;
       return `<div class="card mod" data-m="${esc(m.name)}" data-c="${m.slug}" data-new="${m.new ? 1 : 0}" data-s="${esc((m.name + " " + m.desc + " " + m.cat + " " + m.settings.map(x => x.name).join(" ")).toLowerCase())}">
-        <div class="mod-top"><span class="cat">${esc(m.cat)}${m.new ? ' <em class="new">New</em>' : ""}</span></div>
-        <h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p>
-        <span class="mod-foot">${n ? n + " setting" + (n > 1 ? "s" : "") : "No settings"} <em>View &rarr;</em></span></div>`;
+        <h3>${esc(m.name)}${m.new ? ' <em class="new">New</em>' : ""}</h3><p>${esc(m.desc)}</p>
+        <span class="mod-foot">${esc(m.cat)}, ${n ? n + " setting" + (n > 1 ? "s" : "") : "no settings"}</span></div>`;
     }).join("");
     // Make the cards keyboard-friendly.
     all(".mod", grid).forEach(card => { card.tabIndex = 0; card.setAttribute("role", "button"); });
@@ -412,7 +421,7 @@ const setText = (sel, val) => all(sel).forEach(e => e.textContent = val);
 if (os === "mac" || os === "linux") {
   const jar = document.querySelector('a[href^="/downloads/EvadeInstaller.jar"]');
   all(".js-primary").forEach(a => a.setAttribute("href", jar ? jar.getAttribute("href") : "/downloads/EvadeInstaller.jar?v=" + Date.now()));
-  setText(".js-primary-label", os === "mac" ? "Download for macOS" : "Download for Linux");
+  setText(".js-primary-label", os === "mac" ? "Download free for macOS" : "Download free for Linux");
   setText(".js-primary-meta", "Evade Launcher · needs Java 21");
 } else if (os === "phone") {
   setText(".js-primary-meta", "Evade runs on a computer: Windows, macOS or Linux");
@@ -436,65 +445,14 @@ if (os === "mac" || os === "linux") {
   });
   setText(".js-primary-label", "Send it to your computer");
   // The per-OS installer buttons on /download: share the page rather than put an installer on the phone.
-  all(".os[data-os] a[download]").forEach(a => {
+  all(".dl-os a[download]").forEach(a => {
     a.removeAttribute("download");
     const label = [...a.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
     if (label) label.textContent = "Send to my computer";
-    a.dataset.os = a.closest(".os").dataset.os;
+    a.dataset.os = a.closest(".dl-os").dataset.os;
     a.addEventListener("click", send);
   });
 }
-all(".os[data-os]").forEach(c => {
-  const yours = c.dataset.os === os;
-  c.classList.toggle("yours", yours);
-  // One primary button on the page: the download for this computer. The other systems stay secondary.
-  all(".os-btn", c).forEach(b => { b.classList.toggle("btn-red", yours); b.classList.toggle("btn-ghost", !yours); });
-});
-
-// ---------- hero player: the three window dots switch between recordings; each plays through, then the next
-const stageVid = one("#stageVid");
-if (stageVid) {
-  const dots = all(".stage-dot"), label = one("#stageLabel"), bar = one("#stageProgress");
-  // Reduced motion or Data Saver: show the poster and only play when a dot is pressed.
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
-  let cur = 0, raf = 0;
-  const tick = () => {
-    if (stageVid.duration) bar.style.transform = `scaleX(${stageVid.currentTime / stageVid.duration})`;
-    raf = requestAnimationFrame(tick);
-  };
-  const show = (i, play) => {
-    cur = (i + dots.length) % dots.length;
-    const d = dots[cur];
-    dots.forEach(x => { const on = x === d; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
-    label.textContent = d.dataset.label;
-    stageVid.poster = d.dataset.poster;
-    stageVid.src = d.dataset.src;
-    bar.style.transform = "scaleX(0)";
-    if (play) stageVid.play().catch(() => {});
-  };
-  if (still) { stageVid.removeAttribute("autoplay"); stageVid.pause(); }
-  dots.forEach((d, i) => d.addEventListener("click", () => show(i, true)));
-  stageVid.addEventListener("ended", () => show(cur + 1, true));
-  stageVid.addEventListener("play", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
-  stageVid.addEventListener("pause", () => cancelAnimationFrame(raf));
-  // Don't download or play clips while the hero is off screen.
-  new IntersectionObserver(([e]) => {
-    if (still) return;
-    if (e.isIntersecting) stageVid.play().catch(() => {}); else stageVid.pause();
-  }).observe(stageVid);
-}
-
-// ---------- changelog: the newest three releases in full; older ones show their summary, the list one click away
-all("article.rel").slice(3).forEach(a => {
-  const ul = one(":scope > ul", a);
-  if (!ul || location.hash === "#" + a.id) return;
-  const d = document.createElement("details");
-  d.className = "rel-more";
-  const n = ul.children.length;
-  d.innerHTML = `<summary>${n === 1 ? "Show the change" : "Show all " + n + " changes"}</summary>`;
-  ul.replaceWith(d);
-  d.appendChild(ul);
-});
 
 // ---------- download toast
 all("a[download]").forEach(a => a.addEventListener("click", () => {

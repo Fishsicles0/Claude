@@ -1,0 +1,49 @@
+<div class="sim" id="sim" data-theme="obsidian" data-open="true" data-key="{{KEY:sim-mods.json}}" data-mods="/assets/mods.json?v={{MODS_KEY}}" style="--acc:#e11d2e">
+  <div class="sim-stage" id="simStage" role="region" aria-label="Try Evade's menu and HUD">
+    <picture class="sim-world" aria-hidden="true">
+      <source media="(max-width: 760px)" srcset="/assets/sim-world-phone.avif" type="image/avif">
+      <source media="(max-width: 760px)" srcset="/assets/sim-world-phone.webp" type="image/webp">
+      <source srcset="/assets/sim-world-1280.avif 1280w, /assets/sim-world.avif 1920w" sizes="min(100vw, 1240px)" type="image/avif">
+      <img src="/assets/sim-world.webp" alt="" width="1920" height="1200" loading="lazy" decoding="async">
+    </picture>
+    <i class="sim-tint" aria-hidden="true"></i>
+    <div class="sim-marks" id="simMarks" aria-hidden="true"></div>
+    <div class="sim-hud" id="simHud"></div>
+    <i class="snap snap-x" id="snapX" hidden></i><i class="snap snap-y" id="snapY" hidden></i>
+    <div class="sim-win" id="simWin" role="group" aria-label="The Evade menu">
+      <div class="sim-side" id="simSide" role="tablist" aria-label="Menu pages" aria-orientation="vertical">
+        <i class="side-ind" aria-hidden="true"></i>
+        <button type="button" role="tab" aria-selected="true" aria-controls="simBody" data-view="mods"><i class="si si-mods"></i>Mods</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="simBody" tabindex="-1" data-view="hud"><i class="si si-edit"></i>HUD Editor</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="simBody" tabindex="-1" data-view="wardrobe"><i class="si si-wardrobe"></i>Wardrobe</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="simBody" tabindex="-1" data-view="profiles"><i class="si si-profiles"></i>Loadout Profiles</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="simBody" tabindex="-1" data-view="waypoints"><i class="si si-waypoint"></i>Waypoints</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="simBody" tabindex="-1" data-view="settings"><i class="si si-settings"></i>Performance &amp; Settings</button>
+      </div>
+      <div class="sim-main">
+        <div class="sim-top">
+          <label class="sim-find"><span class="sr-only">Search mods and settings</span><i class="si si-search"></i><input id="simQ" type="search" placeholder="Search {{TOTAL}} mods and their settings" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+          <button class="sim-x" type="button" id="simClose" aria-label="Close the menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="sim-cats" id="simCats">
+          <div class="cat-row" role="group" aria-label="Groups">
+            <button type="button" aria-pressed="true" data-cat="all">All</button><button type="button" aria-pressed="false" data-cat="hud">HUD</button><button type="button" aria-pressed="false" data-cat="visuals">Visuals</button><button type="button" aria-pressed="false" data-cat="mods">Controls</button><button type="button" aria-pressed="false" data-cat="server">Server-facing</button><button type="button" aria-pressed="false" data-cat="misc">Misc</button>
+          </div>
+          <label class="sim-show"><span class="sr-only">Show</span><select id="simShow"><option value="all">All</option><option value="on">On</option><option value="off">Off</option><option value="fav">Favourites</option><option value="recent">Recently modified</option></select></label>
+        </div>
+        <div class="sim-body" id="simBody" role="tabpanel" aria-label="Mods" tabindex="-1">
+          <div class="mcs">{{SIM_CARDS}}</div>
+        </div>
+      </div>
+    </div>
+    <div class="sim-edit" id="simEdit" hidden><span class="mono" id="simRead">Drag a piece</span><button type="button" id="editReset">Reset</button><button type="button" class="pri" id="editDone">Done</button></div>
+    <p class="sim-toast" id="simToast" role="status" aria-live="polite"></p>
+  </div>
+  <div class="sim-bar">
+    <button type="button" class="sim-key" id="simToggle" aria-expanded="true" aria-controls="simWin"><span class="kbd">Right Shift</span><span id="simToggleTxt">Close the menu</span></button>
+    <div class="sim-themes" role="radiogroup" aria-label="Menu theme">
+      <button type="button" role="radio" aria-checked="true" data-theme-set="obsidian">Obsidian Dark</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-set="light">Clean Light</button>
+    </div>
+    <p>This is the next version's menu, running in your browser. v{{VERSION}} has the same mods.</p>
+  </div>
+</div>

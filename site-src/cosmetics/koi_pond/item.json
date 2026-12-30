@@ -1,0 +1,29 @@
+{
+ "id": "koi_pond",
+ "name": "Koi Pond",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Koi glide in circles through a moonlit pond at your feet, past lily pads and a pink lotus.",
+ "fx": {
+  "type": "aura",
+  "pattern": "ground",
+  "particle": "soft",
+  "colors": [
+   "#C8FFFF",
+   "#FF9AD0"
+  ],
+  "rate": 3,
+  "size": 0.3,
+  "life": 1.2,
+  "sizeEnd": 0.1,
+  "gravity": -0.08
+ },
+ "animation": {
+  "frames": 20,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

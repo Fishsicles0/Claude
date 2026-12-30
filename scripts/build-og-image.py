@@ -6,8 +6,8 @@ count always match the release (version.json, mods.json). Needs Playwright for P
     python3 scripts/build-og-image.py          # every card
     python3 scripts/build-og-image.py --mods   # only the mod pages' cards (after mods are added or renamed)
 
-Each mod page (/mods/<slug>) shares its own card: the mod's name, group, description and settings count over the
-picture its page uses. They are JPEGs (about 60 KB each; a PNG would be ten times that), written only when the text
+Each mod page (/mods/<slug>) shares its own card: the mod's name, group, description and settings count over a
+in-game photo. They are JPEGs (about 60 KB each; a PNG would be ten times that), written only when the text
 or picture behind them changed (og-mods/index.json keeps a hash per card), and cards for removed mods are deleted.
 """
 import base64
@@ -27,9 +27,9 @@ def b64(p: pathlib.Path) -> str:
 
 
 CARDS = {
-    # file: (screenshot, headline, second line of the headline, text under it)
-    "og.png": ("menu.webp", "Your game,", "dialed in.", "The free Minecraft client: <b>{total} mods</b>, instant clips and 3D Replay."),
-    "og-download.png": ("launcher-home.webp", "Download", "Evade.", "Free launcher for <b>Windows, macOS and Linux</b>. SHA-256 for every file."),
+    # file: (photo behind it, headline, second line of the headline, text under it)
+    "og.png": ("stage-nether-1920.webp", "Nothing", "locked", "A free Minecraft client with <b>{total} mods</b>, clips, 3D replay and every cosmetic unlocked."),
+    "og-download.png": ("stage-end-1920.webp", "Download", "Evade", "Free launcher for <b>Windows, macOS and Linux</b>. SHA-256 for every file."),
 }
 
 
@@ -47,8 +47,11 @@ def main() -> None:
     render_all(jobs)
 
 
-# The picture behind each mod page's title (build-pages.py MOD_IMG), by mod group.
-MOD_SHOT = {"server": "menu-settings.webp", "visuals": "hud.webp", "hud": "hud-editor.webp", "mods": "play-clip.webp", "misc": "menu.webp"}
+# Change this when the mod cards' design changes, so every card is drawn again.
+CARD_LOOK = "network-2"
+
+# The photo behind each mod's card, by mod group.
+MOD_SHOT = {"server": "stage-end-1280.webp", "visuals": "stage-agora-1280.webp", "hud": "stage-nether-1280.webp", "mods": "stage-end-1280.webp", "misc": "stage-agora-1280.webp"}
 
 
 def mod_slug(name: str) -> str:
@@ -65,10 +68,10 @@ def mod_jobs(font, mods: list, mcs: list) -> list:
     jobs, keep = [], set()
     for m in mods:
         slug = mod_slug(m["name"])
-        shot = MOD_SHOT.get(m["slug"], "menu.webp")
+        shot = MOD_SHOT.get(m["slug"], "stage-agora-1280.webp")
         n = len(m.get("settings") or [])
         h = hashlib.sha256(json.dumps([m["name"], m["cat"], m["desc"], n, mcs,
-                                       hashlib.sha256((A / shot).read_bytes()).hexdigest()]).encode()).hexdigest()[:16]
+                                       hashlib.sha256((A / shot).read_bytes()).hexdigest(), CARD_LOOK]).encode()).hexdigest()[:16]
         keep.add(slug)
         if index.get(slug) == h and (out_dir / f"{slug}.jpg").exists():
             continue
@@ -84,60 +87,53 @@ def mod_jobs(font, mods: list, mcs: list) -> list:
 
 def mod_card(font, shot, m, n, mcs) -> str:
     e = htmlmod.escape
-    size = 84 if len(m["name"]) <= 12 else 68 if len(m["name"]) <= 16 else 58
+    size = 88 if len(m["name"]) <= 12 else 68 if len(m["name"]) <= 16 else 58
     facts = " &middot; ".join(x for x in (f"{n} setting{'s' if n != 1 else ''}" if n else "", "Free", "Server-safe") if x)
     return f"""<!doctype html><html><head><style>
-{font('Inter', 'font-inter-latin.woff2', '400 600')}{font('Sora', 'font-sora-latin.woff2', '600 800')}
+{font('Montserrat', 'font-montserrat.woff2', '500 800')}{font('Montserrat', 'font-montserrat-italic.woff2', '800 900', 'italic')}
 * {{ margin: 0; box-sizing: border-box; }}
-body {{ width: 1200px; height: 630px; overflow: hidden; background: #050506; font-family: Inter; color: #f5f5f7; position: relative; }}
-.bg {{ position: absolute; inset: 0; background: url(data:image/webp;base64,{b64(A / shot)}) center/cover; opacity: .34; }}
-.fade {{ position: absolute; inset: 0; background: linear-gradient(90deg, #050506 0%, rgba(5,5,6,.92) 45%, rgba(5,5,6,.35) 100%),
+body {{ width: 1200px; height: 630px; overflow: hidden; background: #0b0708; font-family: Montserrat; font-weight: 500; color: #f5f5f7; position: relative; }}
+.bg {{ position: absolute; inset: 0; background: url(data:image/webp;base64,{b64(A / shot)}) center/cover; }}
+.fade {{ position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,7,8,.94) 0%, rgba(11,7,8,.72) 55%, rgba(11,7,8,.2) 100%),
   radial-gradient(50% 70% at 12% 30%, rgba(225,29,46,.30), transparent 70%); }}
 .left {{ position: absolute; left: 72px; top: 0; bottom: 0; width: 760px; display: flex; flex-direction: column; justify-content: center; }}
 .top {{ display: flex; align-items: center; gap: 16px; margin-bottom: 26px; }}
 .mark {{ width: 52px; height: 52px; filter: drop-shadow(0 0 16px rgba(225,29,46,.6)); }}
-.eyebrow {{ font: 600 22px Inter; letter-spacing: .16em; text-transform: uppercase; color: #ff6b78; }}
-h1 {{ font: 800 {size}px/1 Sora; letter-spacing: -.04em; }}
+.eyebrow {{ font: 700 24px Montserrat; color: #ff8a93; }}
+h1 {{ font: italic 900 {size}px/.94 Montserrat; letter-spacing: -.04em; text-transform: uppercase; }}
+h1 i {{ color: #ff5d69; }}
 p {{ margin-top: 22px; font-size: 29px; line-height: 1.35; color: #d4d4dc; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }}
-.facts {{ margin-top: 26px; font: 600 22px Inter; color: #f5f5f7; }}
+.facts {{ margin-top: 26px; font: 600 22px Montserrat; color: #f5f5f7; }}
 .facts i {{ font-style: normal; color: #3ddc84; margin-right: 8px; }}
 .url {{ position: absolute; left: 72px; bottom: 40px; font-size: 22px; color: #8b8b98; }}
 .url b {{ color: #c9c9d1; font-weight: 600; }}
 </style></head><body><div class="bg"></div><div class="fade"></div>
 <div class="left"><div class="top"><img class="mark" src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}"><span class="eyebrow">{e(m["cat"])} mod &middot; Evade Client</span></div>
-<h1>{e(m["name"])}</h1><p>{e(m["desc"])}</p><div class="facts"><i>&#10003;</i>{facts}</div></div>
+<h1>{e(m["name"])}<i>.</i></h1><p>{e(m["desc"])}</p><div class="facts"><i>&#10003;</i>{facts}</div></div>
 <div class="url">evadeclient.com/mods/<b>{mod_slug(m["name"])}</b> &middot; Minecraft {' and '.join(mcs)}</div>
 </body></html>"""
 
 
 def card(font, shot, h1a, h1b, text, mcs) -> str:
     return f"""<!doctype html><html><head><style>
-{font('Inter', 'font-inter-latin.woff2', '400 600')}{font('Sora', 'font-sora-latin.woff2', '600 800')}
+{font('Montserrat', 'font-montserrat.woff2', '500 800')}{font('Montserrat', 'font-montserrat-italic.woff2', '800 900', 'italic')}
 * {{ margin: 0; box-sizing: border-box; }}
-body {{ width: 1200px; height: 630px; overflow: hidden; background: #050506; font-family: Inter; color: #f5f5f7; position: relative; }}
-.glow {{ position: absolute; inset: 0; background: radial-gradient(60% 80% at 18% 40%, rgba(225,29,46,.32), transparent 70%),
-  radial-gradient(40% 60% at 85% 70%, rgba(225,29,46,.18), transparent 70%); }}
-.left {{ position: absolute; left: 72px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }}
-.mark {{ width: 64px; height: 64px; margin-bottom: 26px; filter: drop-shadow(0 0 18px rgba(225,29,46,.6)); }}
-h1 {{ font: 800 84px/0.98 Sora; letter-spacing: -.045em; }}
-h1 span {{ color: #ff3b4c; display: block; }}
-p {{ margin-top: 26px; font-size: 27px; line-height: 1.35; color: #c9c9d1; }}
-p b {{ color: #fff; font-weight: 600; }}
-.mc {{ margin-top: 14px; font: 600 20px Inter; color: #ff6b78; letter-spacing: .01em; }}
-.url {{ position: absolute; left: 72px; bottom: 44px; font-size: 22px; color: #8b8b98; }}
-.shot {{ position: absolute; left: 640px; top: 92px; width: 760px; border-radius: 18px; overflow: hidden;
-  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(225,29,46,.18), 0 0 80px -10px rgba(225,29,46,.35); }}
-.shot img {{ display: block; width: 100%; }}
-.chip {{ position: absolute; left: 600px; bottom: 70px; padding: 12px 18px; border-radius: 14px; background: rgba(13,13,16,.92);
-  border: 1px solid rgba(255,255,255,.14); font: 600 20px Inter; box-shadow: 0 20px 40px -10px rgba(0,0,0,.8); }}
-.chip i {{ font-style: normal; color: #3ddc84; margin-right: 8px; }}
-</style></head><body><div class="glow"></div>
-<div class="shot"><img src="data:image/webp;base64,{b64(A / shot)}"></div>
-<div class="chip"><i>&#10003;</i>Free &middot; no account &middot; no cheats</div>
-<div class="left"><img class="mark" src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}">
-<h1>{h1a}<span>{h1b}</span></h1>
-<p>{text}</p><p class="mc">Minecraft {' and '.join(mcs)} &middot; Java Edition</p></div>
-<div class="url">evadeclient.com</div>
+body {{ width: 1200px; height: 630px; overflow: hidden; background: #0b0708; font-family: Montserrat; font-weight: 500; color: #f5eff0; position: relative; }}
+.bg {{ position: absolute; inset: 0; background: url(data:image/webp;base64,{b64(A / shot)}) 50% 42% / cover; }}
+.fade {{ position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,7,8,.86), rgba(11,7,8,.55) 52%, rgba(11,7,8,.05)), linear-gradient(0deg, rgba(11,7,8,.7), transparent 40%); }}
+.left {{ position: absolute; left: 72px; top: 0; bottom: 34px; width: 860px; display: flex; flex-direction: column; justify-content: center; }}
+.top {{ display: flex; align-items: center; gap: 18px; font: 700 30px Montserrat; margin-bottom: 28px; }}
+.top img {{ width: 58px; height: 58px; }}
+h1 {{ font: italic 900 138px/.88 Montserrat; letter-spacing: -.045em; text-transform: uppercase; }}
+h1 i {{ color: #ff5d69; }}
+p {{ margin-top: 30px; font-size: 30px; line-height: 1.35; color: #f0e6e8; max-width: 740px; }}
+p b {{ color: #fff; font-weight: 700; }}
+.foot {{ position: absolute; left: 72px; bottom: 40px; font: 700 23px Montserrat; color: #ded2d4; }}
+</style></head><body><div class="bg"></div><div class="fade"></div>
+<div class="left"><div class="top"><img src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}">Evade Client</div>
+<h1>{h1a}<br>{h1b}<i>.</i></h1>
+<p>{text}</p></div>
+<div class="foot">evadeclient.com &nbsp;&middot;&nbsp; Minecraft {' and '.join(mcs)}</div>
 </body></html>"""
 
 

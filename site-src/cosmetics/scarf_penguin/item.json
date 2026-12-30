@@ -1,0 +1,15 @@
+{
+ "id": "scarf_penguin",
+ "name": "Penguin",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A small round penguin in a red scarf that waddles on the spot and flaps its flippers.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

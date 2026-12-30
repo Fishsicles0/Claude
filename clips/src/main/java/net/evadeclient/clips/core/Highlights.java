@@ -27,7 +27,9 @@ public final class Highlights {
 
     private static final double WINDOW = 0.25;
     /** Marker names that are highlights in themselves. */
-    private static final Pattern EVENT = Pattern.compile("kill|ace|win|victory|multi|double|triple|quadra|penta|clutch", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EVENT = Pattern.compile("\\b(?:kill\\w*|aces?|win(?:s|n\\w*)?|victory|(?:multi|double|triple|quadra|penta|clutch)\\w*)\\b", Pattern.CASE_INSENSITIVE);
+    /** Markers the client names after a player ("Kill Ace", "Popped Winston"): the name says nothing about the moment. */
+    private static final Pattern NAMED = Pattern.compile("^(kill|popped)\\s+\\S.*$", Pattern.CASE_INSENSITIVE);
 
     private Highlights() {}
 
@@ -125,11 +127,17 @@ public final class Highlights {
     }
 
     /** Whether a marker name is a game event that is a highlight in itself (a kill, an ace, a win, a clutch...). */
-    public static boolean isEvent(String label) { return label != null && EVENT.matcher(label).find(); }
+    public static boolean isEvent(String label) { return label != null && EVENT.matcher(withoutName(label)).find(); }
+
+    private static String withoutName(String label) {
+        String l = label.strip();
+        java.util.regex.Matcher m = NAMED.matcher(l);
+        return m.matches() ? m.group(1) : l;
+    }
 
     private static double eventScore(String label) {
-        String l = label.toLowerCase(java.util.Locale.ROOT);
-        if (l.contains("ace") || l.contains("victory") || l.contains("win") || l.contains("penta")) return 130;
+        String l = withoutName(label).toLowerCase(java.util.Locale.ROOT);
+        if (l.matches(".*\\baces?\\b.*") || l.contains("victory") || l.contains("win") || l.contains("penta")) return 130;
         if (l.contains("triple") || l.contains("quadra") || l.contains("multi") || l.contains("clutch")) return 120;
         if (l.contains("double")) return 110;
         return 100;

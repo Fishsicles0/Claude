@@ -92,6 +92,9 @@ public final class LauncherView extends JPanel {
         default void createInstance(String name, String copyFrom) {}
         /** Versions page: play Minecraft {@code mc} (its instance, made first when there's none). */
         default void playVersion(String mc) {}
+        default void signIn() {}
+        default void cancelSignIn() {}
+        default void signOut() {}
         default void rename(Launcher.Instance i, String name) {}
         default void duplicate(Launcher.Instance i) {}
         default void delete(Launcher.Instance i) {}
@@ -157,6 +160,10 @@ public final class LauncherView extends JPanel {
     net.evadeclient.clips.ui.App clips;
     /** The Clips pages, shown inside the Clips section (null until the window exists). */
     javax.swing.JComponent clipsHost;
+    /** Clips is still starting (the window opens first, Clips joins it a moment later). */
+    boolean clipsStarting;
+    /** Opens once the window has been painted for the first time. */
+    final java.util.concurrent.CountDownLatch painted = new java.util.concurrent.CountDownLatch(1);
     /** Which Clips page is open ("library", "record", "editor", "settings"). */
     String clipsPage = "library";
     /** Why Clips isn't available (shown on its page), or null. */
@@ -167,6 +174,10 @@ public final class LauncherView extends JPanel {
 
     // home: player, servers, notices, slides
     String playerName;
+    /** Microsoft sign-in: offered (Microsoft approved Evade's app), done, or waiting for the player in the browser. */
+    boolean signInOffered, signedIn, signingIn;
+    /** The last Play started the game itself, without the Minecraft Launcher. */
+    boolean startedDirectly;
     String playerUuid;
     Image playerFace;
     final Map<String, ServerPing.Status> serverStatus = new HashMap<>();
@@ -301,6 +312,10 @@ public final class LauncherView extends JPanel {
     }
     private final long start = System.currentTimeMillis();
     boolean animating;
+    private int ticks;
+    private boolean wasShowing;
+    /** The Clips pill while its light breathes, else null. */
+    private Rectangle pulsing;
 
     final JTextField searchField, modalField, modalField2, javaField;
     private boolean syncingFields;
@@ -409,12 +424,22 @@ public final class LauncherView extends JPanel {
             }
             boolean busy = play == Play.UPDATING || play == Play.LAUNCHING || selfUpdating() || searching || modState.containsValue("installing");
             TaskbarProgress.sync(this, play == Play.UPDATING ? progress : play == Play.LAUNCHING ? -1 : selfUpdating() ? selfUpdate : Double.NaN, play == Play.ERROR);
-            boolean showing = isShowing();
+            Window top = SwingUtilities.getWindowAncestor(this);
+            boolean showing = isShowing() && !(top instanceof java.awt.Frame f && (f.getExtendedState() & java.awt.Frame.ICONIFIED) != 0);
+            // behind the game (another window has the keyboard and the mouse isn't over this one): what still moves is
+            // redrawn five times a second instead of sixty, and what only decorates stands still
+            boolean away = top != null && !top.isFocused() && mouse == null;
+            ticks++;
+            if (wasShowing && !showing) Obsidian.dropLayers(); // minimised: a game may want the memory
+            wasShowing = showing;
+            if (away && slideFrom < 0) slideAt = System.currentTimeMillis();
             if (showing && page == Page.HOME && !firstRun() && !LauncherTheme.reduceMotion() && System.currentTimeMillis() - slideAt > 8000 && modal == null) nextSlide(1);
             if (LauncherTheme.reduceMotion()) { slideFrom = -1; for (float[] s : scroll.values()) s[1] = s[0]; scrolling = false; }
             boolean fading = slideFrom >= 0 && System.currentTimeMillis() - slideAt < 700;
             if (!fading) slideFrom = -1;
-            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) repaint();
+            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) {
+                if (!away || ticks % 12 == 0) repaint();
+            } else if (showing && !away && pulsing != null && ticks % 3 == 0) repaint(toScreen(pulsing)); // only the light on the Clips pill
         }).start();
     }
 
@@ -604,6 +629,13 @@ public final class LauncherView extends JPanel {
                 popup = new Popup(id, px, Math.max(12, py), pw, items);
             }
             case "play" -> { if (play == Play.IDLE || play == Play.ERROR || play == Play.NO_LAUNCHER) actions.play(); }
+            case "ms-signin" -> actions.signIn();
+            case "ms-cancel" -> actions.cancelSignIn();
+            case "account-menu" -> {
+                Rectangle r = hitMap.get(id);
+                popup = new Popup(id, r.x, r.y - 6 - 3 * 38 - 12, 220, new ArrayList<>(List.of(new String[]{"pop:acc-switch", "Switch account", ""},
+                        new String[]{"pop:acc-manage", "Manage on minecraft.net", ""}, new String[]{"pop:acc-out", "Sign out", ""})));
+            }
             case "play-again" -> actions.openLauncherAgain();
             case "play-done" -> { play = Play.IDLE; skipped = List.of(); }
             case "get-launcher" -> actions.openUrl(Launcher.GET_LAUNCHER);
@@ -749,7 +781,10 @@ public final class LauncherView extends JPanel {
         popup = null;
         if (extras.popup(what)) { repaint(); return; }
         if (tools.popup(what)) { repaint(); return; }
-        if (what.startsWith("sel:")) {
+        if (what.equals("acc-manage")) actions.manageAccount();
+        else if (what.equals("acc-switch")) actions.signIn();
+        else if (what.equals("acc-out")) actions.signOut();
+        else if (what.startsWith("sel:")) {
             for (Launcher.Instance i : instances) if (i.id.equals(what.substring(4))) actions.select(i);
         } else if (what.startsWith("copy:")) {
             Launcher.Instance foc = focused();
@@ -998,6 +1033,7 @@ public final class LauncherView extends JPanel {
         tools.paintDrag(g);
         if (takeover) paintSelfUpdate(g);
         g.dispose();
+        if (painted.getCount() > 0 && !snapshotting) { painted.countDown(); StartTrace.mark("first painting done"); }
     }
 
     /** The toast and the rail's labels go over everything, the embedded Clips pages included. */
@@ -1029,41 +1065,70 @@ public final class LauncherView extends JPanel {
         BufferedImage bgLayer = bgLayers.get(key);
         if (bgLayer == null) {
             if (bgLayers.size() > 3) bgLayers.clear();
-            bgLayer = deviceImage(W, H, scale);
-            Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
-            b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
-            Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
-            // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
-            b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
-            b.fill(win);
-            Shape was = b.getClip();
-            b.clip(win);
-            // the key light: one faint emissive red wash from the top, and a cooler one low on the right
-            Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
-            Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
-            // the rail: a darker, recessed panel (n25) with a fade line on its edge
-            b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
-            b.fillRect(0, 0, RAIL, H);
-            b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
-            b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
-            b.setClip(was);
-            // film grain at device resolution: breaks up the large flat fills
-            if (!LauncherTheme.light()) {
-                Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
-                Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
-                Obsidian.grain(gr, dev, 0.55f);
-                gr.dispose();
-            }
-            // the window's edge: a hairline all round and a specular rim along the top
-            Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
-            Obsidian.rim(b, win, 0.12f);
-            b.dispose();
+            bgLayer = takeAhead(key + "|" + LauncherTheme.look());
+            if (bgLayer == null) bgLayer = background(scale, roundCorners);
             bgLayers.put(key, bgLayer);
         }
         g.drawImage(bgLayer, 0, 0, W, H, null);
+    }
+
+    private static String aheadKey;
+    private static java.util.concurrent.FutureTask<BufferedImage> ahead;
+
+    /** Start-up: draws the backdrop on its own thread while the window is still being put together. */
+    static void drawBackgroundAhead(double scale, boolean round) {
+        var task = new java.util.concurrent.FutureTask<>(() -> background(scale, round));
+        synchronized (LauncherView.class) { aheadKey = scale + "|" + round + "|" + LauncherTheme.look(); ahead = task; }
+        Thread t = new Thread(task, "backdrop");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** The backdrop drawn ahead, once, if it's the one that's needed; null: draw it now. */
+    private static BufferedImage takeAhead(String key) {
+        java.util.concurrent.FutureTask<BufferedImage> f;
+        synchronized (LauncherView.class) {
+            f = key.equals(aheadKey) ? ahead : null;
+            ahead = null;
+            aheadKey = null;
+        }
+        try { return f == null ? null : f.get(); } catch (Exception e) { return null; }
+    }
+
+    private static BufferedImage background(double scale, boolean roundCorners) {
+        BufferedImage bgLayer = deviceImage(W, H, scale);
+        Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
+        b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
+        Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
+        // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
+        b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
+        b.fill(win);
+        Shape was = b.getClip();
+        b.clip(win);
+        // the key light: one faint emissive red wash from the top, and a cooler one low on the right
+        Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
+        Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
+        // the rail: a darker, recessed panel (n25) with a fade line on its edge
+        b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
+        b.fillRect(0, 0, RAIL, H);
+        b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
+        b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
+        b.setClip(was);
+        // film grain at device resolution: breaks up the large flat fills
+        if (!LauncherTheme.light()) {
+            Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
+            Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
+            Obsidian.grain(gr, dev, 0.55f);
+            gr.dispose();
+        }
+        // the window's edge: a hairline all round and a specular rim along the top
+        Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
+        Obsidian.rim(b, win, 0.12f);
+        b.dispose();
+        return bgLayer;
     }
 
     private static BufferedImage deviceImage(int w, int h, double scale) {
@@ -1226,7 +1291,9 @@ public final class LauncherView extends JPanel {
         // Clips status pill: what instant replay is doing right now (opens Clips)
         String text;
         Color dot;
+        boolean breathing = false;
         if (clipsBlocked) { text = "Clips needs attention"; dot = AMBER; }
+        else if (clipsStarting) { text = "Clips is starting"; dot = FAINT; }
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
         else {
             var st = clips.status;
@@ -1236,7 +1303,7 @@ public final class LauncherView extends JPanel {
             text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Clips is on"
                     : clips.settings.replayEnabled ? "Clips starts with Minecraft" : "Clips is off";
             dot = rec ? RED_HI : live ? OK : FAINT;
-            if (rec || live) animating = true;
+            breathing = rec || live;
         }
         g.setFont(inter.deriveFont(12.5f));
         int pw = g.getFontMetrics().stringWidth(text) + 40, px = bx - 12 - pw;
@@ -1249,6 +1316,7 @@ public final class LauncherView extends JPanel {
         g.setColor(mix(DIM, TEXT, t));
         g.drawString(text, px + 32, 46);
         hit("status-pill", new Rectangle(px, 22, pw, 40));
+        pulsing = breathing && !snapshotting ? new Rectangle(px, 22, pw, 40) : null;
         topRightStart = px;
     }
 
@@ -1422,7 +1490,7 @@ public final class LauncherView extends JPanel {
     private void paintHeroCard(Graphics2D g, Launcher.Instance sel, int x, int y, int w, int h) {
         int r = Obsidian.R_LG;
         // e1: the hero floats over the page (wide ambient shadow, tight contact one)
-        Obsidian.elevate(g, x, y, w, h, r, Obsidian.E1, 0);
+        Obsidian.layer(g, "hero", x, y, w, h, 160, b -> Obsidian.elevate(b, x, y, w, h, r, Obsidian.E1, 0));
         // the graded artwork, cross-fading from the previous picture (each picture's graded layer is cached; the
         // grade is the same for both, so fading the layers equals grading the fade)
         long age = System.currentTimeMillis() - slideAt;
@@ -1696,10 +1764,14 @@ public final class LauncherView extends JPanel {
         center(g, ellipsizeEnd(g, playerName != null ? playerName : "Not signed in", w - 40), x, (int) floor + 12, w, 30);
         g.setFont(inter.deriveFont(12f));
         g.setColor(playerName != null ? DIM : FAINT);
-        center(g, playerName != null ? "Minecraft account" : "Sign in once in the Minecraft Launcher", x, (int) floor + 40, w, 18);
+        center(g, signingIn ? "Finish signing in in your browser" : playerName != null ? "Minecraft account" : signInOffered ? "Sign in to start Minecraft from here" : "Sign in once in the Minecraft Launcher", x, (int) floor + 40, w, 18);
         int ix = x + 20, iw = w - 40, ry = y + h - 20 - 44 - 10 - 44;
-        if (playerName != null) {
-            ghostButton(g, "manage-account", ix, ry, iw - 54, 44, "Manage account", false, "gear");
+        if (signingIn || signInOffered && !signedIn) {
+            if (signingIn) ghostButton(g, "ms-cancel", ix, ry, iw, 44, "Cancel sign-in", false);
+            else ghostButton(g, "ms-signin", ix, ry, iw, 44, "Sign in with Microsoft", false, "user-plus");
+            ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
+        } else if (playerName != null) {
+            ghostButton(g, signedIn ? "account-menu" : "manage-account", ix, ry, iw - 54, 44, "Manage account", false, "gear");
             iconSquare(g, "friends-add", ix + iw - 44, ry, 44, "user-plus");
             ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
         } else {
@@ -2028,7 +2100,11 @@ public final class LauncherView extends JPanel {
             Shape was = g.getClip();
             g.clip(box);
             g.clipRect(cx, top, cw, ih);
-            if (img != null) cover(g, img, cx, top, cw, ih, 0.5);
+            Image pic = img;
+            if (img != null) Obsidian.layer(g, java.util.Arrays.asList("news", img), cx, top, cw, ih, 0, b -> {
+                b.clipRect(cx, top, cw, ih);
+                cover(b, pic, cx, top, cw, ih, 0.5);
+            });
             g.setColor(new Color(9, 10, 13, Math.round(70 - 40 * t)));
             g.fillRect(cx, top, cw, ih);
             g.setClip(was);
@@ -2321,7 +2397,7 @@ public final class LauncherView extends JPanel {
             icon(g, "clip", box.x + box.width / 2, box.y + box.height / 2 - 52, 26, DIM);
             g.setFont(interBold.deriveFont(17f));
             g.setColor(TEXT);
-            center(g, clipsBlocked ? "Clips will open here" : clips == null ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
+            center(g, clipsBlocked ? "Clips will open here" : clips == null && !clipsStarting ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
             g.setFont(inter.deriveFont(13f));
             g.setColor(DIM);
             int ly = box.y + box.height / 2 + 34;
@@ -2414,7 +2490,7 @@ public final class LauncherView extends JPanel {
         g.drawString(ellipsizeEnd(g, stats, lw - cancelW), x, by + 30);
         g.setFont(inter.deriveFont(11.5f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, launching ? "It opens with this instance's profile already picked."
+        g.drawString(ellipsizeEnd(g, launching ? signedIn ? "Minecraft starts by itself in a moment." : "It opens with this instance's profile already picked."
                 : "Every file is checked first. Your worlds stay untouched.", lw), x, y + h - 28);
     }
 
@@ -2571,13 +2647,13 @@ public final class LauncherView extends JPanel {
         g.setStroke(new BasicStroke(1f));
         g.setFont(interBold.deriveFont(26f));
         g.setColor(TEXT);
-        g.drawString("Press Play in the Minecraft Launcher", x + 70, y + 58);
+        g.drawString(startedDirectly ? "Minecraft is starting" : "Press Play in the Minecraft Launcher", x + 70, y + 58);
         g.setFont(inter.deriveFont(13f));
         g.setColor(DIM);
-        g.drawString("“" + profileOf(playName) + "” is selected there. Sign in once if it asks.", x + 70, y + 82);
+        g.drawString(startedDirectly ? "Its window opens in a moment." : "“" + profileOf(playName) + "” is selected there. Sign in once if it asks.", x + 70, y + 82);
 
         // Short enough for the half-width cards at the launcher's smallest size (they were cut off with "...").
-        String[] steps = {"Press Play there", "Right Shift: Evade menu"};
+        String[] steps = {startedDirectly ? "Wait for its window" : "Press Play there", "Right Shift: Evade menu"};
         int sy = y + 108;
         for (int i = 0; i < steps.length; i++) {
             int sx = x + i * ((w - 240) / 2 + 6);
@@ -2594,14 +2670,14 @@ public final class LauncherView extends JPanel {
         if (!skipped.isEmpty()) {
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(AMBER);
-            String s = skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
+            String s = skipped.get(0).startsWith("The update couldn't") ? skipped.get(0) : skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
             g.drawString(ellipsizeEnd(g, s, w - 250), x, y + h - 28);
-        } else {
+        } else if (!startedDirectly) {
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(FAINT);
             g.drawString("If the Minecraft Launcher was already open, pick “" + profileOf(playName) + "” from the list next to Play.", x, y + h - 28);
         }
-        ghostButton(g, "play-again", x + w - 220, y + h - 96, 220, 36, "Open the launcher again", false);
+        if (!startedDirectly) ghostButton(g, "play-again", x + w - 220, y + h - 96, 220, 36, "Open the launcher again", false);
         textLink(g, "play-done", "Done", x + w - 110, y + h - 44, 0);
     }
 
@@ -2991,6 +3067,11 @@ public final class LauncherView extends JPanel {
                 {"inst-lights", "Dynamic lights", "Held torches light up the area"}};
         boolean packs = release == null || !release.packFeatures().isEmpty(), lights = release == null || release.dynamicLights() != null;
         boolean[] val = {i.perf, i.shaders, i.voice, i.packs, i.lights}, av = {perf, sh, voice, packs, lights};
+        if (!i.full()) {
+            rows = new String[0][];
+            rowLabel(g, ix, ry, rh, "Mods", "Evade is the only mod Minecraft " + i.mc + " needs: its FPS and PvP features are built in", false, iw);
+            ry += rh;
+        }
         // Rows tighten on small windows so the note and the buttons below stay clear (the last row is Optional extras).
         int oh = Math.max(40, Math.min(rh - 8, (y + h - 28 - 40 - 34 - ry) / (rows.length + 1)));
         for (int k = 0; k < rows.length; k++) {
@@ -3001,8 +3082,8 @@ public final class LauncherView extends JPanel {
             if (k == 1 && av[k]) tools.shaderPacks.paintRowButton(g, i, ix, ry, oh, iw); // the Shader packs chooser
             ry += oh;
         }
-        tools.paintExtrasRow(g, i, ix, ry, oh, iw);
-        ry += oh - 6;
+        if (i.full()) { tools.paintExtrasRow(g, i, ix, ry, oh, iw); ry += oh; }
+        ry -= 6;
         note(g, i.dirty ? "Changed: applied the next time you press Play with this instance." : "Changes apply the next time you press Play.", ix, ry + 26, iw, i.dirty);
 
         int by = y + h - 28 - 40, bw = (iw - 4 * 10) / 5;
@@ -3379,6 +3460,7 @@ public final class LauncherView extends JPanel {
                 {"Evade Client", mark, in != null ? in.evadeVersion() : "—", release != null ? release.evadeVersion() : "…"},
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
+        if (sel != null && !sel.full()) rows = java.util.Arrays.copyOf(rows, 2); // no Fabric API on 1.8.9
         // Sodium too (the mod players ask about most): the build in this instance and the one Evade was tested with.
         Object[] sodium = sodiumRow(sel);
         if (sodium != null) {

@@ -4,7 +4,7 @@ import net.evadeclient.util.Theme;
 
 /**
  * Evade's motion core: a damped spring for values that chase a moving target (highlights, scroll, sliders) and the
- * two cubic easing curves used for timed transitions. Frame-rate independent: springs integrate in fixed substeps,
+ * cubic easing curves used for timed transitions. Frame-rate independent: springs integrate in fixed substeps,
  * so they behave the same at 30 and 300 fps.
  */
 public final class Motion {
@@ -90,9 +90,12 @@ public final class Motion {
 
     // ------------------------------------------------------------------ motion tokens (GUI 3.0, spec 5.1)
 
-    /** Durations in milliseconds: keyboard focus moves, press and hover, tooltips and toggles, page changes and
-     *  dropdowns, windows and modals, and the title / splash hero. Exits run at 0.75x the entrance. */
-    public static final int DUR_INSTANT = 0, DUR_FAST = 90, DUR_QUICK = 150, DUR_BASE = 220, DUR_SLOW = 320, DUR_HERO = 600;
+    /**
+     * Durations in milliseconds, shared with the website: hover, press and exits (140), switches and tooltips (160),
+     * page changes, drawers and dropdowns (220), windows and dialogs (240). Everything a player waits on stays inside
+     * 140 to 240. {@link #DUR_HERO} is only the title and splash intro, which nobody has to wait for.
+     */
+    public static final int DUR_INSTANT = 0, DUR_FAST = 140, DUR_QUICK = 160, DUR_BASE = 220, DUR_SLOW = 240, DUR_HERO = 600;
     /** Longest transition under Reduced motion: every change becomes an opacity crossfade of at most this. */
     public static final int DUR_REDUCED_MAX = 120;
 
@@ -102,9 +105,9 @@ public final class Motion {
     /** Hover, highlight and knobs (no overshoot). */
     public static final SpringToken SNAPPY = new SpringToken(30f, 1f);
     /** Scroll, indicator glides, the sidebar highlight. */
-    public static final SpringToken SMOOTH = new SpringToken(20f, 0.95f);
+    public static final SpringToken SMOOTH = new SpringToken(27f, 0.95f);
     /** Wardrobe and emotes only: a small overshoot. */
-    public static final SpringToken PLAYFUL = new SpringToken(22f, 0.72f);
+    public static final SpringToken PLAYFUL = new SpringToken(26f, 0.72f);
     /** What every spring becomes under Reduced motion: fast and critically damped. */
     public static final SpringToken REDUCED = new SpringToken(40f, 1f);
 
@@ -151,13 +154,18 @@ public final class Motion {
         };
     }
 
-    /** ease.standard: cubic-bezier(0.2, 0, 0, 1), for entrances and changes. */
+    /** ease.standard: easeOutExpo, cubic-bezier(0.16, 1, 0.3, 1), for entrances and changes. Clamps {@code t}. */
     public static float standard(float t) { return STANDARD.at(t); }
+
+    /** easeOutBack, cubic-bezier(0.34, 1.56, 0.64, 1): passes the end by a few percent and settles. For the switch
+     *  knob and a window opening only; under Reduced motion it is {@link #standard}. */
+    public static float outBack(float t) { return decorative() ? BACK.at(t) : STANDARD.at(t); }
 
     /** ease.exit: cubic-bezier(0.4, 0, 1, 1), for exits. */
     public static float exit(float t) { return EXIT.at(t); }
 
-    private static final Bezier STANDARD = new Bezier(0.2f, 0f, 0f, 1f), EXIT = new Bezier(0.4f, 0f, 1f, 1f);
+    private static final Bezier STANDARD = new Bezier(0.16f, 1f, 0.3f, 1f), EXIT = new Bezier(0.4f, 0f, 1f, 1f),
+            BACK = new Bezier(0.34f, 1.56f, 0.64f, 1f);
 
     /** A CSS-style cubic-bezier(x1, y1, x2, y2) timing curve, evaluated through a 64-sample lookup table. */
     public static final class Bezier {

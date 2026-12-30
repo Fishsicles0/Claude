@@ -33,9 +33,28 @@ import java.util.Locale;
  * (that would deadlock). Inside those lambdas, modules and settings are changed directly.
  */
 public class EvadeClientGameTest implements FabricClientGameTest {
+    /** True once the run is past ReliabilityV25Test, for {@code -Devade.half=1|2}. */
+    private static boolean secondHalf;
+    private static final java.util.Set<String> ASKED = new java.util.HashSet<>();
+
+    /**
+     * {@code -Devade.suites=MenuV3Test,testHud}: only these parts of the full run, so it can be split over several games
+     * or picked up where it stopped. {@code -Devade.half=1} or {@code 2}: the first or second half of it.
+     */
+    private static boolean want(String part) {
+        ASKED.add(part);
+        String half = System.getProperty("evade.half");
+        if (half != null) return half.equals("2") == secondHalf;
+        String only = System.getProperty("evade.suites");
+        return only == null || java.util.List.of(only.split(",")).contains(part);
+    }
+
     @Override
     public void runTest(ClientGameTestContext ctx) {
         runAll(ctx);
+        if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass
+            for (String name : System.getProperty("evade.suites").split(","))
+                check(ASKED.contains(name), "The suite " + name + " exists");
         SoftChecks.finish();
     }
 
@@ -111,6 +130,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
+        if (Boolean.getBoolean("evade.flightonly")) { // flight over real terrain: stutter and memory (its own world)
+            FlightTest.run(ctx);
+            return;
+        }
+        if (Boolean.getBoolean("evade.workskiponly")) { // skipped work must not change the picture (its own world)
+            WorkSkipTest.run(ctx);
+            return;
+        }
         if (Boolean.getBoolean("evade.polishonly")) { // the small-details polish pass only
             try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
                 sp.getClientWorld().waitForChunksRender();
@@ -130,12 +157,13 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 PcFixesTest.run(ctx, sp);
             }
             PcFixesTest.afterWorld(ctx);
+        WorkSkipTest.run(ctx);
             disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
             return;
         }
-        if (!Boolean.getBoolean("evade.fpsonly")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
+        if (!Boolean.getBoolean("evade.fpsonly") && !Boolean.getBoolean("evade.designonly") && want("start")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
 
         // Switched on before any world exists: the enable hooks must wait for the world (checked once in it).
         boolean[] beforeWorld = ctx.computeOnClient(c -> {
@@ -184,6 +212,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 return;
             }
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
+            if (Boolean.getBoolean("evade.designonly")) { DesignTest.run(ctx, sp); return; } // only the menu and HUD redesign (with shots)
             if (Boolean.getBoolean("evade.fastercraftonly")) { FasterCraftTest.run(ctx, sp); return; } // only Faster Craft (with shots)
             if (Boolean.getBoolean("evade.newmodsonly")) { NewModsTest.run(ctx, sp); return; } // only the Dec 2026 new mods (with shots)
             if (Boolean.getBoolean("evade.dec30only")) { AuditDec30Test.run(ctx, sp); return; } // the Dec 30 audit and Target HUD
@@ -194,94 +223,99 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 return;
             }
             if (Boolean.getBoolean("evade.schemonly")) { SchematicsTest.run(ctx, sp); return; } // only Schematics (with shots)
-            if (!Boolean.getBoolean("evade.secondhalf")) { // -Devade.secondhalf=true: only from the cosmetics on
-            MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
-            GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
-            testCore(ctx, sp);
-            testQualityOfLife(ctx, sp);
-            testQolHud(ctx, sp);
-            testItemHuds(ctx, sp);
-            testHudCost(ctx, sp); // early, before anything triggers a chunk rebuild that would skew the timing
-            testWorldAtmosphere(ctx, sp);
-            testCameraAndView(ctx, sp);
-            testVisualBatch(ctx, sp);
-            testRenderBatch(ctx, sp);
-            testWaypoints(ctx);
-            testPerformance(ctx, sp);
-            testFpsAndServerRules(ctx, sp);
-            testRenderScale(ctx, sp);
-            testFullbrightOnScreen(ctx, sp);
-            testServerApi(ctx, sp);
-            SocialTest.run(ctx, sp);
-            GuiKitTest.run(ctx, sp);
-            SchematicsTest.run(ctx, sp);
-            ModCompatTest.run(ctx, sp);
-            TechQolTest.run(ctx, sp);
-            NewModsTest.run(ctx, sp);
-            FasterCraftTest.run(ctx, sp);
-            ReviewFixesV27Test.run(ctx, sp);
-            ModFileSafetyTest.run(ctx, sp);
-            EvadeShadersTest.run(ctx, sp);
-            EvadeShadersLaptopTest.run(ctx, sp);
-            FpsPassTest.run(ctx, sp);
-            AllContentTest.run(ctx, sp);
-            GraphicsUpgradesTest.run(ctx, sp);
-            MenuUpgradesTest.run(ctx, sp);
-            HudUpgradesTest.run(ctx, sp);
-            SocialUpgradesTest.run(ctx, sp);
-            LauncherBridgeTest.run(ctx, sp);
-            VisualsV24Test.run(ctx, sp);
-            MapsTest.run(ctx, sp);
-            AddonAndShotsTest.run(ctx, sp);
-            SocialV25Test.run(ctx, sp);
-            SkinLibraryTest.run(ctx, sp);
-            CloudSyncTest.run(ctx);
-            CloudSyncTest.profileGameSettings(ctx);
-            CloudSyncTest.minimalMode(ctx);
-            CloudSyncTest.otherCapes(ctx);
-            FeaturesV25Test.run(ctx, sp);
-            AutoClickerTest.run(ctx, sp);
-            PvpPackTest.run(ctx, sp);
-            PerfV25Test.run(ctx, sp);
-            ReliabilityV25Test.run(ctx, sp);
-            }
-            CosmeticsTest.run(ctx, sp);
-            CosmeticsFreeTest.run(ctx, sp);
-            CosmeticsQualityTest.run(ctx, sp);
-            CapeOrientationTest.run(ctx, sp);
-            PetsTest.run(ctx, sp);
-            EmoteExtrasTest.run(ctx, sp);
-            TextHotkeysTest.run(ctx, sp);
-            SettingsFixesTest.run(ctx, sp);
-            PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
-            AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
-            PolishTest.run(ctx, sp); // the small-details polish pass
-            BestTest.run(ctx, sp); // the "best client in every category" rounds
-            AuditDec30Test.run(ctx, sp); // loadout codes and the Dec 30 audit's fixes
-            FuzzTest.run(ctx, sp); // nonsense settings and a monkey on every screen
+            if (want("MenuV3Test")) MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
+            if (want("GuiPlusTest")) GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
+            if (want("testCore")) testCore(ctx, sp);
+            if (want("testQualityOfLife")) testQualityOfLife(ctx, sp);
+            if (want("testQolHud")) testQolHud(ctx, sp);
+            if (want("testItemHuds")) testItemHuds(ctx, sp);
+            if (want("testHudCost")) testHudCost(ctx, sp); // early, before anything triggers a chunk rebuild that would skew the timing
+            if (want("testWorldAtmosphere")) testWorldAtmosphere(ctx, sp);
+            if (want("testCameraAndView")) testCameraAndView(ctx, sp);
+            if (want("testVisualBatch")) testVisualBatch(ctx, sp);
+            if (want("testRenderBatch")) testRenderBatch(ctx, sp);
+            if (want("testWaypoints")) testWaypoints(ctx);
+            if (want("testPerformance")) testPerformance(ctx, sp);
+            if (want("testFpsAndServerRules")) testFpsAndServerRules(ctx, sp);
+            if (want("testRenderScale")) testRenderScale(ctx, sp);
+            if (want("testFullbrightOnScreen")) testFullbrightOnScreen(ctx, sp);
+            if (want("testServerApi")) testServerApi(ctx, sp);
+            if (want("SocialTest")) SocialTest.run(ctx, sp);
+            if (want("GuiKitTest")) GuiKitTest.run(ctx, sp);
+            if (want("SchematicsTest")) SchematicsTest.run(ctx, sp);
+            if (want("ModCompatTest")) ModCompatTest.run(ctx, sp);
+            if (want("TechQolTest")) TechQolTest.run(ctx, sp);
+            if (want("NewModsTest")) NewModsTest.run(ctx, sp);
+            if (want("FasterCraftTest")) FasterCraftTest.run(ctx, sp);
+            if (want("ReviewFixesV27Test")) ReviewFixesV27Test.run(ctx, sp);
+            if (want("ModFileSafetyTest")) ModFileSafetyTest.run(ctx, sp);
+            if (want("EvadeShadersTest")) EvadeShadersTest.run(ctx, sp);
+            if (want("EvadeShadersLaptopTest")) EvadeShadersLaptopTest.run(ctx, sp);
+            if (want("FpsPassTest")) FpsPassTest.run(ctx, sp);
+            if (want("AllContentTest")) AllContentTest.run(ctx, sp);
+            if (want("GraphicsUpgradesTest")) GraphicsUpgradesTest.run(ctx, sp);
+            if (want("MenuUpgradesTest")) MenuUpgradesTest.run(ctx, sp);
+            if (want("HudUpgradesTest")) HudUpgradesTest.run(ctx, sp);
+            if (want("SocialUpgradesTest")) SocialUpgradesTest.run(ctx, sp);
+            if (want("LauncherBridgeTest")) LauncherBridgeTest.run(ctx, sp);
+            if (want("VisualsV24Test")) VisualsV24Test.run(ctx, sp);
+            if (want("MapsTest")) MapsTest.run(ctx, sp);
+            if (want("AddonAndShotsTest")) AddonAndShotsTest.run(ctx, sp);
+            if (want("SocialV25Test")) SocialV25Test.run(ctx, sp);
+            if (want("SkinLibraryTest")) SkinLibraryTest.run(ctx, sp);
+            if (want("CloudSyncTest")) CloudSyncTest.run(ctx);
+            if (want("profileGameSettings")) CloudSyncTest.profileGameSettings(ctx);
+            if (want("minimalMode")) CloudSyncTest.minimalMode(ctx);
+            if (want("otherCapes")) CloudSyncTest.otherCapes(ctx);
+            if (want("FeaturesV25Test")) FeaturesV25Test.run(ctx, sp);
+            if (want("AutoClickerTest")) AutoClickerTest.run(ctx, sp);
+            if (want("PvpPackTest")) PvpPackTest.run(ctx, sp);
+            if (want("PerfV25Test")) PerfV25Test.run(ctx, sp);
+            if (want("ReliabilityV25Test")) ReliabilityV25Test.run(ctx, sp);
+            secondHalf = true;
+            if (want("CosmeticsTest")) CosmeticsTest.run(ctx, sp);
+            if (want("CosmeticsFreeTest")) CosmeticsFreeTest.run(ctx, sp);
+            if (want("CosmeticsQualityTest")) CosmeticsQualityTest.run(ctx, sp);
+            if (want("CapeOrientationTest")) CapeOrientationTest.run(ctx, sp);
+            if (want("PetsTest")) PetsTest.run(ctx, sp);
+            if (want("EmoteExtrasTest")) EmoteExtrasTest.run(ctx, sp);
+            if (want("TextHotkeysTest")) TextHotkeysTest.run(ctx, sp);
+            if (want("SettingsFixesTest")) SettingsFixesTest.run(ctx, sp);
+            if (want("PcFixesTest")) PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
+            if (want("AuditTest")) AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
+            if (want("PolishTest")) PolishTest.run(ctx, sp); // the small-details polish pass
+            if (want("BestTest")) BestTest.run(ctx, sp); // the "best client in every category" rounds
+            if (want("AuditDec30Test")) AuditDec30Test.run(ctx, sp); // loadout codes and the Dec 30 audit's fixes
+            if (want("FuzzTest")) FuzzTest.run(ctx, sp); // nonsense settings and a monkey on every screen
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
-            testPhase1(ctx, sp);
-            testFrameTime(ctx);
-            testClips(ctx, sp);
-            testVoice(ctx);
-            testMiscModules(ctx);
-            testChatAndAlerts(ctx, sp);
-            testHud(ctx, sp);
-            testArmorAndCooldowns(ctx, sp);
-            testModuleList(ctx);
-            testHudLayout(ctx);
-            testMenu(ctx, sp);
-            testProfiles(ctx);
-            testIcons(ctx, sp);
-            testCustomization(ctx);
-            testConfigRobustness(ctx);
+            if (want("testPhase1")) testPhase1(ctx, sp);
+            if (want("testFrameTime")) testFrameTime(ctx);
+            if (want("testClips")) testClips(ctx, sp);
+            if (want("testVoice")) testVoice(ctx);
+            if (want("testMiscModules")) testMiscModules(ctx);
+            if (want("testChatAndAlerts")) testChatAndAlerts(ctx, sp);
+            if (want("testHud")) testHud(ctx, sp);
+            if (want("testArmorAndCooldowns")) testArmorAndCooldowns(ctx, sp);
+            if (want("testModuleList")) testModuleList(ctx);
+            if (want("testHudLayout")) testHudLayout(ctx);
+            if (want("testMenu")) testMenu(ctx, sp);
+            if (want("testProfiles")) testProfiles(ctx);
+            if (want("testIcons")) testIcons(ctx, sp);
+            if (want("testCustomization")) testCustomization(ctx);
+            if (want("testConfigRobustness")) testConfigRobustness(ctx);
+            if (want("DesignTest")) DesignTest.run(ctx, sp); // the menu and HUD redesign
 
             List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
             check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
         }
         PcFixesTest.afterWorld(ctx);
-        ReplayTest.run(ctx);
-        SchematicsTest.serverPasteMultiplayer(ctx);
+        if (want("ReplayTest")) ReplayTest.run(ctx);
+        if (want("SchematicsTest")) SchematicsTest.serverPasteMultiplayer(ctx);
+        if (System.getProperty("evade.suites") != null) { // a part of the run may end anywhere: finish on the game's title screen
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+        }
     }
 
     // ---- helpers (test thread only) -------------------------------------------------------------------
@@ -1000,6 +1034,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.waitTicks(5);
         boolean graded = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
         String gradeState = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).debugState());
+        ctx.runOnClient(c -> net.evadeclient.util.Notifications.clear()); // a toast keeps its colours, so none may cover the sample
+        ctx.waitTicks(2);
         java.nio.file.Path greyShot = ctx.takeScreenshot("evade-color-grading-grey");
         int colourful = 0, sampled = 0;
         try {
@@ -2565,8 +2601,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String why = net.evadeclient.util.BenchmarkAll.whyNotFaster(picks, pick);
         check(st.spikes() == 2 && st.inGc() == 1 && st.describe().contains("50%") && "Quality".equals(pick) && why.contains("Balanced is only 4%"),
                 "Benchmark: slow frames are split into memory clean-up and other, and the pick explains a slightly faster mode (" + st + ", " + why + ")");
+        // Slow frames 2 (server), 4 (memory), 6 and 7 (drawing); the display wait is always 5 ms, so it is nobody's cause.
+        var named = net.evadeclient.util.Benchmark.stutter(new float[]{10, 10, 30, 10, 40, 10, 40, 50, 10, 10, 10},
+                new boolean[]{false, false, false, false, true, false, false, false, false, false, false},
+                new float[][]{{0, 0, 20, 0, 0, 0, 0, 5, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5}}, 30, 12);
+        check(java.util.Arrays.equals(named.causes(), new int[]{1, 0, 0, 2, 1}) && named.describe().contains("drawing the world §e50%")
+                && named.toString().contains("new chunks and server updates 25%"), "Benchmark: each slow frame is put down to what took so long (" + named + ")");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.start(5)), "Benchmark starts in a world");
         ctx.waitTicks(160);
+        var live = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.lastStutter());
+        check(live != null && live.causes() != null, "Benchmark: the parts of each frame are timed during a run (" + live + ")");
         var res = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.last());
         check(res != null && res.avgFps() > 0 && res.frames() > 10, "Benchmark finishes and reports " + (res == null ? "nothing" : Math.round(res.avgFps()) + " FPS"));
 
@@ -3259,6 +3303,13 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         check(problems.endsWith(": "), "Default HUD layout fits a small screen without overlaps (" + problems + ")");
     }
 
+    /** Puts the pointer on a menu control where it was really drawn. */
+    private static void point(ClientGameTestContext ctx, String id) {
+        double[] at = DesignTest.centre(ctx, id);
+        check(at != null, "Menu: " + id + " is on screen");
+        if (at != null) ctx.getInput().setCursorPos(at[0] * 2, at[1] * 2);
+    }
+
     // ---- menu ---------------------------------------------------------------------------------------------------
 
     private void testMenu(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -3276,10 +3327,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.waitTicks(10);
         clearToasts(ctx);
         ctx.takeScreenshot("evade-menu");
-        // Click the first row (NoFog) in the default List style and check it toggles. First row ~y 144 GUI.
+        // Click No Fog in the list and check it toggles.
+        ctx.runOnClient(c -> setMode(EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class), "GUI Style", "List"));
+        ctx.waitTicks(5);
         boolean before = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
-        ctx.getInput().setCursorPos(400 * 2, 140 * 2);
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        DesignTest.click(ctx, "row:No Fog");
         ctx.waitTicks(5);
         boolean after = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
         check(before != after, "Clicking a mod row in the menu toggles it");
@@ -3297,15 +3349,13 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         check(found.contains("Zoom") && found.size() < full && cleared == full && stillOpen,
                 "Menu search finds Zoom (" + found.size() + " of " + full + " mods) and Escape clears it (" + cleared + ")");
         // A search on another page looks through every category: on the HUD page, "zoom" still finds Zoom.
-        ctx.getInput().setCursorPos(132 * 2, 232 * 2); // sidebar: HUD
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        DesignTest.click(ctx, "nav:HUD");
         ctx.waitTicks(3);
         ctx.getInput().typeChars("zoom");
         ctx.waitTicks(3);
         List<String> hudSearch = visibleNames(ctx);
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
-        ctx.getInput().setCursorPos(132 * 2, 76 * 2); // sidebar: All mods
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        DesignTest.click(ctx, "nav:All");
         ctx.waitTicks(3);
         check(hudSearch.contains("Zoom"), "Menu search on the HUD page searches every category (" + hudSearch + ")");
 
@@ -3334,10 +3384,9 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             clearToasts(ctx);
             ctx.takeScreenshot("evade-gui-" + st.toLowerCase(Locale.ROOT));
         }
-        // In Cards style, click the first card's centre and confirm it toggles (3 columns of 190 x 58 from (266, 119)).
+        // In Cards style, click a card and confirm it toggles.
         boolean b1 = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
-        ctx.getInput().setCursorPos(361 * 2, 148 * 2);
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        DesignTest.click(ctx, "row:No Fog");
         ctx.waitTicks(5);
         boolean a1 = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
         check(b1 != a1, "Clicking a card in the Cards GUI style toggles a mod");
@@ -3346,28 +3395,20 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.setScreen(EvadeMenu::new);
         ctx.waitTicks(6);
         boolean b2 = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
-        ctx.getInput().setCursorPos(300 * 2, 125 * 2);
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        DesignTest.click(ctx, "row:No Fog");
         ctx.waitTicks(5);
         boolean a2 = ctx.computeOnClient(c -> EvadeClient.modules.get(NoFog.class).isEnabled());
         check(b2 != a2, "Clicking a row in the Compact GUI style toggles a mod");
         testThemesAndClips(ctx, sp, cs);
 
-        // The All / Enabled filter: switch to Enabled, confirm only enabled show.
         ctx.runOnClient(c -> setMode(cs, "GUI Style", "List"));
         ctx.setScreen(EvadeMenu::new);
         ctx.waitTicks(6);
-        // The All / Enabled filter sits under the page title (x ~246..330, y ~66..88 GUI).
         int enBefore = visibleRowCount(ctx);
-        ctx.getInput().setCursorPos(300 * 2, 77 * 2);
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-        ctx.waitTicks(5);
+        DesignTest.click(ctx, "nav:HUD");
         int enAfter = visibleRowCount(ctx);
-        check(enAfter < enBefore && enAfter > 0, "All/Enabled filter narrows the list (" + enBefore + " -> " + enAfter + ")");
-        ctx.getInput().setCursorPos(260 * 2, 77 * 2); // back to All
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-        ctx.waitTicks(3);
-
+        check(enAfter < enBefore && enAfter > 0, "A category tab narrows the list (" + enBefore + " -> " + enAfter + ")");
+        DesignTest.click(ctx, "nav:All");
         testMenuFade(ctx);
 
         // Auto GUI scale at common sizes (the scale most players use).
@@ -3681,11 +3722,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
             // Sidebar: the highlight glides down to HUD while the list fades and rises in, then back up to All Mods.
-            in.setCursorPos(264, 464);
+            point(ctx, "nav:HUD");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
-            in.setCursorPos(264, 152);
+            point(ctx, "nav:All");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
@@ -3693,25 +3734,34 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.setCursorPos(800, 280);
             in.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             for (int i = 0; i < 16; i++) frame.run();
-            in.setCursorPos(504, 76);
+            point(ctx, "back");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 16; i++) frame.run();
             check(ctx.computeOnClient(c -> c.screen instanceof EvadeMenu),
                     "Sidebar clicks and a mod page's Back keep the menu open (page fade-through, sliding highlight)");
             // Settings page: hover and press the Menu Key box (it dips and rebounds), let it pulse, then Escape.
-            in.setCursorPos(264, 676);
+            point(ctx, "nav:Settings");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-            for (int i = 0; i < 6; i++) frame.run();
-            in.setCursorPos(1680, 258);
+            for (int i = 0; i < 12; i++) frame.run();
+            point(ctx, "half#0"); // Settings; the page opens on whichever half was used last
+            in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            for (int i = 0; i < 12; i++) frame.run();
+            String key = "key:Client Settings/Menu Key";
+            in.setCursorPos(560, 640); // over the rows' labels, so the wheel scrolls the list
+            for (int n = 0; n < 60 && !SettingsFixesTest.inList(ctx, key); n++) {
+                in.scroll(-1);
+                for (int i = 0; i < 4; i++) frame.run();
+            }
+            point(ctx, key);
             for (int i = 0; i < 6; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 30; i++) frame.run(); // listening: the border breathes, the dots count
             in.pressKey(InputConstants.KEY_ESCAPE);
             for (int i = 0; i < 10; i++) frame.run();
             // Back to All Mods so the theme/accent steps run where they did.
-            in.setCursorPos(264, 152);
+            point(ctx, "nav:Mods");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 10; i++) frame.run();

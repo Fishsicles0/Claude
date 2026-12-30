@@ -99,6 +99,7 @@ public abstract class GameRendererMixin {
         boolean world = drawn && !mainCamera.isPanoramicMode();
         net.evadeclient.module.visuals.ColorGrading.afterWorld(world ? resourcePool : null);
         MotionBlur.afterWorld(world ? resourcePool : null);
+        net.evadeclient.hud.SceneLight.afterWorld(world);
     }
 
     /** Clips: grab the finished frame (world, HUD and screens) for the instant-replay buffer. */

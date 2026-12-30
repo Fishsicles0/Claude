@@ -151,6 +151,11 @@ public final class MenuState {
 
     // ------------------------------------------------------------------ pinned mods
 
+    private static int pinVersion;
+
+    /** Goes up each time a mod is pinned or unpinned, so the menu knows when to lay its list out again. */
+    public static int pinVersion() { return pinVersion; }
+
     public static boolean isPinned(Module m) {
         load();
         return m != null && pinned.contains(m.getName());
@@ -160,6 +165,7 @@ public final class MenuState {
     public static boolean togglePin(Module m) {
         load();
         if (m == null) return false;
+        pinVersion++;
         boolean now = !pinned.remove(m.getName());
         if (now) pinned.add(m.getName());
         save();

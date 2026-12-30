@@ -240,7 +240,7 @@ public final class VideoPlayer {
         FineTimer.acquire();
         try {
             p = spawn(List.of("-loglevel", "error", "-ss", Library.fmt(start), "-i", file.toString(), "-an",
-                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
+                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + fw + ":" + fh + ":flags=bicubic" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"));
             DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(p.getInputStream(), 1 << 20));
             int frameBytes = fw * fh * 3;
@@ -434,7 +434,12 @@ public final class VideoPlayer {
                     pendingStill = null;
                 }
                 if (playing) continue;
-                BufferedImage img = decodeStill(want);
+                BufferedImage img = null;
+                // Past the last picture (the sound can go on a little longer) the last one is shown.
+                for (double back : Library.LOOK_BACK) {
+                    img = decodeStill(want, back);
+                    if (img != null || playing || file == null || want - back <= 0) break;
+                }
                 if (img != null && !playing) listener.frame(img, want);
             }
         }, "player-still");
@@ -442,18 +447,27 @@ public final class VideoPlayer {
         th.start();
     }
 
-    private BufferedImage decodeStill(double t) {
+    /** The frame at {@code t}, or with {@code back} > 0 the last one there is from that much earlier on; null for none. */
+    private BufferedImage decodeStill(double t, double back) {
         Process p = null;
         int fw = w, fh = h;
         try {
-            double at = Math.max(0, Math.min(t, duration - 0.05));
-            p = Ffmpeg.builder(List.of("-loglevel", "error", "-ss", Library.fmt(at), "-i", file.toString(), "-an", "-frames:v", "1",
-                    "-vf", "scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
+            double at = Math.max(0, Math.min(t, duration - 0.05) - back);
+            p = Ffmpeg.builder(List.of("-loglevel", "error", "-ss", Library.fmt(at), "-i", file.toString(), "-an", "-frames:v", back > 0 ? "100000" : "1",
+                    "-vf", "scale=" + fw + ":" + fh + ":flags=lanczos" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             BufferedImage img = new BufferedImage(fw, fh, BufferedImage.TYPE_3BYTE_BGR);
             byte[] dst = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
-            new DataInputStream(p.getInputStream()).readFully(dst);
-            return img;
+            InputStream in = p.getInputStream();
+            byte[] next = back > 0 ? new byte[dst.length] : dst;
+            boolean any = false;
+            while (in.readNBytes(next, 0, next.length) == next.length) {
+                any = true;
+                if (back == 0) break;
+                System.arraycopy(next, 0, dst, 0, dst.length);
+                if (playing) break;
+            }
+            return any ? img : null;
         } catch (Exception e) {
             return null;
         } finally {

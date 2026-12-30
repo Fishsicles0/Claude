@@ -35,24 +35,16 @@ public final class WardrobeTeaser {
         }
     }
 
-    /** The card's line: "3 cosmetics equipped", "Nothing equipped yet" or "Cosmetics are off". */
-    public static String summary() {
-        Cosmetics c = Cosmetics.get();
-        if (c != null && !c.isEnabled()) return "Cosmetics are off";
-        int n = loadout().all().size();
-        return n == 0 ? "Nothing equipped yet" : n + (n == 1 ? " cosmetic equipped" : " cosmetics equipped");
-    }
-
     /**
      * The stand the figure turns on, under (x1, y1)-(x2, y2) in the card (design px): a lit floor disc (an
-     * elliptical contact shadow, a faint additive red pool and a thin ring catching the light), so the figure stands
-     * on something instead of floating over a red smear.
+     * elliptical contact shadow and a faint pool of light), so the figure stands on something instead of
+     * floating.
      */
     public static void floor(GuiGraphics ctx, int x1, int y1, int x2, int y2, float alpha) {
         if (alpha <= 0.01f || x2 - x1 < 8) return;
         float cx = (x1 + x2) / 2f, fy = y2 - 1.5f, rx = (x2 - x1) * 0.40f, ry = Math.max(3f, rx * 0.17f);
         if (!net.evadeclient.render.ui.UiShape.available()) {
-            TitleArt.glow(ctx, Math.round(cx), Math.round(fy), Math.round(rx * 2.4f), Math.round(ry * 3), Theme.alpha(Theme.RED, 0.30f * alpha));
+            TitleArt.glow(ctx, Math.round(cx), Math.round(fy), Math.round(rx * 2.4f), Math.round(ry * 3), Theme.alpha(0xFF000000, 0.5f * alpha));
             return;
         }
         var m = ctx.pose();
@@ -63,14 +55,10 @@ public final class WardrobeTeaser {
             net.evadeclient.render.ui.UiShape.shape(-rx * 0.7f, -rx * 0.7f, rx * 0.7f, rx * 0.7f).radius(rx * 0.7f)
                     .fill(Theme.alpha(0xFF000000, 0.55f)).asShadow(rx * 0.18f, 0, false).draw(ctx);
             net.evadeclient.render.ui.UiShape.shape(-rx, -rx, rx, rx).radius(rx)
-                    .radial(Theme.alpha(net.evadeclient.util.Tokens.A700, 0.10f), 0x00000000, rx, rx, rx).draw(ctx);
+                    .radial(Theme.alpha(0xFFFFFFFF, 0.12f), 0x00FFFFFF, rx, rx, rx).draw(ctx);
         } finally {
             m.popMatrix();
         }
-        // The rim of the disc: a 1 device px ring, brightest at the front.
-        net.evadeclient.render.ui.UiShape.shape(cx - rx, fy - ry, cx + rx, fy + ry).pill()
-                .border(Theme.alpha(0xFFFFFFFF, 0.10f), 1).draw(ctx);
-        TitleArt.softGlow(ctx, cx, fy, rx * 1.0f, ry * 1.8f, Theme.alpha(net.evadeclient.util.Tokens.A600, 0.18f));
     }
 
     /**

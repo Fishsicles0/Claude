@@ -1,0 +1,15 @@
+{
+ "id": "rubber_duck_hat",
+ "name": "Rubber Duck",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A rubber duck afloat on a little pool on top of your head, bobbing on the ripples.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

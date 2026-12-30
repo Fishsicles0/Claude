@@ -4570,58 +4570,6 @@
    }
   },
   {
-   "id": "fae_wings",
-   "name": "Fae Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Translucent emerald wings dusted with sparkles that twinkle on and off all over them.",
-   "assets": {
-    "files": {
-     "item.json": "60ef683ee4934d6d7f241d96c6c370a8d4373358b6b69e430b0d4c2e325b5465",
-     "model.json": "46e1b43b0eb7cda06a385e6d9d5fb88befda94c8bc407c61e97d5f0057f59588",
-     "texture.png": "929e9dd9a9d11a1fa6151cbee6f31e7f4ebb0cb97813a30bb2fc430170809c05",
-     "emissive.png": "1a033370a95b83f1de260b9fd2ba4000ffa679b14f8b2a9277ba16239dacad4b",
-     "thumb.png": "0fed21dad29c1f28c94df86436a4c7c8498ea9acf4f0d1842cce3f36b2733204"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "afbaffd82278a3783288fda0429250fec5322647a27011b2b84940c510c44604"
-   }
-  },
-  {
-   "id": "mecha_wings",
-   "name": "Mecha Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Armoured steel blade-wings, a thruster vent at every tip roaring blue in a rolling sequence.",
-   "assets": {
-    "files": {
-     "item.json": "f16e848742187927c74f716b2c6dc786bcc4237e0112d9a985402021a898025b",
-     "model.json": "c0d6ad3ddbe251a8fd71bb78bdc75d569ad37f9a87bd611fa21e1d1e9ecfc05f",
-     "texture.png": "9b53e98d170307744eb004e2e5a4f7a1659f6c34f09559c6dec7de64941d1008",
-     "emissive.png": "8577f130a7b6874079f1b75f9015aaa662f4f7824e41e15ab494dea9a16d6b26",
-     "thumb.png": "85e2fa4b2dbc6c326201b0c61127cf80e401435ee9a313aff081051b09f7e0e9"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "d272e5180b176d32c6c38ec28dfdc26e671b826ef617649e3661ed72876ae206"
-   }
-  },
-  {
    "id": "candy_wings",
    "name": "Candy Wings",
    "slot": "WINGS",
@@ -5614,114 +5562,6 @@
    }
   },
   {
-   "id": "glacier_fang",
-   "name": "Glacier Fang",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A sword of clear blue ice, glints racing up the blade.",
-   "assets": {
-    "files": {
-     "item.json": "225c9aba1ab0a90891b4e675825e1c7bce583efd475d840669478d3f02829482",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "0ab615ec21351c2f705fd5329310206dc32878fe4342957c88cc4abf97debf0c",
-     "emissive.png": "e03895db4dcd86d991d8ab144116146b393c245e634267ba4b3279e5c6920286",
-     "thumb.png": "0a762e52b317f7cd56bc81dc1b003df7674c0bd0d816db81d58a55c0e0a27416",
-     "thumb-anim.png": "7f5f7154bd27ebc28827772267d1fdee4148569363cc8d6bf9070393d66beeac"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "7f5f7154bd27ebc28827772267d1fdee4148569363cc8d6bf9070393d66beeac"
-   }
-  },
-  {
-   "id": "void_reaver",
-   "name": "Void Reaver",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A black blade leaking violet smoke, its edges burning with purple light.",
-   "assets": {
-    "files": {
-     "item.json": "b176ae2d3660393f78ba31603a375fe6d77e461f6f58d5e4b1e26be6d4a49440",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "7c3001d31f5a13a02cfd74489225e4098a03ddc85069d42b5d56a0e01d08bce2",
-     "emissive.png": "89252b7b7cfe6cfedfb1c79ac9206b146ffdc6f878334a3fa80a48800d5768dc",
-     "thumb.png": "9f78f1fe855a083823d264e80c7704a4c6e5782b66d605274021505872cf3cc3",
-     "thumb-anim.png": "ff242077f49393c7f468ff7cb5d7c5476161df3d27b340302d7bc713e21c2064"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "ff242077f49393c7f468ff7cb5d7c5476161df3d27b340302d7bc713e21c2064"
-   }
-  },
-  {
-   "id": "cyber_katana",
-   "name": "Cyber Katana",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A neon katana: pink edges and cyan scanlines racing down the steel.",
-   "assets": {
-    "files": {
-     "item.json": "0730ea7e5930e6f7a36f465780e5f24597113db6a2d070781919e803c172b2f8",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "9eda4dc9c55c410e34790784a373498484dbcf6cd4284d03a600b5e722406c27",
-     "emissive.png": "6ed44abf443922bc300770d595e3f946062ccd9f808e59630dd698da36dd76f5",
-     "thumb.png": "fd511a048bfa8cf80f3c8bcc154ef8171832ff27ea686e48d63b528f2ff2cf58",
-     "thumb-anim.png": "f8e5cce204f26491ee4f9910306cece4a4fc8591a258ec25337cedb6d95c4a45"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "f8e5cce204f26491ee4f9910306cece4a4fc8591a258ec25337cedb6d95c4a45"
-   }
-  },
-  {
-   "id": "holy_avenger",
-   "name": "Dawnbringer",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A white-gold blade with waves of holy light sweeping up it.",
-   "assets": {
-    "files": {
-     "item.json": "eb56ac92b9571d3785d506d95e62673f5deb2c4e27c01f6aed4685624e7cf9c8",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "cb3ebd70f7adaec920982fbe6e28cd104f76f4f47afff2a8f3f8cb32c9ec2796",
-     "emissive.png": "c1bfe25b10c5152a13a725a9c0dbea1f665fc48358ea2dac062557b176ac793a",
-     "thumb.png": "06b0df772fee0a1ed1eba8be456386dc463173c3bff145a4da279e9a2ee0715a",
-     "thumb-anim.png": "d9fd63ca761cebb62d05381dbae10193f3666369304966c65a1968a76bc29802"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "d9fd63ca761cebb62d05381dbae10193f3666369304966c65a1968a76bc29802"
-   }
-  },
-  {
    "id": "venom_blade",
    "name": "Venom Blade",
    "slot": "ITEM_SKIN",
@@ -5746,33 +5586,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "557eabd637f3facba2e984cf9e66793407fafc646654dd8a9bd1195d96346d06"
-   }
-  },
-  {
-   "id": "tidecaller",
-   "name": "Tidecaller",
-   "slot": "ITEM_SKIN",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A blade of seawater with waves rolling up it, crested with foam.",
-   "assets": {
-    "files": {
-     "item.json": "817d5408c7b00b0595bffaa1135f732cda40038d35e90fa4a259e969666a9d00",
-     "model.json": "798b09ccc8544db38f7cfacad9c77ddd7c67153b4769c6617a6a5ba9a1b639cc",
-     "texture.png": "52883193e27b4e691c5db531935f5ea3e06ccc054b5e6683897d2d6eb43e6d34",
-     "emissive.png": "8149292f7f24def448985d705b446f4a925150c26b5357fd1463c839b99ef5c9",
-     "thumb.png": "9ff1d14ae7d53a63b658c71e16d6e755f4b3a03929aa7072b2292bd677a04aa6",
-     "thumb-anim.png": "23aa789b0a115cc0de38c9b2dcf2a2b5db44be1f3f2d1c9afdb5f7d798aae63b"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "23aa789b0a115cc0de38c9b2dcf2a2b5db44be1f3f2d1c9afdb5f7d798aae63b"
    }
   },
   {
@@ -7206,32 +7019,6 @@
    }
   },
   {
-   "id": "luna_moth_wings",
-   "name": "Luna Moth Wings",
-   "slot": "WINGS",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Soft pale-green moth wings, the eyespots on them slowly glowing gold and fading like lanterns.",
-   "assets": {
-    "files": {
-     "item.json": "6ba11292b7bfc23c96467f8be5a6e627ed77e614ee54f57c33e6da0bf462ca96",
-     "model.json": "7ecf7816c90244c4bf84b055aee9ccc9757c0961c9904241c5cccc25a250c060",
-     "texture.png": "4dff14dd19b6140a11b4a4462782165961e91c40c32577e1c06a525f049e9b32",
-     "emissive.png": "b3e29343184de86be911a01465a7e7b22e23ccab7aac1261ee319c391451c6e4",
-     "thumb.png": "1e96883b096f383cc2cc9f9355548fc1403c23c705b82ad3861e3f6674bfbbb4"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "c42651a22d3e9e30104cb7a3bce4e8b3e4bd3b40e92e8d03bbd85f6da900814d"
-   }
-  },
-  {
    "id": "disco_ball_hat",
    "name": "Disco Ball",
    "slot": "HAT",
@@ -7336,32 +7123,6 @@
    }
   },
   {
-   "id": "star_halo",
-   "name": "Star Halo",
-   "slot": "HAT",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A ring of little gold stars turning slowly over your head, each one twinkling in turn.",
-   "assets": {
-    "files": {
-     "item.json": "8d5344835c6b14b823646d3993dfb3e574c6fa55df4149767cfeae52ea07613a",
-     "model.json": "448edee4d8943d832f0d678e9dcf65991399c69159444d182a81e9adbc51cd3b",
-     "texture.png": "9c223f77ae6df5762b75b4e477ee8d00eddc271685ac994183bba259e8b9fe98",
-     "emissive.png": "51cd90ef2d744e1abbd5d37cbf264b2ba91f41cad058be2d3d935382a7822a80",
-     "thumb.png": "9370f0d20853e85a44282438deee6480c2dd2cfd8cc568e2ee93c40f176b9cce"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "365fcd30f45767b90e0464fdedd180c31ce778c0c4677856c9b9118b1e5508df"
-   }
-  },
-  {
    "id": "pixel_shades",
    "name": "Pixel Shades",
    "slot": "MASK",
@@ -7437,58 +7198,6 @@
     "file": "thumb-anim.png",
     "size": 512,
     "sha256": "1d360335fe3c66df5254ec4f3df2b84766324b004c12ea7835564d5ca564cc08"
-   }
-  },
-  {
-   "id": "heart_glasses",
-   "name": "Heart Glasses",
-   "slot": "MASK",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "Pink glasses with heart-shaped lenses that beat and glow like a crush.",
-   "assets": {
-    "files": {
-     "item.json": "7cb47bcd11c16bc6f839af4dd25f043cdd2a622deae5d30ca22b49dfb7a2f126",
-     "model.json": "2007ae74f79ab4edd14b07f65d06da5944f5426b868ca4c3243093826460ecc3",
-     "texture.png": "e52f25dfda8df96f6d9cb4d21c7888b25f1734ce09b106d12862316321456011",
-     "emissive.png": "3e42f8379ab6f516998a226256234a9a6814259394ddafe2a11592986b073a0f",
-     "thumb.png": "4d2351c95abb0cf8fe7782d137c5d161dd7311eb575a0cde71ba2a0676cf0327"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "7f05af03b862fd62ea330bcd794a700a7331acfe818e211aaf5b61cce1922dc6"
-   }
-  },
-  {
-   "id": "windup_key",
-   "name": "Wind-Up Key",
-   "slot": "BACK",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
-   "assets": {
-    "files": {
-     "item.json": "5cdfb41d55be4c55c9e4152667793883fb0d1d3b9210727bc028708bc4f474f2",
-     "model.json": "79b1429d1dc8f1f953403244320e73919926c8307186d2885eaa1f336e6066c7",
-     "texture.png": "2156d1b932979a52b05d9c5ed7c6b75a9f78ca50bd7658db7a8255b0fcc20c7d",
-     "emissive.png": "c962b45036746b2706b81746491876386dddf5428e07500add89b84a303cddf9",
-     "thumb.png": "e1ca2c945857aa09775551c7f564485f83ad64a64aeefc42fbf98849cdbf0b4a"
-    }
-   },
-   "thumbAnim": {
-    "file": "thumb-anim.png",
-    "size": 512,
-    "sha256": "03b425a615adc4c2d5275dfb3b8a89d9401d447c8aa3dfa27905df7e45be64e4"
    }
   },
   {
@@ -8923,6 +8632,938 @@
     "file": "thumb-hd.png",
     "size": 512,
     "sha256": "85d9e92b2a0e3846c5aec48b9ba0507edd6d4269a49ff8e255090fbc7d13f963"
+   }
+  },
+  {
+   "id": "luna_moth_wings",
+   "name": "Luna Moth Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A true luna moth: broad pale-green wings with long curling tails, moonlight washing over them while the gold eye-spots slowly glow and fade.",
+   "assets": {
+    "files": {
+     "item.json": "ec47301181976b04a6eb319d5f579e427df81a08b7824d66b2d9efe23f50d074",
+     "model.json": "3c3aad825f9402d407fd6eafe0cfc37fd7926678ad2ee020471caee421b95426",
+     "texture.png": "5d91a909d996e38372cc358e3c771f7ad946a44dd9df0ef0226516d6d996fbe3",
+     "emissive.png": "efa456bbfe898c56e8d2cec3afde16e7dbfc27d89cfcf10c2d36bbfdcb8e784d",
+     "thumb.png": "47ff998fe5ae5d5080381395e79d46d83c43819815c97710474e3e57eee8a6e7"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9dad5492e01fad887a32ab7064229058c3dc58ff8a1b6c715904c2bc5265dda9"
+   }
+  },
+  {
+   "id": "fae_wings",
+   "name": "Fae Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Four slim panes of clear fairy glass that shimmer from mint to rose, light racing out through their gold veins.",
+   "assets": {
+    "files": {
+     "item.json": "4ffe33325539e6fc7be7ecfc1a6ecd74884b84c32ac691da503c4cbd0d8ba29f",
+     "model.json": "66050fd08ea1c0424e5558e08fb3f667b7d265c0860bbe5ba6e5e2b7f092738f",
+     "texture.png": "870fda16b1015a5c8615e6fa4c11d35f30f27a0a0f8e2fbf2c67831e4fecea33",
+     "emissive.png": "1b1e9dab189546c5b9974a520a36e5f282363c5763dc4cf74cc92a3e1a5db9b7",
+     "thumb.png": "77f5eb14db778f7fd8271891f21f3a5b90c314627e24128fdd5e994811eba839"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "62713dbd6ddb4bcb84344f3bce5572034a7f5c8d3565cc700f2d41cd1c6d27cc"
+   }
+  },
+  {
+   "id": "stained_glass_wings",
+   "name": "Stained Glass Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A cathedral window in the shape of wings: jewel-coloured panes set in black lead, sunlight sweeping through them.",
+   "assets": {
+    "files": {
+     "item.json": "a706d1a407e2974a2a998d1769231c051f8a889ea6477dbced0242544dca4711",
+     "model.json": "cf6a952092fe96c528aef02a77c7e3f536eb6fd8ad7046156144c98a6cd1fda8",
+     "texture.png": "4e87821668e63494d693091bbeb31f4f0185d7cc4a9b4f13533ed93c2df51f3e",
+     "emissive.png": "3e4267d15b4b71ee040c1cd94a1d5ab410131bc692359f52b39035b98421f98e",
+     "thumb.png": "6f5faad624c116b143c6ffa51e917a8f8bd5a3f831262ea9cb1e0ff3ae9b4f2a"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "8e4313089e5ff83f969e3ac4e92043e4e1b88ba62f34db05514faa5c90605ca4"
+   }
+  },
+  {
+   "id": "koi_fin_wings",
+   "name": "Koi Fins",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "The long silk fins of a butterfly koi, white splashed with orange, rippling as though you were always under water.",
+   "assets": {
+    "files": {
+     "item.json": "b86cc9d869a33f70c978c9965995594d35f3c2f3035d64218558656792216100",
+     "model.json": "db5601f36568543fb083e11292c40efc2c5e903d5afaa660a284d515bc88f5c7",
+     "texture.png": "6cda9bb28b1ae8109eee71df2eb2b87b2c73bcbfcbfb176c450b2cae9f4cdaa3",
+     "emissive.png": "ad0499fc049e8b6557d2a01bd8a9c6583150dc4454332589bcbc5b179f8c68b0",
+     "thumb.png": "ef95505f837d3d506ce0289c67fcb1debeadf18b1973f202aa0d186da16548a5"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "59b2d3c3f4f507d1cf11d5ea28814fb9a889f307a56e0ef9ac42101b8ee7a4fd"
+   }
+  },
+  {
+   "id": "mecha_wings",
+   "name": "Mecha Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "White armour blades on a jointed steel arm, light strips firing one after another over a pair of roaring turbines.",
+   "assets": {
+    "files": {
+     "item.json": "de5d3725d50470d8a21ade4748db2a7714e549eb0e9a1916a848ca202026def6",
+     "model.json": "6b2c6f1e3e60813f18b5f0fe7bbb48a635aa2f90110e743626fcbb6dbcecd35a",
+     "texture.png": "d07fcc523099a6994002eabc6366c685d5602486d94dc1fbf14b664f155406cb",
+     "emissive.png": "b0353e4e4ce2fe019108235c215d8b387a680ff7bba2a70fd0068bfedf980cc8",
+     "thumb.png": "93c1c172ec9c9c7784ec780a357e016a567e91a7795ee032b1f8ab7f87d6e075"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3ec65192909d7d6b405e46c164447f671152491325d30cfc7aa9f37cc9c7fcac"
+   }
+  },
+  {
+   "id": "sword_saint_wings",
+   "name": "Sword Saint Fan",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Ten silver swords hang in the air behind you, fanned out like wings, blue light running up one blade after another.",
+   "assets": {
+    "files": {
+     "item.json": "0236f407232295cb672b9ccc24fdfcf215fd38ed0ca538ffaaefdbe793031f9e",
+     "model.json": "9c103ad3351f09270bea00750517ea9fea8e64cd7436a089601e7cfc3263fd7e",
+     "texture.png": "aed47b4af60d8476eef188594983e5fb4ebb80fffa7c63e217f49fc72c0d850e",
+     "emissive.png": "81c6d9f27a899ad1e438fa14e94db5f979b7f3691a080af827db8d9f39db3c6d",
+     "thumb.png": "3cb623cf5c45eb9786a90be895e481f44f8995c6c27158fdc0f45943a65a85f8"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "badf904d7e58fe755f8eb9171c02c9483eeaf07f9f932a9ae714329b2eac4f6e"
+   }
+  },
+  {
+   "id": "heart_glasses",
+   "name": "Heart Glasses",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Big heart-shaped glasses whose lenses thump with a glowing double heartbeat.",
+   "assets": {
+    "files": {
+     "item.json": "3d39f57d5af2a16e9073785dc54f95cbb3a22735b0f0e0f1bc377d6a0e200e31",
+     "model.json": "44a69821be9e2ce07efbc454d6eff7799c78127292748aec9b6186582853625f",
+     "texture.png": "1f2bc63f81fd7d9017b97e5b75055314080ac0004378d4b61e3f573c8ffe0b1b",
+     "emissive.png": "af077b289982d0a8e120abf29679e5826523fe422774bf75c0ee8224fad7eb2a",
+     "thumb.png": "f62e1bf9191c354bf96c12992fc7875073ba6b6522d003243f3d7bc431ea94ca"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3cfb643dfc4f728cb28ad29cdd1be1a3059c40e376b65481f0e41d4a5aaff02b"
+   }
+  },
+  {
+   "id": "star_halo",
+   "name": "Star Halo",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Six gold stars ride a ring of light over your head, flaring one after another as it turns.",
+   "assets": {
+    "files": {
+     "item.json": "332caebc288c48f99c274bbb33c26d1a6d696ebcaf0eae333561038d7ad887b1",
+     "model.json": "2806fbdec28c214b9f1eeb20dd777f14d5042f17e6a36390be8d408c79a024f6",
+     "texture.png": "b1fd268bf992ad19b7fd9ed4206e01e1dfaeed4e951aeb6319d7859e681aa821",
+     "emissive.png": "810c9f5c667b160b67eaa7e7584b92a3c1c80bd519e64fc26cc1b180c5fcf8d3",
+     "thumb.png": "6369d5cdfa018616e0a5acb53bedfbf254194accda5795518fe0b31089b62032"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "e54da64adafd5f865df8eb7b6e1632b9ff6296804eeaf666b95843983b7c8297"
+   }
+  },
+  {
+   "id": "windup_key",
+   "name": "Wind-Up Key",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
+   "assets": {
+    "files": {
+     "item.json": "5cdfb41d55be4c55c9e4152667793883fb0d1d3b9210727bc028708bc4f474f2",
+     "model.json": "212a537e5ba6179c5f1e8c784d7557e0ee0af95fa0e6e69f82da47e8612510b4",
+     "texture.png": "df7f7d1ff93e5befbb8f9e27d623824686d1cf565c779c151700d7a53929a65a",
+     "emissive.png": "ab7d646b658fd6f296c273d5805e11f5a03bf7d27c9851181ed0bd4884a15ea2",
+     "thumb.png": "c42e1938b3744fa601a33cb414f5cbac296268b94847bcfde6b8f6cfed5178f8"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "83804fd0341ac32d23bd48bf8c61594dd71158f8dac351db4ba63756e1967110"
+   }
+  },
+  {
+   "id": "cyber_katana",
+   "name": "Cyber Katana",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A long curved katana with a neon-pink cutting edge and cyan data running up the flat of the blade.",
+   "assets": {
+    "files": {
+     "item.json": "0cd3f0be7ed601e233a68756b805e0824b94be1fa92b55ca9f5965cb49785fd4",
+     "model.json": "ce06b8fea43284bb541ea0192b43127832d4b8cc31600cd9dc6e8499fe5e7eca",
+     "texture.png": "1b27231735a42ff5f32966f26d3f61aa0662d43fa6a554fde9bdc6e995ff6739",
+     "emissive.png": "bed4b77e3366da20733a4fd10eb24f811e930b31ea9cc85224d8f5fa9ad1933a",
+     "thumb.png": "0a2d32ca42d5fe2f27f6b4199d0e17494b1fc5a813d6ea8873460ab17fe016b1",
+     "thumb-anim.png": "ebeb7fc403c4887462de2740aa666e49062479930353f73cb74a5cc3c8cfc99b"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "ebeb7fc403c4887462de2740aa666e49062479930353f73cb74a5cc3c8cfc99b"
+   }
+  },
+  {
+   "id": "void_reaver",
+   "name": "Void Reaver",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A hooked, saw-toothed black blade split down the middle by a violet rift, with an eye in its guard that blinks.",
+   "assets": {
+    "files": {
+     "item.json": "ce69ba552a8aaf509441ee955551bb2da88de9617dd3d696b30635a19cb35eab",
+     "model.json": "1f1aee649bcfa259ae9a053fab5e407382fb6ed01cd6c8449c0ee8014db79c41",
+     "texture.png": "ba18f72abb347db3f1ca2d727662853b3e6cc94b399af7c680b746d3eedcf4d0",
+     "emissive.png": "e82db96e65b8fae08309574e4df3b0b39eeea75410c1996265a4a852bdccba31",
+     "thumb.png": "968c516f003c9cc3c596a8ee1c2b25a1150570d1dea469fd06a1b899da1e49d1",
+     "thumb-anim.png": "36ab9665c3bfbb1c0794d51903f15444579c46ab34fac64a873000e769c9360e"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "36ab9665c3bfbb1c0794d51903f15444579c46ab34fac64a873000e769c9360e"
+   }
+  },
+  {
+   "id": "glacier_fang",
+   "name": "Glacier Fang",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Shards of clear blue ice grown into a blade, glints racing up every facet.",
+   "assets": {
+    "files": {
+     "item.json": "33069d24d240f4ffc54ea9c3c1dfbd7e0c386a12b1e52478b185ae33de6782e6",
+     "model.json": "1f1aee649bcfa259ae9a053fab5e407382fb6ed01cd6c8449c0ee8014db79c41",
+     "texture.png": "88fcbb8cd73567b1ff0ecdaa4bd635f12b85614376cdc0764f10cb5f6e04263f",
+     "emissive.png": "dca4fc3c4cc5ba73b954ce898af51181bd67fe6067a075cc25e292cbc051460a",
+     "thumb.png": "3b75c6173d43439f816bd8964e7bbf3a47f83c8da62bde6cbdc77e2b3066455d",
+     "thumb-anim.png": "8fbf2efbc8eab610ead22149c4eff0d708634cf209170112f1bd88a3087604ec"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "8fbf2efbc8eab610ead22149c4eff0d708634cf209170112f1bd88a3087604ec"
+   }
+  },
+  {
+   "id": "holy_avenger",
+   "name": "Dawnbringer",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A broad white-gold blade with a winged guard round a burning little sun, holy light sweeping to its tip.",
+   "assets": {
+    "files": {
+     "item.json": "d77af6651c54b7d12b2164537748f9e237c0f6ddc6489fb4e33c4b049ebf8c62",
+     "model.json": "1f1aee649bcfa259ae9a053fab5e407382fb6ed01cd6c8449c0ee8014db79c41",
+     "texture.png": "1ef833ed7fe28095dd06a830e7fd052d840433ba276644b3b58e371444923494",
+     "emissive.png": "da8c250b0d46dbe7e7705c26c605fa9264dd9786c473acffb1ebed0130933a0d",
+     "thumb.png": "57c8559cf544fd9c3fee7f414b4689dd3fa78723d69837784756dd1b7ce6aa1b",
+     "thumb-anim.png": "18b528aa530c5f060030b117fa20a2ab90ae521e4279fadfa6264c82ba44ed0a"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "18b528aa530c5f060030b117fa20a2ab90ae521e4279fadfa6264c82ba44ed0a"
+   }
+  },
+  {
+   "id": "tidecaller",
+   "name": "Tidecaller",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A rippling blade of living seawater, bubbles rising through it, its guard two curling waves round a shell.",
+   "assets": {
+    "files": {
+     "item.json": "74ab631b14833a02fc99a54c386562c9f040f7b78e3b23aaee766598f6de069f",
+     "model.json": "1f1aee649bcfa259ae9a053fab5e407382fb6ed01cd6c8449c0ee8014db79c41",
+     "texture.png": "b0b73385c4257dd59a058590c26cc94ad08ed80674497d7c016b66812cf33d9f",
+     "emissive.png": "321ebe63f1ae2911d3e6e47236b7e67a2e2166478cefbbefad1235e5f17f661a",
+     "thumb.png": "bd89775012deab86eba41b3c7f105e168e227c298effa483ab0eb4ac14734223",
+     "thumb-anim.png": "573d5a4ec2fe22d5caedcd7e3f4e41e49978e60b724c04d12c27d22bc41dca6f"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "573d5a4ec2fe22d5caedcd7e3f4e41e49978e60b724c04d12c27d22bc41dca6f"
+   }
+  },
+  {
+   "id": "rubber_duck_hat",
+   "name": "Rubber Duck",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A rubber duck afloat on a little pool on top of your head, bobbing on the ripples.",
+   "assets": {
+    "files": {
+     "item.json": "d7846106c7fa340032acade235fb421a1ee7ce405209f2cbd74b1d7167a1f397",
+     "model.json": "b1b62fed3e515bf364d08c53fe6b54c8f4665a780e4812f5d0c68ebe0f0bd6e2",
+     "texture.png": "ed8c5134175483ef9b6743bda6fc0509da1ab3bdf8bb90ab12c55873f579b3f0",
+     "emissive.png": "58d033ffdee97b40537ca9d15b62b4ba695f6733029800c14f6864c4f1c7bdad",
+     "thumb.png": "f16cded59ea35a56ef5eee47246e0450857374f19410811f4cbd0e5c2bbe7f53"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "f1b6f7c209eba68b87dfbdff3010c9e895a0a76947180528dff81438729618b4"
+   }
+  },
+  {
+   "id": "ram_horns",
+   "name": "Ram Horns",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Heavy horns curling back round your ears, banded in gold, embers smouldering in the runes along them.",
+   "assets": {
+    "files": {
+     "item.json": "04710629c6a153997283256fd563626c6366d23224909f55a0f9ea997509493e",
+     "model.json": "ad163fed91f0cd7a02f9751fa2c99ad6a9bee7cd636e6ccdd99a71fe5230d763",
+     "texture.png": "afc6ecaed75eeb422c4de4dae9c0cd4aa687746affe91bdf28add24f945cbb7e",
+     "emissive.png": "213b4f71cc18517115298216810f4bbe8609f218a5bc47c00ba8ec914e5c9103",
+     "thumb.png": "fb0fbb64bb8d0efcdc67b456f2bc7e852654e0d04b7a763846750ab1b83fd771"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "2d8c8803c218cf93e7adb24644b98c08ac8f913f1cd6f0e8275c61d936e2f01e"
+   }
+  },
+  {
+   "id": "campfire_hat",
+   "name": "Campfire",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A crackling campfire in a ring of stones on your head, with a marshmallow toasting over the flames.",
+   "assets": {
+    "files": {
+     "item.json": "dce2726fcec471e5d2a226681801ebd42218543578b31ba8e86336f6621c3b2b",
+     "model.json": "ce9ffda89b811619be8339b01601770c5ed387044aebb1f09757fdb95f86254a",
+     "texture.png": "547e0ace91284851965c4e0c4a5e6ac9c8f0f10c7cb869dd78f6a93f631850c7",
+     "emissive.png": "78fdca8ee0a3ffc121bd647d26db9c8cdae0d214152c5ee0e857e20b9283b209",
+     "thumb.png": "bdabd9931cbf2221d770ca5d4ffe6243b24f374fadbed29e5471245d791628b5"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "b8aaf70a90faf6d4b39108605d0d41947747a2d10f8cff7ece3e68a5b485a57c"
+   }
+  },
+  {
+   "id": "snow_globe_hat",
+   "name": "Snow Globe",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A snow globe on your head: a lit-up little pine under the glass and snow that never settles.",
+   "assets": {
+    "files": {
+     "item.json": "0c1b4e55106960ad858026306fe5213e253d6ac6ffa17d90bdcb02a88112ed9a",
+     "model.json": "4f6766c03785d4d89f34ced10f4f2d68462691074b13031971cdcc3ed0cb4de0",
+     "texture.png": "9f82c5dfe03a10e5838e2374c8d9877ab199ffdad2d0a97f785c68a5f5a8907c",
+     "emissive.png": "97480037cec343c21a441e2f8cbfc2bfa7a9ace4512291fd96c9ee86bb5004c1",
+     "thumb.png": "d3e96cb4ecea074598fd3e7b9b0e2b399a58492ae930b16190dcfa1b638388ab"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3c23c453db166a4257ef62fa6db9fa2b80b19f785aef4ce896791e4cb9a67092"
+   }
+  },
+  {
+   "id": "plague_doctor",
+   "name": "Plague Doctor",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A stitched leather plague mask with a long hooked beak, green miasma swirling behind its brass-rimmed lenses.",
+   "assets": {
+    "files": {
+     "item.json": "2ac3f5b16ee0d5e5811c248cac612684e431ed103231968b167155204a29332b",
+     "model.json": "a8d7577d692aa665d7f20b06dbff3a9a89a02846aab8a148798f501b96f3f121",
+     "texture.png": "e67e06448590bd429d876bd882d7d9513594210d04b4d61a73d039bdbd953b51",
+     "emissive.png": "1d983bccc7966e1cc0beba2200290c7ca008ecc916438439014323c84279a30c",
+     "thumb.png": "66150f6e742baea59d23eee3c9d352482a090cd9487d74ab311321ecd5e14fd7"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "df0797e1778af5ae263d51887b0e7aca7496a97e050e8a67a4bb8ce7bb654173"
+   }
+  },
+  {
+   "id": "soulfire_skull",
+   "name": "Soulfire Skull",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A cracked bone skull over your face, blue soulfire pouring up out of its eyes while its jaw chatters.",
+   "assets": {
+    "files": {
+     "item.json": "5f624750a31d002daffda38650c28287b4806c0aff394a08efe91679f2a2278f",
+     "model.json": "ada2406b6beb9fdd019cf66148f24b8046f647108026a3333b7a264f0e7f51bf",
+     "texture.png": "6389c7e888f16cb16512f9e54958903e911bb8848b43da6a8d1cc4bba7e419d5",
+     "emissive.png": "63f89dd7700536e744eb8b4feeaae254d42dae6f8c381262e2fc75e432714f27",
+     "thumb.png": "9c48f05fd731ae6a23b967b217a2bf7d5e96e5d39ab5b9b442ba2f24b09e0d7e"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "0effb86f22fb3b8243b3e19090845ac47b928ec356e0841083db0401fa64aa5b"
+   }
+  },
+  {
+   "id": "cat_carrier",
+   "name": "Cat Carrier",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A backpack with a round window and a ginger cat inside, looking about and swishing its tail out of the top.",
+   "assets": {
+    "files": {
+     "item.json": "519d79284cf39da230e3a1ecd0ace690f2f66268835c305ae797f8018c5f541a",
+     "model.json": "ece0c97697ad68b68fdd68712f628c55d0a5fbf63e3afd793cd3646f7e180d41",
+     "texture.png": "36069925863916f236f25ccb211bf19ab8e03a64865f3823940a845db7030400",
+     "emissive.png": "342a9675df99fb4d4ef795262480b3ed61c9284ec3c711f07e1aae4cc52d2fd5",
+     "thumb.png": "d1770b3631b9dc50cd2d187f116209e0fc27c7adf689c599f0da4d27871f65f2"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "41852b2edf8e3f1e31124ed7857360cb12857aea4babb80089b1abd8925ceb52"
+   }
+  },
+  {
+   "id": "potion_rack",
+   "name": "Potion Rack",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Six potions on a wooden rack across your back, every one a different brew and all of them bubbling.",
+   "assets": {
+    "files": {
+     "item.json": "da82b3a6a6451eab225980cc6e1a26903abde93b6f1a9a636899ced738fae00f",
+     "model.json": "2f61c6bdfc9cbe915c40f3db41e5ce0dc4a42aec2bfb07d5afe76396aa934673",
+     "texture.png": "b47ada3751c27845ed641b723288bc64caa96d68678cb746e6557963003d3c59",
+     "emissive.png": "52703dc3385b22a0a4a6ac18903a805285f6cd007afc68c7b9d882ad35e3aaec",
+     "thumb.png": "cb4689e4b6b4a29b6f30a29b434e751a122099005d10f87c68bce5f637af6612"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9c3cc95f80f2854b9f11c2515b47fcac9c5155e7859cdd42cbf9dde893f3e487"
+   }
+  },
+  {
+   "id": "capybara",
+   "name": "Capybara",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A completely unbothered capybara on your shoulder with an orange balanced on its head.",
+   "assets": {
+    "files": {
+     "item.json": "94206e17edecc30b59a2546d7274b7d96be6b24f84f9552adca2be94a5a6469d",
+     "model.json": "0aeb240cb10a9a0bcf3ba6b2b85a28aa3b0ace968072a45b035b183507ab6306",
+     "texture.png": "e3ddc96170688786605e2cc575c27a8b9aaa6deb8e140ba2dba2f281f84885dd",
+     "thumb.png": "14abffe250f53e2aa99b55b31dd6f6b5cb08990c1c94a3e3ed835c2f0a0dc96d"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "f28424b2dd18a25cf2c98d290e216cea4e06b8f549b645ae77df22e4d0b2e0a3"
+   }
+  },
+  {
+   "id": "snowy_owl",
+   "name": "Snowy Owl",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A snowy owl with glowing amber eyes that swivels its head right round to look at everyone.",
+   "assets": {
+    "files": {
+     "item.json": "f8a00aaf39522f033a1d3e23089940e199c2a22aee46eaee069da6b0d7ad73d5",
+     "model.json": "56b9d170918726ce63233479975d37fc98a06245d0bc121ce5c449540bccc144",
+     "texture.png": "86ef7adc94b6752ffb4e597b21be3e5e20ec54da9702b27ed39fad07625b8ed9",
+     "emissive.png": "8c1a29a946b6b71d600543923c9ce7b59bf3ca5d502bbe6850f88e834383027f",
+     "thumb.png": "3dbbec505f8040ebc676bc524d7d4966ad214a858bc832cd505b58a1676f23cf"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "a1ce811a71d812aa2c39466c6c0bb2c1b605dc20842ca020cabc24999fdae61f"
+   }
+  },
+  {
+   "id": "scarf_penguin",
+   "name": "Penguin",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A small round penguin in a red scarf that waddles on the spot and flaps its flippers.",
+   "assets": {
+    "files": {
+     "item.json": "ac09eac0714ceeb314836fae5d9e5e065ab141bac71d2fd395d9e8647015d2e0",
+     "model.json": "a94b729f8de04dbd6eb16c14ac0ba21ff20d2ec58342f39a5f4054fd4fdbd37a",
+     "texture.png": "4064f5f6345a2aa6ec77fe66d8443aa40aabc2cee367dce3126f552fddecbf18",
+     "thumb.png": "df7d5f02c4df3648ca719ed5a70ed09d0eee38a3d3f707865a3341560ac937de"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "0ec89ebe88035c3ccebd90f88ee8d5efcd30996e67ff9a00b14a9f9b42f66cfc"
+   }
+  },
+  {
+   "id": "koi_pond",
+   "name": "Koi Pond",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Koi glide in circles through a moonlit pond at your feet, past lily pads and a pink lotus.",
+   "assets": {
+    "files": {
+     "item.json": "4665ef4bb17b1b84ef871b985d1a95e33d8e7c368e9ab1abb15effc98f0f35e9",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "79dd8aefe37e54fd2c87a0284decc1f3b114a0e5924678ee32caf90bd181afc6",
+     "emissive.png": "a10d629b358d30fb8195dffebde8a5babfa6b42702240b5ef4254e0d9e3fc234",
+     "thumb.png": "d8f3301f5021f5cc8c9651b5ebfde76d1b9f6878985189c1c07d46c871552df9"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "c43703abf267ff600adf9651023a568a5fa79035a37d7be85b14f38c8ef2ffbb"
+   }
+  },
+  {
+   "id": "maple_whirl",
+   "name": "Maple Whirl",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Red and gold maple leaves caught in a whirl of wind round your feet, tumbling over as they go.",
+   "assets": {
+    "files": {
+     "item.json": "559f4ceb70daa555934cdee8983480bb0b7f5031ed50bb11b08124ca90ab31cd",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "f3f7846c49c9e2f4846093d4a01f6000d0ce7749586823cfa7c65c807b4a3f5b",
+     "emissive.png": "c99a00991b49fc727b88e98d55f398e4b3ece4090712112a9a600161c979f444",
+     "thumb.png": "de8f0240a7cad4ad92aa64b7ce3ef9d2e3c458d06271c9d50b7731fdbcc25f4b"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "d4c36796accb4b1df92c131f6df8be8dc7a87cf3d838c591ce5b8d76fe57f014"
+   }
+  },
+  {
+   "id": "rose_rapier",
+   "name": "Rose Rapier",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A needle-thin duelling blade in a swept gold hilt, a rose at its heart and its stem winding up the steel.",
+   "assets": {
+    "files": {
+     "item.json": "86ce4056e1e678c46e0d4a5774ad89e7021cdc69f009d3de94c75bf8bd77cc4e",
+     "model.json": "0599b22b3b253e1984cd31db929d1456990587c3f57b8dd31a355a83ec58ab36",
+     "texture.png": "9a563b0d22e0d9919f92e2e93ff8a9d6de33060f44a933096b28f7995dfe767f",
+     "emissive.png": "b55d5861e2d1d075b32f5a46ecde5f12fe91517e778d61353f5278e2601f215d",
+     "thumb.png": "afad0dbc8c96e67d3aa29c23a5e41cdf0e6338174f1f7fb334d028229bec3ea0",
+     "thumb-anim.png": "1819037efa4de3ca0cd3bf854cf4e76377c06b729f59ebfaaefe01d3b0bdc16e"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "1819037efa4de3ca0cd3bf854cf4e76377c06b729f59ebfaaefe01d3b0bdc16e"
+   }
+  },
+  {
+   "id": "chefs_cleaver",
+   "name": "Chef's Cleaver",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A slab of kitchen steel with a cheeky face stamped in it that winks at you.",
+   "assets": {
+    "files": {
+     "item.json": "c75d7ea2ec522ce0b2be9149c0876d4f37b87f30ac0eab5cbdaaa00fa33fa667",
+     "model.json": "801aad5f37db9206d13793666a4002159d82eca39e86e1c7c78cd0d91758384e",
+     "texture.png": "8cf3b88e02ec1b6ce5999f2e2cdf8f8309220ab7827b451dacf7a220703b2f2a",
+     "emissive.png": "6e50433744f1ecb1d1bfd3d88ae123b00f638e4c886bf9add3bf919017354245",
+     "thumb.png": "961502dd8668cbcc4ed85713fa5e1fac3ee54583e65e643d6151839a7e88b8fc",
+     "thumb-anim.png": "1d66482a75e2b31c5c45298b93f8287d25c81e8caebd0adc1c9edd442ea42043"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "1d66482a75e2b31c5c45298b93f8287d25c81e8caebd0adc1c9edd442ea42043"
+   }
+  },
+  {
+   "id": "cartwheel",
+   "name": "Cartwheel",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Throw your arms up and turn a clean cartwheel on the spot.",
+   "assets": {
+    "files": {
+     "item.json": "0ca4ae2b720ba71572dd8b0f211e2662e0f3a039af675bbb71d6a35f31322f2c",
+     "thumb.png": "feaf61508f2de1565b823c2497148b64685fe6ac7c2ae143e7db06325309bb28"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "69551c0bfcfcbf93f2913b774eef064db6bef2f7c87273c2519de057dbc7ba9a"
+   }
+  },
+  {
+   "id": "take_a_seat",
+   "name": "Take a Seat",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Drop to the floor, lean back on your hands and kick your feet while you wait.",
+   "assets": {
+    "files": {
+     "item.json": "7164d579ed03407a431598573d68627184638cca6248f19c43cdb7ec00f0a887",
+     "thumb.png": "bd69ac86f8a1cb5cb312dbba008291203f76f2d1275070685a1e80b65415d5de"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "876bb8e9341744950c9306a496d68f9b2ee2cdf98481787715e033160ad94ecb"
+   }
+  },
+  {
+   "id": "push_ups",
+   "name": "Push-Ups",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Drop and give them twenty.",
+   "assets": {
+    "files": {
+     "item.json": "c25432ce24f57a308500c8eb731804e2e09e25e0fef2a2e8c5cad235e538eef0",
+     "thumb.png": "29a064325e19a5c9f54758e9d3c5726c2c2f7018f9ec59d8cbe704b88ecdec18"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "a8a6ff5e1ed8a91a76c96764edfa7fb72a15776aea7cc57a629411ef2ff8756c"
+   }
+  },
+  {
+   "id": "grinner_bandana",
+   "name": "Grinner Bandana",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A black bandana with a wide neon grin on it that opens, clacks shut and flickers like a bad sign.",
+   "assets": {
+    "files": {
+     "item.json": "333ff4956c582002fcdabdc0a84e06ddecae64561a26af3eba615d092b3caebe",
+     "model.json": "50b06222a8a21a80681b748763b95f04f769d0fb2357d5e761507da70e3d8cea",
+     "texture.png": "c86c061df8f599181bfdb5d405d4273d6bf1d0557548d6205db4b5c36e43d140",
+     "emissive.png": "99a005f267ade05ccc3c38d49bc261e554a7ea346ba6202050b70d5d327b5927",
+     "thumb.png": "0506a5b5a4ff861560ef290dece652203a91549d2eaa0120170fa47a63827975"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "0e5034603cd7202aac6a417ef450c2ea078c0995d59aefbb8bf4361cae3fc63d"
+   }
+  },
+  {
+   "id": "cinder_bandana",
+   "name": "Cinder Bandana",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A charcoal bandana smouldering at the hem, sparks dropping off it. It never burns up.",
+   "assets": {
+    "files": {
+     "item.json": "1bebfc8578552a38c481d21f84a3212195811737064260a7c2d72d136a54c6e8",
+     "model.json": "50b06222a8a21a80681b748763b95f04f769d0fb2357d5e761507da70e3d8cea",
+     "texture.png": "6a4b71f918927d17cf76cbff372b889a51edeb2281ecb141ffa8a0c1c4b0fcba",
+     "emissive.png": "751d6813f2e6c7f5373b89eb3315c94b705ddc9c0397c7771970cb4ede9736db",
+     "thumb.png": "b06c3724350662133847a40366f91591d780272bb89b2464f34b93a88b236a01"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "6b003ff23fef1c9c7d5ca9e6a3d5938f6aec609db0a62cc344f6d8691fbb3f02"
+   }
+  },
+  {
+   "id": "corsair_bandana",
+   "name": "Corsair Bandana",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A sea-green bandana knotted over your hair, gold coins along its edge flashing in turn and a hoop in one ear.",
+   "assets": {
+    "files": {
+     "item.json": "c9fedff3c0d40c9341bc345835d3e791e8e1f58b42b1bed7ecc99ad08cc8d931",
+     "model.json": "a3eda728ac63d49b4b2beb4fc57b87da685c45c36e2cf72afe8a38a28d43976f",
+     "texture.png": "346ff7de96fa4c29e8851addc47566d0185da6f7be4df1f89d4821f5cac1b92b",
+     "emissive.png": "b55fa36cfa17c0617e4ffe90bfedb9816d613745a7acbdcff5571ba605197720",
+     "thumb.png": "be84f77edfc4a1ec925ca1135f8213998fdb13a98874fab1ed9f68580d0572e8"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "3ac68e79a4d64500a12dd3e8fade42d2a08888c43f29795883b53fad2cb1dd0e"
+   }
+  },
+  {
+   "id": "moonphase_headband",
+   "name": "Moonphase Headband",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A midnight-blue headband with a steel plate, the moon on it waxing to full and waning again.",
+   "assets": {
+    "files": {
+     "item.json": "e539db0fc59b429115ccb530179c49ffc4c6e56cbc42aab50d63dfccdff223d5",
+     "model.json": "e5389bc04165c37d6e9a03d544806ef2ee4dd3600317260063239032a41b2b6a",
+     "texture.png": "e2fa15ec265b44c2cc794b89a7a0ddc10f4e9020931bf2143f59c52bbc8b52ce",
+     "emissive.png": "c49d7aaa41196fed3045fcdd9cc071a6a67ca7741f74c9b89d1d064710dd4288",
+     "thumb.png": "8025044d18ba38e96ce66e34a59260f7d15107b5396603e89a5de47429bff4e2"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "6d681327e9576d30d5e62e1bb691e87f298ff42178d194f380d0de5963b3bea0"
    }
   }
  ]

@@ -2,11 +2,11 @@ package net.evadeclient.gui.menu;
 
 import net.evadeclient.module.Category;
 
-/** The pages of the Evade menu: the module lists (all, one category, pinned) and the other hub pages. */
+/** The pages of the Evade menu: the module lists (all, one category, favourites) and the other hub pages. */
 public enum MenuPage {
-    ALL("All mods", null), MODS("Controls", Category.MODS), SERVER("Server-facing", Category.SERVER),
+    ALL("All", null), MODS("Controls", Category.MODS), SERVER("Server-facing", Category.SERVER),
     MISC("Misc", Category.MISC), HUD("HUD", Category.HUD), VISUALS("Visuals", Category.VISUALS),
-    PROFILES("Profiles", null), FRIENDS("Friends", null), SETTINGS("Settings", Category.CLIENT), PINNED("Pinned", null);
+    PROFILES("Loadout Profiles", null), FRIENDS("Friends", null), SETTINGS("Performance & Settings", Category.CLIENT), PINNED("Favourites", null);
 
     public final String label;
     public final Category category;

@@ -56,7 +56,7 @@ public interface MenuHost {
 
     String search();
 
-    /** The list filter: "All", "On" (switched on), "Off" (switched off) or "Pinned" (starred). */
+    /** The list filter: "All", "On" (switched on), "Off" (switched off), "Favourites" (starred) or "Recently changed". */
     String filter();
 
     void filter(String f);
@@ -64,9 +64,13 @@ public interface MenuHost {
     /** Whether the list is narrowed by the filter (anything but All). */
     default boolean filtered() { return !"All".equals(filter()); }
 
-    default boolean enabledOnly() { return "On".equals(filter()); }
+    /** The mods changed lately, newest first (what the Recently changed filter lists). */
+    List<Module> recent();
 
-    default void enabledOnly(boolean on) { filter(on ? "On" : "All"); }
+    /** On Performance &amp; Settings: whether the Performance half is showing. */
+    boolean performanceTab();
+
+    void performanceTab(boolean on);
 
     boolean sortAz();
 

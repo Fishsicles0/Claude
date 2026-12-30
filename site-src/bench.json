@@ -1,0 +1,21 @@
+{
+  "about": "Every number here was measured with Evade's built-in benchmark. Add a machine under machines; leave a client out (or null) when it hasn't been measured. Frame times are worked out from the FPS.",
+  "clients": [["vanilla", "Vanilla"], ["optifine", "OptiFine"], ["evade", "Evade"]],
+  "scenes": [["lobby", "Server lobby"], ["busy", "Busy base"], ["crowd", "300 mobs"], ["far", "Long view"], ["chests", "Chest room"]],
+  "machines": [
+    {
+      "id": "cloud", "label": "Test machine",
+      "spec": "Cloud computer with no graphics card, Minecraft 1.21.11, 854 x 480, 9 December 2026. Evade ran with its FPS mods and the Max FPS mode.",
+      "runs": {
+        "lobby": { "vanilla": [20.6, 4.5], "evade": [30.6, 25.2] },
+        "busy": { "vanilla": [29.0, 18.3], "evade": [37.3, 24.8] },
+        "crowd": { "vanilla": [28.0, 19.6], "evade": [32.4, 21.1] },
+        "far": { "vanilla": [41.2, 30.4], "evade": [54.5, 36.7] },
+        "chests": { "vanilla": [46.1, 33.4], "evade": [41.0, 30.7] }
+      }
+    },
+    { "id": "low", "label": "Low-end laptop", "runs": null },
+    { "id": "mid", "label": "Mid-range PC", "runs": null },
+    { "id": "high", "label": "Competitive rig", "runs": null }
+  ]
+}

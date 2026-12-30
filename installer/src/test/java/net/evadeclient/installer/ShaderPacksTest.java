@@ -144,6 +144,7 @@ class ShaderPacksTest {
 
     @Test
     void evadeShadersInstallUpdateAndRemove(@TempDir Path game) throws Exception {
+        evadeJar(game);
         InstallerCore core = new InstallerCore();
         Path packs = game.resolve("shaderpacks"), iris = game.resolve("config/iris.properties");
         Set<String> want = ShaderPacks.defaults();
@@ -277,6 +278,7 @@ class ShaderPacksTest {
 
     @Test
     void updateReasonNamesThePack(@TempDir Path game) throws Exception {
+        evadeJar(game);
         JsonObject marker = new JsonObject();
         marker.addProperty("evade", "1");
         marker.addProperty("loader", "1");
@@ -296,6 +298,12 @@ class ShaderPacksTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Evade's own jar, as every real install has it (without it the reason would be that it's missing). */
+    private static void evadeJar(Path game) throws Exception {
+        Files.createDirectories(game.resolve("mods"));
+        new java.util.zip.ZipOutputStream(Files.newOutputStream(game.resolve("mods/evade-client-1.jar"))).close();
+    }
 
     private JsonObject run(InstallerCore core, Path game, Set<String> packs, Map<String, InstallerCore.ModFile> files, JsonObject prev, boolean shaders) throws Exception {
         List<String> skipped = new ArrayList<>();

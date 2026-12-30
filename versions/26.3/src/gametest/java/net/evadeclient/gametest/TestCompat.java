@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 final class TestCompat {
     private TestCompat() {}
 
+    static final boolean MC26 = true;
+
     /** Works out what the crosshair is on right now (26.x: Minecraft.pick, private, so called reflectively). */
     static void pick(Minecraft c) {
         try {

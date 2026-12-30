@@ -46,9 +46,9 @@ public final class UiFont {
         SMALL("small", 0.78f, 7),
         /** The smallest readable text: card descriptions and key chips (Medium 6; 7 at GUI scale 1). */
         TINY("tiny", 0.68f, 6),
-        /** Tracked small-caps headers (SemiBold 7). */
+        /** Section labels (SemiBold 7). */
         CAPS("caps", 0.78f, 7),
-        /** Tracked tiny caps: the logo tagline and card categories (SemiBold 6; 7 at GUI scale 1). */
+        /** The smallest section labels and the logo tagline (SemiBold 6; 7 at GUI scale 1). */
         CAPS_SM("caps_sm", 0.65f, 6);
 
         /** The {@code ui_<key>_<g>} font file stem. */
@@ -132,6 +132,53 @@ public final class UiFont {
             row[quarters] = s;
         }
         return s;
+    }
+
+    /** {@link #STYLES} and {@link #QSTYLES} for JetBrains Mono ({@code ui_mono_<role>_<g>}). */
+    private static final Style[][] MONO_STYLES = new Style[Role.values().length][MAX_G + 1], MONO_QSTYLES = new Style[Role.values().length][16];
+
+    /**
+     * {@code r} in JetBrains Mono at {@code quarters}/4 device px per GUI px: the font of live numbers (FPS, CPS, ping,
+     * coordinates, versions). Every character is one width, so a changing value never moves what is next to it. The
+     * small-caps roles use the plain role of their size.
+     */
+    public static Style monoQ(Role r, int quarters) {
+        Role m = r == Role.CAPS ? Role.SMALL : r == Role.CAPS_SM ? Role.TINY : r;
+        boolean whole = quarters % 4 == 0 || quarters < 5 || quarters > 15;
+        int k = whole ? clampG(Math.max(1, quarters / 4)) : quarters;
+        Style[] row = (whole ? MONO_STYLES : MONO_QSTYLES)[m.ordinal()];
+        Style s = row[k];
+        if (s == null) {
+            s = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("evade", "ui_mono_" + m.key + (whole ? "_" : "_q") + k)));
+            row[k] = s;
+        }
+        return s;
+    }
+
+    /** {@link #monoQ} at {@code g} whole device px per GUI px. */
+    public static Style mono(Role r, int g) { return monoQ(r, clampG(g) * 4); }
+
+    // ---- laid-out text, kept between frames ----
+
+    /** Most strings kept per font before that font's cache starts over (a menu page shows a few hundred). */
+    private static final int KEEP = 1024;
+    private static final java.util.IdentityHashMap<Style, java.util.HashMap<String, Component>> LAID_OUT = new java.util.IdentityHashMap<>();
+
+    /**
+     * {@code s} as a Text in {@code st}, the same object from frame to frame, so drawing or measuring a label that
+     * didn't change allocates nothing and the game doesn't order its characters again. {@code st} must be one of the
+     * styles this class hands out (or {@link Style#EMPTY}). Don't modify the result.
+     */
+    public static Component laidOut(String s, Style st) {
+        java.util.HashMap<String, Component> m = LAID_OUT.get(st);
+        if (m == null) LAID_OUT.put(st, m = new java.util.HashMap<>());
+        Component c = m.get(s);
+        if (c == null) {
+            if (m.size() >= KEEP) m.clear();
+            c = Component.literal(s).setStyle(st);
+            m.put(s, c);
+        }
+        return c;
     }
 
     /** The style {@link #draw} uses for {@code r} under {@code ctx}'s current matrix. */
@@ -218,40 +265,44 @@ public final class UiFont {
     public static boolean menuText;
 
     public static void draw(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
+        draw(ctx, tr, s, x, y, color, r, smooth, false);
+    }
+
+    private static void draw(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth, boolean mono) {
         if (s == null || s.isEmpty()) return;
         int c = Theme.fa(menuText ? Tokens.readable(color) : color);
         if (c >>> 24 == 0) return;
         smooth &= !Theme.square; // the Classic theme is the pixel font throughout
+        Matrix3x2fStack m = ctx.pose();
         if (smooth) {
-            Matrix3x2fStack m = ctx.pose();
-            Style st = drawStyle(ctx, r);
+            Component t = laidOut(s, mono ? monoQ(r, drawQ(ctx)) : drawStyle(ctx, r));
             // Snap the text's origin to a whole device pixel after the transform (a half-pixel origin smears 1 px stems).
-            m.transformPosition(x, y, SNAP);
+            m.transformPosition(x, y + 7, SNAP); // the baseline (7 below the origin), whole at half steps of scale too
             int gs = Theme.gs();
             float dx = (Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, dy = (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs;
             if (Math.abs(dx) < 1e-3f && Math.abs(dy) < 1e-3f) {
-                ctx.drawString(tr, Component.literal(s).setStyle(st), x, y, c, false);
+                ctx.drawString(tr, t, x, y, c, false);
                 return;
             }
             m.pushMatrix();
             try {
                 m.translateLocal(dx, dy);
-                ctx.drawString(tr, Component.literal(s).setStyle(st), x, y, c, false);
+                ctx.drawString(tr, t, x, y, c, false);
             } finally {
                 m.popMatrix();
             }
             return;
         }
+        Component t = laidOut(s, Style.EMPTY);
         if (r.scale == 1f) {
-            ctx.drawString(tr, Component.literal(s), x, y, c, false);
+            ctx.drawString(tr, t, x, y, c, false);
             return;
         }
-        Matrix3x2fStack m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(x, y);
             m.scale(r.scale, r.scale);
-            ctx.drawString(tr, Component.literal(s), 0, 0, c, false);
+            ctx.drawString(tr, t, 0, 0, c, false);
         } finally {
             m.popMatrix();
         }
@@ -261,7 +312,7 @@ public final class UiFont {
      *  group: {@link #drawG}), in GUI pixels. */
     public static float widthAt(Font tr, String s, Role r, int g) {
         if (s == null || s.isEmpty()) return 0;
-        return tr.getSplitter().stringWidth(Component.literal(s).setStyle(style(r, g)));
+        return tr.getSplitter().stringWidth(laidOut(s, style(r, g)));
     }
 
     /** The width {@link #draw} takes for {@code s}, in GUI pixels (the vanilla width is rounded after scaling). */
@@ -275,84 +326,45 @@ public final class UiFont {
         // The wider of the two fonts' widths: whichever one a later frame draws with (a transient scale can change
         // drawG between measuring and drawing), the text never runs past the space it was measured into.
         if (ctx != null && smooth && !Theme.square)
-            return Math.max(tr.width(Component.literal(s).setStyle(drawStyle(ctx, r))), width(tr, s, r, true));
+            return Math.max(tr.width(laidOut(s, drawStyle(ctx, r))), width(tr, s, r, true));
         return width(tr, s, r, smooth);
     }
 
     public static int width(Font tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        if (smooth && !Theme.square) return tr.width(text(s, r, true));
+        if (smooth && !Theme.square) return tr.width(laidOut(s, style(r, g())));
         return r.scale == 1f ? tr.width(s) : Math.round(tr.width(s) * r.scale);
     }
 
     /**
-     * Draw {@code s} upper-cased with {@code tracking} extra GUI pixels between letters: a small-caps header.
-     * Smooth: each letter is placed on its own, at its true advance plus the tracking, snapped to a device pixel.
-     * Otherwise: the letters joined by spaces in the scaled vanilla font, as the menu always spaced its headers.
+     * Draw {@code s} as a section label: sentence case in the semibold small face, at the font's own spacing.
+     * ({@code tracking} is kept for the callers that still pass one: labels used to be spaced-out capitals, which read
+     * slower and broke up at small sizes.)
      */
     public static void caps(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r,
                             float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return;
-        String up = capsText(s);
-        smooth &= !Theme.square;
-        if (!smooth) {
-            draw(ctx, tr, spaced(up), x, y, color, r, false);
-            return;
-        }
-        int c = Theme.fa(color);
-        if (c >>> 24 == 0) return;
-        Style st = drawStyle(ctx, r);
-        Matrix3x2fStack m = ctx.pose();
-        float pen = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            Component ch = Component.literal(new String(Character.toChars(cp))).setStyle(st);
-            if (!Character.isWhitespace(cp)) {
-                // Each glyph's origin lands on a whole device pixel after the full transform (tracking makes the pen
-                // fractional; a half-pixel origin breaks 1 px stems: "PINNEC", "VISLALS").
-                m.pushMatrix();
-                try {
-                    m.translate(x + pen, y);
-                    m.transformPosition(0, 0, SNAP);
-                    int gs = Theme.gs();
-                    m.translateLocal((Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs);
-                    ctx.drawString(tr, ch, 0, 0, c, false);
-                } finally {
-                    m.popMatrix();
-                }
-            }
-            pen += tr.getSplitter().stringWidth(ch) + tracking;
-        }
+        draw(ctx, tr, sectionText(s), x, y, color, r, smooth);
     }
 
-    /** A caps header in the menu language ("KEYS" or "Keys" both look up "Keys"), upper-cased. */
-    private static String capsText(String s) {
-        String t = Lang.tr(s);
-        if (t.equals(s) && s.length() > 1 && s.equals(s.toUpperCase(Locale.ROOT)) && Lang.translating()) {
-            String title = s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT);
-            t = Lang.tr(title);
-            if (t.equals(title)) t = s;
+    /** Section labels by the text the caller passed ("KEYS" gives "Keys"), before translation. */
+    private static final java.util.HashMap<String, String> SECTIONS = new java.util.HashMap<>();
+
+    /** A section label in sentence case and the menu language. Short all-capital names (HUD, CPS) stay as they are. */
+    public static String sectionText(String s) {
+        String t = SECTIONS.get(s);
+        if (t == null) {
+            boolean shout = s.length() > 3 && s.equals(s.toUpperCase(Locale.ROOT)) && !s.equals(s.toLowerCase(Locale.ROOT));
+            t = shout ? s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT) : s;
+            if (SECTIONS.size() > 512) SECTIONS.clear();
+            SECTIONS.put(s, t);
         }
-        return t.toUpperCase(Locale.ROOT);
+        return Lang.tr(t);
     }
 
-    /** The width {@link #caps} takes for {@code s}, in GUI pixels (no tracking after the last letter). */
+    /** The width {@link #caps} takes for {@code s}, in GUI pixels. */
     public static int capsWidth(Font tr, String s, Role r, float tracking, boolean smooth) {
-        if (s == null || s.isEmpty()) return 0;
-        String up = capsText(s);
-        smooth &= !Theme.square;
-        if (!smooth) return width(tr, spaced(up), r, false);
-        Style st = style(r, g());
-        float pen = 0;
-        int n = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            pen += tr.getSplitter().stringWidth(Component.literal(new String(Character.toChars(cp))).setStyle(st));
-            n++;
-        }
-        return Math.round(pen + tracking * Math.max(0, n - 1));
+        return s == null || s.isEmpty() ? 0 : width(tr, sectionText(s), r, smooth);
     }
 
     /**
@@ -364,83 +376,19 @@ public final class UiFont {
     }
 
     /**
-     * Draw {@code s} with tabular digits: every digit sits centred in a cell as wide as the widest digit ("0"), so a
-     * changing number (FPS, counters, coordinates, timers, table columns) never jitters. Other characters keep their
-     * own advance. Returns the width drawn.
+     * Draw {@code s} in JetBrains Mono, where every character is one width, so a changing number (FPS, counters,
+     * coordinates, timers, table columns) never jitters. Without the smooth font it is the pixel font, whose digits
+     * are all one width too. Returns the width drawn.
      */
     public static int drawTabular(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        int c = Theme.fa(menuText ? Tokens.readable(color) : color);
-        float cell = digitCell(tr, r, smooth);
-        float pen = 0;
-        int start = 0;
-        Matrix3x2fStack m = ctx.pose();
-        for (int i = 0; i <= s.length(); i++) {
-            boolean digit = i < s.length() && Character.isDigit(s.charAt(i));
-            if (i == s.length() || digit) {
-                if (i > start) { // the run of non-digits before this digit
-                    String run = s.substring(start, i);
-                    if (c >>> 24 != 0) drawAt(ctx, tr, run, x + pen, y, color, r, smooth, m);
-                    pen += width(tr, run, r, smooth);
-                }
-                if (digit) {
-                    String d = String.valueOf(s.charAt(i));
-                    float w = width(tr, d, r, smooth);
-                    if (c >>> 24 != 0) drawAt(ctx, tr, d, x + pen + (cell - w) / 2f, y, color, r, smooth, m);
-                    pen += cell;
-                }
-                start = i + 1;
-            }
-        }
-        return Math.round(pen);
+        draw(ctx, tr, s, x, y, color, r, smooth, true);
+        return tabularWidth(tr, s, r, smooth);
     }
 
     /** The width {@link #drawTabular} takes for {@code s}. */
     public static int tabularWidth(Font tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        float cell = digitCell(tr, r, smooth), pen = 0;
-        int start = 0;
-        for (int i = 0; i <= s.length(); i++) {
-            boolean digit = i < s.length() && Character.isDigit(s.charAt(i));
-            if (i == s.length() || digit) {
-                if (i > start) pen += width(tr, s.substring(start, i), r, smooth);
-                if (digit) pen += cell;
-                start = i + 1;
-            }
-        }
-        return Math.round(pen);
-    }
-
-    private static float digitCell(Font tr, Role r, boolean smooth) {
-        float w = 0;
-        for (char ch = '0'; ch <= '9'; ch++) w = Math.max(w, width(tr, String.valueOf(ch), r, smooth));
-        return w;
-    }
-
-    private static void drawAt(GuiGraphics ctx, Font tr, String s, float x, int y, int color, Role r, boolean smooth,
-                               Matrix3x2fStack m) {
-        float sx = Theme.snap(x);
-        int ix = (int) Math.floor(sx);
-        float frac = sx - ix;
-        if (frac == 0f) { draw(ctx, tr, s, ix, y, color, r, smooth); return; }
-        m.pushMatrix();
-        try {
-            m.translate(frac, 0);
-            draw(ctx, tr, s, ix, y, color, r, smooth);
-        } finally {
-            m.popMatrix();
-        }
-    }
-
-    /** The letters of {@code s} separated by single spaces: the vanilla-font stand-in for letter tracking. */
-    public static String spaced(String s) {
-        StringBuilder b = new StringBuilder(s.length() * 2);
-        for (int i = 0; i < s.length(); ) {
-            int cp = s.codePointAt(i);
-            if (i > 0) b.append(' ');
-            b.appendCodePoint(cp);
-            i += Character.charCount(cp);
-        }
-        return b.toString();
+        return smooth && !Theme.square ? tr.width(laidOut(s, mono(r, g()))) : width(tr, s, r, false);
     }
 }

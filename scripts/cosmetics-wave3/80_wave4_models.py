@@ -109,30 +109,6 @@ w3_wings("rose_gold_wings", "Rose Gold Wings",
          (["#fff4ee", "#f0a890", "#8a4a40"], "#4a2420"), gem=w3_gem("#ffffff", "#f0a890", "#ffd0c0"))
 
 
-# ---- Luna Moth Wings: pale green moth wings with eyespots that slowly glow and fade
-
-def luna_cols(a, along, side, ph, cov):
-    col = bands(np.clip(0.25 + along * 0.4 + np.abs(side) * 0.2, 0, 0.999), ["#eaffd8", "#c8f0a8", "#9ad87a", "#6aa85a"], 0.4)
-    eye = (np.abs(along - 0.62) < 0.12) & (np.abs(side) < 0.35) & ~np.bool_(cov)
-    ring = eye & ((np.abs(along - 0.62) > 0.07) | (np.abs(side) > 0.22))
-    glow = 0.5 + 0.5 * math.cos(ph * math.tau)
-    sheen = np.exp(-((along - (ph * 1.6 - 0.3)) * 5) ** 2) * math.sin(math.pi * ph)
-    col[..., :3] = col[..., :3] * (1 - 0.45 * sheen[..., None]) + np.array(hexc("#ffffff")[:3], np.float32) * 0.45 * sheen[..., None]
-    col[eye, :3] = mix(hexc("#5a2a0a"), hexc("#fff0a0"), glow)[:3]
-    col[ring, :3] = hexc("#3a2a1a")[:3]
-    edge = along > 0.92
-    col[edge, :3] = hexc("#ffd0a0")[:3]
-    return col
-
-
-w3_wings("luna_moth_wings", "Luna Moth Wings",
-         "Soft pale-green moth wings, the eyespots on them slowly glowing gold and fading like lanterns.",
-         {"line": "#2a4a1a", "cols": luna_cols, "shape": "scale", "alpha": 0.92,
-          "glow": lambda a, al, s, ph, c: 0.1 + 0.9 * ((np.abs(al - 0.62) < 0.07) & (np.abs(s) < 0.22) & ~np.bool_(c)) * (0.5 + 0.5 * math.cos(ph * math.tau)),
-          "arm": ["#eaffd8", "#9ad87a", "#4a7a3a"], "arm_glow": 0.1},
-         (["#eaffd8", "#9ad87a", "#4a7a3a"], "#2a4a1a"), anim=(26, 10, 1.1), gem=w3_gem("#fff4d0", "#9ad87a", "#ffe08a"))
-
-
 # ======================================== hats
 
 # ---- Disco Ball: a mirror ball turning over your head, its tiles flashing every colour
@@ -259,37 +235,6 @@ w3_head_item("sprout_hat", "Sprout", "HAT",
              sprout())
 
 
-# ---- Star Halo: a ring of little gold stars turning over your head, twinkling one after another
-
-def star_fn(k):
-    def fn(cv, face, ph):
-        tw = 0.5 + 0.5 * math.cos(ph * math.tau * 2 + k * 1.3)
-        cv.arr[:] = mix(hexc("#c8901a"), hexc("#fff6c0"), tw)
-        y, x = cv.grid()
-        c = (cv.w - 1) / 2
-        star = (np.abs(x - c) + np.abs(y - c) * 2.2 < cv.w * 0.6) | (np.abs(x - c) * 2.2 + np.abs(y - c) < cv.w * 0.6)
-        cv.arr[..., 3] = star if face in ("north", "south") else 1
-        if face not in ("north", "south"):
-            cv.arr[..., :3] = cv.arr[..., :3] * (0.6 + 0.4 * (x % 2 == 0))[..., None]
-            cv.arr[0, :, :3] = hexc("#fffbe0")[:3]
-        return star * (0.4 + 0.6 * tw)
-    return fn
-
-
-def star_halo():
-    out = [Bone("halo", "head", (0, -11, 0), anim={"type": "spin", "speed": 40})]
-    for k in range(6):
-        a = k * math.tau / 6
-        x, z = math.cos(a) * 4.5, math.sin(a) * 4.5
-        out[0].cubes.append(Cube((x - 1, -12, z - 0.5), (2, 2, 1), w3_anim_box(star_fn(k))))
-    return out
-
-
-w3_head_item("star_halo", "Star Halo", "HAT",
-             "A ring of little gold stars turning slowly over your head, each one twinkling in turn.",
-             star_halo())
-
-
 # ======================================== masks
 
 def w4_temples(col):
@@ -401,60 +346,15 @@ w3_head_item("glitch_visor", "Glitch Visor", "MASK",
              view=dict(HEAD_VIEW, yaw=18), frametime=1)
 
 
-# ---- Heart Glasses: pink glasses with heart-shaped lenses that beat
-
-def heart_lens_fn(cv, face, ph):
-    y, x = cv.grid()
-    cv.arr[:] = hexc("#ff5a9a")
-    if face != "north":
-        cv.arr[:] = bands(np.clip(0.3 + cv.yy() * 0.5, 0, 0.999), ["#ffb0d0", "#ff5a9a", "#c0286a"], 0.3)
-        return None
-    beat = [1.0, 0.7, 0.9, 0.55, 0.5, 0.5, 0.5, 0.5][int(ph * 16) % 8]
-    out = np.zeros((cv.h, cv.w), bool)
-    for cx in (0.27, 0.73):
-        X = (cv.xx() - cx) / 0.2
-        Y = -(cv.yy() - 0.55) / 0.42
-        out |= (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 < 0
-    frame = ~out
-    cv.arr[frame, :3] = hexc("#ff8ac0")[:3]
-    cv.arr[out, :3] = mix(hexc("#8a0a3a"), hexc("#ff4a7a"), beat)[:3]
-    hi = out & (cv.yy() < 0.45) & (np.abs(((cv.xx() * 2) % 1) - 0.35) < 0.06)
-    cv.arr[hi, :3] = hexc("#ffd0e0")[:3]
-    return out * (0.3 + 0.7 * beat)
-
-
-w3_head_item("heart_glasses", "Heart Glasses", "MASK",
-             "Pink glasses with heart-shaped lenses that beat and glow like a crush.",
-             [Bone("hearts", "head", cubes=[Cube((-4.5, -7.5, -5.1), (9, 4, 1), w3_anim_box(heart_lens_fn, "#a01a5a"))]
-                   + w4_temples(["#ffb0d0", "#ff5a9a", "#c0286a", "#4a0828"]))],
-             view=dict(HEAD_VIEW, yaw=18))
-
-
 # ======================================== back items
 
-# ---- Wind-Up Key: a big brass wind-up key in your back, turning round and round
+# ---- polished brass (the Wind-Up Key in 97_wave5_items.py)
 
 def brass_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
     sheen = np.exp(-((u + t - ph * 2.4 + 0.2) % 2.4 - 0.7) ** 2 / 0.02) * 0.3
     cv.arr[:] = bands(np.clip(0.3 + t * 0.4 - sheen, 0, 0.999), ["#fff6c0", "#ffd84a", "#d8a02a", "#a0701a", "#6a4a10"], 0.3)
     return np.full((cv.h, cv.w), 0.05) + sheen
-
-
-def windup_key():
-    b = w3_anim_box(brass_fn, "#3a2408")
-    # the axis bone turns the key's own frame so its spin (about y) turns it about the body's z (out of your back):
-    # before the turn, y is how far out of the back and z is up and down
-    axis = Bone("key_axis", "body", (0, 5, 2), (90, 0, 0))
-    key = Bone("key", "body", (0, 5, 2), cubes=[
-        Cube((-0.5, 5, 1.5), (1, 4, 1), b),                       # the shaft, out of your back
-        Cube((-5, 9, 0), (4, 1, 4), b), Cube((1, 9, 0), (4, 1, 4), b), Cube((-1, 9, 1), (2, 1, 2), b)],
-        anim={"type": "spin", "speed": 90}, parent="key_axis")
-    return [axis, key]
-
-
-w3_back_item("windup_key", "Wind-Up Key", "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
-             windup_key(), frametime=1.5)
 
 
 # ---- Aquarium Pack: a little glass tank on your back, fish swimming through it and bubbles rising

@@ -738,15 +738,5 @@ w3_sword("storm_blade", "Storm Blade", "A storm-blue sword with lightning forkin
          lightning_style, ["#a8c0e8", "#5a7ab8", "#2a3a6a"], ["#2a2e38", "#1a1e26", "#0e1016"], "#fff8a0", frametime=1)
 w3_sword("rainbow_blade", "Rainbow Blade", "A blade of pure colour, rainbow bands rolling up it from hilt to tip.", rainbow_style,
          ["#ffffff", "#e0e4f0", "#a8acc0"], ["#ff8ac0", "#ff3a8a", "#a01a5a"], "#ffffff")
-w3_sword("glacier_fang", "Glacier Fang", "A sword of clear blue ice, glints racing up the blade.", frost_style,
-         ["#e8f4ff", "#a8c8e8", "#5a7aa8"], ["#3a5a7a", "#2a4060", "#1a2a40"], "#c8f0ff")
-w3_sword("void_reaver", "Void Reaver", "A black blade leaking violet smoke, its edges burning with purple light.", void_style,
-         ["#3a2e58", "#24183a", "#12081e"], ["#1a1024", "#100818", "#08040c"], "#c08aff")
-w3_sword("cyber_katana", "Cyber Katana", "A neon katana: pink edges and cyan scanlines racing down the steel.", cyber_style,
-         ["#3e4452", "#2a2e38", "#1a1e26"], ["#ff8ac0", "#ff2a8a", "#8a0a4a"], "#3af0ff", frametime=1)
-w3_sword("holy_avenger", "Dawnbringer", "A white-gold blade with waves of holy light sweeping up it.", holy_style,
-         ["#fff0a8", "#e8b83a", "#b8801a"], ["#f8f0e0", "#d8c8a8", "#a89878"], "#4ab8ff")
 w3_sword("venom_blade", "Venom Blade", "A sword dripping with glowing green venom.", toxic_style,
          ["#3a3a46", "#22222a", "#101014"], ["#2a4a1a", "#1a2e10", "#0e1a08"], "#7aff3a")
-w3_sword("tidecaller", "Tidecaller", "A blade of seawater with waves rolling up it, crested with foam.", ocean_style,
-         ["#d8c8a0", "#a89870", "#6a5a3a"], ["#1a4a6a", "#0e3048", "#081a2a"], "#9ae8f8")

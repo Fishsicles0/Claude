@@ -71,6 +71,9 @@ public class CompassHud extends HudElementModule {
     private final BooleanSetting pinOffScreen = add(new BooleanSetting("Pin Off-Screen", true)
             .describe("Keep markers outside the strip at its ends, pointing the way to turn."));
 
+    @Override
+    protected int extraPad() { return 2; }
+
     public CompassHud() {
         super("Direction HUD", "Compass strip with your heading.", CENTER, DEFAULT_Y);
         width = 180;

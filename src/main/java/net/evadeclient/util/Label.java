@@ -1,8 +1,10 @@
 package net.evadeclient.util;
 
+import net.evadeclient.hud.HudDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.phys.Vec3;
 
 /** Draws a small dark label on the HUD at a world position (used by Waypoints). */
@@ -22,7 +24,7 @@ public final class Label {
 
     /**
      * The label centred on a screen position (scaled GUI pixels) the caller has already projected, so a position
-     * that is also tested for being on screen is projected once. {@code color} is the underline; the text is white
+     * that is also tested for being on screen is projected once. {@code color} is the dot before the name; the text is white
      * (section codes in {@code text} colour parts of it).
      */
     public static void drawAt(GuiGraphics ctx, double sx, double sy, String text, int color, float scale) {
@@ -43,11 +45,17 @@ public final class Label {
         }
     }
 
+    /** The HUD's plate: dark, rounded and soft-edged, with the waypoint's colour as a dot before the name. */
     private static void box(GuiGraphics ctx, Font tr, int cx, int cy, String text, int color) {
-        int w = tr.width(text);
+        MutableComponent t = HudDraw.styled(text, true);
+        int w = tr.width(t) + DOT + GAP;
         int x = cx - w / 2, y = cy - 5;
-        ctx.fill(x - 3, y - 2, x + w + 3, y + 10, 0xA0000000);
-        ctx.fill(x - 3, y + 10, x + w + 3, y + 11, color);
-        ctx.drawString(tr, text, x, y, 0xFFFFFFFF);
+        float a = (color >>> 24) / 255f;
+        Theme.round(ctx, x - 5, y - 3, x + w + 5, y + 11, Theme.alpha(0xFF0D0F15, 0.78f), 4);
+        HudDraw.obsidianRim(ctx, x - 5, y - 3, x + w + 5, y + 11, 4, 1f);
+        Theme.disc(ctx, x, cy - DOT / 2 - 1, DOT, color);
+        HudDraw.text(ctx, tr, t, x + DOT + GAP, y, Theme.alpha(0xFFFFFFFF, Math.max(0.75f, a)), false);
     }
+
+    private static final int DOT = 4, GAP = 4;
 }

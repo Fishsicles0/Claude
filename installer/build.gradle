@@ -8,7 +8,7 @@ plugins {
 // User-Agents, About, What's new and the self-update's "never older" check), and scripts/build-site.sh reads it from here
 // for version.json and the download page. The files keep their old installer names (Evade-Installer.exe,
 // EvadeInstaller.jar) so existing downloads and self-update keep working.
-version = '2.16.2'
+version = '2.17.0'
 
 tasks.named('processResources') {
     inputs.property 'version', project.version
@@ -107,6 +107,10 @@ launch4j {
         '%JAVA_HOME%',
         '%PATH%'
     ].join(';')
+    // Quick start: Java writes the launcher's classes to this file when it closes and maps them on the next start (about
+    // a third off the start-up time; FastStart renews it after an update). See FastStart. Java 17 has no
+    // AutoCreateSharedArchive and skips it; a missing, old or unreadable file never stops a start.
+    jvmOptions = ['-XX:+IgnoreUnrecognizedVMOptions', '-XX:+AutoCreateSharedArchive', '-XX:SharedArchiveFile="%LOCALAPPDATA%\\EvadeLauncher.jsa"']
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
     // Launch4j 3.50 shows messagesJreVersionError whenever jreMinVersion is set and appends " 17 (64-bit)" to it, so it ends
     // with "needs Java". Its default reads "This application requires a Java Runtime Environment 17 (64-bit)".

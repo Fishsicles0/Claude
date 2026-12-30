@@ -48,7 +48,7 @@ LAYOUT = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
-{robots}<meta name="theme-color" content="#050506">
+{robots}<meta name="theme-color" content="#0b0708">
 <meta name="color-scheme" content="dark">
 {index_meta}
 <meta property="og:type" content="website">
@@ -69,14 +69,13 @@ LAYOUT = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v={css_key}">
+<link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={css_key}">{page_css}
 <script>(function(d,n){{d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"}})(document.documentElement,navigator)</script>
 </head>
 <body data-page="{nav}">
-<a class="sr-only" href="#main">Skip to content</a>
-<div class="bg-fx" aria-hidden="true"></div>
+<a class="sr-only skip" href="#main">Skip to content</a>
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
@@ -106,20 +105,20 @@ LAYOUT = """<!doctype html>
 </main>
 
 <footer>
-  <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
       <a href="/" class="logo" aria-label="Evade Client home">{logo}</a>
-      <p>A free Fabric client for Minecraft {mc}. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
       <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
-      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
       <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v{version} &middot; Minecraft {mc} &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v{version} &middot; Minecraft {mc} &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
@@ -134,8 +133,9 @@ ACTIVE = ' class="on" aria-current="page"'
 
 
 def mc_list(ver):
-    """The Minecraft versions this release is built for, newest first: "26.3 and 1.21.11"."""
-    others = sorted((ver.get("versions") or {}).keys(), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
+    """The Minecraft versions the full client is built for, newest first: "26.3 and 1.21.11". The smaller 1.8.9 client
+    ("lite") is left out: the pages say what it has where they name it."""
+    others = sorted((v for v, b in (ver.get("versions") or {}).items() if not b.get("lite")), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
     allv = sorted(set(others + [ver["minecraft"]]), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
     return " and ".join([", ".join(allv[:-1]), allv[-1]]) if len(allv) > 1 else allv[0]
 
@@ -145,7 +145,9 @@ def mod_rows(ver):
     rows, sums = [], []
     for mc, b in sorted((ver.get("versions") or {}).items(), key=lambda kv: [int(x) for x in kv[0].split(".")], reverse=True):
         f = b["file"]; name = f.rsplit("/", 1)[-1]; sid = "sha-mod-" + mc.replace(".", "-")
-        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.</small></div><span class="size">{b.get("size", "")}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
+        how = (f'The smaller Evade: menu, HUD and PvP mods. Needs Legacy Fabric, and no other mod.' if b.get("lite")
+               else f'Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.')
+        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>{how}</small></div><span class="size">{b.get("size", "")}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
         sums.append(f'    <div class="sum"><b>{name}<small>Evade Client v{b["version"]} for Minecraft {mc}</small></b><code id="{sid}">{b["sha256"]}</code><button class="copy" data-copy="#{sid}">Copy</button></div>')
     return "".join(r + "\n" for r in rows), "".join(r + "\n" for r in sums)
 
@@ -168,9 +170,6 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
                   else f'<link rel="canonical" href="{SITE + path}">')
     if name == "index":
         index_meta += "\n" + software_ld(ver) + "\n" + site_ld()
-        # The hero picture is the first screen's largest paint: fetch it with the fonts, the phone cut on phones.
-        index_meta += ('\n<link rel="preload" as="image" href="/assets/hero-scene-phone.webp" type="image/webp" media="(max-width: 700px)" fetchpriority="high">'
-                       '\n<link rel="preload" as="image" href="/assets/hero-scene.webp" type="image/webp" media="(min-width: 701px)" fetchpriority="high">')
     elif name == "faq":
         index_meta += "\n" + faq_ld(body)
     elif name == "download":
@@ -183,7 +182,9 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     og_alt = meta.get("image_alt", og_alt)
     og_type = "image/jpeg" if og_img.endswith(".jpg") else "image/png"
     keys = dict(keys, og_key=file_key(OUT / og_img.lstrip("/")))
-    return LAYOUT.format(index_meta=index_meta, og_img=og_img, og_type=og_type,
+    # A page's own stylesheets ("css: home.css sim.css" in its header), linked in the head so nothing jumps when they arrive.
+    page_css = "".join(f'\n<link rel="stylesheet" href="/assets/{f}?v={file_key(OUT / "assets" / f)}">' for f in meta.get("css", "").split())
+    return LAYOUT.format(index_meta=index_meta, page_css=page_css, og_img=og_img, og_type=og_type,
         title=html.escape(title), description=html.escape(meta["description"]), url=SITE + path, site=SITE,
         nav=nav, logo=LOGO, links=links, mobile_links=mobile, dl_current=' aria-current="page"' if nav == "download" else "", version=ver["version"], mc=mc_list(ver),
         og_alt=html.escape(og_alt), body=body.strip(),
@@ -752,7 +753,7 @@ def scan_mods(new: set) -> list:
             warn(f"{cls}: no settings found for the site. If it really has none, add it to NO_SETTINGS in "
                  f"scripts/build-pages.py; otherwise teach the extractor how its settings are built")
         mods.append({"name": name, "desc": desc, "cat": CATEGORY_LABEL[cat], "slug": cat.lower(),
-                     "settings": settings, "new": cls in new})
+                     "settings": settings, "new": cls in new, "on": bool(re.search(r"(?m)^ {8}setEnabled\(true\);", src))})
     unknown = new - {f.stem for f in MODULES.rglob("*.java")}
     if unknown:
         warn(f"site-src/new.json names classes that don't exist: {', '.join(sorted(unknown))}")
@@ -803,7 +804,7 @@ def news_json(ver: dict, limit: int = 6) -> dict:
         title = re.search(r"<h2>(.*?)</h2>", body, re.S)
         when = re.search(r'<time datetime="([^"]*)">(.*?)</time>', body, re.S)
         summary = re.search(r'<p class="rel-sum">(.*?)</p>', body, re.S)
-        items = [plain(li) for li in re.findall(r"<li>(.*?)</li>", body, re.S)]
+        items = [plain(li) for li in re.findall(r"<li\b[^>]*>(.*?)</li>", body, re.S)]
         entries.append({
             "id": vid,
             "title": plain(title.group(1)) if title else vid,
@@ -828,7 +829,7 @@ def software_ld(ver: dict, url: str = SITE + "/") -> str:
         "softwareVersion": ver["version"], "datePublished": ver["date"], "url": url,
         "downloadUrl": SITE + "/download", "image": SITE + "/assets/og.png",
         "description": f"A free, server-safe Fabric client for Minecraft {mc_list(ver)} Java Edition.",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "isAccessibleForFree": True,
     }
     return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
 
@@ -889,8 +890,9 @@ SHOP_CATS = {"CAPE": "Capes", "WINGS": "Wings", "HAT": "Hats", "MASK": "Masks", 
 
 
 def public_items(catalog: pathlib.Path) -> list:
-    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)."""
-    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive")]
+    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)
+    and partner servers' ones (off the site since Dec 30 2026, see site-src/parked; the game still has them)."""
+    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive") and not i.get("partner")]
 
 
 def cosmetic_thumb(it: dict, root: pathlib.Path) -> tuple[str, int] | None:
@@ -1047,6 +1049,36 @@ def cos_row(catalog: pathlib.Path) -> str:
     return "".join(out)
 
 
+PVP_SETUP = ["Toggle Sprint", "Keystrokes", "CPS", "FPS", "Ping", "Cooldowns", "Armor HUD", "Totem Counter", "Combo Counter",
+             "Reach Display", "Crosshair", "No Hurt Cam", "Potion Effects"]
+
+
+def sim_card(m: dict) -> str:
+    """A mod's card in the home page's menu, as site/assets/sim.js draws it (kept the same, so nothing moves when it starts)."""
+    e = lambda x: html.escape(str(x), quote=True)
+    on = "true" if m["on"] else "false"
+    return (f'<div class="mc" data-m="{e(m["name"])}"><button class="mc-t" type="button" role="switch" aria-checked="{on}">'
+            f'<i class="si si-{m["slug"]}"></i><span><b>{e(m["name"])}</b><small>{e(m["desc"])}</small></span><i class="sw"></i></button>'
+            f'<button class="mc-g" type="button" aria-label="{e(m["name"])} settings"><i class="si si-settings"></i></button></div>')
+
+
+def home_tokens(mods: list) -> dict:
+    """The home page's menu (first cards ready in the page), its wall of mod names and the measured FPS numbers."""
+    bench = json.loads((ROOT / "site-src" / "bench.json").read_text())
+    sim = (ROOT / "site-src" / "sim.html").read_text().strip().replace("{{SIM_CARDS}}", "".join(sim_card(m) for m in mods[:12]))
+    wall = " ".join(f'<a href="/mods/{mod_slug(m["name"])}">{html.escape(m["name"])}</a>' for m in sorted(mods, key=lambda m: m["name"].lower()))
+    widget = (ROOT / "site-src" / "bench.html").read_text().strip().replace(
+        "{{BENCH_DATA}}", json.dumps(bench, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
+    # A real share code for the client's own Import (config/ProfileManager.java reads it): what differs from a fresh install.
+    setup = {"v": 2, "name": "Website PvP", "config": {"_format": 3, **{n: {"enabled": True} for n in PVP_SETUP}}}
+    missing = [n for n in PVP_SETUP if n not in {m["name"] for m in mods}]
+    if missing:
+        raise SystemExit(f"build-pages.py PVP_SETUP names mods that don't exist: {missing}")
+    import base64, gzip
+    code = "EVADE1:" + base64.urlsafe_b64encode(gzip.compress(json.dumps(setup, separators=(",", ":")).encode(), 9, mtime=0)).decode().rstrip("=")
+    return {"{{PVP_CODE}}": code, "{{SIM}}": sim, "{{MOD_WALL}}": wall, "{{BENCH}}": widget}
+
+
 def file_key(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 
@@ -1055,6 +1087,11 @@ def main() -> None:
     ver = json.loads((OUT / "version.json").read_text())
     mods = scan_mods(load_new(ver))
     (OUT / "assets" / "mods.json").write_text(json.dumps(mods, separators=(",", ":")))
+    # The menu on the home page: names, groups and setting names (what its search looks through). A mod's full settings
+    # come from mods.json when its gear is opened.
+    (OUT / "assets" / "sim-mods.json").write_text(json.dumps(
+        [[m["name"], m["slug"], m["desc"], int(m["on"]), [x["name"] for x in m["settings"]]] for m in mods],
+        separators=(",", ":"), ensure_ascii=False))
     # Cache keys: each asset's URL changes whenever its content does, so browsers, Discord and X fetch the new one.
     keys = {k: file_key(OUT / "assets" / f) for k, f in
             (("css_key", "site.css"), ("js_key", "site.js"), ("og_key", "og.png"), ("mods_key", "mods.json"))}
@@ -1063,10 +1100,13 @@ def main() -> None:
     n_settings = sum(len(m["settings"]) for m in mods)
     n_new = sum(1 for m in mods if m["new"])
     tokens = {"{{TOTAL}}": str(len(mods))} | {"{{" + k + "}}": str(v) for k, v in counts.items()}
-    tokens |= {"{{SETTINGS}}": str(n_settings), "{{NEW}}": str(n_new), "{{CATS}}": str(len([c for c in counts.values() if c]))}
+    tokens |= {"{{SETTINGS}}": f"{n_settings:,}", "{{NEW}}": str(n_new), "{{CATS}}": str(len([c for c in counts.values() if c]))}
     clips = ver.get("clips") or {}
     tokens |= {
         "{{VERSION}}": ver["version"], "{{MC}}": ver["minecraft"], "{{MCS}}": mc_list(ver), "{{DATE}}": ver["date"],
+        "{{DATE_LONG}}": f'{int(ver["date"][8:])} {__import__("calendar").month_name[int(ver["date"][5:7])]} {ver["date"][:4]}',
+        "{{MC_PILLS}}": "".join(f'<li class="mono">{html.escape(v)}</li>' for v in re.split(r", | and ", mc_list(ver))),
+        "{{LATEST}}": latest_releases(),
         "{{MCS_SHORT}}": mc_list(ver).replace(" and ", " + "),
         "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_SUMS}}": mod_rows(ver)[1],
         "{{SIZE_MOD}}": ver["size"], "{{SHA_MOD}}": ver["sha256"],
@@ -1090,24 +1130,23 @@ def main() -> None:
     print(f"news.json: {len(news_out['entries'])} changelog entries")
     (OUT / "changelog.xml").write_text(changelog_rss(news_json(ver, limit=20)))
     tokens |= {"{{MODS_KEY}}": keys["mods_key"]}
-    # The Evade Network showcase (home page and Servers page)
-    tokens |= {"{{NETWORK}}": (ROOT / "site-src" / "network-band.html").read_text().strip()}
+    tokens |= home_tokens(mods)
     # The shop pages load their own stylesheet and script; cosmetics from site-src/cosmetics are served at /cosmetics/.
     tokens |= {"{{SHOP_KEY}}": hashlib.sha256(b"".join(
-        (OUT / "assets" / f).read_bytes() for f in ("shop.css", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}
+        (OUT / "assets" / f).read_bytes() for f in ("shop.css", "player3d.js", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}
     cosmetics = ROOT / "site-src" / "cosmetics"
     if cosmetics.is_dir():
         shutil.copytree(cosmetics, OUT / "cosmetics", dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("README*", "*.md", ".*"))
     tokens |= {"{{SHOP_GRID}}": shop_grid(cosmetics / "catalog.json"), "{{COS_ROW}}": cos_row(cosmetics / "catalog.json"),
                "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"), "{{STORE_FIRST}}": store_first(cosmetics / "store.json"),
-               "{{COS_TOTAL}}": str(len(json.loads((cosmetics / "catalog.json").read_text())["items"])),
+               "{{COS_TOTAL}}": str(len(public_items(cosmetics / "catalog.json"))),
                "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's own page under /mods).
     hud_cards = "".join(
         f'<a class="card hud-card" href="/mods/{mod_slug(m["name"])}">'
         f'<h3>{html.escape(m["name"])}</h3><p>{html.escape(m["desc"])}</p>'
-        f'<span class="hud-foot">{len(m["settings"])} setting{"s" if len(m["settings"]) != 1 else ""} <em>&rarr;</em></span></a>'
+        f'<span class="hud-foot">{len(m["settings"])} setting{"s" if len(m["settings"]) != 1 else ""}</span></a>'
         for m in mods if m["slug"] == "hud")
     # The full mod list, rendered into the page so it works without JavaScript (and for search engines).
     # site.js keeps these cards and adds search, filters and the detail view on top.
@@ -1120,22 +1159,23 @@ def main() -> None:
         sets = "".join(f'<li><b>{esc(x["name"])}</b> &middot; {esc(x["default"])}</li>' for x in m["settings"])
         more = f'<details class="mod-sets"><summary>{n} setting{"s" if n != 1 else ""}</summary><ul>{sets}</ul></details>' if n else ""
         return (f'<div class="card mod" data-m="{esc(m["name"])}" data-c="{m["slug"]}" data-new="{1 if m["new"] else 0}" data-s="{esc(search)}">'
-                f'<div class="mod-top"><span class="cat">{esc(m["cat"])}{" <em class=\"new\">New</em>" if m["new"] else ""}</span></div>'
-                f'<h3>{esc(m["name"])}</h3><p>{esc(m["desc"])}</p>'
-                f'<span class="mod-foot">{f"{n} setting" + ("s" if n > 1 else "") if n else "No settings"} <em>View &rarr;</em></span>{more}</div>')
+                f'<h3>{esc(m["name"])}{" <em class=\"new\">New</em>" if m["new"] else ""}</h3><p>{esc(m["desc"])}</p>'
+                f'<span class="mod-foot">{esc(m["cat"])}, {f"{n} setting" + ("s" if n > 1 else "") if n else "no settings"}</span>{more}</div>')
     tokens |= {"{{MOD_GRID}}": "".join(card(m) for m in mods)}
     tokens |= {"{{HUD_LIST}}": hud_cards, "{{HUD_COUNT}}": str(sum(1 for m in mods if m["slug"] == "hud"))}
     print(f"mods.json: {len(mods)} mods, {n_settings} settings, {n_new} new: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     for src in sorted(SRC.glob("*.html")):
         text = src.read_text()
-        for k, v in tokens.items():
-            text = text.replace(k, v)
+        for _ in range(2):  # twice: some tokens (the home page's menu) hold others
+            for k, v in tokens.items():
+                text = text.replace(k, v)
+        text = re.sub(r"\{\{KEY:([\w.-]+)\}\}", lambda m: file_key(OUT / "assets" / m.group(1)), text)
         if cosmetics.is_dir():
             text = cosmetic_tiles(text, cosmetics / "catalog.json")
         if n_new == 0:  # no new mods in this release: drop the empty "New 0" filter chip
             text = re.sub(r'\s*<button class="tab" data-f="new">.*?</button>', "", text)
         if src.stem == "changelog":
-            text = log_nav(text)
+            text = log_page(text)
         head, body = text.split("\n---\n", 1)
         meta = dict(line.split(": ", 1) for line in head.strip().splitlines())
         out = OUT / src.name
@@ -1154,15 +1194,32 @@ def main() -> None:
     write_seo_files(ver, mod_pages)
 
 
-def log_nav(text: str) -> str:
-    """The changelog's row of release chips (sticky under the menu bar, the one you're reading lit, as the FAQ's
-    section list), so a visitor can jump to any of the releases instead of scrolling past them all."""
+LOG_TAGS = {"added": "Added", "improved": "Improved", "fixed": "Fixed"}
+
+
+def log_page(text: str) -> str:
+    """The changelog: every entry gets its Added / Improved / Fixed tag (from data-t in the source; "Improved" when an
+    entry has none), and the jump list gets one option for each release."""
     rel = re.findall(r'<article class="card rel[^"]*" id="([^"]+)"[^>]*>\s*<div class="rel-head"><h2>(.*?)</h2>', text)
-    if not rel:
-        return text
-    chips = "".join(f'<a href="#{html.escape(i)}">{html.escape(re.sub(r"<[^>]+>", "", t).replace("Evade Clips", "Clips").replace("Evade Launcher", "Launcher"))}</a>'
-                    for i, t in rel)
-    return text.replace('<div class="log">', f'<nav class="faq-nav log-nav" aria-label="Releases">{chips}</nav>\n  <div class="log">', 1)
+
+    def tag(m):
+        t = m.group(1) if m.group(1) in LOG_TAGS else "improved"
+        # a bare <li>: the hourly Discord sync (discord-server/site_content.py) reads these pages and matches exactly that
+        return f'<li><span class="tag" data-t="{t}">{LOG_TAGS[t]}</span> <span class="li-t">{m.group(2)}</span></li>'
+    head, sep, log = text.partition('<div class="log"')
+    log = re.sub(r'<li(?: data-t="(\w+)")?>(.*?)</li>', tag, log, flags=re.S)
+    opts = "".join(f'<option value="{html.escape(i)}">{html.escape(plain(t))}</option>' for i, t in rel)
+    return head.replace("{{LOG_JUMP}}", opts).replace("{{LOG_COUNT}}", str(len(rel))) + sep + log
+
+
+def latest_releases(n: int = 3) -> str:
+    """/download's "What changed lately": the newest releases with their one-line summary, from the changelog."""
+    text, out = (SRC / "changelog.html").read_text(), []
+    for m in list(re.finditer(r'<article\b[^>]*id="([^"]+)"[^>]*>(.*?)</article>', text, re.S))[:n]:
+        title, when = re.search(r"<h2>(.*?)</h2>", m[2], re.S), re.search(r"<time\b.*?</time>", m[2], re.S)
+        line = re.search(r'<p class="rel-sum">(.*?)</p>', m[2], re.S)
+        out.append(f'<li><a href="/changelog#{m[1]}"><b>{title[1]}</b>{when[0]}<span>{line[1] if line else ""}</span></a></li>')
+    return "".join(out)
 
 
 def mod_slug(name: str) -> str:
@@ -1172,7 +1229,7 @@ def mod_slug(name: str) -> str:
 
 # The picture behind each mod page's header, by category (as the features page's detail view).
 MOD_IMG = {"server": "/assets/menu-settings.webp", "visuals": "/assets/hud.webp", "hud": "/assets/hud-editor.webp",
-           "mods": "/assets/play-clip.webp", "misc": "/assets/menu.webp"}
+           "mods": "/assets/hud.webp", "misc": "/assets/menu.webp"}
 SETTING_TYPE = {"slider": "Number", "toggle": "Toggle", "mode": "Mode", "color": "Colour", "key": "Key", "text": "Text"}
 
 
@@ -1203,10 +1260,10 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     quick in-page view; these are the addresses search results, the site search and the Showcase link to."""
     esc = lambda x: html.escape(str(x), quote=True)
     rng = lambda st: (f'{esc(st["min"])} to {esc(st["max"])}' if st["type"] == "slider"
-                      else ", ".join(map(esc, st.get("options") or [])) or "&mdash;" if st["type"] == "mode"
+                      else ", ".join(map(esc, st.get("options") or [])) or "Any" if st["type"] == "mode"
                       else {"toggle": "On or off", "color": "Any colour", "key": "Any key"}.get(st["type"])
                       or ("Any text" + (f', or <span class="mono">{esc(st["hint"])}</span> in chat' if st.get("hint") else "")
-                          if st["type"] == "text" else "&mdash;"))
+                          if st["type"] == "text" else "Any"))
     (OUT / "mods").mkdir(exist_ok=True)
     slugs = [mod_slug(m["name"]) for m in mods]
     if len(set(slugs)) != len(slugs):
@@ -1237,7 +1294,6 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     <div class="detail-hero">
       {hero_img(MOD_IMG.get(m["slug"], "/assets/menu.webp"))}
       <div class="detail-hero-in">
-        <div class="mod-top"><span class="cat">{esc(m["cat"])}{' <em class="new">New</em>' if m["new"] else ""}</span><span class="risk low">Server-safe</span></div>
         <h1>{esc(m["name"])}</h1>
         <p>{esc(m["desc"])}</p>
       </div>
@@ -1259,7 +1315,7 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
       <nav class="card detail-sec mod-more" aria-label="More mods">
         <h2>More {esc(m["cat"])} mods</h2>
         <p class="mod-links">{related}</p>
-        <p class="mod-pn"><a href="/mods/{mod_slug(prev_m["name"])}">&larr; {esc(prev_m["name"])}</a><a href="/mods/{mod_slug(next_m["name"])}">{esc(next_m["name"])} &rarr;</a></p>
+        <p class="mod-pn"><a href="/mods/{mod_slug(prev_m["name"])}">{esc(prev_m["name"])}</a><a href="/mods/{mod_slug(next_m["name"])}">{esc(next_m["name"])}</a></p>
       </nav>
       <div class="cta"><a class="btn btn-red btn-lg" href="/download">Get Evade, free</a><a class="btn btn-ghost btn-lg" href="/features">See all {len(mods)} mods</a></div>
     </div>
@@ -1285,11 +1341,13 @@ def write_search_index(mods: list) -> None:
         return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
     out = []
     for f in sorted(OUT.glob("*.html")):
-        if f.stem in ("404", "shop-terms"):
+        if f.stem == "404":
             continue
         doc = f.read_text()
         main = doc.split('<main id="main">', 1)[-1].split("</main>", 1)[0]
-        page_title = "Home" if f.stem == "index" else text(re.search(r"<title>(.*?)</title>", doc).group(1)).replace(" · Evade Client", "")
+        # Short names here: the <title> is written for search engines and is too long beside a result.
+        page_title = {"index": "Home", "shop": "Cosmetics", "faq": "FAQ", "press": "Press kit", "privacy": "Privacy policy",
+                      "clips": "Evade Clips"}.get(f.stem, f.stem.capitalize())
         url = "/" if f.stem == "index" else "/" + f.stem
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
         lead = re.search(r"<h1[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>", main, re.S)
@@ -1409,7 +1467,7 @@ def page_date(page: str, ver: dict) -> str:
 
 def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
     """sitemap.xml and robots.txt for search engines, and _headers: HTTPS only, the security headers and caching."""
-    # Pages whose header says "robots: noindex" (drafts such as shop-terms) stay out of the sitemap.
+    # Pages whose header says "robots: noindex" stay out of the sitemap.
     pages = sorted(p.stem for p in SRC.glob("*.html") if p.stem != "404" and not noindex(p))
     prio = {"index": "1.0", "download": "0.9", "features": "0.9", "clips": "0.8"}
     urls = "".join(
@@ -1421,6 +1479,38 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
+    # A plain-text page of facts for AI assistants and other readers that don't run a page (llmstxt.org). It only repeats
+    # what the site says; the counts come from the same files as the pages.
+    mods = json.loads((OUT / "assets" / "mods.json").read_text())
+    n_mods = len(mods["mods"] if isinstance(mods, dict) else mods)
+    n_cos = len(public_items(OUT / "cosmetics" / "catalog.json"))
+    (OUT / "llms.txt").write_text(f"""# Evade Client
+
+> A free Minecraft: Java Edition client for {mc_list(ver)}. It is a Fabric mod with its own launcher for Windows, macOS and Linux: {n_mods} mods, {n_cos} cosmetics, FPS mods, clip recording and 3D replay. Everything is free. There is nothing to buy.
+
+- Evade Client is not a cheat client. It has no aim help, extra reach, movement tricks or x-ray, and it is not related to the Roblox game Evade.
+- Freelook switches itself off on servers that forbid it. Server owners can switch off any Evade mod with the Evade Server API plugin. Each server sets its own rules.
+- Current version: {ver["version"]} ({ver["date"]}). It needs Minecraft: Java Edition and Java 21.
+- The only official download is {SITE}/download. Every file has a SHA-256 checksum there. The Windows installer isn't code-signed yet, so Windows may show a warning.
+- Evade Client is made by the Evade Team. It is not an official Minecraft product and is not associated with Mojang or Microsoft.
+
+## Pages
+
+- [Download]({SITE}/download): installers, checksums, install steps and measured FPS comparison
+- [Features]({SITE}/features): every mod and its settings
+- [Cosmetics]({SITE}/shop): every cape, wing, hat, pet and emote, all free
+- [Evade Clips]({SITE}/clips): instant replay, editor and share links
+- [Servers]({SITE}/servers): where Evade is fine to use, and controls for server owners
+- [FAQ]({SITE}/faq): safety, versions, installing and updating
+- [Docs]({SITE}/docs): launcher, menu, keybinds, HUD editor and replay
+- [Changelog]({SITE}/changelog): what changed in each version
+- [Privacy]({SITE}/privacy): exactly what is sent, to whom, and how to turn it off
+- [Discord]({SITE}/discord): the official Discord server
+
+## Contact
+
+privacy@evadeclient.com
+""")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     (OUT / "_headers").write_text(
         "/*\n"
@@ -1442,6 +1532,7 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
         "\n/cosmetics/:id/thumb.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/:id/thumb-hd.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/:id/thumb-anim.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
+        "\n/cosmetics/:id/still.webp\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/_store/*\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         + "".join(f"\n/{p.stem}\n  X-Robots-Tag: noindex\n" for p in sorted(SRC.glob("*.html")) if noindex(p)))
     # Guard: the CSP must allow the inline script exactly as the built pages carry it, or every page loses its "js" class.
