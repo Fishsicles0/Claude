@@ -250,7 +250,9 @@ final class LauncherApp implements LauncherView.Actions {
         view.add(clipsPages);
     }
 
+    /** Smooth window corners. Not on Linux: X11 clears a see-through window before each repaint, so moving pages flicker black. */
     private static boolean perPixelTranslucency() {
+        if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")) return false;
         try {
             return GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice()
                     .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);

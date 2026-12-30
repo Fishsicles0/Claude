@@ -989,7 +989,16 @@ public final class LauncherView extends JPanel {
             b.dispose();
             bgLayers.put(key, bgLayer);
         }
-        g.drawImage(bgLayer, 0, 0, W, H, null);
+        blit(g, bgLayer, 0, 0);
+    }
+
+    /** Draws a picture already made at device pixels, one to one (no resampling), with its corner at ({@code x},{@code y}). */
+    static void blit(Graphics2D g, BufferedImage im, double x, double y) {
+        AffineTransform t = g.getTransform();
+        int px = (int) Math.round(x * t.getScaleX() + t.getTranslateX()), py = (int) Math.round(y * t.getScaleY() + t.getTranslateY());
+        g.setTransform(new AffineTransform());
+        g.drawImage(im, px, py, null);
+        g.setTransform(t);
     }
 
     private static BufferedImage deviceImage(int w, int h, double scale) {
@@ -1021,16 +1030,20 @@ public final class LauncherView extends JPanel {
 
     private static int railY(int i) { return i == NAV.length ? H - 24 - 52 - 8 - RAIL_ITEM : 92 + i * (RAIL_ITEM + 4); }
 
-    private final Map<String, BufferedImage> smoothed = new HashMap<>();
+    private record Scaled(Image img, int w, int h, int tint) {}
+    /** Pictures scaled to the size they're drawn at, the most recently used kept. */
+    private final Map<Scaled, BufferedImage> smoothed = new java.util.LinkedHashMap<>(64, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<Scaled, BufferedImage> e) { return size() > 160; }
+    };
 
     /**
-     * A picture scaled down a lot (the sidebar's logo): averaged at device pixels, halving as it goes, so its edges stay
+     * A picture scaled down (the sidebar's logo, cosmetics): averaged at device pixels, halving as it goes, so its edges stay
      * clean where one bicubic step would skip pixels and look jagged. {@code tint} recolours it (the light theme).
      */
-    private void smooth(Graphics2D g, Image img, int x, int y, int w, int h, Color tint) {
+    void smooth(Graphics2D g, Image img, int x, int y, int w, int h, Color tint) {
         AffineTransform t = g.getTransform();
         int dw = Math.max(1, (int) Math.round(w * t.getScaleX())), dh = Math.max(1, (int) Math.round(h * t.getScaleY()));
-        String key = System.identityHashCode(img) + "|" + dw + "x" + dh + "|" + (tint != null ? tint.getRGB() : 0);
+        Scaled key = new Scaled(img, dw, dh, tint != null ? tint.getRGB() : 0);
         BufferedImage s = smoothed.get(key);
         if (s == null) {
             int cw = Math.max(1, img.getWidth(null)), ch = Math.max(1, img.getHeight(null));
@@ -1044,13 +1057,9 @@ public final class LauncherView extends JPanel {
                 b.fillRect(0, 0, dw, dh);
                 b.dispose();
             }
-            if (smoothed.size() > 12) smoothed.clear();
             smoothed.put(key, s);
         }
-        double px = Math.round(x * t.getScaleX() + t.getTranslateX()), py = Math.round(y * t.getScaleY() + t.getTranslateY());
-        g.setTransform(new AffineTransform());
-        g.drawImage(s, (int) px, (int) py, null);
-        g.setTransform(t);
+        blit(g, s, x, y);
     }
 
     private static BufferedImage step(Image from, int w, int h) {

@@ -346,7 +346,7 @@ final class CosmeticsPage {
             Graphics2D q = (Graphics2D) b.create();
             q.clip(Obsidian.rr(x, y, w, h, Obsidian.R_LG));
             q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            q.drawImage(faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
+            v.smooth(q, faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
             q.dispose();
             b.setColor(Obsidian.white(.08f));
             b.draw(Obsidian.rr(x + .5, y + .5, w - 1, h - 1, Obsidian.R_LG));
@@ -358,8 +358,6 @@ final class CosmeticsPage {
             float bob = live && motion() && clock == null ? (float) Math.sin(now() / 700.0 + i * 1.7) * 4f : 0f;
             art(b, c.hero().get(i), x + w * s[0] / 100, (int) (y + h * s[1] / 100 + bob), s[2], live, 0f);
         }
-        b.setPaint(Obsidian.linear(x, 0, x + w * .55, 0, Obsidian.alpha(c.bottom(), .92f), Obsidian.alpha(c.bottom(), 0f)));
-        b.fill(Obsidian.rr(x, y, w * .55, h, Obsidian.R_LG));
         int tx = x + 30;
         b.setFont(v.semi(13f, "Collection"));
         b.setColor(c.accent());
@@ -400,11 +398,7 @@ final class CosmeticsPage {
         BufferedImage key = store.bundleArt(b, false);
         if (key != null) {
             cover(g, key, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, .5, .5, 1.0 + .05 * t);
-            // the set's colour along the bottom edge, and a brighter rim on hover
-            g.setPaint(Obsidian.linear(0, y + lift + ah * .6, 0, y + lift + ah, Obsidian.alpha(acc, 0f), Obsidian.alpha(acc, .22f)));
-            g.fill(Obsidian.rr(x, y + lift, w, ah, Obsidian.R_MD + 2));
-            g.setColor(Obsidian.alpha(acc, .25f + .5f * t));
-            g.draw(Obsidian.rr(x + .5, y + lift + .5, w - 1, ah - 1, Obsidian.R_MD + 2));
+            Obsidian.border(g, x, y + lift, w, ah, Obsidian.R_MD + 2, Obsidian.white(.07f + .10f * t));
         } else backdrop(g, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, acc, c != null ? c.top() : Obsidian.N250, c != null ? c.bottom() : Obsidian.N150, .5, .62);
         List<String> ids = b.items();
         int[][] spots = {{24, 56, 92}, {50, 44, 104}, {76, 56, 88}, {64, 80, 64}};
@@ -797,48 +791,32 @@ final class CosmeticsPage {
      * Draws {@code im} to fill the rounded box (cropping what doesn't fit), keeping the point (fx, fy) of the picture
      * (fractions of its size) as near the box's centre as the crop allows; {@code zoom} above 1 pushes in.
      */
-    private static void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
+    private void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
         double k = Math.max(w / im.getWidth(), h / im.getHeight()) * zoom;
         double dw = im.getWidth() * k, dh = im.getHeight() * k;
         double ox = Math.max(w - dw, Math.min(0, w / 2 - fx * dw)), oy = Math.max(h - dh, Math.min(0, h / 2 - fy * dh));
         Graphics2D q = (Graphics2D) g.create();
         q.clip(Obsidian.rr(x, y, w, h, r));
         q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        q.drawImage(im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
+        if (zoom <= 1.0001) v.smooth(q, im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
+        else q.drawImage(im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
         q.dispose();
     }
 
+    /** A flat ground in a hint of the collection's own colour, behind its items. */
     private void backdrop(Graphics2D g, int x, int y, int w, int h, int r, Color accent, Color top, Color bottom, double gx, double gy) {
-        Shape box = Obsidian.rr(x, y, w, h, r);
-        Obsidian.shadow(g, x, y, w, h, r, 4, 10, .45f);
-        g.setPaint(Obsidian.linear(x, y, x + w * .3, y + h, top, bottom));
-        g.fill(box);
-        Shape was = g.getClip();
-        g.clip(box);
-        g.setPaint(Obsidian.glowPaint(x + w * gx, y + h * gy, Math.max(w, h) * .55, h * .8, accent, .34f));
-        g.fillRect(x, y, w, h);
-        // floor light under the items
-        g.setPaint(Obsidian.glowPaint(x + w * gx, y + h * .92, w * .5, h * .18, Color.WHITE, .06f));
-        g.fillRect(x, y, w, h);
-        g.setPaint(Obsidian.linear(0, y + h * .55, 0, y + h, new Color(0, 0, 0, 0), new Color(0, 0, 0, 90)));
-        g.fillRect(x, y, w, h);
-        g.setClip(was);
+        g.setColor(mix(Obsidian.N200, accent, .12f));
+        g.fill(Obsidian.rr(x, y, w, h, r));
         Obsidian.border(g, x, y, w, h, r, Obsidian.white(.07f));
     }
 
     private void tileBack(Graphics2D g, int x, int y, int w, int h, Color[] c, float hover) {
-        Shape box = Obsidian.rr(x, y, w, h, Obsidian.R_MD);
-        g.setPaint(Obsidian.linear(x, y, x, y + h, mix(c[1], c[0], .08f * hover), c[2]));
-        g.fill(box);
-        Shape was = g.getClip();
-        g.clip(box);
-        g.setPaint(Obsidian.glowPaint(x + w / 2.0, y + h * .55, w * .6, h * .6, c[0], .16f + .14f * hover));
-        g.fillRect(x, y, w, h);
-        g.setClip(was);
-        Obsidian.border(g, x, y, w, h, Obsidian.R_MD, Obsidian.alpha(c[0], .10f + .30f * hover));
+        g.setColor(mix(mix(Obsidian.N200, Obsidian.N300, hover), c[0], .05f + .04f * hover));
+        g.fill(Obsidian.rr(x, y, w, h, Obsidian.R_MD));
+        Obsidian.border(g, x, y, w, h, Obsidian.R_MD, Obsidian.white(.07f + .05f * hover));
     }
 
-    /** One item's picture centred at (cx, cy) in a square of {@code size}, with a contact shadow; animated when asked. */
+    /** One item's picture centred at (cx, cy) in a square of {@code size}; animated when asked. */
     private void art(Graphics2D g, String id, int cx, int cy, int size, boolean animate, float hover) {
         // big previews (the item page) use the full-size pictures; the grid's small frames looked soft blown up
         CosmeticsStore.Blend bl = size > CosmeticsStore.FRAME * 1.5 && animate
@@ -851,10 +829,9 @@ final class CosmeticsPage {
             g.fill(Obsidian.rr(cx - s / 4.0, cy - s / 4.0, s / 2.0, s / 2.0, 8));
             return;
         }
-        g.setPaint(Obsidian.glowPaint(cx, cy + s * .42, s * .34, s * .07, Color.BLACK, .55f));
-        g.fill(new Ellipse2D.Double(cx - s * .4, cy + s * .3, s * .8, s * .24));
         double k = s / (double) Math.max(img.getWidth(), img.getHeight());
         int dw = (int) Math.round(img.getWidth() * k), dh = (int) Math.round(img.getHeight() * k);
+        if (bl.b() == null && hover < .01f && dw <= img.getWidth()) { v.smooth(g, img, cx - dw / 2, cy - dh / 2, dw, dh, null); return; } // a still: scaled once
         Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh, null);
