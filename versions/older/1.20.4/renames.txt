@@ -26,7 +26,8 @@ re: \s*\|\| s\.is\(Items\.MACE\) => ""
 @ItemCounterHud.java re: Map\.entry\("Wind Charges", .*\), => ""
 @ItemCounterHud.java re: case "Wind Charges" -> Items\.WIND_CHARGE; => ""
 @ArmorHud.java re: Supply\.of\(Items\.WIND_CHARGE\),\s? => ""
-@CooldownHud.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
+@CooldownHud.java re: Items\.WIND_CHARGE\), null, "Wind Charge", 6, 10, TYPE_COLORS\.get\(WIND_CHARGE\) => Items.CHORUS_FRUIT), null, "Chorus Fruit", 6, 10, 0xFFB57EDC
+@CooldownHud.java re: Timers for pearls, wind charges, spears, gapples and more => Timers for pearls, chorus fruit, shields, gapples and more
 
 # ---- effects and attributes are given as themselves
 re: \.getEffect\(\)\.value\(\) => .getEffect()
@@ -146,6 +147,7 @@ re: \bThread\.startVirtualThread\( => net.evadeclient.older.J17.start(
 @MinecraftClientMixin.java re: disconnect\(disconnectionScreen, transferring\) => disconnect(disconnectionScreen)
 @NewModsTest.java re: key\.serializer\(\) => key.getSerializer()
 @SiteScenes.java,EvadeClientGameTest.java re: Items\.WIND_CHARGE => Items.FIRE_CHARGE
+@EvadeClientGameTest.java re: "wind_charge" => "fire_charge"
 @EvadeClientGameTest.java re: new net\.minecraft\.network\.protocol\.game\.ClientboundDamageEventPacket\((.*), java\.util\.Optional\.empty\(\)\) => Old1204.hit(c.level, $1)
 @EvadeClientGameTest.java re: c\.level\.createFireworks\( => Old1204.fireworks(c.level, 
 @EvadeClientGameTest.java re: new net\.minecraft\.world\.item\.component\.FireworkExplosion\( => new Old1204.Burst(

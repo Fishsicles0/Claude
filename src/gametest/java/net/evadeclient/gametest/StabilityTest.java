@@ -118,7 +118,7 @@ public final class StabilityTest {
     }
 
     private static void rejoin(ClientGameTestContext ctx) {
-        try (var server = ctx.worldBuilder().createServer()) {
+        try (var server = ctx.worldBuilder().createServer(patient())) {
             Snap first = null;
             for (int i = 1; i <= ROUNDS; i++) {
                 try (var conn = server.connect()) {
@@ -145,9 +145,28 @@ public final class StabilityTest {
     }
 
     /** A proxy's server switch: play, configuration, play again on the same connection. */
+    /**
+     * The test server runs in the same process as the game: chunks it is still making would count as the game's memory
+     * (over 1,400 half-made ones, 16 MB, on a slow machine). Waits until their number stands still for 2 seconds.
+     */
+    private static void settle(ClientGameTestContext ctx, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+        int last = -1, still = 0;
+        for (int i = 0; i < 120 && still < 4; i++) {
+            int n = server.computeOnServer(s -> {
+                int sum = 0;
+                for (var l : s.getAllLevels()) sum += l.getChunkSource().getLoadedChunksCount() + l.getChunkSource().getPendingTasksCount();
+                return sum;
+            });
+            still = n == last ? still + 1 : 0;
+            last = n;
+            ctx.waitTicks(10);
+        }
+        EvadeClient.LOG.info("[stability] the server's chunks stand still at {}", last);
+    }
+
     private static void reconfigure(ClientGameTestContext ctx) {
         WORLDS.clear();
-        try (var server = ctx.worldBuilder().createServer(); var conn = server.connect()) {
+        try (var server = ctx.worldBuilder().createServer(patient()); var conn = server.connect()) {
             conn.getClientWorld().waitForChunksRender();
             Snap first = null;
             for (int i = 1; i <= ROUNDS; i++) {
@@ -163,10 +182,11 @@ public final class StabilityTest {
                 });
                 ctx.waitFor(c -> c.level != null && c.player != null && c.screen == null, 20 * 60);
                 ctx.waitTicks(20);
-                if (i == 4) first = snap(ctx, "after 4 switches");
+                if (i == 4) { settle(ctx, server); first = snap(ctx, "after 4 switches"); }
             }
             ctx.waitTicks(20);
             left(ctx, "a proxy server switch");
+            settle(ctx, server);
             if (first != null) grown(first, snap(ctx, "after " + ROUNDS + " switches"), ROUNDS - 4, "switching server behind a proxy " + ROUNDS + " times");
         }
         ctx.waitFor(c -> c.level == null && c.getConnection() == null, 20 * 30);
@@ -386,7 +406,7 @@ public final class StabilityTest {
         List<String> bad = new ArrayList<>();
         Set<String> before = failed(ctx);
         int n = 0;
-        try (var server = ctx.worldBuilder().createServer()) {
+        try (var server = ctx.worldBuilder().createServer(patient())) {
             Map<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> screens = new LinkedHashMap<>(FuzzTest.screens());
             screens.put("no screen", () -> null);
             screens.put("inventory", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
@@ -482,6 +502,13 @@ public final class StabilityTest {
         String dir = System.getProperty("evade.stability.dump");
         if (alive > vanilla && dir != null) dump(Path.of(dir, "world-" + what.replace(' ', '-') + ".hprof"));
         check(alive <= vanilla, "Stability: " + what + " lets go of the old world (" + alive + " of " + WORLDS.size() + " still in memory" + (alive > 0 ? ": rounds " + which : "") + ")");
+    }
+
+    /** The server waits while a snapshot is taken; on a busy machine its watchdog would take that for a hang. */
+    private static java.util.Properties patient() {
+        var p = new java.util.Properties();
+        p.setProperty("max-tick-time", "-1");
+        return p;
     }
 
     private record Snap(long heapKb, int textures, int buffers, int framebuffers, int programs, int threads, Map<String, long[]> classes, List<String> threadNames) {}
