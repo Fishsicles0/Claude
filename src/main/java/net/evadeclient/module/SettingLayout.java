@@ -34,7 +34,7 @@ public final class SettingLayout {
     private static final String HUD_SHARED = """
             Look: Compact, Scale, Background, Background Opacity<Background, Adaptive Background<Background, Corner Radius<Background, Accent Bar<Background, Background Style<Background, Smooth Font
             Text: Text Color, Chroma, Text Shadow, Brackets, Text Align, Label/Value Colors, Value Color<Label/Value Colors
-            Visibility: Hide In Menus, Only In Combat, Locked, Stack Order
+            Visibility: Only While, Hide In Menus, Only In Combat, Locked, Stack Order
             """;
 
     private static final Map<String, String> LAYOUT = new LinkedHashMap<>();

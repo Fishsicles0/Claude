@@ -22,7 +22,7 @@ public class HitSound extends Module {
     /** Rising Pitch: two semitones a hit, up to this many hits. */
     private static final int STREAK_STEPS = 6;
 
-    private final ModeSetting sound = add(new ModeSetting("Sound", "Pling", "Pling", "Bell", "Orb", "Click", "Arrow Ding", "Hat", "Snare")
+    private final ModeSetting sound = add(new ModeSetting("Sound", "Pling", "Pling", "Bell", "Orb", "Click", "Arrow Ding", "Hi-Hat", "Snare")
             .describe("What plays when a hit lands. Changing it plays the new sound once."));
     private final NumberSetting volume = add(new NumberSetting("Volume", 60, 5, 100, 5)
             .describe("How loud the sound is, on top of your game’s master volume."));
@@ -97,7 +97,7 @@ public class HitSound extends Module {
             case "Orb" -> SoundEvents.EXPERIENCE_ORB_PICKUP;
             case "Click" -> SoundEvents.UI_BUTTON_CLICK.value();
             case "Arrow Ding" -> SoundEvents.ARROW_HIT_PLAYER;
-            case "Hat" -> SoundEvents.NOTE_BLOCK_HAT.value();
+            case "Hi-Hat" -> SoundEvents.NOTE_BLOCK_HAT.value();
             case "Snare" -> SoundEvents.NOTE_BLOCK_SNARE.value();
             default -> SoundEvents.NOTE_BLOCK_PLING.value();
         };

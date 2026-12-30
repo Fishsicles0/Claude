@@ -66,9 +66,9 @@ public class DamageNumbers extends Module {
             var ench = e.getKey();
             int level = e.getIntValue();
             if (ench.is(Enchantments.SHARPNESS)) extra += 0.5f * level + 0.5f;
-            else if (ench.is(Enchantments.SMITE) && target.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE)) extra += 2.5f * level;
-            else if (ench.is(Enchantments.BANE_OF_ARTHROPODS) && target.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) extra += 2.5f * level;
-            else if (ench.is(Enchantments.IMPALING) && target.getType().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.SMITE) && target.getType().builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_SMITE)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.BANE_OF_ARTHROPODS) && target.getType().builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) extra += 2.5f * level;
+            else if (ench.is(Enchantments.IMPALING) && target.getType().builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) extra += 2.5f * level;
             else if (ench.is(Enchantments.DENSITY) && smash) base += 0.5f * level * (float) p.fallDistance;
         }
         if (critical(p, target, c)) base *= 1.5f;
