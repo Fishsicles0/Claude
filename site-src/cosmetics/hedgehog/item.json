@@ -1,0 +1,15 @@
+{
+ "id": "hedgehog",
+ "name": "Hedgehog",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A round little hedgehog snuffling about on your shoulder, a strawberry stuck on its quills.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}
