@@ -37,6 +37,8 @@ let me = ls.get('evn-mc-name'); if (me && !NAME_RE.test(me)) me = null;
 const who = () => me || 'Steve';
 const headURL = (n, s = 44) => 'https://mc-heads.net/avatar/' + encodeURIComponent(n) + '/' + s;
 const nb = $('#name-open');
+// Name box and cart stay hidden (body.store-closed) until something can really be bought.
+if ((window.EVADE_CATALOG || { items: [] }).items.some(buyable)) document.body.classList.remove('store-closed');
 const paintName = () => {
   const img = $('img', nb), ic = $('svg', nb);
   nb.classList.toggle('has', !!me);

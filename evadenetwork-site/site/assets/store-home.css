@@ -152,3 +152,14 @@
 .st-status{display:flex;align-items:flex-start;gap:12px;max-width:640px;margin:18px 0 0;padding:14px 18px;font-size:14px;line-height:1.5;color:#e8dfe0;background:rgba(225,29,46,.08);border:1px solid rgba(225,29,46,.4);border-left:3px solid #e11d2e}
 .st-status i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:#ffb02e;box-shadow:0 0 8px #ffb02e}
 .st-status b{color:#fff}
+
+/* Dec 30: nothing for sale yet, so no empty name box or cart; shorter hero that says what the store is; bigger small text */
+.store-closed .nameb,.store-closed .cartb{display:none!important}
+.store:not(.store-closed) .st-dc{display:none}
+.st-dc .ic{width:18px;height:18px}
+.home.store .stage{min-height:0;padding-block:clamp(120px,17vh,170px) clamp(56px,9vh,96px)}
+.store .st-sub{max-width:34ch;margin:16px auto 0;font:500 clamp(17px,1.5vw,20px)/1.5 var(--f);color:#f5eff0;text-align:center;text-wrap:balance}
+.store .c-soon{font-size:13px;letter-spacing:.02em;text-transform:none}
+.store .c-k,.store .catbar .tab,.store .more,.store .c-go{font-size:13px;letter-spacing:.04em}
+.store .ipb,.store .ipt{font-size:14px}
+.store .st-dc span,.store .foot-nav a,.store .fine{font-size:13px;letter-spacing:.04em}

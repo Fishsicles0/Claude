@@ -30,7 +30,7 @@
 ]}
 </script>
 </head>
-<body class="intro-on home store" data-intro-once="evn-intro-store">
+<body class="ready home store store-closed">
 <svg class="sprite" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -48,17 +48,11 @@
 <symbol id="i-dc" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.7 19.7 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.8-3.6-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></symbol>
 <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></symbol><symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></symbol></defs></svg>
 <a class="skip" href="#shop">Skip to the store</a>
-<div class="intro" aria-hidden="true">
-  <div class="intro-glow"></div>
-  <div class="intro-e"><svg class="intro-mark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="im" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#im)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></div>
-  <div class="intro-sub"><div class="intro-name"><span style="--i:0">E</span><span style="--i:1">V</span><span style="--i:2">A</span><span style="--i:3">D</span><span style="--i:4">E</span><span style="--i:5">&nbsp;</span><span style="--i:6">S</span><span style="--i:7">T</span><span style="--i:8">O</span><span style="--i:9">R</span><span style="--i:10">E</span></div>
-  <div class="intro-bar"><i></i></div></div>
-</div>
 <header class="hdr" id="hdr">
   <div class="hdr-in wrap">
     <a class="brand" href="/" aria-label="Evade Network home"><svg class="emark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#bm)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg><span class="brand-t" aria-hidden="true">Evade <b>Network</b></span></a>
     <nav class="nav" aria-label="Sections"><a href="#shop">Browse</a><a href="#opening">Opening</a><a href="#promise">Promise</a><a href="#faq">FAQ</a><a href="/">Home</a></nav>
-    <div class="hdr-act"><button type="button" class="nav-store nameb" id="name-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><img alt="" width="22" height="22" hidden><span class="nm"><span class="lg">Enter Minecraft name</span><span class="sm">Name</span></span></button><button type="button" class="nav-store cartb" id="cart-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></svg><span class="cart-l">Cart</span><b id="cart-n" aria-hidden="true">0</b><span class="vh" id="cart-sr">, empty</span></button></div>
+    <div class="hdr-act"><a class="nav-store st-dc" href="https://discord.gg/KPJ3TwpQdm" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-dc"/></svg><span>Join Discord</span></a><button type="button" class="nav-store nameb" id="name-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><img alt="" width="22" height="22" hidden><span class="nm"><span class="lg">Enter Minecraft name</span><span class="sm">Name</span></span></button><button type="button" class="nav-store cartb" id="cart-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></svg><span class="cart-l">Cart</span><b id="cart-n" aria-hidden="true">0</b><span class="vh" id="cart-sr">, empty</span></button></div>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   </div>
 </header>
@@ -75,7 +69,6 @@
 <section class="stage" aria-label="Evade Store">
   <div class="bgw" aria-hidden="true"><div class="bg"></div></div>
   <div class="vig" aria-hidden="true"></div>
-  <canvas class="spark" data-top="150" aria-hidden="true"></canvas>
   <div class="center">
     <div class="ghost" aria-hidden="true"><svg class="ghost-mark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#gm)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></div>
     <div class="aura" aria-hidden="true"></div>
@@ -83,17 +76,13 @@
     <div class="hl">
       <h1><span class="ln"><span class="l1">Evade</span></span><span class="ln"><span class="l2">Store.</span></span></h1>
     </div>
-    <ul class="stats" aria-label="What the store sells">
-      <li><b>00</b><span>Stats<i class="vh"> sold</i></span></li><li><b>00</b><span>Kits<i class="vh"> sold</i></span></li><li><b>00</b><span>Keys<i class="vh"> sold</i></span></li><li><b>05</b><span>Categories</span></li>
-    </ul>
-    <p class="sub">Ranks <i></i> Cosmetics <i></i> Fair perks</p>
+    <p class="st-sub">Opening soon with lifetime ranks, cosmetics and fair perks. No stats, kits or keys for sale, ever.</p>
     <div class="btns"><a class="btn" href="#shop"><span>Preview the store</span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a><button type="button" class="ipb" data-copy-ip><i class="dot" aria-hidden="true"></i><span class="vh">Copy server address </span><span class="ipt">play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button></div>
   </div>
-  <a class="cue" href="#shop"><span>Scroll</span><i aria-hidden="true"></i></a>
 </section>
 
 <section class="sec shop reveal" id="shop" aria-labelledby="shop-t" tabindex="-1"><div class="wrap">
-<div class="sec-head"><div><p class="kick"><span class="idx">01</span>Store</p><h2 id="shop-t">Browse the <span class="o">Store</span><span class="dot">.</span></h2></div><a class="more" href="#promise">Never pay-to-win <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<div class="sec-head"><div><h2 id="shop-t">Browse the <span class="o">Store</span><span class="dot">.</span></h2></div><a class="more" href="#promise">Never pay-to-win <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 <p class="lead">Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Zero stats, kits, keys, or combat advantages.</p><p class="st-status" role="note"><i aria-hidden="true"></i><span><b>Preview only.</b> Nothing is for sale yet. Final names and prices go up when the store opens, and nothing can be bought before then.</span></p></div>
 <div class="catbar" id="catbar">
     <div class="tabs" role="tablist" aria-label="Store categories" id="tabs"><button type="button" role="tab" class="tab" id="tab-all" data-cat="all" aria-controls="panel" aria-selected="true" tabindex="0">All</button><button type="button" role="tab" class="tab" id="tab-ranks" data-cat="ranks" aria-controls="panel" aria-selected="false" tabindex="-1">Ranks</button><button type="button" role="tab" class="tab" id="tab-hcf" data-cat="hcf" aria-controls="panel" aria-selected="false" tabindex="-1">HCF</button><button type="button" role="tab" class="tab" id="tab-kitpvp" data-cat="kitpvp" aria-controls="panel" aria-selected="false" tabindex="-1">KitPvP</button><button type="button" role="tab" class="tab" id="tab-cosmetics" data-cat="cosmetics" aria-controls="panel" aria-selected="false" tabindex="-1">Cosmetics</button><button type="button" role="tab" class="tab" id="tab-gifts" data-cat="gifts" aria-controls="panel" aria-selected="false" tabindex="-1">Gift Cards</button><span class="tab-pill" aria-hidden="true"></span></div>
@@ -122,15 +111,15 @@
 </section>
 
 <section class="sec reveal" id="opening" aria-labelledby="follow-t"><div class="wrap">
-<div class="sec-head"><div><p class="kick"><span class="idx">02</span>Not open yet</p><h2 id="follow-t">Be there <span class="o">First</span><span class="dot">.</span></h2></div></div>
-<div class="card follow"><div class="follow-tx"><svg class="ic follow-ic" aria-hidden="true"><use href="#i-dc"/></svg><div><p class="follow-t">Opening day is announced in the Discord</p><p class="follow-d">The opening is announced in our Discord first, along with the final ranks and prices. Join to get the ping.</p></div></div><div class="follow-act">
+<div class="sec-head"><div><h2 id="follow-t">Opening <span class="o">Day</span><span class="dot">.</span></h2></div></div>
+<div class="card follow"><div class="follow-tx"><svg class="ic follow-ic" aria-hidden="true"><use href="#i-dc"/></svg><div><p class="follow-t">Hear it first on Discord</p><p class="follow-d">We post the opening date there first, with the final ranks and prices.</p></div></div><div class="follow-act">
       <a class="btn dcb" href="https://discord.gg/KPJ3TwpQdm" rel="noopener"><svg class="dc" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.7 19.7 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.8zM8 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Join the Discord</span></a>
       <button type="button" class="ipb" data-copy-ip><i class="dot" aria-hidden="true"></i><span class="vh">Copy server address </span><span class="ipt">play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
     </div>
 </div></section>
 
 <section class="sec reveal" id="promise" aria-labelledby="promise-t"><div class="wrap">
-<div class="sec-head"><div><p class="kick"><span class="idx">03</span>Our promise</p><h2 id="promise-t">Never <span class="o">Pay-to-Win</span><span class="dot">.</span></h2></div></div>
+<div class="sec-head"><div><h2 id="promise-t">Never <span class="o">Pay-to-Win</span><span class="dot">.</span></h2></div></div>
 <ul class="promise">
     <li class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg><b>Never pay-to-win</b><span>Zero stats, kits, keys, or combat advantages.</span></li>
     <li class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg><b>Yours for good</b><span>Ranks, cosmetics and perks survive every HCF map reset.</span></li>
@@ -139,7 +128,7 @@
 </div></section>
 
 <section class="sec reveal" id="faq" aria-labelledby="faq-t"><div class="wrap">
-<div class="sec-head"><div><p class="kick"><span class="idx">04</span>FAQ</p><h2 id="faq-t">Questions <span class="o">Answered</span><span class="dot">.</span></h2></div><a class="more" href="/support">Support <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<div class="sec-head"><div><h2 id="faq-t">Questions <span class="o">Answered</span><span class="dot">.</span></h2></div><a class="more" href="/support">Support <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 <p class="lead">Buying for someone else, or a parent checking what this is? Start here.</p>
 <div class="faq-list">
     <details class="qa"><summary><h3>Is anything in the store pay-to-win?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>No. Everything is cosmetic or a small convenience that never changes a fight: zero stats, kits, keys, lives or gear. Everyone plays with the same kits and the same rules.</p></div></details>
@@ -160,7 +149,7 @@
     <nav class="foot-nav" aria-label="Store policies"><a href="/">Home</a><a href="#shop">Store</a><a href="/legal/terms">Terms</a><a href="/legal/refunds">Refunds</a><a href="/legal/privacy">Privacy</a><a href="/support">Support</a><a href="https://evadeclient.com" rel="noopener">Evade Client</a></nav>
     <div class="foot-side">
       <a class="foot-dc" href="https://discord.gg/KPJ3TwpQdm" rel="noopener" aria-label="Evade Network Discord"><svg class="ic" aria-hidden="true"><use href="#i-dc"/></svg></a>
-      <label class="switch"><input type="checkbox" role="switch" id="sparkles" checked><span class="sw" aria-hidden="true"></span><span class="sw-t">Sparkles</span></label>
+      
     </div>
   </div>
   <div class="wrap foot-fine"><p>&copy; 2026 Evade Network. All rights reserved.</p><p class="fine">Not affiliated with Mojang or Microsoft. Nothing in the store gives a competitive advantage.</p></div>
@@ -190,7 +179,6 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/assets/soon.js" defer></script>
 <script src="/assets/catalog.js" defer></script>
 <script src="/assets/checkout.js" defer></script>
 <script src="/assets/shop.js" defer></script>

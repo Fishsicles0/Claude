@@ -277,3 +277,12 @@ body.lb-open{overflow:hidden}
   .hero-nx{margin-top:26px;font-size:15px}
 }
 @media (max-width:360px){.hero-b{padding:0 10px;font-size:15px}}
+
+/* Dec 30: readable small text (13px and up, less letter spacing); capitals stay on headings and buttons */
+.home .topbar{font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;gap:.5em;white-space:nowrap}
+.home .topbar .tb-go{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.home .tag,.home .meta time,.home .rail-hint,.home .vote-k,.home .vote-l,.home .fine,.home .foot-nav a{font-size:13px;letter-spacing:.02em}
+.home .tag,.home .meta time,.home .rail-hint,.home .vote-k{text-transform:none}
+.home .go,.home .more,.home .ghost-btn span{font-size:13px;letter-spacing:.04em}
+.home .nav-store span{font-size:12.5px;letter-spacing:.08em}
+.home .post-top time,.home time{font-size:13px!important;letter-spacing:.02em;text-transform:none}
