@@ -79,7 +79,7 @@ void main() {
         vec2 px = 1.0 / vec2(viewWidth, viewHeight);
         vec3 bloom = texture(colortex3, clamp(p * 0.25, px * 0.5, 0.25 - px * 1.5)).rgb;
         // Energy-conserving: a small share of every pixel's light spreads out; very bright lights spread more.
-        float amount = 0.045 * BLOOM_STRENGTH * LOOK_BLOOM * (isEyeInWater == 1 ? 2.5 : 1.0);
+        float amount = 0.045 * BLOOM_STRENGTH * LOOK_BLOOM * (isEyeInWater == 1 ? 1.6 : 1.0);
         color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH * LOOK_BLOOM;
     }
 #endif

@@ -30,7 +30,7 @@ void main() {
     float noise = ignAnimated(gl_FragCoord.xy, frameCounter);
     float stepLen = len / float(VL_SAMPLES);
     bool water = isEyeInWater == 1;
-    float sigma = water ? 0.06 : (0.0045 + rainStrength * 0.008) * FOG_AMOUNT;
+    float sigma = water ? 0.035 : (0.0045 + rainStrength * 0.008) * FOG_AMOUNT;
     vec3 origin = gbufferModelViewInverse[3].xyz;
     float lit = 0.0, trans = 1.0;
     for (int i = 0; i < VL_SAMPLES; i++) {
@@ -48,7 +48,7 @@ void main() {
     // Fades with the sky light at the eye: shafts in an open cave mouth yes, deep underground no.
     light *= 0.15 + 0.85 * eyeSkyAccess();
     light *= mix(0.12, 1.0, dayFactor()); // moonbeams are faint: they must not wash the night sky grey
-    if (water) light *= underwaterFogColor() * 6.0 + 0.02;
+    if (water) light *= underwaterFogColor() * 2.2 + 0.01;
     outVL = vec4(light * 1.4, 1.0);
 #else
     outVL = vec4(0.0);

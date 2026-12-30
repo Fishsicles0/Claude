@@ -25,4 +25,14 @@ float waterCaustics(vec2 p, float t) {
     return 0.72 + 1.9 * line * line;
 }
 
+/* How hot lava glows at a point: dull red crust, orange, and yellow-white seams where two slow patterns meet. */
+vec3 lavaHeat(vec2 p, float t) {
+    float a = textureLod(waterTex, p / 19.0 + vec2(0.0025, 0.0041) * t, 0.0).b;
+    float b = textureLod(waterTex, p.yx / 13.0 - vec2(0.0040, 0.0022) * t, 0.0).b;
+    float seam = saturate(1.0 - abs(a - b) * 7.0);
+    float body = smoothstep(0.30, 0.70, (a + b) * 0.5);
+    float heat = 0.75 * body + 0.65 * seam * seam;
+    return mix(vec3(0.42, 0.24, 0.18), vec3(1.35, 1.45, 1.5), saturate(heat));
+}
+
 #endif

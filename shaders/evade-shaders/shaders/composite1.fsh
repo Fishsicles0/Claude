@@ -175,7 +175,14 @@ void main() {
         if (isWater && isEyeInWater == 1) {
             // Looking up through the surface from below: past the critical angle it mirrors the water.
             float window = smoothstep(0.62, 0.70, cosV);
-            color = mix(underwaterFogColor(), color, window);
+            vec3 down = reflect(mat3(gbufferModelViewInverse) * viewDir, nWorld);
+            vec3 mirror = underwaterFogColor(normalize(down)) * 1.15;
+  #ifdef WATER_CAUSTICS
+            // The waves show as a net of light on the underside.
+            vec3 sp = viewToPlayer(viewPos) + cameraPosition;
+            mirror *= 0.55 + 0.75 * waterCaustics(sp.xz * 0.8, frameTimeCounter);
+  #endif
+            color = mix(mirror, color, window);
         } else {
 #if WATER_REFLECTIONS >= 1
             vec3 reflView = reflect(viewDir, n);

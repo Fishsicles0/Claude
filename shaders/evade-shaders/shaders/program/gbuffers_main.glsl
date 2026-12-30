@@ -128,7 +128,10 @@ flat in vec3 ambientCol;
 #if defined PUDDLES && defined PROG_TERRAIN && !defined USE_CLOUD_SHADOWS
 uniform sampler3D cloudTex;
 #endif
-#if defined PROG_WATER || defined WATER_CAUSTICS
+#if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
+#define MOLTEN_LAVA
+#endif
+#if defined PROG_WATER || defined WATER_CAUSTICS || defined MOLTEN_LAVA
 #include "/lib/waves.glsl"
 #endif
 
@@ -289,6 +292,12 @@ void main() {
         // Only the bright texels glow (the flame of a torch, not its stick). Colour comes from the texture itself.
         float mask = matId == LAVA_ID ? 1.0 : smoothstep(0.45, 0.85, max(albedo.r, max(albedo.g, albedo.b)));
         color += lin * mask * (matId == LAVA_ID ? 0.25 : 1.6) * EMISSIVE_STRENGTH;
+        if (matId == LAVA_ID) {
+            // Slow plates of cooler crust with bright seams between them, in the game's own 16 pixels a block.
+            vec3 wp = playerPos + cameraPosition;
+            vec2 p = abs(n.y) > 0.5 ? wp.xz : vec2(wp.x + wp.z, wp.y + frameTimeCounter * 0.35);
+            color *= lavaHeat((floor(p * 16.0) + 0.5) / 16.0, frameTimeCounter);
+        }
     }
 #endif
 
