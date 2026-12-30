@@ -316,7 +316,8 @@ public final class AutoClickerTest {
         ctx.waitTicks(1);
         aimAtPig(ctx);
         resetCounts(ctx);
-        ctx.waitTicks(20);
+        // Two seconds, like the checks above: over one, a single late tick reads as 9.7. A half-second stall still fails (9).
+        ctx.waitTicks(40);
         int[] back = made(ctx);
         ctx.runOnClient(c -> {
             c.options.keyAttack.setDown(false);
