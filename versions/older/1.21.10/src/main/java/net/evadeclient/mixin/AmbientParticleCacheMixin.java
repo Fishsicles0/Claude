@@ -52,6 +52,8 @@ public abstract class AmbientParticleCacheMixin {
             require = 0)
     private FluidState evade$fluid(ClientLevel level, BlockPos pos) {
         BlockState state = evade$state;
-        return state == null || !AmbientScan.enabled ? level.getFluidState(pos) : state.getFluidState();
+        if (state == null || !AmbientScan.enabled) return level.getFluidState(pos);
+        Performance.ambientLookupsReused++;
+        return state.getFluidState();
     }
 }

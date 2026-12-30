@@ -82,6 +82,32 @@ public final class GraphicsUpgradesTest {
         Performance perf = ctx.computeOnClient(c -> EvadeClient.modules.get(Performance.class));
         boolean wasOn = ctx.computeOnClient(c -> perf.isEnabled());
         Map<String, JsonElement> saved = ctx.computeOnClient(c -> snapshot(perf));
+        //#if MC12110
+        //$$ ctx.runOnClient(c -> perf.setEnabled(false)); // hand every option back before setting the test's own values
+        //$$ ctx.waitTicks(1);
+        //$$ Object[] before = ctx.computeOnClient(c -> new Object[]{c.options.graphicsMode().get(), c.options.cloudRange().get()});
+        //$$ ctx.runOnClient(c -> {
+        //$$     c.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY);
+        //$$     c.options.cloudRange().set(64);
+        //$$     perf.setEnabled(true);
+        //$$     perf.fpsMode.set("Max FPS");
+        //$$ });
+        //$$ ctx.waitTicks(5);
+        //$$ Object[] max = ctx.computeOnClient(c -> new Object[]{c.options.graphicsMode().get(), c.options.cloudRange().get()});
+        //$$ check(max[0] == net.minecraft.client.GraphicsStatus.FAST && (int) max[1] <= 8, "Max FPS sets Fast graphics and clouds <= 8: " + java.util.Arrays.toString(max));
+        //$$ ctx.runOnClient(c -> perf.fpsMode.set("Quality"));
+        //$$ ctx.waitTicks(5);
+        //$$ Object[] q = ctx.computeOnClient(c -> new Object[]{c.options.graphicsMode().get(), c.options.cloudRange().get()});
+        //$$ check(q[0] == net.minecraft.client.GraphicsStatus.FANCY && q[1].equals(64), "Quality hands every option back (" + java.util.Arrays.toString(q) + ")");
+        //$$ ctx.runOnClient(c -> perf.setEnabled(false));
+        //$$ ctx.waitTicks(2);
+        //$$ ctx.runOnClient(c -> {
+        //$$     c.options.graphicsMode().set((net.minecraft.client.GraphicsStatus) before[0]);
+        //$$     c.options.cloudRange().set((Integer) before[1]);
+        //$$     restore(perf, saved);
+        //$$     perf.setEnabled(wasOn);
+        //$$ });
+        //#else
         Object[] before = ctx.computeOnClient(c -> new Object[]{c.options.textureFiltering().get(), c.options.vignette().get(),
                 c.options.weatherRadius().get(), c.options.cloudRange().get(), c.options.improvedTransparency().get()});
         ctx.runOnClient(c -> perf.setEnabled(false)); // hand every option back before setting the test's own values
@@ -123,6 +149,7 @@ public final class GraphicsUpgradesTest {
             restore(perf, saved);
             perf.setEnabled(wasOn);
         });
+        //#endif
     }
 
     // ---------------------------------------------------------------- benchmark

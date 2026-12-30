@@ -68,7 +68,7 @@ re: ^import net\.minecraft\.world\.level\.MoonPhase; => ""
 @Performance.java re: change\(lowEndChanged, "improvedTransparency", false\); => ""
 @Performance.java re: change\(lowEndChanged, "cutoutLeaves", false\); => change(lowEndChanged, "graphicsMode", net.minecraft.client.GraphicsStatus.FAST);
 @Performance.java re: if \(mc\.options\.textureFiltering\(\).* => ""
-@Performance.java re: ^import .*TextureFilteringMethod; => ""
+@Performance.java,GraphicsUpgradesTest.java re: ^import .*TextureFilteringMethod; => ""
 @Performance.java re: add\(new BooleanSetting\("Sharper Distant Textures" => (new BooleanSetting("Sharper Distant Textures"
 @Performance.java re: a smaller rain and snow area, shorter cloud distance and Improved Transparency off\. => shorter cloud distance and Fabulous graphics off.
 @Performance.java re: Also solid leaves, no smooth lighting, no chunk fade-in, no biome blending, no vignette, plain texture filtering and the smallest rain and snow area\. => Also Fast graphics (solid leaves, less rain and snow), no smooth lighting and no biome blending.
@@ -101,3 +101,18 @@ re: ^import .*\.AttackRange; => ""
 @ClearGlassMixin.java re: List<\?> metadata, Optional<\?> textureMetadata, => List<?> metadata,
 @MinecraftClientReconfigMixin.java re: Screen;ZZ\)V => Screen;Z)V
 @CameraMixin.java re: \bLevel (level|area)\b => net.minecraft.world.level.BlockGetter $1
+
+# ---- tests
+@PerfV25Test.java re: GuiRenderState\(\), 0, 0\) => GuiRenderState())
+@TechQolTest.java re: .*public VertexConsumer setLineWidth.* => ""
+@EvadeClientGameTest.java re: c\.options\.cutoutLeaves\(\)\.get\(\) => (c.options.graphicsMode().get() != net.minecraft.client.GraphicsStatus.FAST)
+@AllContentTest.java,FpsPassTest.java re: GuiRenderState\(\), 0, 0\) => GuiRenderState())
+@AllContentTest.java re: level\.environmentAttributes\(\)\.getValue\(net\.minecraft\.world\.attribute\.EnvironmentAttributes\.AMBIENT_PARTICLES, pos\) => level.getBiome(pos).value().getAmbientParticle()
+@WorkSkipTest.java re: var system = level\.environmentAttributes\(\); => ""
+@WorkSkipTest.java re: var attr = EnvironmentAttributes\.AMBIENT_PARTICLES; => ""
+@WorkSkipTest.java re: AmbientScan\.ambient\(level, system, attr, p\) => level.getBiome(p).value().getAmbientParticle()
+@WorkSkipTest.java re: system\.getValue\(attr, p\) => level.getBiome(p).value().getAmbientParticle()
+
+# ---- the model layer isn't told which item it draws: it is the one in that hand
+@CosmeticsHeldItemFeatureMixin.java re: @Local\(argsOnly = true\) ItemStack stack, => ""
+@CosmeticsHeldItemFeatureMixin.java re: drawItemSkin\(mc\.player, stack, => drawItemSkin(mc.player, mc.player.getItemHeldByArm(arm),

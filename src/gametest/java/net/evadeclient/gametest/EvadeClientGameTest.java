@@ -1894,10 +1894,19 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             var h = EvadeClient.modules.get(net.evadeclient.module.visuals.Hitboxes.class);
             h.items.set(false);
             var item = new net.minecraft.world.entity.item.ItemEntity(c.level, 0, -60, 0, Items.STONE.getDefaultInstance());
+            //#if MC12110
+            //$$ boolean ok = !h.shows(item) && h.shows(c.player);
+            //$$ var white = h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 1f, 1f));
+            //$$ int want = h.boxColor.get();
+            //$$ ok &= Math.round(white.red() * 255) == (want >> 16 & 255) && Math.round(white.green() * 255) == (want >> 8 & 255) && Math.round(white.blue() * 255) == (want & 255);
+            //$$ h.eyeLine.set(false);
+            //$$ ok &= h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 0f, 0f)) == null;
+            //#else
             boolean ok = !h.shows(item) && h.shows(c.player)
                     && h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_BOX).stroke() == h.boxColor.get();
             h.eyeLine.set(false);
             ok &= !h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_EYE).hasStroke();
+            //#endif
             h.items.reset();
             h.eyeLine.reset();
             return ok;
