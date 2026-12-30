@@ -19,6 +19,17 @@ export const Take: React.FC<{src: string; w?: number; h?: number; x?: number; y?
   );
 };
 
+/** The mouse pointer of a menu take, from the path it was filmed with. Give it the same x, y, scale and start as the take. */
+export const Pointer: React.FC<{track: {cursor: number[][]}; x?: number; y?: number; scale?: number; start?: number; size?: number}> = ({track, x = 0, y = 0, scale = 1, start = 0, size = 64}) => {
+  const frame = useCurrentFrame();
+  const [cx, cy] = track.cursor[Math.max(0, Math.min(track.cursor.length - 1, start + frame))];
+  return (
+    <svg width={size} height={size * 1.4} viewBox="0 0 20 28" style={{position: 'absolute', left: x + cx * scale, top: y + cy * scale, filter: 'drop-shadow(0 5px 8px rgba(0,0,0,.5))'}}>
+      <path d="M1.500 1.500v20.200l5.300-4.900 3.500 8 3.700-1.600-3.500-7.900h7.200Z" fill="#fff" stroke="#111" strokeWidth="1.300" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
 export type Cap = {at: number; text: React.ReactNode; size?: number; color?: string; slam?: boolean};
 
 /** One caption at a time, cut on the beat. `at` is in beats; an empty text clears the screen. */

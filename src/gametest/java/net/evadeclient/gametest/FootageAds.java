@@ -372,7 +372,7 @@ final class FootageAds {
         clearUi();
         int[][] way = path("evade.footage.path", "0,1500,900;70,1500,900");
         ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
-        roll("ad_hudedit", Integer.getInteger("evade.footage.ticks", 120), t -> {}, fr -> cursor(way, fr));
+        roll("ad_hudedit", Integer.getInteger("evade.footage.ticks", 120), t -> ctx.runOnClient(c -> clicks(c, 0, 1)), fr -> cursor(way, fr));
         saveTrack("ad_hudedit");
         ctx.setScreen(() -> null);
         ctx.waitTicks(4);

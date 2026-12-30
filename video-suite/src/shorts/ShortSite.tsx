@@ -17,7 +17,7 @@ const Phone: React.FC = () => {
       </div>
       <Captions top={190} list={[
         {at: 0, text: <>Our website<br />is a demo.</>, size: 140, color: brand.color.bg}, {at: 5, text: <>The menu<br />works.</>, size: 140, color: brand.color.bg},
-        {at: 10.5, text: <>So does<br />the wardrobe.</>, size: 134, color: brand.color.bg}, {at: 18, text: <>Wear it<br />first.</>, size: 140, color: brand.color.bg}, {at: 24, text: <>Then get it<br />for $0.</>, size: 140, color: brand.color.accent},
+        {at: 10.5, text: <>So does<br />the wardrobe.</>, size: 134, color: brand.color.bg}, {at: 18, text: <>Wear it<br />first.</>, size: 140, color: brand.color.bg}, {at: 24, text: <>Then keep it.<br />Free.</>, size: 140, color: brand.color.accent},
       ]} />
     </AbsoluteFill>
   );

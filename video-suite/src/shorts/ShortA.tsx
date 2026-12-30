@@ -70,6 +70,6 @@ export const ShortA: React.FC = () => (
 const Cost: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.text}}>
     <div style={{position: 'absolute', left: 60, top: 620}}><Display size={190} weight={840} style={{color: brand.color.bg}}><Slam at={0}>The price?</Slam></Display></div>
-    <div style={{position: 'absolute', left: 48, top: 850}}><Display size={560} weight={860} style={{color: brand.color.accent, letterSpacing: '-.07em', lineHeight: 0.95}}><Slam at={beat(2)}>$0</Slam></Display></div>
+    <div style={{position: 'absolute', left: 52, top: 860}}><Display size={400} weight={860} style={{color: brand.color.accent, letterSpacing: '-.07em', lineHeight: 0.95}}><Slam at={beat(2)}>Free.</Slam></Display></div>
   </AbsoluteFill>
 );

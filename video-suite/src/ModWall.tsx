@@ -4,7 +4,8 @@ import {interpolateColors} from 'remotion';
 import {brand} from './brandConfig';
 import {beat, mix, useSpring} from './lib/motion';
 import mods from './mods.json';
-import {Take, Track} from './ui/Short';
+import hudTrack from './tracks/hud4k.json';
+import {Pointer, Take, Track} from './ui/Short';
 import {Display, Rise, Slam, Wordmark} from './ui/Type';
 
 const COLS = 8, W = 430, H = 150, GAP = 20;
@@ -59,7 +60,8 @@ const Feature: React.FC<{src: string; name: string; line: string; start?: number
   return (
     <AbsoluteFill style={{overflow: 'hidden'}}>
       <Take src={src} start={start} w={look ? 3840 : 1920} h={look ? 2160 : 1080} scale={s} x={x} y={y} />
-      <AbsoluteFill style={{background: 'linear-gradient(to top, rgba(9,9,11,.88) 4%, rgba(9,9,11,0) 50%)'}} />
+      {src === 'hud4k.mp4' ? <Pointer track={hudTrack} x={x} y={y} scale={s} start={start} /> : null}
+      <AbsoluteFill style={{background: 'linear-gradient(35deg, rgba(9,9,11,.92) 6%, rgba(9,9,11,.5) 30%, rgba(9,9,11,0) 52%)'}} />
       <div style={{position: 'absolute', left: 90, bottom: 84}}>
         <Display size={190} weight={840}><Slam at={0} from={1.12}>{name}</Slam></Display>
         <Display size={60} weight={600} style={{color: '#D6D6DB', letterSpacing: '-.03em', lineHeight: 1.2, marginTop: 14}}><Rise at={7}>{line}</Rise></Display>
@@ -73,7 +75,7 @@ const End: React.FC = () => {
   return (
     <AbsoluteFill style={{background: brand.color.bg, alignItems: 'center', justifyContent: 'center'}}>
       <Wordmark height={130} />
-      <Display size={96} weight={740} style={{marginTop: 90}}><Rise at={8}>{brand.counts.mods} mods. $0.</Rise></Display>
+      <Display size={96} weight={740} style={{marginTop: 90}}><Rise at={8}>{brand.counts.mods} mods. Free.</Rise></Display>
       <div style={{marginTop: 64, background: brand.color.accent, borderRadius: 24, padding: '28px 52px', opacity: Math.min(1, u), transform: `translateY(${mix(u, 50, 0)}px)`}}><Display size={60} weight={720} style={{letterSpacing: '-.04em', lineHeight: 1}}>{brand.website}</Display></div>
     </AbsoluteFill>
   );
@@ -81,7 +83,7 @@ const End: React.FC = () => {
 
 const F0 = 21;
 const features: [string, string, string, number, [number, number]?][] = [
-  ['zoom.mp4', 'Zoom', 'Hold a key. Scroll for more.', 0],
+  ['zoom.mp4', 'Zoom', 'Hold a key. Scroll for more.', 20],
   ['duel4k.mp4', 'Keystrokes', 'Every key and click, live.', 120, [3400, 1700]],
   ['hud4k.mp4', 'HUD Editor', 'Drag anything anywhere.', 20, [2900, 1300]],
   ['crystal4k.mp4', 'Cooldowns', 'Timers for pearls, gapples and more.', 60, [1920, 300]],

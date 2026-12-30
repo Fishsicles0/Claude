@@ -127,7 +127,7 @@ export const ShortClips: React.FC = () => (
         <App key="l" src="ui/clips-library.webp" cap="Every play, kept." x0={40} x1={-420} />,
         <App key="e" src="ui/clips-editor-effects.webp" cap="Edit it here." x0={-200} x1={-620} />,
         <Fx key="s" kind="slow" label="Slow it." />, <Fx key="z" kind="zoom" label="Punch in." />, <Fx key="h" kind="hit" label="Hitmarker." />,
-        <Vertical key="v" />, <Share key="sh" />, <EndCard key="end" line="No watermark. $0." />,
+        <Vertical key="v" />, <Share key="sh" />, <EndCard key="end" line="No watermark. Free." />,
       ]}
     </Cuts>
     <Track name="short_clips" />

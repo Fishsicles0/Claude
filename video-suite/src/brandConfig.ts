@@ -29,7 +29,7 @@ export const brand = {
   /** Shown on the end card. Add '1.8.9' here on the day 1.8.9 support is released, not before. */
   versions: ['1.21.11', '26.3'],
 
-  counts: {mods: 128, cosmetics: 380},
+  counts: {mods: 128, cosmetics: 379},
 
   /**
    * Only measured numbers. When a faster run is measured, change the value AND its source line.

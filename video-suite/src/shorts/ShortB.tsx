@@ -2,7 +2,9 @@ import React from 'react';
 import {AbsoluteFill, interpolate, interpolateColors, useCurrentFrame} from 'remotion';
 import {brand} from '../brandConfig';
 import {beat, clamp, mix, useSpring} from '../lib/motion';
-import {Captions, Cuts, EndCard, SAFE, Take, Track} from '../ui/Short';
+import hudTrack from '../tracks/hud4k.json';
+import menuTrack from '../tracks/menu4k.json';
+import {Captions, Cuts, EndCard, Pointer, SAFE, Take, Track} from '../ui/Short';
 
 /** One switch, as big as the screen allows. */
 const Giant: React.FC = () => {
@@ -25,7 +27,7 @@ const Giant: React.FC = () => {
 };
 
 /** A window onto a 4K take of the real client. Each stop is [frame, x, y, scale]: that point of the take sits just below the caption's middle. */
-const Pan: React.FC<{src: string; start?: number; stops: [number, number, number, number][]; children?: React.ReactNode}> = ({src, start = 0, stops, children}) => {
+const Pan: React.FC<{src: string; track: {cursor: number[][]}; start?: number; stops: [number, number, number, number][]; children?: React.ReactNode}> = ({src, track, start = 0, stops, children}) => {
   const frame = useCurrentFrame();
   const ease = {...clamp, easing: (x: number) => 1 - Math.pow(1 - x, 3)};
   const at = stops.map((s) => s[0]);
@@ -34,6 +36,7 @@ const Pan: React.FC<{src: string; start?: number; stops: [number, number, number
   return (
     <AbsoluteFill style={{background: brand.color.bg, overflow: 'hidden'}}>
       <Take src={src} w={3840} h={2160} x={-X} y={-Y} scale={s} start={start} />
+      <Pointer track={track} x={-X} y={-Y} scale={s} start={start} size={78} />
       <AbsoluteFill style={{background: `linear-gradient(180deg, ${brand.color.bg} 0%, ${brand.color.bg} 27%, rgba(9,9,11,0) 40%, rgba(9,9,11,0) 78%, ${brand.color.bg} 100%)`}} />
       {children}
     </AbsoluteFill>
@@ -80,8 +83,8 @@ export const ShortB: React.FC = () => (
     <Cuts at={[0, 4, 10, 18, 26, 34, SHORT_B]}>
       {[
         <Giant key="g" />,
-        <Pan key="m" src="menu4k.mp4" start={47} stops={[[0, 1560, 700, 1.15], [9, 1560, 700, 1.15], [27, 3360, 700, 1.15], [120, 3360, 760, 1.15], [150, 2300, 1000, 0.42]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
-        <Pan key="h" src="hud4k.mp4" start={0} stops={[[0, 3300, 1300, 1], [32, 3300, 1300, 1], [95, 2500, 1100, 1]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
+        <Pan key="m" src="menu4k.mp4" track={menuTrack} start={47} stops={[[0, 1560, 700, 1.15], [9, 1560, 700, 1.15], [27, 3360, 700, 1.15], [120, 3360, 760, 1.15], [152, 2900, 980, 0.62]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
+        <Pan key="h" src="hud4k.mp4" track={hudTrack} start={6} stops={[[0, 3300, 1500, 1], [26, 3300, 1500, 1], [89, 2500, 1000, 1]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
         <Keys key="k" />, <Fight key="f" />, <EndCard key="e" />,
       ]}
     </Cuts>
