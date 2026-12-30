@@ -140,6 +140,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.MinimapHud());
         register(new TotemCounterHud());
         register(new net.evadeclient.module.hud.MountHud());
+        register(new net.evadeclient.module.hud.TargetHud());
         register(new net.evadeclient.module.hud.PickupFeedHud());
         register(new net.evadeclient.module.hud.HotbarKeys());
         register(new net.evadeclient.module.hud.HeightLimitHud());
@@ -265,7 +266,7 @@ public class ModuleManager {
             if (!m.isEnabled()) continue;
             try {
                 m.onTick();
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 crashed(m, e, null);
             }
         }
@@ -282,11 +283,11 @@ public class ModuleManager {
         if (world == null) {
             for (Module m : modules) {
                 if (!undoesOnLeave(m)) continue;
-                try { m.suspendHooks(); } catch (Exception e) { crashed(m, e, null); }
+                try { m.suspendHooks(); } catch (Exception | LinkageError e) { crashed(m, e, null); }
             }
         } else {
             for (Module m : modules) {
-                try { m.applyPendingEnable(); } catch (Exception e) { crashed(m, e, null); }
+                try { m.applyPendingEnable(); } catch (Exception | LinkageError e) { crashed(m, e, null); }
             }
         }
         lastWorld = world;
@@ -308,7 +309,7 @@ public class ModuleManager {
                     || m instanceof net.evadeclient.module.visuals.TechOverlays || m instanceof net.evadeclient.module.visuals.LightOverlay)) continue;
             try {
                 m.onRender(ctx);
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 crashed(m, e, null);
             }
         }
@@ -320,7 +321,7 @@ public class ModuleManager {
             if (!m.isEnabled()) continue;
             try {
                 m.onAttack(target);
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 crashed(m, e, null);
             }
         }
@@ -408,6 +409,9 @@ public class ModuleManager {
         if (KeySetting.isMouse(code)) return Keys.mouseDown(KeySetting.mouseButton(code));
         return Keys.keyDown(code);
     }
+
+    /** Whether {@code m} is on only because its hold key is down right now (configs save it as off). */
+    public boolean isHeldOn(Module m) { return m.isHoldBind() && heldOn.contains(m); }
 
     /** Hold-mode mods currently held on (for tests). */
     public List<Module> heldOn() { return List.copyOf(heldOn); }

@@ -173,7 +173,12 @@ public final class HypixelApi {
 
     /** Remember a failed lookup briefly so the same player isn't retried at once. */
     private static void fail(UUID id) {
-        CACHE.putIfAbsent(id, new Cached(new Stats(false, -1, 0, "", 0), System.currentTimeMillis()));
+        // Stats already known stay shown, but are asked for again only after the failure pause: left with their old
+        // time, an expired entry would be asked for again and again while the API is down.
+        long now = System.currentTimeMillis();
+        CACHE.compute(id, (u, old) -> old != null && old.stats.networkLevel() >= 0
+                ? new Cached(old.stats, now - TTL_MS + FAIL_TTL_MS)
+                : new Cached(new Stats(false, -1, 0, "", 0), now));
     }
 
     private static void requeue(UUID id) {

@@ -60,6 +60,8 @@ public final class ReplayRecorder {
         final ItemStack[] lastEquip = new ItemStack[6];
         boolean lastSwinging;
         boolean failed;
+        /** Done once no save is reading the capture file any more (it can be deleted then). */
+        java.util.concurrent.CompletableFuture<Void> copying = java.util.concurrent.CompletableFuture.completedFuture(null);
         /** Uncompressed bytes captured so far (any thread). */
         final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
 
@@ -324,18 +326,28 @@ public final class ReplayRecorder {
             meta.playerUuid = mc.player.getStringUUID();
         }
         Path target = uniqueFile(meta.name);
-        try { s.writer.sync(); } catch (IOException e) { return null; }
-        // copy what's on disk now, off the game thread
-        Path snapshot;
+        long length;
         try {
-            snapshot = s.writer.file().resolveSibling(s.writer.file().getFileName() + ".save-" + System.nanoTime());
-            Files.copy(s.writer.file(), snapshot);
+            s.writer.sync();
+            length = Files.size(s.writer.file());
         } catch (IOException e) {
             EvadeClient.LOG.warn("Replay: couldn't save: {}", e.toString());
+            WRITING.remove(target);
+            net.evadeclient.util.Notifications.push("Replay not saved", String.valueOf(e.getMessage()), false);
             return null;
         }
+        // Copy what's on disk now off the game thread (a long session is gigabytes). The file only ever grows, so its
+        // first `length` bytes stay what they are; end() waits for this before deleting it.
+        Path capture = s.writer.file(), snapshot = capture.resolveSibling(capture.getFileName() + ".save-" + System.nanoTime());
+        var copied = new java.util.concurrent.CompletableFuture<Void>();
+        s.copying = java.util.concurrent.CompletableFuture.allOf(s.copying, copied);
         Thread t = new Thread(() -> {
             try {
+                try {
+                    copyStart(capture, snapshot, length);
+                } finally {
+                    copied.complete(null);
+                }
                 ReplayFile.save(target, meta, snapshot);
                 var rm = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.misc.Replay.class);
                 int pruned = rm == null ? 0 : prune(ReplayFile.dir(), rm.keepBytes(), target);
@@ -345,6 +357,7 @@ public final class ReplayRecorder {
             } catch (IOException e) {
                 mc.execute(() -> net.evadeclient.util.Notifications.push("Replay not saved", String.valueOf(e.getMessage()), false));
             } finally {
+                WRITING.remove(target);
                 try { Files.deleteIfExists(snapshot); } catch (IOException ignored) {}
             }
         }, "Evade replay save");
@@ -391,10 +404,26 @@ public final class ReplayRecorder {
     /** The last replay saved this session (tests and the "open last" button). */
     public static volatile Path lastSaved;
 
-    private static Path uniqueFile(String name) {
+    /** Replays being written: their names are taken although the file isn't there yet. */
+    private static final java.util.Set<Path> WRITING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Copies the first {@code length} bytes of {@code from} to the new file {@code to}. */
+    static void copyStart(Path from, Path to, long length) throws IOException {
+        try (var in = java.nio.channels.FileChannel.open(from, java.nio.file.StandardOpenOption.READ);
+             var out = java.nio.channels.FileChannel.open(to, java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)) {
+            long at = 0;
+            while (at < length) {
+                long n = in.transferTo(at, length - at, out);
+                if (n <= 0) throw new IOException("the recording is shorter than expected");
+                at += n;
+            }
+        }
+    }
+
+    private static synchronized Path uniqueFile(String name) {
         String safe = name.replaceAll("[\\\\/:*?\"<>|]+", "_").trim();
         Path p = ReplayFile.dir().resolve(safe + "." + ReplayFile.EXT);
-        for (int i = 2; Files.exists(p); i++) p = ReplayFile.dir().resolve(safe + " (" + i + ")." + ReplayFile.EXT);
+        for (int i = 2; Files.exists(p) || !WRITING.add(p); i++) p = ReplayFile.dir().resolve(safe + " (" + i + ")." + ReplayFile.EXT);
         return p;
     }
 
@@ -405,8 +434,8 @@ public final class ReplayRecorder {
         if (saveIfRecording && s.recording) save();
         session = null;
         try { s.writer.close(); } catch (IOException ignored) {}
-        // the save copies the stream first, so the capture file can go now
-        try { Files.deleteIfExists(s.writer.file()); } catch (IOException ignored) {}
+        // a save may still be copying the start of the capture file: it goes once that's done
+        s.copying.whenComplete((v, e) -> { try { Files.deleteIfExists(s.writer.file()); } catch (IOException ignored) {} });
     }
 
     /** Leftover captures from a crash. */

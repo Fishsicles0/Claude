@@ -74,6 +74,16 @@ public class SkinLayers3D extends Module {
     /** What {@link #extract} took off this player's render state, for the layer to draw. */
     record Taken(int parts, Meshes meshes, Identifier texture) {}
 
+    private boolean reloading;
+
+    /** After a resource reload the meshes are built again: a pack can change the built-in skins. */
+    @Override
+    public void onTick() {
+        boolean now = Minecraft.getInstance().getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay;
+        if (reloading && !now) clearCache();
+        reloading = now;
+    }
+
     private static boolean registered;
 
     private static void register() {

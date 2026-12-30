@@ -120,6 +120,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
             if (!Files.exists(to)) {
                 Path side = ReplayPlayer.projectFile(files.get(selected));
                 Files.move(files.get(selected), to);
+                RenderQueue.moved(files.get(selected), to);
                 if (Files.exists(side)) Files.move(side, ReplayPlayer.projectFile(to));
             }
         } catch (Exception e) {
@@ -132,7 +133,13 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
         if (!has()) return;
         Path f = files.get(selected);
         minecraft.setScreen(new ConfirmScreen(yes -> {
-            if (yes) try { Files.deleteIfExists(f); Files.deleteIfExists(ReplayPlayer.projectFile(f)); } catch (Exception ignored) {}
+            if (yes) try {
+                Files.deleteIfExists(f);
+                RenderQueue.remove(f);
+                Files.deleteIfExists(ReplayPlayer.projectFile(f));
+            } catch (Exception e) {
+                net.evadeclient.util.Notifications.push("Replay", "Couldn't delete: " + e.getMessage(), false);
+            }
             minecraft.setScreen(this);
         }, Component.literal("Delete this replay?"), Component.literal(metas.get(selected).name)));
     }

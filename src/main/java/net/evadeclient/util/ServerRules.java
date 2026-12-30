@@ -52,6 +52,9 @@ public final class ServerRules {
             EvadeClient.LOG.warn("Server rules: couldn't register {}", CHANNEL, e);
         }
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ServerRules::clear));
+        // A network moving you to another of its servers is a new join without a disconnect: that server's rules
+        // apply from here (it sends them after the join), not the last one's.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(ServerRules::clear));
     }
 
     /** Whether the server you're on has switched {@code m} off. */

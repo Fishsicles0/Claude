@@ -119,7 +119,9 @@ public final class Emotes {
         if (current == null) return;
         current = null;
         Minecraft mc = Minecraft.getInstance();
-        if (switchedCamera && savedPerspective != null && mc.options != null) mc.options.setCameraType(savedPerspective);
+        // Only undo our own switch: a view the player picked meanwhile (F5) is theirs.
+        if (switchedCamera && savedPerspective != null && mc.options != null
+                && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) mc.options.setCameraType(savedPerspective);
         switchedCamera = false;
         savedPerspective = null;
     }
