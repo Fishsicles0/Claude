@@ -209,6 +209,7 @@ async function openItem(id, push = true) {
   if (!it) return;
   current = it;
   lastFocus = document.activeElement;
+  if (modal.hidden && window.evadeLock) evadeLock(true);
   modal.hidden = false;
   document.documentElement.classList.add("modal-open");
   modal.style.setProperty("--rc", RARITY_COLOR[it.rarity]);
@@ -277,6 +278,7 @@ function closeItem() {
   if (modal.hidden) return;
   modal.hidden = true; current = null;
   document.documentElement.classList.remove("modal-open");
+  if (window.evadeLock) evadeLock(false);
   cancelAnimationFrame(fxRaf);
   if (viewer) viewer.renderPaused = true;
   if (/^#item=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
