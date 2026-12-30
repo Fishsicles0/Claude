@@ -75,10 +75,15 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @HeldItemRendererMixin.java re: HumanoidArm arm, ItemStack stack, Player p, Operation => HumanoidArm arm, ItemStack stack, Operation
 @HeldItemRendererMixin.java re: original\.call\(self, matrices, tickDelta, arm, stack, p\) => original.call(self, matrices, tickDelta, arm, stack)
 @InGameOverlayRendererMixin.java re: VertexConsumer;setColor\(FFFF\) => VertexConsumer;color(FFFF)
-@ReplayClientMixin.java re: DeltaTracker\$Timer;advanceTime\(JZ\)I => Timer;advanceTime(J)I
+@ReplayClientMixin.java,MinecraftClientMixin.java re: DeltaTracker\$Timer;advanceTime\(JZ\)I => Timer;advanceTime(J)I
 @RedArmorMixin.java re: VertexConsumer;III?\)V => VertexConsumer;IIFFFF)V
 @ModelPartLoopMixin.java re: VertexConsumer;III\)V => VertexConsumer;IIFFFF)V
 @HitboxFilterMixin.java re: float tickProgress, float r, float g, float b, CallbackInfo => float tickProgress, CallbackInfo
+
+# the camera's distance is a double
+@CameraMixin.java re: private float (evade\$distance)\(float desired, Operation<Float> original\) \{ => private double $1(double desiredD, Operation<Double> original) { float desired = (float) desiredD;
+@CameraMixin.java re: return original\.call\(desired \* factor\); => return original.call((double) (desired * factor));
+@CameraMixin.java re: original\.call\((evade\$wantDistance)\) => original.call((double) $1).floatValue()
 
 # ---- tests
 @ClientGameTestContextImpl.java re: gameRenderer\.render\(RenderTickCounterConstantAccessor\.create\(options\.tickDelta\), true\) => gameRenderer.render(options.tickDelta, net.minecraft.Util.getNanos(), true)
