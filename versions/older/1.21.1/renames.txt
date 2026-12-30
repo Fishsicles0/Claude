@@ -220,5 +220,3 @@ re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScis
 @Cooldowns.java re: RecordComponent\[\] comps = entry\.getClass\(\)\.getRecordComponents\(\); => var comps = java.util.Arrays.stream(entry.getClass().getDeclaredFields()).filter(f -> f.getType() == int.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())).toArray(java.lang.reflect.Field[]::new);
 @Cooldowns.java re: comps\[(\d)\]\.getAccessor\(\) => comps[$1]
 @Cooldowns.java re: (startTick|endTick)\.invoke\(entry\) => $1.get(entry)
-# the test's stand-in website answers a moment later, like the real one, instead of in the middle of the click
-@CosmeticsTest.java,CosmeticsFreeTest.java re: return CompletableFuture\.completedFuture\((.*)\); => return new CompletableFuture<JsonObject>().completeOnTimeout($1, 5, java.util.concurrent.TimeUnit.MILLISECONDS);
