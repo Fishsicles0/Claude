@@ -201,5 +201,7 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
 @ServerUiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
 
-# ---- a draw without vertices still needs a vertex buffer bound here (the game's own full-screen passes bind the quad)
-@ScreenPass.java re: pass\.draw\(0, 3\); => pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer()); pass.draw(0, 3);
+# ---- full-screen passes are a quad with vertices (there is no "screenquad" shader yet), as the game's own ones
+@ScreenPass.java re: core/screenquad => core/blit_screen
+@ScreenPass.java re: DefaultVertexFormat\.EMPTY, VertexFormat\.Mode\.TRIANGLES => DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS
+@ScreenPass.java re: pass\.draw\(0, 3\); => var quad = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS); pass.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer()); pass.setIndexBuffer(quad.getBuffer(6), quad.type()); pass.drawIndexed(0, 0, 6, 1);
