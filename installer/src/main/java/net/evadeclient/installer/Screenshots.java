@@ -145,6 +145,16 @@ final class Screenshots {
         v.status = "Downloading Lithium 0.15.0";
         v.play = LauncherView.Play.LAUNCHED;
         save(v, out, "07-home-press-play");
+        v.signInOffered = v.signedIn = v.startedDirectly = true;
+        save(v, out, "07b-home-started-directly");
+        v.play = LauncherView.Play.IDLE;
+        save(v, out, "07c-account-signed-in");
+        v.openPopupFor("account-menu");
+        save(v, out, "07d-account-menu");
+        v.closeOverlays();
+        v.signedIn = v.startedDirectly = false;
+        { String n = v.playerName; v.playerName = null; save(v, out, "07e-account-sign-in"); v.signingIn = true; save(v, out, "07f-account-browser"); v.signingIn = false; v.playerName = n; }
+        v.signInOffered = false;
         v.play = LauncherView.Play.NO_LAUNCHER;
         save(v, out, "08-home-no-launcher");
         v.play = LauncherView.Play.ERROR;

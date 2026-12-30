@@ -466,6 +466,7 @@ final class LauncherApp implements LauncherView.Actions {
                         if (i.installed != null && i.pending != null && notified.add(i.id + "|" + i.pending))
                             view.notice("Update ready for " + i.name, i.pending + ". Press Play to update.", false);
                     }
+                    if (MsAuth.approved != view.signInOffered) loadProfile(); // the site's switch for Microsoft sign-in
                     if (playWhenReleased) { playWhenReleased = false; play(); }
                 });
             } catch (Exception e) {
@@ -513,11 +514,80 @@ final class LauncherApp implements LauncherView.Actions {
     }
 
     /** The Minecraft Launcher's signed-in player (name and skin face) for the profile card. */
+    final MsAuth account = new MsAuth(MsAuth.Endpoints.LIVE, new SecretStore(Launcher.dataDir().resolve("account.json")));
+    private volatile boolean stopSignIn;
+
+    /** Microsoft's sign-in page in the browser; on its own thread, since the player can take minutes there. */
+    @Override public void signIn() {
+        if (view.signingIn || !MsAuth.approved) return;
+        view.signingIn = true;
+        stopSignIn = false;
+        view.repaint();
+        Thread t = new Thread(() -> {
+            String msg;
+            boolean ok = false;
+            try {
+                MsAuth.Session s = account.signIn(url -> {
+                    if (!EvadeInstaller.openPath(url)) ui(() -> view.toast("Couldn't open your browser. Set a default browser in Windows and try again."));
+                }, () -> stopSignIn);
+                msg = "Signed in as " + s.name() + ". Play now starts Minecraft directly.";
+                ok = true;
+            } catch (MsAuth.AuthException e) {
+                msg = e.getMessage();
+            } catch (Exception e) {
+                msg = "Sign-in didn't finish. " + EvadeInstaller.friendly(e);
+            }
+            String m = msg;
+            boolean done = ok;
+            ui(() -> {
+                view.signingIn = false;
+                view.toast(m);
+                loadProfile();
+                if (done) showWindow();
+            });
+        }, "microsoft-sign-in");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @Override public void cancelSignIn() { stopSignIn = true; }
+
+    @Override public void signOut() {
+        account.signOut();
+        view.toast("Signed out. Play opens the Minecraft Launcher again.");
+        loadProfile();
+    }
+
+    /**
+     * Starts the game itself for a signed-in player. False (with the reason in {@code skipped}) when that didn't work:
+     * the Minecraft Launcher then does it, as it does for everyone not signed in here.
+     */
+    private boolean startDirectly(Launcher.Instance i, List<String> skipped, InstallerCore.Progress p) {
+        try {
+            MsAuth.Session who = account.session();
+            com.google.gson.JsonObject prof = InstallerCore.readProfile(settings.minecraftDir(), i.profileKey());
+            DirectLaunch d = new DirectLaunch(settings.minecraftDir(), Launcher.dataDir().resolve("java"), p);
+            DirectLaunch.start(d.prepare(InstallerCore.versionId(i.mc), i.dir, prof != null ? prof : new com.google.gson.JsonObject(), who), i.dir);
+            return true;
+        } catch (MsAuth.AuthException e) {
+            if (e.signInAgain) { account.signOut(); loadProfile(); }
+            skipped.add(e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            skipped.add(EvadeInstaller.friendly(e));
+        }
+        return false;
+    }
+
     private void loadProfile() {
         Path mc = settings.minecraftDir();
         work.submit(() -> {
-            Profile.Account a = Profile.read(mc);
+            boolean own = MsAuth.approved && account.signedIn(), offer = MsAuth.approved;
+            Profile.Account mine = own ? account.account() : null, a = mine != null ? mine : Profile.read(mc);
             ui(() -> {
+                view.signInOffered = offer;
+                view.signedIn = mine != null;
                 view.playerName = a != null ? a.name() : null;
                 view.playerUuid = a != null ? a.uuid() : null;
                 view.playerFace = null;
@@ -852,7 +922,8 @@ final class LauncherApp implements LauncherView.Actions {
                 // The profile, last used now, so the Minecraft Launcher preselects this instance.
                 InstallerCore.Options o = Launcher.options(settings, i, false, false, true);
                 // An already-open Minecraft Launcher keeps its old selection (it would start the wrong profile).
-                if (!setupOnly && !EvadeInstaller.closeIdleMinecraftLauncher())
+                boolean direct = !setupOnly && MsAuth.approved && account.signedIn();
+                if (!setupOnly && !direct && !EvadeInstaller.closeIdleMinecraftLauncher())
                     skipped.add("The Minecraft Launcher was already running a game: pick \"" + o.profileName() + "\" in it");
                 InstallerCore.writeProfiles(o);
                 try { game.applyExtras(i); } catch (Exception e) { skipped.add("This instance's own Java, window and icon settings weren't applied"); }
@@ -879,9 +950,28 @@ final class LauncherApp implements LauncherView.Actions {
                     view.skipped = List.copyOf(skipped);
                     reloadInstances();
                 });
-                boolean ok = EvadeInstaller.openLauncher();
+                boolean started = false;
+                if (direct) {
+                    started = startDirectly(i, skipped, new InstallerCore.Progress() {
+                        @Override public void update(double f, String msg) {
+                            if (msg == null) return;
+                            boolean big = msg.startsWith("Downloading"); // files to fetch: show them like an update
+                            ui(() -> {
+                                if (big && view.play == LauncherView.Play.LAUNCHING) { view.play = LauncherView.Play.UPDATING; view.progress = 0; view.shownProgress = 0; view.meter.reset(); }
+                                else if (!big && view.play == LauncherView.Play.UPDATING) view.play = LauncherView.Play.LAUNCHING;
+                                view.progress = f;
+                                view.status = msg;
+                            });
+                        }
+                        @Override public void bytes(long n) { view.meter.add(n); }
+                    });
+                    if (!started) EvadeInstaller.closeIdleMinecraftLauncher();
+                }
+                boolean itself = started, ok = started || EvadeInstaller.openLauncher();
                 ui(() -> {
                     busy = false;
+                    view.startedDirectly = itself;
+                    view.skipped = List.copyOf(skipped);
                     view.play = ok ? LauncherView.Play.LAUNCHED : LauncherView.Play.NO_LAUNCHER;
                     if (ok && settings.closeOnPlay && skipped.isEmpty()) {
                         javax.swing.Timer t = new javax.swing.Timer(2500, e -> { if (view.play == LauncherView.Play.LAUNCHED) closeAfterPlay(); });

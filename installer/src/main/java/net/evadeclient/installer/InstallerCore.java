@@ -393,6 +393,7 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
+        MsAuth.approved = Boolean.getBoolean("evade.msauth") || "true".equals(str(site, "microsoftSignIn")); // the site's switch
         JsonObject build = buildFor(site, mc);
         tested = testedMods(site, mc);
         if (build == null) throw new IOException("Evade for Minecraft " + mc + " isn't out yet");

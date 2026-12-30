@@ -90,6 +90,9 @@ public final class LauncherView extends JPanel {
         default void createInstance(String name, String copyFrom) {}
         /** Versions page: play Minecraft {@code mc} (its instance, made first when there's none). */
         default void playVersion(String mc) {}
+        default void signIn() {}
+        default void cancelSignIn() {}
+        default void signOut() {}
         default void rename(Launcher.Instance i, String name) {}
         default void duplicate(Launcher.Instance i) {}
         default void delete(Launcher.Instance i) {}
@@ -169,6 +172,10 @@ public final class LauncherView extends JPanel {
 
     // home: player, servers, notices, slides
     String playerName;
+    /** Microsoft sign-in: offered (Microsoft approved Evade's app), done, or waiting for the player in the browser. */
+    boolean signInOffered, signedIn, signingIn;
+    /** The last Play started the game itself, without the Minecraft Launcher. */
+    boolean startedDirectly;
     String playerUuid;
     Image playerFace;
     final Map<String, ServerPing.Status> serverStatus = new HashMap<>();
@@ -566,6 +573,13 @@ public final class LauncherView extends JPanel {
                 popup = new Popup(id, px, Math.max(12, py), pw, items);
             }
             case "play" -> { if (play == Play.IDLE || play == Play.ERROR || play == Play.NO_LAUNCHER) actions.play(); }
+            case "ms-signin" -> actions.signIn();
+            case "ms-cancel" -> actions.cancelSignIn();
+            case "account-menu" -> {
+                Rectangle r = hitMap.get(id);
+                popup = new Popup(id, r.x, r.y - 6 - 3 * 38 - 12, 220, new ArrayList<>(List.of(new String[]{"pop:acc-switch", "Switch account", ""},
+                        new String[]{"pop:acc-manage", "Manage on minecraft.net", ""}, new String[]{"pop:acc-out", "Sign out", ""})));
+            }
             case "play-again" -> actions.openLauncherAgain();
             case "play-done" -> { play = Play.IDLE; skipped = List.of(); }
             case "get-launcher" -> actions.openUrl(Launcher.GET_LAUNCHER);
@@ -709,7 +723,10 @@ public final class LauncherView extends JPanel {
         popup = null;
         if (extras.popup(what)) { repaint(); return; }
         if (tools.popup(what)) { repaint(); return; }
-        if (what.startsWith("sel:")) {
+        if (what.equals("acc-manage")) actions.manageAccount();
+        else if (what.equals("acc-switch")) actions.signIn();
+        else if (what.equals("acc-out")) actions.signOut();
+        else if (what.startsWith("sel:")) {
             for (Launcher.Instance i : instances) if (i.id.equals(what.substring(4))) actions.select(i);
         } else if (what.startsWith("copy:")) {
             Launcher.Instance foc = focused();
@@ -1120,7 +1137,7 @@ public final class LauncherView extends JPanel {
 
     /** The bottom of the sidebar: the player's face and name (their Minecraft account), or how to sign in. */
     private void paintAccount(Graphics2D g, int x, int y, int w, int h) {
-        String id = playerName != null ? "manage-account" : "play-again";
+        String id = signingIn ? "ms-cancel" : signedIn ? "account-menu" : signInOffered ? "ms-signin" : playerName != null ? "manage-account" : "play-again";
         float t = anim(id, id.equals(hovered));
         float p = press(id);
         g.setColor(mix(CARD, Obsidian.N250, t));
@@ -1139,7 +1156,8 @@ public final class LauncherView extends JPanel {
             g.fill(Obsidian.rr(fx, fy, s, s, Obsidian.R_XS));
             icon(g, "user", fx + s / 2, fy + s / 2, 16, DIM);
         }
-        String name = playerName != null ? playerName : "Not signed in", sub = playerName != null ? "Minecraft account" : "Open Minecraft";
+        String name = signingIn ? "Finish in browser" : playerName != null ? playerName : signInOffered ? "Sign in" : "Not signed in";
+        String sub = signingIn ? "Click to cancel" : signedIn ? "Signed in" : signInOffered ? playerName != null ? "Sign in" : "With Microsoft" : playerName != null ? "Minecraft account" : "Open Minecraft";
         g.setFont(semi(13f, name));
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, name, w - 62), x + 52, y + 23 + p);
@@ -1147,7 +1165,7 @@ public final class LauncherView extends JPanel {
         g.setColor(DIM);
         g.drawString(ellipsizeEnd(g, sub, w - 62), x + 52, y + 39 + p);
         hit(id, new Rectangle(x, y, w, h));
-        tip(id, playerName != null ? "Manage your Minecraft account" : "Sign in once in the Minecraft Launcher");
+        tip(id, signingIn ? "Stop waiting for the browser" : signedIn ? "Your account" : signInOffered ? "Sign in with Microsoft: Play then starts Minecraft directly" : playerName != null ? "Manage your Minecraft account" : "Sign in once in the Minecraft Launcher");
         game.name(id, name + ", " + sub);
     }
 
@@ -1875,7 +1893,7 @@ public final class LauncherView extends JPanel {
         g.drawString(ellipsizeEnd(g, launching ? "Opening Minecraft" : "Updating " + playName, w - 240), x - 1, by - 66);
         g.setFont(inter.deriveFont(14.5f));
         g.setColor(Obsidian.N900);
-        g.drawString(ellipsizeEnd(g, launching ? "The Minecraft Launcher opens with " + playName + " picked." : headline(status), w - 240), x, by - 34);
+        g.drawString(ellipsizeEnd(g, launching ? signedIn ? "Minecraft starts with " + playName + "." : "The Minecraft Launcher opens with " + playName + " picked." : headline(status), w - 240), x, by - 34);
         if (!launching) {
             String pct = Math.round(shownProgress * 100) + "%";
             g.setFont(monoBold.deriveFont(56f));
@@ -2007,7 +2025,8 @@ public final class LauncherView extends JPanel {
     }
 
     private void paintHeroLaunched(Graphics2D g, int x, int y, int w, int h) {
-        int ly = message(g, x, y + 92, w, "Press Play in the Minecraft Launcher",
+        int ly = startedDirectly ? message(g, x, y + 92, w, "Minecraft is starting", "Its window opens in a moment. In the game, Right Shift opens the Evade menu.", 3)
+                : message(g, x, y + 92, w, "Press Play in the Minecraft Launcher",
                 "“" + profileOf(playName) + "” is picked for you there. If the launcher was already open, choose it in the list next to Play. "
                         + "In the game, Right Shift opens the Evade menu.", 3);
         if (!skipped.isEmpty()) {
@@ -2016,7 +2035,7 @@ public final class LauncherView extends JPanel {
         }
         int by = y + h - 60;
         ghostButton(g, "play-done", x, by, 110, 44, "Done", false);
-        ghostButton(g, "play-again", x + 120, by, 230, 44, "Open the launcher again", false, "external");
+        if (!startedDirectly) ghostButton(g, "play-again", x + 120, by, 230, 44, "Open the launcher again", false, "external");
     }
 
     private String profileOf(String name) {
