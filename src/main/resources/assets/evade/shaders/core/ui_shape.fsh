@@ -132,7 +132,8 @@ float sdShape(vec2 p) {
     if ((gFlags & 16) != 0) {
         vec2 q = p - shapeM.xy;
         float d2 = sdBox(q, shapeA.xy, cornerRadius(q, shapeR));
-        float k = max(shapeM.z, 1e-3);
+        // Never blend wider than the shift: two copies almost on top of each other would swell past the quad (square knobs).
+        float k = clamp(2.0 * length(shapeM.xy), 1e-3, max(shapeM.z, 1e-3));
         float h = max(k - abs(d - d2), 0.0) / k;
         d = min(d, d2) - h * h * k * 0.25;
     }
