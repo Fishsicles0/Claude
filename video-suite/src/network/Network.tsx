@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {brand} from '../brandConfig';
 import {beat, mix, useSpring} from '../lib/motion';
-import {Cuts, Take, Track} from '../ui/Short';
+import {Cuts, Push, Take, Track} from '../ui/Short';
 import {Display, Rise, Slam} from '../ui/Type';
 
 /** Wide (1920 x 1080) or vertical (1080 x 1920): the same edit, laid out for each. */
@@ -99,10 +99,10 @@ export const NET_HCF = 56;
 export const NetHcf: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
     <Cuts at={[0, 4, 10, 16, 22, 28, 34, 37, 40, 43, 48, NET_HCF]}>{[
-      <Title key="t" />,
+      <Push key="t"><Title /></Push>,
       ...SITES.map((s, i) => <SiteShot key={s.file} s={s} prev={i ? SITES[i - 1].at : [0, 0]} />),
-      <Number key="1" n={16} line="custom enchants." />, <Number key="2" n={16} line="ability items." />, <Number key="3" n={50} line="free pass tiers." />,
-      <Events key="e" />, <NetEnd key="x" line="HCF 2.0 is live. Free to play." />,
+      <Push key="1"><Number n={16} line="custom enchants." /></Push>, <Push key="2"><Number n={16} line="ability items." /></Push>, <Push key="3"><Number n={50} line="free pass tiers." /></Push>,
+      <Push key="e"><Events /></Push>, <NetEnd key="x" line="HCF 2.0 is live. Free to play." />,
     ]}</Cuts>
     <Track name="net_hcf" />
   </AbsoluteFill>
