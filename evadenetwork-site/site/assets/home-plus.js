@@ -87,7 +87,12 @@ let toast=null,tt=0;
 const say=m=>{if(!toast){toast=document.createElement('div');toast.className='toast-c';toast.setAttribute('role','status');toast.append(document.createElement('span'));document.body.append(toast)}
   toast.firstChild.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
 $$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const v=b.dataset.copy;
-  try{await navigator.clipboard.writeText(v);say('Copied. Paste it in Multiplayer.');b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1600)}catch(e){say('Server address: '+v)}}));
+  try{await navigator.clipboard.writeText(v);const cp=b.closest('.hero')&&$('[data-copied]');if(cp)cp.hidden=false;else say('Copied. Paste it in Multiplayer.');b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1600)}catch(e){say('Server address: '+v)}}));
+
+/* ---------- phones can't run Java Minecraft: offer to send the address to the computer ---------- */
+const sh=$('[data-share]');
+if(sh&&navigator.share&&matchMedia('(pointer: coarse) and (max-width: 760px)').matches){sh.hidden=false;sh.previousElementSibling.hidden=true;
+  sh.addEventListener('click',()=>navigator.share({title:'Evade Network',text:'Minecraft Java server address: play.evadenetwork.com',url:'https://evadenetwork.com/join'}).catch(()=>{}))}
 
 /* ---------- live players in the join band ---------- */
 const live=$('[data-live]');

@@ -71,7 +71,7 @@ export default { async fetch(req, env = {}, ctx){
   // Links to the leaderboards (data-stats) and their sitemap line appear only while the server sends numbers.
   const isHtml=p.endsWith('.html'), live=(isHtml||p==='/sitemap.xml')&&statsLive(await loadStats(env));
   const etag='"'+FILES[p][2]+(live?'-s':'')+'"'; h.set('ETag',etag);
-  h.set('Cache-Control', p.startsWith('/assets/')&&url.searchParams.has('v')?'public, max-age=31536000, immutable':p.startsWith('/assets/')?'public, max-age=86400, stale-while-revalidate=604800':'public, max-age=0, must-revalidate');
+  h.set('Cache-Control', (p.startsWith('/assets/')&&url.searchParams.has('v'))||p.endsWith('.woff2')||p.startsWith('/assets/b-')?'public, max-age=31536000, immutable':p.startsWith('/assets/')?'public, max-age=86400, stale-while-revalidate=604800':'public, max-age=0, must-revalidate');
   // Cloudflare turns ETags into weak ones (W/"...") when it compresses, so compare without the W/.
   const inm=(req.headers.get('If-None-Match')||'').split(',').map(t=>t.trim().replace(/^W\//,''));
   if(found&&inm.includes(etag)) return new Response(null,{status:304,headers:h});

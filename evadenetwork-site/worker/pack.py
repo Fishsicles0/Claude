@@ -8,9 +8,21 @@ files = {}
 for dp, _, fs in os.walk(root):
     for f in fs:
         p = os.path.join(dp, f); rel = '/' + os.path.relpath(p, root)
-        if f == '_headers' or rel in skip: continue
+        if f == '_headers' or rel in skip or f.startswith('og-'): continue   # og-*.jpg: src/og/upload.sh puts them in R2
         raw = open(p, 'rb').read()
         files[rel] = [types.get(os.path.splitext(f)[1], 'application/octet-stream'), raw, hashlib.sha256(raw).hexdigest()[:12]]
+# One stylesheet per page: neighbouring <link>s are joined in order (comments and indents dropped) into /assets/b-<hash>.css.
+def bundle(m):
+    names = re.findall(rb'href="(/assets/[^"?]+\.css)"', m.group(0))
+    css = b'\n'.join(files[n.decode()][1] for n in names)
+    css = re.sub(rb'/\*.*?\*/', b'', css, flags=re.S); css = b'\n'.join(l.strip() for l in css.split(b'\n') if l.strip())
+    h = hashlib.sha256(css).hexdigest()[:12]; files['/assets/b-' + h + '.css'] = ['text/css; charset=utf-8', css, h]
+    return b'<link rel="stylesheet" href="/assets/b-' + h.encode() + b'.css">\n'
+for rel in [r for r in files if r.endswith('.html')]:
+    files[rel][1] = re.sub(rb'(?:<link rel="stylesheet" href="/assets/[^"?]+\.css">\s*)+', bundle, files[rel][1])
+    files[rel][1] = files[rel][1].replace(b'/assets/og-', b'/media/og/og-')
+used = b''.join(v[1] for r, v in files.items() if r.endswith('.html'))
+for rel in [r for r in files if r.endswith('.css') and not r.startswith('/assets/b-') and r.encode() not in used]: del files[rel]
 # Cache busting: pages point at /assets/x?v=<hash>, which the Worker caches for a year.
 for rel, v in files.items():
     if rel.endswith('.html'):
