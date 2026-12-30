@@ -321,7 +321,12 @@ public final class CosmeticAssets {
             { sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }
         };
         Minecraft.getInstance().getTextureManager().register(id, tex);
-        tex.setPixels(null); // uploaded and never changed: the graphics card's copy is all that is needed
+        // Uploaded and never changed: the graphics card's copy is all that is needed.
+        //#if MC26
+        //$$ img.close(); // the texture keeps the emptied picture: without one it can't be closed there, and would never leave the graphics card
+        //#else
+        tex.setPixels(null);
+        //#endif
         return wh;
     }
 
