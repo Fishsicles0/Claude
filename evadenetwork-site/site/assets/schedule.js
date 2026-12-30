@@ -35,6 +35,11 @@ const when=(t,now=new Date())=>{const a=new Date(now),day=x=>new Date(x.getFullY
   const diff=Math.round((day(t)-day(a))/864e5),time=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   return (diff===0?'Today':diff===1?'Tomorrow':t.toLocaleDateString('en-US',{weekday:'long'}))+', '+time};
 window.EVADE_SCHEDULE={EVENTS,next,until,when};
+/* ---------- first screen: the next event that starts whatever the player count is ---------- */
+const nx=document.querySelector('[data-next-event]');
+if(nx){const put=()=>{const now=new Date(),a=EVENTS.filter(e=>!e.need).map(e=>[next(e,now),e]).filter(x=>x[0]).sort((x,y)=>x[0]-y[0])[0];
+  if(!a)return;nx.children[1].textContent=a[1].name;nx.children[2].textContent=when(a[0],now)+', '+until(a[0],now);nx.hidden=false};put();setInterval(put,30000)}
+
 
 /* ---------- fill any [data-event] row: its next time and how long until then ---------- */
 const rows=[...document.querySelectorAll('[data-event]')];

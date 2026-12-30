@@ -137,7 +137,7 @@ const renderFilters=()=>{
   filters.textContent='';
   statsOf(mode).forEach(s=>{const b=h('button',{class:'chip',type:'button','aria-pressed':String(s.id===stat)},h('span',{text:s.label}));
     b.addEventListener('click',()=>{stat=s.id;$$('.chip',filters).forEach(c=>c.setAttribute('aria-pressed',String(c===b)));renderRows()});filters.append(b)})};
-const setMode=(m,focus)=>{if(!boards[m])return;mode=m;stat=(statsOf(m)[0]||{}).id;
+const setMode=(m,focus)=>{if(!board||!boards[m])return;mode=m;stat=(statsOf(m)[0]||{}).id;
   tabs.forEach(t=>{const on=t.dataset.mode===m;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;if(on){board.setAttribute('aria-labelledby',t.id);focus&&t.focus()}});
   renderFilters();renderRows()};
 tabs.forEach((t,i)=>{t.addEventListener('click',()=>setMode(t.dataset.mode));
