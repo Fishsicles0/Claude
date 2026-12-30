@@ -3,31 +3,34 @@ description: A free Minecraft client for {{MCS}}. {{TOTAL}} mods, FPS tuning, cl
 nav: home
 css: sim.css bench.css home.css
 ---
-<header class="wrap hero">
-  <div class="hero-in">
-    <h1>A Minecraft client with nothing locked.</h1>
-    <div class="hero-side">
-      <p class="lead">{{TOTAL}} mods, tuned FPS, clips, replay, and every cape, wing, hat and emote. No $20 capes, no paid ranks, no subscription. Download it, sign in and it's all yours.</p>
-      <div class="cta">
-        <a class="btn btn-red btn-lg js-primary" data-magnet href="/downloads/Evade-Installer.exe" download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-          <span class="js-primary-label" data-free>Download free for Windows</span><span class="mono v">{{VERSION}}</span>
-        </a>
-        <a class="link js-meta-more" href="/download">Other systems</a>
-      </div>
-      <ul class="hero-spec">
-        <li>100% free, every cosmetic unlocked</li>
-        <li>Minecraft <span class="mono">1.21.11</span> and <span class="mono">26.3</span></li>
-        <li><a href="/download#verify">SHA-256 for every file</a></li>
-      </ul>
+<header class="hero" id="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <picture class="on"><source media="(max-width: 700px)" srcset="/assets/stage-nether-p.webp"><img src="/assets/stage-nether-1280.webp" srcset="/assets/stage-nether-1280.webp 1280w, /assets/stage-nether-1920.webp 1920w" sizes="100vw" alt="" width="1920" height="1200" decoding="async" fetchpriority="high"></picture>
+  </div>
+  <div class="wrap hero-in">
+    <h1><small>A Minecraft client</small> <span class="dim">with</span> nothing locked<i class="dot">.</i></h1>
+    <p class="lead">{{TOTAL}} mods, tuned FPS, clips, replay, and every cape, wing, hat and emote. Download it, sign in and it's all yours.</p>
+    <div class="cta">
+      <a class="btn btn-white btn-lg js-primary" data-magnet href="/downloads/Evade-Installer.exe" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+        <span class="js-primary-label" data-free>Download free for Windows</span></a>
+      <a class="btn btn-ghost btn-lg" href="/discord">Join the Discord</a>
     </div>
+    <p class="hero-spec">Version {{VERSION}} for Minecraft 1.21.11 and 26.3. <a class="js-meta-more" href="/download">Other systems</a></p>
+  </div>
+  <button class="hero-pause" id="heroPause" type="button" aria-pressed="false" hidden><i aria-hidden="true"></i><span>Pause photos</span></button>
+</header>
+
+<section class="wrap try" id="try" aria-labelledby="try-title">
+  <div class="sec-head">
+    <h2 id="try-title">This is the menu<i class="dot">.</i> <span class="dim">Go on, click it</span><i class="dot">.</i></h2>
   </div>
   {{SIM}}
-</header>
+</section>
 
 <section class="wrap" id="wardrobe" data-engine="/assets/player3d.js?v={{SHOP_KEY}}" aria-labelledby="wd-title">
   <div class="sec-head">
-    <h2 id="wd-title">Every cosmetic. On your skin. For nothing.</h2>
+    <h2 id="wd-title">Every cosmetic<i class="dot">.</i> <span class="dim">On your skin</span><i class="dot">.</i></h2>
     <p>Type your username and wear whatever you like. All {{COS_TOTAL}} items are unlocked the first time you open Evade, and other Evade players see them on you.</p>
   </div>
   <div class="wdr">
@@ -50,65 +53,55 @@ css: sim.css bench.css home.css
 </section>
 
 <section class="wrap" id="inside" aria-labelledby="in-title">
-  <h2 class="sr-only" id="in-title">What's inside</h2>
+  <div class="sec-head"><h2 id="in-title">Win it<i class="dot">.</i> <span class="dim">Then watch it back</span><i class="dot">.</i></h2></div>
   <div class="grid12">
+    <a class="card g-pic g-replay" href="/docs#replay">
+      <img src="/assets/scene-replay.webp" alt="A stone KOTH keep seen from high above, as a replay camera sees it" width="1600" height="1000" loading="lazy" decoding="async">
+      <div><h3>Fly through the fight</h3><p>3D replay with camera paths, slow motion and sound.</p></div>
+    </a>
+    <a class="card g-pic g-clips" href="/clips">
+      <img src="/assets/clips-editor.webp" alt="The Evade Clips editor with a clip on the timeline" width="1440" height="900" loading="lazy" decoding="async">
+      <div><h3>Clip it and send it</h3><p>Saves the last moments by itself. No watermark.</p></div>
+    </a>
     <article class="card g-fps" data-compact>
-      <h3>Drops hurt more than averages.</h3>
+      <h3>Drops hurt more than averages</h3>
       <p>In our server lobby test, vanilla's slowest frames fell to 4.5 FPS. Evade's stayed at 25.</p>
       {{BENCH}}
       <a class="link" href="/download#fps">How we measure</a>
     </article>
-    <article class="card g-safe">
-      <h3>Built to be allowed.</h3>
-      <p>No aim help, no extra reach, no movement tricks. Servers make their own rules, so Evade is made to follow them.</p>
-      <ul class="rows">
-        <li><b>Freelook</b><span>Switches itself off where a server forbids it</span></li>
-        <li><b>Server owners</b><span>Can switch off any single mod with our plugin</span></li>
-        <li><b>Your files</b><span>Every download has a SHA-256 you can check</span></li>
-      </ul>
-      <a class="link" href="/faq#safe">What counts as safe</a>
-    </article>
-    <article class="card g-code">
-      <h3>Your setup is one line of text.</h3>
-      <p>Copy a code, send it to a friend, and they get your mods, settings and HUD layout. This one is a real PvP setup.</p>
-      <div class="code"><code id="pvpCode">{{PVP_CODE}}</code><button class="copy" type="button" data-copy="#pvpCode" aria-label="Copy the setup code">Copy</button></div>
-      <p class="note">In Evade, open Profiles, choose Import and paste.</p>
-    </article>
     <article class="card g-mods">
-      <h3>{{TOTAL}} mods, {{SETTINGS}} settings, one search box.</h3>
+      <h3>{{TOTAL}} mods, {{SETTINGS}} settings, one search box</h3>
       <p class="wall">{{MOD_WALL}}</p>
       <a class="btn btn-ghost" href="/features">Look through them</a>
     </article>
-    <article class="card g-cloud">
-      <h3>New PC? Same Evade.</h3>
-      <p>Turn on cloud backup and your settings, HUD, profiles and waypoints follow you. They're locked on your computer with a passphrase only you know, so we can't read them.</p>
-      <p>Profiles can also switch by themselves when you join a server.</p>
-      <a class="link" href="/docs#profiles">How profiles work</a>
+    <article class="card g-pic g-safe">
+      <img src="/assets/stage-agora-1280.webp" srcset="/assets/stage-agora-1280.webp 1280w, /assets/stage-agora-1920.webp 1920w" sizes="(max-width: 1000px) 1000px, 700px" alt="The green-roofed temple in Evade Network's KitPvP arena" width="1920" height="1200" loading="lazy" decoding="async">
+      <div><h3>Built to be allowed</h3>
+      <p>No aim help, no extra reach, no movement tricks. Freelook switches itself off where a server forbids it, and server owners can turn off any single mod.</p>
+      <a class="link" href="/faq#safe">What counts as safe</a></div>
     </article>
-    <a class="card g-pic g-replay" href="/docs#replay">
-      <img src="/assets/scene-replay.webp" alt="A stone KOTH keep seen from high above, as a replay camera sees it" width="1600" height="1000" loading="lazy" decoding="async">
-      <div><h3>Fly through the fight afterwards.</h3><p>3D replay with camera paths, slow motion and sound.</p></div>
-    </a>
-    <a class="card g-pic g-clips" href="/clips">
-      <img src="/assets/clips-editor.webp" alt="The Evade Clips editor with a clip on the timeline" width="1440" height="900" loading="lazy" decoding="async">
-      <div><h3>Clip it, cut it, send the link.</h3><p>Saves the last moments by itself. No watermark.</p></div>
-    </a>
+    <article class="card g-code">
+      <h3>Your setup is one line of text</h3>
+      <p>Send this code to a friend and they get your mods, settings and HUD. In Evade, open Profiles, choose Import and paste.</p>
+      <div class="code"><code id="pvpCode">{{PVP_CODE}}</code><button class="copy" type="button" data-copy="#pvpCode" aria-label="Copy the setup code">Copy</button></div>
+      <p class="note">New PC? Cloud backup brings your settings back, locked with a passphrase only you know. <a class="link-inline" href="/docs#profiles">How profiles work</a></p>
+    </article>
   </div>
 </section>
 
 <section class="wrap" id="community" aria-labelledby="co-title">
   <div class="sec-head">
-    <h2 id="co-title">Come play with us.</h2>
+    <h2 id="co-title">Come play <span class="dim">with us</span><i class="dot">.</i></h2>
   </div>
   <div class="grid12 co">
     <article class="card co-disc">
       <svg class="co-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15 15 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.700 9.300 1 13.200 1.300 17a17 17 0 0 0 5.200 2.600l1.100-1.800c-.6-.2-1.200-.5-1.700-.8l.4-.3a12 12 0 0 0 11.400 0l.4.3c-.5.3-1.100.6-1.700.8l1.100 1.800A17 17 0 0 0 22.700 17c.4-4.400-.7-8.300-3.100-11.700ZM8.500 14.700c-1 0-1.900-1-1.900-2.100 0-1.200.8-2.100 1.900-2.100s1.900 1 1.900 2.100c0 1.200-.8 2.100-1.900 2.100Zm7 0c-1 0-1.900-1-1.900-2.100 0-1.200.8-2.100 1.900-2.100s1.900 1 1.900 2.100c0 1.200-.8 2.100-1.900 2.100Z"/></svg>
-      <h3>The Discord is small, and we read all of it.</h3>
+      <h3>The Discord is small. We read all of it</h3>
       <p>Report a bug, ask for a mod, or post your setup code. New versions are announced there first.</p>
-      <a class="btn btn-ghost" href="/discord">Join the Discord</a>
+      <a class="btn btn-white" href="/discord">Join the Discord</a>
     </article>
     <article class="card co-make">
-      <div><h3>Make videos? Run a server? Your cape is on us.</h3>
+      <div><h3>Make videos? Run a server? Your cape is on us</h3>
       <p>Send us your design in Discord. We build it, animate it and put it in everyone's Wardrobe with your name on it. It's free for you and for them, and it's never sold.</p>
       <a class="link" href="/shop#cat=partner">See a partner cape</a></div>
       <div class="co-cape" role="img" aria-label="The Evade Network partner cape"><i></i></div>
@@ -120,7 +113,7 @@ css: sim.css bench.css home.css
 <section class="wrap" id="price" aria-labelledby="pr-title">
   <div class="pay">
     <div class="pay-l">
-      <h2 id="pr-title">Here's the bill.</h2>
+      <h2 id="pr-title">Here's <span class="dim">the bill</span><i class="dot">.</i></h2>
       <p class="lead">Plenty of clients save the good capes for people who pay. Evade has nothing to buy, no coins and no ads, and that won't change.</p>
       <div class="cta">
         <a class="btn btn-red btn-lg js-primary" data-magnet href="/downloads/Evade-Installer.exe" download>
@@ -144,6 +137,7 @@ css: sim.css bench.css home.css
     </table>
   </div>
 </section>
+<script src="/assets/hero.js?v={{KEY:hero.js}}" defer></script>
 <script src="/assets/sim.js?v={{KEY:sim.js}}" defer></script>
 <script src="/assets/wardrobe.js?v={{KEY:wardrobe.js}}" defer></script>
 <script src="/assets/bench.js?v={{KEY:bench.js}}" defer></script>
