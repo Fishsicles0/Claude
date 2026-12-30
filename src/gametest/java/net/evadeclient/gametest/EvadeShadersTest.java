@@ -329,7 +329,7 @@ final class EvadeShadersTest {
             if (!s.weather().equals("clear")) for (long end = System.nanoTime() + 22_000_000_000L; System.nanoTime() < end; ) ctx.waitTicks(5);
         }
 
-        /** Waits (a few seconds) until two screenshots 20 frames apart barely differ: chunks are built. */
+        /** Waits (a few seconds) until two screenshots 20 frames apart barely differ in their lower half (clouds drift): chunks are built. */
         void waitStable(Scene s) {
             String scene = s.name();
             int[] prev = null;
@@ -342,7 +342,7 @@ final class EvadeShadersTest {
                 if (prev != null && cur != null) {
                     // A chunk appearing changes a few cells a lot; waves, rain and clouds change many cells a little.
                     int changed = 0;
-                    for (int k = 0; k < cur.length; k++) if (Math.abs(cur[k] - prev[k]) > 14) changed++;
+                    for (int k = 32 * 9; k < cur.length; k++) if (Math.abs(cur[k] - prev[k]) > 14) changed++;
                     if (changed <= 3) { System.out.println("[shadershots] " + scene + " stable after " + (i + 1) * 20 + " frames"); return; }
                 }
                 prev = cur;

@@ -21,7 +21,11 @@ vec3 cloudWind() { return vec3(frameTimeCounter * 2.4, 0.0, frameTimeCounter * 0
 // How much of the sky is covered, varying slowly from place to place: open sky here, a bank of cloud there.
 float cloudCover(vec2 xz) {
     float region = textureLod(cloudTex, vec3(xz / 3900.0, 0.37), 0.0).r - 0.5;
-    return saturate(CLOUD_COVERAGE * 0.84 + region * 0.30 * (1.0 - rainStrength) + rainStrength * 0.62);
+    float base = CLOUD_COVERAGE * 0.84;
+  #if AURORA > 0 && CLOUD_MODE >= 2
+    base -= 0.13 * (AURORA == 1 ? snowSky : 1.0) * smoothstep(-0.10, -0.30, sunDirWorld().y); // clearer nights to see them
+  #endif
+    return saturate(base + region * 0.30 * (1.0 - rainStrength) + rainStrength * 0.62);
 }
 
 // One cheap lookup of the cloud layer at half height: 0 clear, 1 thick cloud.
@@ -97,7 +101,7 @@ float cloudDensity(vec3 p, float cover, bool detail) {
 
 vec4 drawClouds(vec3 dir, vec3 eye, float jitter) {
   #if CLOUD_MODE == 3
-    const int STEPS = 26, LIGHT_STEPS = 5;
+    const int STEPS = 20, LIGHT_STEPS = 4;
   #else
     const int STEPS = 13, LIGHT_STEPS = 3;
   #endif

@@ -24,15 +24,19 @@ layout(location = 0) out vec4 outColor;
 vec3 tonemapEvade(vec3 x) {
     const float P = 1.32, K = 0.345;  // K puts mid grey (0.18) at 0.23
     float peak = max(x.r, max(x.g, x.b));
-    x = mix(vec3(luma(x)), x, 1.0 - 0.35 * peak / (peak + 6.0));
+    x = mix(vec3(luma(x)), x, 1.0 - 0.25 * peak / (peak + 6.0));
     vec3 c = pow(max(x, 0.0), vec3(P));
     c = c / (c + K);
     float l = max(luma(x), 1e-5);
     float lp = pow(l, P);
     vec3 h = x * (lp / (lp + K) / l);
+    // Very bright light eases towards white; a strong colour (a red flower in the sun) only a little.
     float over = max(h.r, max(h.g, h.b));
-    h = mix(h, vec3(1.0), 1.0 - exp(-max(over - 0.8, 0.0) * 0.5)); // bright and colourful: eases towards white, never clips
-    return saturate(mix(min(h, 1.0), c, 0.45) * 1.03);
+    h = mix(h, vec3(1.0), 1.0 - exp(-max(l - 0.8, 0.0) * 0.22 - max(over - 1.0, 0.0) * 0.12));
+    h = mix(min(h, 1.0), c, 0.35);
+    float y = luma(h);
+    h = mix(vec3(y), h, 1.0 + 0.18 * (1.0 - y)); // the curve pales colours a little: give that back
+    return saturate(h * 1.03);
 }
 // ACES filmic curve, Narkowicz 2015 fit.
 vec3 tonemapACES(vec3 x) { return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)); }

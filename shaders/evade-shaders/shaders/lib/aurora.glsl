@@ -5,8 +5,6 @@
 #ifndef EVADE_AURORA
 #define EVADE_AURORA
 
-uniform float snowSky; // 0..1, fades in where it snows (shaders.properties)
-
 vec3 aurora(vec3 dir, float jitter) {
     float seen = smoothstep(-0.10, -0.30, sunDirWorld().y) * (1.0 - rainStrength) * smoothstep(0.03, 0.22, dir.y);
   #if AURORA == 1
