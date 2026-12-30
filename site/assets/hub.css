@@ -21,7 +21,7 @@
 .dl-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--elev-3); font: 600 14px var(--mono); }
 .dl-steps li:not(:last-child)::after { content: ""; position: absolute; left: 15.5px; top: 38px; bottom: 6px; width: 1px; background: var(--stroke-2); }
 .dl-steps b { display: block; padding-top: 4px; font-size: 17px; font-weight: 600; letter-spacing: -.015em; } .dl-steps p { margin-top: 4px; color: var(--muted); font-size: 14.5px; line-height: 1.6; } .dl-steps .mono { color: var(--text); font-size: 13px; }
-.dl-mc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 20px; border-top: 1px solid var(--stroke); font-size: 14.5px; } .dl-mc b { font-weight: 560; } .dl-mc ul { list-style: none; display: flex; gap: 8px; } .dl-mc li { padding: 5px 12px; border-radius: 999px; background: var(--elev-3); font-size: 13.5px; } .dl-mc p { color: var(--muted); }
+.dl-mc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 20px; border-top: 1px solid var(--stroke); font-size: 14.5px; } .dl-mc b { font-weight: 560; } .dl-mc ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; } .dl-mc li { padding: 5px 12px; border-radius: 999px; background: var(--elev-3); font-size: 13.5px; white-space: nowrap; } .dl-mc p { color: var(--muted); }
 
 /* newest releases on /download */
 .hub-rel { list-style: none; border-top: 1px solid var(--stroke); margin-bottom: 24px; }
