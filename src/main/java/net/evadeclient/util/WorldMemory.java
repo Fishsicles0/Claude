@@ -23,6 +23,7 @@ public final class WorldMemory {
     public static void left() {
         net.evadeclient.map.MapStore.worldLeft();
         Cooldowns.activeCached(); // without a player this empties the cache
+        Minecraft.getInstance().gameRenderer.getMainCamera().reset(); // a frame drawn while leaving sets it up again
         try {
             if (slots == null) slots = find();
             Object renderer = Minecraft.getInstance().levelRenderer;

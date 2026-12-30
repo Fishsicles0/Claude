@@ -84,3 +84,36 @@ afterEvaluate {
         }
     }
 }
+
+// The same in-game tests in the game players get: the finished Evade jar in a normal Minecraft (not the development one),
+// next to whatever mods are in libs/prod-mods. Finds clashes with other mods that the development game hides or invents.
+//   JAVA_TOOL_OPTIONS=-Devade.stabilityonly=true xvfb-run -a ./gradlew runProdGameTest
+configurations { prodTestMods { transitive = false } }
+dependencies {
+    prodTestMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    prodTestMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_version)
+}
+tasks.register("gametestDevJar", Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = "gametest-dev"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+tasks.register("gametestJar", net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = tasks.named("gametestDevJar").flatMap { it.archiveFile }
+    classpath.from sourceSets.gametest.compileClasspath
+    archiveClassifier = "gametest"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+    addNestedDependencies = false
+}
+tasks.register("runProdGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from tasks.named("remapJar").flatMap { it.archiveFile }, tasks.named("gametestJar").flatMap { it.archiveFile }, configurations.prodTestMods
+    mods.from fileTree(dir: project.findProperty("prodMods") ?: "libs/prod-mods", include: "*.jar")
+    jvmArgs.addAll "-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true", "-Xmx4g"
+    runDir = layout.buildDirectory.dir("run/prodGameTest")
+    useXVFB = false
+    doFirst {
+        def d = layout.buildDirectory.dir("run/prodGameTest").get().asFile
+        d.mkdirs()
+        new File(d, "eula.txt").text = "eula=true\n"
+    }
+}
