@@ -134,7 +134,7 @@ public final class SettingsFixesTest {
                     for (KeyMapping kb : c.options.keyMappings) {
                         boolean vanilla;
                         try { vanilla = "minecraft".equals(kb.getCategory().id().getNamespace()); } catch (RuntimeException e) { vanilla = true; }
-                        if (vanilla && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getName());
+                        if (vanilla && !net.evadeclient.util.Keybinds.menuOnly(kb) && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getName());
                     }
                 }
             return String.join(", ", out);

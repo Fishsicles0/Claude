@@ -92,3 +92,7 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @PcFixesTest.java re: \bb\.visible\) => b.isVisible())
 @AllContentTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\([^;]*\); => level.getBiome(pos);
 @SocialUpgradesTest.java re: \b(line|tab)\.visit\( => $1.visitUnbounded(
+
+# Krypton and FastQuit have no 26.4 release yet, so the launcher can't add them: don't count them as missing.
+@Performance.java re: \{"krypton", "Krypton"\}, \{"bad => {"bad
+@Performance.java re: , \{"fastquit", "FastQuit"\}\} => }
