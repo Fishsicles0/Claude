@@ -65,7 +65,7 @@ re: \bchat\.addMessage\( => chat.addClientSystemMessage(
 # input type, light, rotations
 re: \bcase KEYSYM -> => case KEYBOARD ->
 re: \bLightTexture\.FULL_BRIGHT\b => net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
-re: \.mulPose\((Axis\.|new Quaternionf|motion\.orientation) => .rotate($1
+re: \.mulPose\((Axis\.|new Quaternionf|Q\.rotation|motion\.orientation) => .rotate($1
 net.minecraft.client.renderer.state.BlockOutlineRenderState -> net.minecraft.client.renderer.state.level.BlockOutlineRenderState
 net.minecraft.client.renderer.state.CameraRenderState -> net.minecraft.client.renderer.state.level.CameraRenderState
 # entity type constants, GPU info
