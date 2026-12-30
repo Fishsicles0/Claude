@@ -92,6 +92,7 @@ net.minecraft.client.renderer.fog.FogData -> net.evadeclient.older.FogData
 @ui_shape.vsh,ui_shape.fsh re: ^\s+(vec3 ModelOffset|mat4 TextureMat); => ""
 @ui_shape.vsh,ui_shape.fsh re: ^\s+(mat4 ModelViewMat|vec4 ColorModulator|mat4 ProjMat); => uniform $1;
 @ui_shape.vsh,ui_shape.fsh re: ^\}; => ""
+@ui_shape.vsh re: ^in uvec4 => in vec4
 
 # ---- text: a see-through colour draws nothing (this version would draw it solid)
 re: \b(ctx|g)\.draw(Centered)?String\( => net.evadeclient.older.GuiDraw.text$2($1, 
