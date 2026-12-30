@@ -152,6 +152,8 @@
     "RenderScaleClientMixin",
     "RenderScaleGameRendererMixin",
     "RenderScaleWorldRendererAccessor",
+    "EntityOutlineSkipMixin",
+    "FramePhasesMixin",
     "RenderSystemPacingMixin",
     "DrawContextStateAccessor",
     "GameRendererFogAccessor",

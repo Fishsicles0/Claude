@@ -106,6 +106,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
+        if (Boolean.getBoolean("evade.flightonly")) { // flight over real terrain: stutter and memory (its own world)
+            FlightTest.run(ctx);
+            return;
+        }
+        if (Boolean.getBoolean("evade.workskiponly")) { // skipped work must not change the picture (its own world)
+            WorkSkipTest.run(ctx);
+            return;
+        }
         if (Boolean.getBoolean("evade.polishonly")) { // the small-details polish pass only
             try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
                 sp.getClientWorld().waitForChunksRender();
@@ -125,6 +133,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 PcFixesTest.run(ctx, sp);
             }
             PcFixesTest.afterWorld(ctx);
+        WorkSkipTest.run(ctx);
             disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
@@ -186,6 +195,9 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 for (String name : System.getProperty("evade.suites").split(",")) suite(name, ctx, sp);
                 return;
             }
+            // The suite in two parts, one game each: -Devade.half=1 and -Devade.half=2 (neither: everything in one run)
+            String half = System.getProperty("evade.half", "");
+            if (!half.equals("2")) {
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
             testCore(ctx, sp);
@@ -235,6 +247,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             PvpPackTest.run(ctx, sp);
             PerfV25Test.run(ctx, sp);
             ReliabilityV25Test.run(ctx, sp);
+            }
+            if (half.equals("1")) return;
             CosmeticsTest.run(ctx, sp);
             CosmeticsFreeTest.run(ctx, sp);
             CosmeticsQualityTest.run(ctx, sp);
@@ -2576,8 +2590,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String why = net.evadeclient.util.BenchmarkAll.whyNotFaster(picks, pick);
         check(st.spikes() == 2 && st.inGc() == 1 && st.describe().contains("50%") && "Quality".equals(pick) && why.contains("Balanced is only 4%"),
                 "Benchmark: slow frames are split into memory clean-up and other, and the pick explains a slightly faster mode (" + st + ", " + why + ")");
+        // Slow frames 2 (server), 4 (memory), 6 and 7 (drawing); the display wait is always 5 ms, so it is nobody's cause.
+        var named = net.evadeclient.util.Benchmark.stutter(new float[]{10, 10, 30, 10, 40, 10, 40, 50, 10, 10, 10},
+                new boolean[]{false, false, false, false, true, false, false, false, false, false, false},
+                new float[][]{{0, 0, 20, 0, 0, 0, 0, 5, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5}}, 30, 12);
+        check(java.util.Arrays.equals(named.causes(), new int[]{1, 0, 0, 2, 1}) && named.describe().contains("drawing the world §e50%")
+                && named.toString().contains("new chunks and server updates 25%"), "Benchmark: each slow frame is put down to what took so long (" + named + ")");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.start(5)), "Benchmark starts in a world");
         ctx.waitTicks(160);
+        var live = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.lastStutter());
+        check(live != null && live.causes() != null, "Benchmark: the parts of each frame are timed during a run (" + live + ")");
         var res = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.last());
         check(res != null && res.avgFps() > 0 && res.frames() > 10, "Benchmark finishes and reports " + (res == null ? "nothing" : Math.round(res.avgFps()) + " FPS"));
 
