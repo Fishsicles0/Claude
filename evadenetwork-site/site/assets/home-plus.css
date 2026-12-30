@@ -304,3 +304,10 @@ body.lb-open{overflow:hidden}
 .panel-ip,.panel-ip span{text-transform:none!important;letter-spacing:.01em!important;font-size:15px!important}
 @media (max-width:759.98px){.home .hero .hero-in{position:relative;isolation:isolate}
 .home .hero .hero-in::before{content:"";position:absolute;inset:-70px -20px -60px;z-index:-1;background:linear-gradient(180deg,transparent,rgba(11,7,8,.72) 110px,rgba(11,7,8,.72) 60%,transparent);pointer-events:none}}
+
+/* Dec 30, round 7: news and patch log are one section, events get the full width */
+.fresh .notes{align-content:stretch;grid-auto-rows:1fr}
+.fresh .note{display:flex;flex-direction:column;justify-content:center}
+.fresh .note ul{font-size:15px}
+.events{grid-template-columns:1fr 1fr}
+@media (max-width:859.98px){.events{grid-template-columns:1fr}}

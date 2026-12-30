@@ -16,7 +16,7 @@ def day(r):
 
 # ---------- home page: patch log cards, between the build markers ----------
 idx = (SITE/'index.html').read_text()
-cards = ''.join(f'''<article class="card note"><div class="note-top"><span class="tag">{e(r['mode'])}</span><h3><a href="/updates#{r['id']}">{e(r['version'])}</a></h3><span class="meta">{day(r)}</span></div><ul>{''.join(f'<li>{x}</li>' for x in r['home'])}</ul></article>''' for r in rel if r.get('home'))
+cards = ''.join(f'''<article class="card note"><div class="note-top"><span class="tag">{e(r['mode'])}</span><h3><a href="/updates#{r['id']}">{e(r['version'])}</a></h3><span class="meta">{day(r)}</span></div><ul>{''.join(f'<li>{x}</li>' for x in r['home'])}</ul></article>''' for r in [r for r in rel if r.get('home')][:3])
 idx, n = re.subn(r'(<!-- build:notes -->).*?(<!-- /build:notes -->)', lambda m: m[1]+cards+m[2], idx, flags=re.S)
 assert n == 1, 'notes marker missing in index.html'
 (SITE/'index.html').write_text(idx)
