@@ -33,14 +33,18 @@ import java.util.Locale;
  * (that would deadlock). Inside those lambdas, modules and settings are changed directly.
  */
 public class EvadeClientGameTest implements FabricClientGameTest {
-    /** Whether the run has reached the cosmetics, the start of its second half. */
+    /** True once the run is past ReliabilityV25Test, for {@code -Devade.half=1|2}. */
     private static boolean secondHalf;
+    private static final java.util.Set<String> ASKED = new java.util.HashSet<>();
 
-    /** {@code -Devade.suites=MenuV3Test,testHud}: only these parts of the full run (two halves can run side by side).
-     *  {@code -Devade.secondhalf=true}: only the parts from the cosmetics on. */
+    /**
+     * {@code -Devade.suites=MenuV3Test,testHud}: only these parts of the full run, so it can be split over several games
+     * or picked up where it stopped. {@code -Devade.half=1} or {@code 2}: the first or second half of it.
+     */
     private static boolean want(String part) {
-        if (part.equals("CosmeticsTest")) secondHalf = true;
-        if (Boolean.getBoolean("evade.secondhalf") && !secondHalf && !part.equals("start")) return false;
+        ASKED.add(part);
+        String half = System.getProperty("evade.half");
+        if (half != null) return half.equals("2") == secondHalf;
         String only = System.getProperty("evade.suites");
         return only == null || java.util.List.of(only.split(",")).contains(part);
     }
@@ -48,6 +52,9 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext ctx) {
         runAll(ctx);
+        if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass
+            for (String name : System.getProperty("evade.suites").split(","))
+                check(ASKED.contains(name), "The suite " + name + " exists");
         SoftChecks.finish();
     }
 
@@ -118,6 +125,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
+        if (Boolean.getBoolean("evade.flightonly")) { // flight over real terrain: stutter and memory (its own world)
+            FlightTest.run(ctx);
+            return;
+        }
+        if (Boolean.getBoolean("evade.workskiponly")) { // skipped work must not change the picture (its own world)
+            WorkSkipTest.run(ctx);
+            return;
+        }
         if (Boolean.getBoolean("evade.polishonly")) { // the small-details polish pass only
             try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
                 sp.getClientWorld().waitForChunksRender();
@@ -137,6 +152,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 PcFixesTest.run(ctx, sp);
             }
             PcFixesTest.afterWorld(ctx);
+        WorkSkipTest.run(ctx);
             disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
@@ -242,6 +258,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("PvpPackTest")) PvpPackTest.run(ctx, sp);
             if (want("PerfV25Test")) PerfV25Test.run(ctx, sp);
             if (want("ReliabilityV25Test")) ReliabilityV25Test.run(ctx, sp);
+            secondHalf = true;
             if (want("CosmeticsTest")) CosmeticsTest.run(ctx, sp);
             if (want("CosmeticsFreeTest")) CosmeticsFreeTest.run(ctx, sp);
             if (want("CosmeticsQualityTest")) CosmeticsQualityTest.run(ctx, sp);
@@ -272,6 +289,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("testIcons")) testIcons(ctx, sp);
             if (want("testCustomization")) testCustomization(ctx);
             if (want("testConfigRobustness")) testConfigRobustness(ctx);
+            if (want("DesignTest")) DesignTest.run(ctx, sp); // the menu and HUD redesign
 
             List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
             check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
@@ -2569,8 +2587,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String why = net.evadeclient.util.BenchmarkAll.whyNotFaster(picks, pick);
         check(st.spikes() == 2 && st.inGc() == 1 && st.describe().contains("50%") && "Quality".equals(pick) && why.contains("Balanced is only 4%"),
                 "Benchmark: slow frames are split into memory clean-up and other, and the pick explains a slightly faster mode (" + st + ", " + why + ")");
+        // Slow frames 2 (server), 4 (memory), 6 and 7 (drawing); the display wait is always 5 ms, so it is nobody's cause.
+        var named = net.evadeclient.util.Benchmark.stutter(new float[]{10, 10, 30, 10, 40, 10, 40, 50, 10, 10, 10},
+                new boolean[]{false, false, false, false, true, false, false, false, false, false, false},
+                new float[][]{{0, 0, 20, 0, 0, 0, 0, 5, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5}}, 30, 12);
+        check(java.util.Arrays.equals(named.causes(), new int[]{1, 0, 0, 2, 1}) && named.describe().contains("drawing the world §e50%")
+                && named.toString().contains("new chunks and server updates 25%"), "Benchmark: each slow frame is put down to what took so long (" + named + ")");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.start(5)), "Benchmark starts in a world");
         ctx.waitTicks(160);
+        var live = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.lastStutter());
+        check(live != null && live.causes() != null, "Benchmark: the parts of each frame are timed during a run (" + live + ")");
         var res = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.last());
         check(res != null && res.avgFps() > 0 && res.frames() > 10, "Benchmark finishes and reports " + (res == null ? "nothing" : Math.round(res.avgFps()) + " FPS"));
 

@@ -1507,7 +1507,7 @@ public final class EditorPanel extends JPanel {
         int i = edit == null ? -1 : edit.segmentAt(player.time());
         if (i < 0) return;
         snapshot();
-        edit.segments.get(i).start = player.time();
+        edit.segments.get(i).start = Math.min(player.time(), edit.segments.get(i).end - 0.1);
         edited();
     }
 
@@ -1594,13 +1594,22 @@ public final class EditorPanel extends JPanel {
     private void loadOverlayFrame(String file) {
         if (ovFrames.containsKey(file)) return;
         new Thread(() -> {
+            Path png = null;
             try {
-                Path png = java.nio.file.Files.createTempFile("evadeclips-ov", ".png");
-                Ffmpeg.run(List.of("-ss", "0.5", "-i", file, "-frames:v", "1", "-vf", "scale=320:-2", png.toString()));
-                ovFrames.put(file, ImageIO.read(png.toFile()));
-                java.nio.file.Files.deleteIfExists(png);
+                png = java.nio.file.Files.createTempFile("evadeclips-ov", ".png");
+                BufferedImage img = null;
+                // half a second in (the first frame is often black), or the first frame of a very short video
+                for (String at : new String[]{"0.5", "0"}) {
+                    try { Ffmpeg.run(List.of("-y", "-ss", at, "-i", file, "-frames:v", "1", "-vf", "scale=960:-2:flags=lanczos", png.toString())); img = ImageIO.read(png.toFile()); }
+                    catch (Exception ignored) {}
+                    if (img != null) break;
+                }
+                if (img != null) ovFrames.put(file, img);
                 view.repaint();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            } finally {
+                if (png != null) try { java.nio.file.Files.deleteIfExists(png); } catch (Exception ignored) {}
+            }
         }, "overlay-frame").start();
     }
 
@@ -1722,15 +1731,13 @@ public final class EditorPanel extends JPanel {
                     app.library.update(c);
                     // a kill needs its build-up; a loud moment its aftermath too
                     EditSpec cut = Highlights.cut(moments, c.duration, 5, 3, 6, 2);
-                    cut.aspect = edit.aspect; cut.fitMode = edit.fitMode; cut.cropX = edit.cropX; cut.zoom = edit.zoom;
-                    cut.volume = edit.volume; cut.micVolume = edit.micVolume; cut.micCleanup = edit.micCleanup; cut.titleText = edit.titleText;
-                    cut.titlePosition = edit.titlePosition; cut.titleSeconds = edit.titleSeconds;
-                    cut.effect = edit.effect; cut.voiceVolume = edit.voiceVolume; cut.smoothing = edit.smoothing;
-                    cut.camX = edit.camX; cut.camY = edit.camY; cut.camW = edit.camW; cut.camH = edit.camH; cut.camShare = edit.camShare;
-                    cut.camFile = edit.camFile; cut.camOffset = edit.camOffset; cut.mute = edit.mute;
-                    cut.music = edit.music == null ? null : edit.music.copy();
-                    for (EditSpec.Caption cc : edit.captions) cut.captions.add(cc.copy());
-                    edit = cut;
+                    // only the kept parts change: zooms, effects, captions, blur areas and sound stay as they were
+                    EditSpec all = edit.copy();
+                    all.segments.clear();
+                    all.segments.addAll(cut.segments);
+                    if (all.fadeIn <= 0) all.fadeIn = cut.fadeIn;
+                    if (all.fadeOut <= 0) all.fadeOut = cut.fadeOut;
+                    edit = all;
                     loadControls();
                     edited();
                     seekTo(edit.segments.get(0).start);
@@ -1819,13 +1826,15 @@ public final class EditorPanel extends JPanel {
 
     /** Preset rows: name, who made it, and what it does. */
     private static class PresetRenderer extends javax.swing.DefaultListCellRenderer {
+        /** How wide a row's text may get before it goes on to another line. */
+        int textWidth() { return 285; }
         @Override public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index, boolean sel, boolean focus) {
             JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, sel, focus);
             if (value instanceof EditPresets.Preset p) {
                 String who = p.builtIn ? "" : p.communityId != null ? " · community" + (p.author.isBlank() ? "" : " · " + esc(p.author)) : " · yours";
                 String sub = p.description != null && !p.description.isBlank() ? p.description : EditPresets.summary(p);
-                l.setText("<html><b>" + esc(p.name) + "</b><span style='color:#8A8A96'>" + who + "</span><br><span style='color:#8A8A96;font-size:9px'>"
-                        + esc(sub) + "</span></html>");
+                l.setText("<html><body style='width:" + textWidth() + "pt'><b>" + esc(p.name) + "</b><span style='color:#8A8A96'>" + who + "</span><br><span style='color:#8A8A96;font-size:9px'>"
+                        + esc(sub) + "</span></body></html>");
                 l.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
             }
             return l;
@@ -1911,9 +1920,10 @@ public final class EditorPanel extends JPanel {
         javax.swing.DefaultListModel<EditPresets.Preset> model = new javax.swing.DefaultListModel<>();
         javax.swing.JList<EditPresets.Preset> list = new javax.swing.JList<>(model);
         list.setCellRenderer(new PresetRenderer() {
+            @Override int textWidth() { return 415; }
             @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
                 JLabel c = (JLabel) super.getListCellRendererComponent(l, v, i, s, f);
-                if (v instanceof EditPresets.Preset p) c.setText(c.getText().replace("</html>", "<br><span style='color:#5C5C68;font-size:9px'>" + p.downloads + " downloads</span></html>"));
+                if (v instanceof EditPresets.Preset p) c.setText(c.getText().replace("</body></html>", "<br><span style='color:#5C5C68;font-size:9px'>" + p.downloads + " downloads</span></body></html>"));
                 return c;
             }
         });
@@ -2269,12 +2279,13 @@ public final class EditorPanel extends JPanel {
     private void previewSound(String name) {
         if (name == null || fxSound.getSelectedIndex() <= 0) return;
         new Thread(() -> {
+            Path temp = null;
             try {
                 Path f = Sounds.file(name);
                 if (f == null) return;
                 Path wav = f;
                 if (!f.toString().toLowerCase().endsWith(".wav")) {
-                    wav = Files.createTempFile("evadeclips-sound", ".wav");
+                    wav = temp = Files.createTempFile("evadeclips-sound", ".wav");
                     Ffmpeg.run(List.of("-y", "-i", f.toString(), "-ar", "48000", "-ac", "2", "-sample_fmt", "s16", wav.toString()));
                 }
                 try (var in = javax.sound.sampled.AudioSystem.getAudioInputStream(wav.toFile())) {
@@ -2285,6 +2296,7 @@ public final class EditorPanel extends JPanel {
                     c.close();
                 }
             } catch (Exception ex) { app.notify("Couldn't play that sound", ex.getMessage(), true); }
+            finally { if (temp != null) try { Files.deleteIfExists(temp); } catch (Exception ignored) {} }
         }, "sound-preview").start();
     }
 
@@ -2799,9 +2811,73 @@ public final class EditorPanel extends JPanel {
         void sizeChanged() {
             java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
             java.awt.geom.AffineTransform t = gc != null ? gc.getDefaultTransform() : new java.awt.geom.AffineTransform();
-            int W = getWidth(), H = getHeight() - 4;
-            if (W > 0 && H > 0) player.setDisplayBox((int) Math.round(W * t.getScaleX()), (int) Math.round(H * t.getScaleY()));
+            Rectangle2D r = pictureArea(getWidth(), getHeight() - 4);
+            double z = previewZoom();
+            if (r.getWidth() >= 2 && r.getHeight() >= 2) player.setDisplayBox((int) Math.round(r.getWidth() * t.getScaleX() * z), (int) Math.round(r.getHeight() * t.getScaleY() * z));
         }
+
+        /** The preview shows the finished frame: the video over a blurred copy of itself, in the shape it's exported in. */
+        private boolean blurred() {
+            return edit != null && clip != null && edit.fitMode.equals("blur") && !edit.aspect.equals("original") && pick != Pick.CAM;
+        }
+
+        /** The exported frame's outline within w×h (blurred background), or the video's own. */
+        private Rectangle2D canvas(int w, int h) {
+            double r = blurred() ? aspect() : srcW / (double) srcH;
+            double cw = Math.min(w, h * r), ch = cw / r;
+            return new Rectangle2D.Double((w - cw) / 2, (h - ch) / 2, cw, ch);
+        }
+
+        /** Where the video itself goes: fitted into {@link #canvas}. */
+        private Rectangle2D pictureArea(int w, int h) {
+            Rectangle2D c = canvas(w, h);
+            double k = Math.min(c.getWidth() / srcW, c.getHeight() / srcH);
+            return new Rectangle2D.Double(c.getX() + (c.getWidth() - srcW * k) / 2, c.getY() + (c.getHeight() - srcH * k) / 2, srcW * k, srcH * k);
+        }
+
+        /** How far the preview zooms in (1 to 2): frames are decoded that much bigger, so a zoomed picture stays sharp. */
+        private double previewZoom() {
+            if (edit == null || !previewEdits.isSelected()) return 1;
+            double z = blurred() ? edit.zoom : 1;
+            for (EditSpec.ZoomKey k : edit.zooms) z = Math.max(z, k.zoom);
+            return Math.max(1, Math.min(2, Math.round(z * 4) / 4.0));
+        }
+
+        private BufferedImage blurSmall;
+
+        /**
+         * The blurred background: the frame filling the whole canvas, shrunk to a few dozen pixels and stretched
+         * back softly (close to the export's blur, and cheap enough for every frame), a little darker.
+         */
+        private void paintBlur(Graphics2D g, BufferedImage f, double[] zz, Rectangle2D c) {
+            int sw = 36, sh = (int) Math.max(8, Math.round(sw * c.getHeight() / c.getWidth()));
+            if (sh > 64) { sh = 64; sw = (int) Math.max(8, Math.round(sh * c.getWidth() / c.getHeight())); }
+            if (blurSmall == null || blurSmall.getWidth() != sw || blurSmall.getHeight() != sh) blurSmall = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_RGB);
+            double z = zz == null ? 1 : zz[0], vw = f.getWidth() / z, vh = f.getHeight() / z;
+            double vx = zz == null ? 0 : Math.max(0, Math.min(f.getWidth() - vw, zz[1] * f.getWidth() - vw / 2));
+            double vy = zz == null ? 0 : Math.max(0, Math.min(f.getHeight() - vh, zz[2] * f.getHeight() - vh / 2));
+            double k = Math.min(vw / sw, vh / sh); // cover: the biggest piece of the frame in the canvas's shape
+            double x0 = vx + (vw - sw * k) / 2, y0 = vy + (vh - sh * k) / 2;
+            for (int y = 0; y < sh; y++) for (int x = 0; x < sw; x++) {
+                int r = 0, gr = 0, b = 0;
+                for (int i = 0; i < 16; i++) { // 16 samples a pixel: steady while the picture moves
+                    int px = (int) Math.max(0, Math.min(f.getWidth() - 1, x0 + (x + (i % 4 + 0.5) / 4) * k));
+                    int py = (int) Math.max(0, Math.min(f.getHeight() - 1, y0 + (y + (i / 4 + 0.5) / 4) * k));
+                    int p = f.getRGB(px, py);
+                    r += p >> 16 & 255; gr += p >> 8 & 255; b += p & 255;
+                }
+                blurSmall.setRGB(x, y, r / 16 << 16 | gr / 16 << 8 | b / 16);
+            }
+            Graphics2D q = (Graphics2D) g.create();
+            q.clip(c);
+            q.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            q.drawImage(blurSmall, (int) c.getX(), (int) c.getY(), (int) Math.ceil(c.getWidth()), (int) Math.ceil(c.getHeight()), null);
+            q.setColor(new Color(0, 0, 0, 38)); // 15% darker, like the export
+            q.fill(c);
+            q.dispose();
+        }
+
+        private String shownShape = "";
         void setFrame(BufferedImage img) { frame = img; repaint(); }
 
         @Override protected void paintComponent(Graphics g0) {
@@ -2810,9 +2886,12 @@ public final class EditorPanel extends JPanel {
             int W = getWidth(), H = getHeight() - 4;
             g.setColor(Color.BLACK);
             g.fillRect(0, 0, W, H);
-            double k = Math.min(W / (double) srcW, H / (double) srcH);
-            int dw = (int) (srcW * k), dh = (int) (srcH * k);
-            int x = (W - dw) / 2, y = (H - dh) / 2;
+            Rectangle2D pic = pictureArea(W, H), canvas = canvas(W, H);
+            int dw = (int) pic.getWidth(), dh = (int) pic.getHeight();
+            int x = (int) pic.getX(), y = (int) pic.getY();
+            // another shape or fit was picked: frames are decoded at the size they're now shown at
+            String shape = dw + "x" + dh + "x" + previewZoom();
+            if (!shape.equals(shownShape)) { shownShape = shape; SwingUtilities.invokeLater(this::sizeChanged); }
             fx = x; fy = y; fw = dw; fh = dh;
             BufferedImage f = frame;
             // frames are decoded at the size they're shown, in real screen pixels (display scaling counts)
@@ -2820,6 +2899,10 @@ public final class EditorPanel extends JPanel {
             double dsx = tx.getScaleX(), dsy = tx.getScaleY();
             boolean plainScale = tx.getShearX() == 0 && tx.getShearY() == 0 && dsx > 0 && dsy > 0;
             double[] zz = previewEdits.isSelected() && edit != null && pick == Pick.NONE ? zoomAt(player.time()) : null;
+            if (f != null && blurred()) {
+                if (zz == null && edit.zoom > 1.001 && pick == Pick.NONE) zz = new double[]{edit.zoom, (0.5 + (edit.cropX - 0.5) * (1 - 1 / edit.zoom)), 0.5};
+                paintBlur(g, f, zz, canvas);
+            }
             if (f != null && zz != null && zz[0] > 1.001) {
                 // zoom keyframes, previewed: show the part of the frame the export will
                 double z = zz[0];
@@ -2837,35 +2920,26 @@ public final class EditorPanel extends JPanel {
                 // a frame of another size (just resized, or a screen bigger than frames are decoded at): while playing,
                 // scale it the fast way so it keeps up; paused, the smooth way
                 Graphics2D gs = (Graphics2D) g.create();
-                if (player.isPlaying()) gs.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                if (player.isPlaying() && previewZoom() == 1) gs.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 gs.drawImage(f, x, y, dw, dh, null);
                 gs.dispose();
             }
             if (edit != null && clip != null) {
                 boolean framed = !edit.aspect.equals("original") || edit.zoom > 1.001;
-                if (framed) {
+                // The part of the preview that's in the export: titles, captions, overlays and blur areas go on it.
+                Rectangle2D area2 = blurred() ? canvas : framed ? cropRect(x, y, dw, dh) : new Rectangle2D.Double(x, y, dw, dh);
+                if (framed && !blurred()) {
                     Rectangle2D crop = cropRect(x, y, dw, dh);
-                    if (edit.fitMode.equals("blur") && !edit.aspect.equals("original")) {
-                        // show the output canvas outline around the frame
-                        double r = aspect();
-                        double cw, ch;
-                        if (r < dw / (double) dh) { ch = dh; cw = dh * r; } else { cw = dw; ch = dw / r; }
-                        g.setColor(new Color(255, 255, 255, 120));
-                        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{6, 5}, 0));
-                        g.draw(new Rectangle2D.Double(x + (dw - cw) / 2, y + (dh - ch) / 2, cw, ch));
-                    } else {
-                        Area dim = new Area(new Rectangle2D.Double(x, y, dw, dh));
-                        dim.subtract(new Area(crop));
-                        g.setColor(new Color(0, 0, 0, 170));
-                        g.fill(dim);
-                        g.setColor(Theme.RED);
-                        g.setStroke(new BasicStroke(2f));
-                        g.draw(crop);
-                    }
+                    Area dim = new Area(new Rectangle2D.Double(x, y, dw, dh));
+                    dim.subtract(new Area(crop));
+                    g.setColor(new Color(0, 0, 0, 170));
+                    g.fill(dim);
+                    g.setColor(Theme.RED);
+                    g.setStroke(new BasicStroke(2f));
+                    g.draw(crop);
                 }
                 if (!edit.titleText.isBlank()) {
-                    Rectangle2D area = edit.fitMode.equals("blur") || edit.aspect.equals("original") ? new Rectangle2D.Double(x, y, dw, dh) : cropRect(x, y, dw, dh);
-                    int tw = (int) area.getWidth(), th = (int) area.getHeight();
+                    int tw = (int) area2.getWidth(), th = (int) area2.getHeight();
                     String key = edit.titleText + "|" + edit.titlePosition + "|" + tw + "x" + th;
                     if (!key.equals(titlePreviewKey) && tw > 4 && th > 4) {
                         titlePreview = Exporter.renderTitle(edit.titleText, edit.titlePosition, tw, th);
@@ -2873,17 +2947,17 @@ public final class EditorPanel extends JPanel {
                     }
                     double t = player.time();
                     boolean visible = edit.titleSeconds <= 0 || outputTimeAt(t) <= edit.titleSeconds;
-                    if (titlePreview != null && visible) g.drawImage(titlePreview, (int) area.getX(), (int) area.getY(), null);
+                    if (titlePreview != null && visible) g.drawImage(titlePreview, (int) area2.getX(), (int) area2.getY(), null);
                 }
                 double now = player.time();
                 // video overlays (their first frame, as a stand-in, where and when they'll show)
                 for (EditSpec.Overlay ov : edit.overlays) {
                     double end = ov.start + (ov.length > 0 ? ov.length : clip.duration);
                     if (now < ov.start || now > end) continue;
-                    double ow2 = dw * ov.scale;
+                    double ow2 = area2.getWidth() * ov.scale;
                     BufferedImage fr = ovFrames.get(ov.file);
                     double oh2 = fr != null ? ow2 * fr.getHeight() / fr.getWidth() : ow2 * 9 / 16;
-                    int ox = (int) (x + dw * ov.x - ow2 / 2), oy = (int) (y + dh * ov.y - oh2 / 2);
+                    int ox = (int) (area2.getX() + area2.getWidth() * ov.x - ow2 / 2), oy = (int) (area2.getY() + area2.getHeight() * ov.y - oh2 / 2);
                     Graphics2D go = (Graphics2D) g.create();
                     go.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) ov.opacity));
                     if (fr != null) go.drawImage(fr, ox, oy, (int) ow2, (int) oh2, null);
@@ -2895,7 +2969,6 @@ public final class EditorPanel extends JPanel {
                     go.dispose();
                 }
                 // captions on screen right now
-                Rectangle2D area2 = edit.fitMode.equals("blur") || edit.aspect.equals("original") ? new Rectangle2D.Double(x, y, dw, dh) : cropRect(x, y, dw, dh);
                 for (EditSpec.Caption c : edit.captions) {
                     if (c.text.isBlank() || now < c.start || now > c.end) continue;
                     int tw = (int) area2.getWidth(), th = (int) area2.getHeight();
@@ -2960,7 +3033,7 @@ public final class EditorPanel extends JPanel {
                 if (edit.segmentAt(player.time()) < 0) {
                     g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
                     g.setColor(Color.BLACK);
-                    g.fillRect(x, y, dw, dh);
+                    g.fill(canvas);
                     g.setComposite(AlphaComposite.SrcOver);
                     g.setFont(Theme.interBold.deriveFont(13f));
                     g.setColor(Theme.TEXT);

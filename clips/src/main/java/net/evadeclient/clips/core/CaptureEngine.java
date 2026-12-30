@@ -44,12 +44,39 @@ public final class CaptureEngine {
         }
     }
 
-    private record Segment(int index, String name, double start, double end) {
-        double length() { return end - start; }
+    /**
+     * One capture process: what it writes and where. The replay buffer outlives it: after a restart, the last
+     * seconds of the old run are still there, and a replay takes what it needs from both.
+     */
+    private static final class Run {
+        final int id;
+        final Path dir;
+        final Footage.Format format;
+        /** Where its timeline starts on the clock, from the earliest any segment has turned up (MAX = none yet). */
+        long baseWall = Long.MAX_VALUE;
+        double end;
+        int count;
+        long csvRead;
+        boolean settled;
+
+        Run(int id, Path dir, Footage.Format format) {
+            this.id = id;
+            this.dir = dir;
+            this.format = format;
+        }
+        // Named by run, so a file an old ffmpeg left behind is never taken for this one's.
+        String listName() { return "run" + id + ".csv"; }
+        String meterName(int track) { return "run" + id + "-meter" + track + ".txt"; }
+        Path file(int index) { return dir.resolve(String.format(Locale.ROOT, "seg%06d.ts", index)); }
     }
 
-    /** A finished piece of a recording whose own encoder stopped; the pieces are joined when it stops. */
-    private record Part(Path ts, long startWall) {}
+    /** A finished second or so of footage; {@code endWall} is when its last frame was on screen. */
+    private record Segment(int index, Path file, double length, long endWall, Run run) {
+        long startWall() { return endWall - Math.round(length * 1000); }
+    }
+
+    /** A finished piece of a recording (before a pause, a capture restart or a stopped encoder); joined when it stops. */
+    private record Part(Path ts, long startWall, Footage.Format format) {}
 
     private static final String CAPTURE_PID = "ffmpeg.pid", RECORD_PID = "ffmpeg-rec.pid";
     static final String WAYLAND_MESSAGE = "Screen capture on Linux needs an X11 session; on Wayland clips will be black. Choose the 'on Xorg' session at login.";
@@ -66,13 +93,16 @@ public final class CaptureEngine {
     });
 
     private Process process;
-    /** Where the running capture writes its segments (normally {@link #bufferRoot}; a subfolder if that was locked). */
-    private Path bufferDir;
+    /** The running capture, or the last one. */
+    private volatile Run run;
+    private int runs;
     /** library.bufferDir() at the last start: holds the pid files. */
     private Path bufferRoot;
     private final List<Segment> segments = new ArrayList<>();
-    private int csvLinesRead;
-    private long csvBytesRead;
+    /** First segment number each replay being saved still needs: those files stay until it's done. */
+    private final List<Integer> pins = new ArrayList<>();
+    /** Time lost to capture restarts that a replay may reach across: older footage belongs to another moment. */
+    static final long GAP_MS = 20_000;
     /** The number ffmpeg gives its next segment. Never goes back, so numbers stay unique across restarts. */
     private int nextSegmentIndex;
     private long lastSegmentWall;
@@ -129,8 +159,10 @@ public final class CaptureEngine {
     public static volatile boolean testDropKeyframes;
     /** Settings the running capture uses: the saved ones, or 720p 30 FPS while keeping up ({@link Settings#keepUp}). */
     private Settings live;
-    /** The PC fell behind this session, so capture runs at 720p 30 FPS until the app restarts. */
-    private boolean fellBehind;
+    /** The PC fell behind: capture runs at 720p 30 FPS until this time, then full quality gets another go. */
+    private long fellBehindUntil;
+    private int fellBehindCount;
+    private static final String FELL_BEHIND = "your PC fell behind";
     /** Why the running capture was lowered to 720p 30 FPS ("" = it wasn't). */
     private String lightReason = "";
     private long liveSince, lastCatchUp;
@@ -161,7 +193,7 @@ public final class CaptureEngine {
         if (!settings.keepUp || settings.source.startsWith("test")) return e;
         boolean heavy = e.resolution == 0 || e.resolution > 720 || e.fps > 30;
         if (!heavy) return e;
-        if (fellBehind) lightReason = "your PC fell behind";
+        if (System.currentTimeMillis() < fellBehindUntil) lightReason = FELL_BEHIND;
         else if (builtInGraphics) lightReason = "built-in graphics";
         else return e;
         e.resolution = 720;
@@ -185,6 +217,13 @@ public final class CaptureEngine {
     private final StringBuilder log = new StringBuilder();
     private boolean stopping;
     private int restarts;
+    /** Goes up with every stop: a restart that was under way when capture was stopped must not bring it back. */
+    private int stopCount;
+    /** Desktop Duplication has worked since the app started, so a failure now is Windows holding the screen for a while. */
+    private static volatile boolean ddagrabWorked;
+    private long lastTick = System.currentTimeMillis();
+    /** How often each sound source has dropped out, by track name. */
+    private final java.util.Map<String, Integer> soundDrops = new java.util.HashMap<>();
     /** Settings changed during a recording: capture restarts once it stops. */
     private boolean pendingRestart;
     private volatile boolean closed;
@@ -209,6 +248,12 @@ public final class CaptureEngine {
 
     // recording
     private boolean recording;
+    /** Starting, pausing, resuming and stopping a recording take turns (never taken while holding {@code this}). */
+    private final Object recordOps = new Object();
+    /** The capture run whose segments are in {@link #recordingTs} (null = none yet, or its own encoder writes it). */
+    private Run partRun;
+    /** What {@link #recordingTs} holds (null = nothing yet). */
+    private Footage.Format partFormat;
     /** stopRecording() is finishing up; the janitor leaves the recording alone. */
     private boolean recordingStopping;
     private Path recordingTs;
@@ -242,7 +287,8 @@ public final class CaptureEngine {
 
     public void onStatus(Consumer<Status> l) { listeners.add(l); }
 
-    public synchronized boolean isLive() { return state == State.LIVE || state == State.STARTING; }
+    /** Capture is on: running, starting, or about to try again by itself. */
+    public synchronized boolean isLive() { return state == State.LIVE || state == State.STARTING || (state == State.ERROR && retryAt != 0); }
     public synchronized boolean isRecording() { return recording; }
     /** Capture is writing the replay buffer (not just starting, not failed). */
     public synchronized boolean producing() { return state == State.LIVE; }
@@ -253,8 +299,15 @@ public final class CaptureEngine {
 
     /** Starts capture (the replay buffer). Safe to call when already running. */
     public void start() throws IOException {
+        int token;
+        synchronized (this) { token = stopCount; }
+        start(token);
+    }
+
+    /** Starts capture unless it was stopped since {@code token} was read from {@link #stopCount}. */
+    private void start(int token) throws IOException {
         synchronized (this) {
-            if (closed || (process != null && process.isAlive())) return;
+            if (closed || token != stopCount || (process != null && process.isAlive())) return;
         }
         if (!Ffmpeg.available()) throw new IOException("ffmpeg was not found. Install it or set its location in Settings.");
         // The slow parts (encoder probe, audio devices, finding the Minecraft window) run before taking the lock, so
@@ -267,29 +320,21 @@ public final class CaptureEngine {
         CaptureSource.Window title = Ffmpeg.WINDOWS && !settings.source.startsWith("test") ? CaptureSource.findWindow(CaptureSource.MINECRAFT_WINDOW) : null;
         CaptureSource.Inputs in = CaptureSource.build(eff, enc, title);
         synchronized (this) {
-            if (closed || (process != null && process.isAlive())) return;
+            if (closed || token != stopCount || (process != null && process.isAlive())) return;
             live = eff;
             launch(enc, title, in);
         }
     }
 
     private void launch(String enc, CaptureSource.Window title, CaptureSource.Inputs in) throws IOException {
-        // A recording made from the buffer keeps everything the previous ffmpeg finished (and the piece it was
-        // writing) before the folder is cleared.
-        if (recording && recProcess == null && !recordingPaused && bufferDir != null) {
-            try { readSegmentList(); } catch (IOException ignored) {}
-            appendToRecording(true);
-            nextSegmentIndex = Math.max(nextSegmentIndex, recordNextIndex);
-        }
+        settle(); // everything the previous ffmpeg wrote stays in the buffer (and in a recording made from it)
         Path root = library.bufferDir();
         Files.createDirectories(root);
         bufferRoot = root;
         endStaleCaptures(root);
-        bufferDir = clearBuffer(root);
+        Path dir = clearBuffer(root);
         cleanOldReplayTemps();
-        segments.clear();
-        csvLinesRead = 0;
-        csvBytesRead = 0;
+        retryAt = 0;
         synchronized (log) { log.setLength(0); }
         stopping = false;
         synchronized (progress) {
@@ -311,6 +356,7 @@ public final class CaptureEngine {
         outW = in.outW();
         outH = in.outH();
         trackTitles = new ArrayList<>(in.audioTitles());
+        run = new Run(++runs, dir, new Footage.Format(enc, outW, outH, live().fps, settings.quality, List.copyOf(trackTitles)));
         List<List<String>> groups = inputGroups(in.args());
         List<List<String>> ti = new ArrayList<>();
         for (String g : in.audioGraphs()) {
@@ -325,11 +371,11 @@ public final class CaptureEngine {
         // away the last frame of every second: a hitch once a second in every clip.
         args.addAll(List.of("-f", "segment", "-segment_time", "1", "-segment_format", "mpegts",
                 "-segment_format_options", "mpegts_flags=+initial_discontinuity",
-                "-segment_list", "segments.csv", "-segment_list_type", "csv", "-segment_list_flags", "+live",
+                "-segment_list", run.listName(), "-segment_list_type", "csv", "-segment_list_flags", "+live",
                 "-segment_start_number", String.valueOf(nextSegmentIndex),
                 "-break_non_keyframes", "0", "seg%06d.ts"));
 
-        ProcessBuilder pb = Ffmpeg.interactiveBuilder(args).directory(bufferDir.toFile());
+        ProcessBuilder pb = Ffmpeg.interactiveBuilder(args).directory(run.dir.toFile());
         process = CaptureProcessGuard.start(pb);
         writePid(CAPTURE_PID, process);
         int generation = captureGeneration;
@@ -387,7 +433,7 @@ public final class CaptureEngine {
                 String l = maps.get(i), out = l.replace("]", "o]"), meter = "[meter" + i + "]";
                 g = g + ";" + l + "asplit=2" + out + meter + ";" + meter
                         + "asetnsamples=n=4800:p=0,astats=metadata=1:reset=1,"
-                        + "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:direct=1:file=meter" + i + ".txt,anullsink";
+                        + "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:direct=1:file=" + run.meterName(i) + ",anullsink";
                 maps.set(i, out);
             }
             args.addAll(List.of("-filter_complex", g));
@@ -425,13 +471,13 @@ public final class CaptureEngine {
      * off. A track that hasn't reported for over a second and a half (its source stalled) is left out.
      */
     public List<Level> levels() {
-        Path dir = bufferDir;
+        Run r0 = run;
         List<String> tracks = meterTracks;
-        if (dir == null || process == null || tracks.isEmpty()) return List.of();
+        if (r0 == null || process == null || tracks.isEmpty()) return List.of();
         List<Level> out = new ArrayList<>();
         long now = System.currentTimeMillis();
         for (int i = 0; i < tracks.size(); i++) {
-            Path f = dir.resolve("meter" + i + ".txt");
+            Path f = r0.dir.resolve(r0.meterName(i));
             try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f.toFile(), "r")) {
                 if (now - Files.getLastModifiedTime(f).toMillis() > 1500) continue;
                 long len = r.length();
@@ -461,22 +507,32 @@ public final class CaptureEngine {
 
     /** Stops capture. A running recording is finished and saved first. */
     public void stop() {
-        synchronized (this) { pendingRestart = false; }
+        synchronized (this) {
+            pendingRestart = false;
+            stopCount++; // a restart that's under way ends here
+        }
         if (isRecording()) {
             try { stopRecording(); } catch (IOException e) { System.err.println("[clips] " + e.getMessage()); }
         }
         Process p;
         synchronized (this) {
+            stopCount++;
             stopping = true;
             p = process;
             process = null;
             state = State.OFF;
+            retryAt = 0;
             message = "";
             noticeUntil = 0;
             autoMessage = "";
         }
         quit(p);
-        synchronized (this) { if (process == null) deletePid(CAPTURE_PID); }
+        synchronized (this) {
+            if (process == null) {
+                deletePid(CAPTURE_PID);
+                settle();
+            }
+        }
         fire();
     }
 
@@ -513,15 +569,22 @@ public final class CaptureEngine {
                     // A new recording started meanwhile: wait for that one to stop.
                     if (recording) { pendingRestart = true; return; }
                     wasLive = isLive();
+                    stopCount++;
                     stopping = true;
                     p = process;
                     process = null;
                     state = State.OFF;
+                    retryAt = 0;
                     message = "";
                     noticeUntil = 0;
                 }
                 quit(p);
-                synchronized (this) { if (process == null) deletePid(CAPTURE_PID); }
+                synchronized (this) {
+                    if (process == null) {
+                        deletePid(CAPTURE_PID);
+                        settle();
+                    }
+                }
                 fire();
                 if (wasLive && settings.replayEnabled) start();
             } catch (IOException e) {
@@ -609,8 +672,9 @@ public final class CaptureEngine {
     }
 
     /**
-     * Empties the buffer folder for a new capture. If something still holds a file there (a leftover ffmpeg
-     * that couldn't be identified), it tries once more and then captures into a fresh subfolder instead.
+     * Clears the buffer folder for a new capture, except the footage still in the replay buffer. If something holds
+     * a file there (a leftover ffmpeg that couldn't be identified), it tries once more and then captures into a fresh
+     * subfolder instead.
      */
     private Path clearBuffer(Path root) throws IOException {
         if (deleteContents(root)) return root;
@@ -623,13 +687,18 @@ public final class CaptureEngine {
         return fresh;
     }
 
-    /** Deletes the buffer's files (pid files stay) and old subfolders; false if a file there couldn't go. */
-    private static boolean deleteContents(Path root) {
+    /** Deletes what's in the buffer folder but the pid files and listed segments; false if a file there couldn't go. */
+    private boolean deleteContents(Path root) {
+        java.util.Set<Path> keep = new java.util.HashSet<>();
+        for (Segment s : segments) {
+            keep.add(s.file);
+            keep.add(s.run.dir);
+        }
         boolean ok = true;
         try (var s = Files.list(root)) {
             for (Path p : (Iterable<Path>) s::iterator) {
                 String n = p.getFileName().toString();
-                if (n.endsWith(".pid")) continue;
+                if (n.endsWith(".pid") || keep.contains(p)) continue;
                 if (Files.isDirectory(p)) { deleteTree(p); continue; } // an old fallback folder; fine if it lingers
                 try { Files.deleteIfExists(p); } catch (IOException e) { ok = false; }
             }
@@ -676,101 +745,198 @@ public final class CaptureEngine {
         return false;
     }
 
+    /**
+     * Four times a second: takes in new footage and checks that capture is healthy. What needs doing about a problem
+     * (ending ffmpeg, checking sound sources, starting again) can take seconds, so it runs after the lock is given
+     * back: the window, the hotkeys and the control API never wait on it.
+     */
     private void tick() {
         try {
-            synchronized (this) {
-                if (process == null) {
-                    retryIfDue();
-                    return;
-                }
-                readSegmentList();
-                long now = System.currentTimeMillis();
-                if (!process.isAlive() && !stopping) {
-                    boolean neverLive = state == State.STARTING;
-                    String full = log.toString();
-                    failureLog = full;
-                    String why = Ffmpeg.explain(full, trackTitles);
-                    deletePid(CAPTURE_PID);
-                    process = null;
-                    state = State.ERROR;
-                    noticeUntil = 0;
-                    message = why.isBlank() ? "Capture stopped unexpectedly" : why;
-                    System.err.println("[clips] capture died: " + Ffmpeg.tail(full));
-                    if (ddagrab && accessLost(full)) {
-                        // Windows took the screen away for a moment (lock screen, a permission prompt, a fullscreen or
-                        // display change). That's not Desktop Duplication failing for good: try again shortly.
-                        retryAt = now + Math.min(15_000, 2000L << Math.min(3, retries));
-                        message = "Screen capture paused while Windows switched screens; restarting...";
-                    } else if (ddagrab && neverLive && ddagrabError(full)) {
-                        // Desktop Duplication doesn't work on this PC (it never produced a frame): record the
-                        // Minecraft window with GDI instead. A failure later on (e.g. a fullscreen mode switch) just
-                        // restarts Desktop Duplication below.
-                        CaptureSource.ddagrabFailed();
-                        System.err.println("[clips] Desktop Duplication failed; capturing the Minecraft window with GDI instead");
-                        try {
-                            start();
-                            notice("Switched to window capture (screen capture isn't available on this PC)", 10_000);
-                        } catch (IOException e) {
-                            state = State.ERROR;
-                            message = e.getMessage();
-                        }
-                    } else if (neverLive && !trackTitles.isEmpty() && CaptureSource.reduceSound() != null) {
-                        // Capture never got going and it records sound: the sound sources are the usual cause (a device
-                        // that won't open, sound straight from Windows). Step down rather than record nothing: first the
-                        // sound device instead of direct Windows sound, then video without desktop sound or mic.
-                        String step = CaptureSource.lastStep;
-                        System.err.println("[clips] capture failed before its first frames; retrying " + step + " (" + message + ")");
-                        try {
-                            start();
-                            notice("Capture retried " + step + ": " + why, 15_000);
-                        } catch (IOException e) {
-                            state = State.ERROR;
-                            message = e.getMessage();
-                        }
-                    } else if (restarts++ < 3 && now - startedWall > 5000) {
-                        String reason = message;
-                        try {
-                            start(); // a recording from the buffer keeps going: start() saves what ffmpeg finished
-                            notice(recording ? "Capture restarted; recording continues" : "Capture restarted after an error: " + reason, 10_000);
-                        } catch (IOException e) {
-                            state = State.ERROR;
-                            message = e.getMessage();
-                            retryAt = now + 15_000;
-                        }
-                    } else if (!neverLive && retries < 10) {
-                        // It ran fine before: keep trying now and then rather than leave replays off for the session.
-                        retryAt = now + 30_000;
-                    }
-                } else if (process.isAlive() && !stopping && overMemory(now)) {
-                    restartForMemory(now);
-                } else if (process.isAlive() && !stopping && stalled(now)) {
-                    restartStalled(now);
-                } else if (process.isAlive() && !stopping && silentTrack(now) >= 0) {
-                    restartWithoutTracks(List.of(silentTrack(now)), now, false);
-                } else if (state == State.STARTING && !segments.isEmpty()) {
-                    state = State.LIVE;
-                    liveSince = now;
-                    if (now >= noticeUntil) { noticeUntil = 0; message = ""; }
-                    if (!lightReason.isEmpty()) notice("Recording at 720p 30 FPS because of " + lightReason
-                            + ", so clips stay smooth and on time (Keep clips smooth, under Advanced)", 15_000);
-                    restarts = 0;
-                    retries = 0;
-                } else if (state == State.STARTING && now - startedWall > 15000) {
-                    message = "Waiting for the first frames... " + Ffmpeg.tail(log.toString());
-                } else if (state == State.LIVE && (behind || choppy)) {
-                    catchUp(now);
-                }
-                if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = 0;
-                if (recording && !recordingStopping && !recordingPaused) checkRecordingEncoder(now);
-                if (recording && recProcess == null && !recordingPaused) appendToRecording(false);
-                prune();
-                checkDisk(now);
-                updateMessage(now);
-            }
+            Runnable fix;
+            synchronized (this) { fix = check(System.currentTimeMillis()); }
+            if (fix != null) fix.run();
         } catch (Exception e) {
             System.err.println("[clips] capture tick: " + e);
         }
+        lastTick = System.currentTimeMillis();
         fire();
+    }
+
+    /** Looks after the buffer and the recording; returns what has to be done about capture (null = all is well). */
+    private Runnable check(long now) throws IOException {
+        if (process == null) {
+            prune(now);
+            boolean due = retryAt != 0 && !closed && now >= retryAt && state == State.ERROR;
+            return due ? this::retry : null;
+        }
+        readSegmentList();
+        int token = stopCount;
+        Runnable fix = null;
+        if (!process.isAlive()) {
+            if (!stopping) fix = died(now, token);
+        } else if (!stopping) {
+            if (now - lastTick > ASLEEP_MS && now - startedWall > ASLEEP_MS) fix = () -> wokeUp(token);
+            else if (overMemory(now)) fix = () -> restartForMemory(now, token);
+            else if (lostInput() >= 0) fix = () -> restartLostInput(token);
+            else if (stalled(now)) fix = () -> restartStalled(now, token);
+            else if (silentTrack(now) >= 0) {
+                List<Integer> silent = List.of(silentTrack(now));
+                fix = () -> restartWithoutTracks(silent, false, token);
+            } else if (state == State.STARTING && run.count > 0) {
+                state = State.LIVE;
+                liveSince = now;
+                if (ddagrab) ddagrabWorked = true;
+                if (now >= noticeUntil) { noticeUntil = 0; message = ""; }
+                if (!lightReason.isEmpty()) notice("Recording at 720p 30 FPS because of " + lightReason
+                        + ", so clips stay smooth and on time (Keep clips smooth, under Advanced)", 15_000);
+                retries = 0;
+            } else if (state == State.STARTING && now - startedWall > 15000) {
+                message = "Waiting for the first frames... " + Ffmpeg.tail(logText());
+            } else if (state == State.LIVE && (behind || choppy)) {
+                fix = catchUp(now, token);
+            } else if (state == State.LIVE && lightReason.equals(FELL_BEHIND) && now > fellBehindUntil && !recording) {
+                fix = () -> fullQualityAgain(token);
+            }
+        }
+        if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = restarts = 0;
+        if (recording && !recordingStopping && !recordingPaused) checkRecordingEncoder(now);
+        if (recording && recProcess == null && !recordingPaused) appendToRecording();
+        prune(now);
+        checkDisk(now);
+        updateMessage(now);
+        return fix;
+    }
+
+    /** For tests: as if ffmpeg had logged {@code line}. */
+    void testLog(String line) {
+        synchronized (log) { log.append(line); }
+    }
+
+    private String logText() {
+        synchronized (log) { return log.toString(); }
+    }
+
+    /** ffmpeg ended by itself: works out why and what to do about it. */
+    private Runnable died(long now, int token) {
+        boolean neverLive = state == State.STARTING;
+        String full = logText();
+        failureLog = full;
+        String why = Ffmpeg.explain(full, trackTitles);
+        deletePid(CAPTURE_PID);
+        process = null;
+        settle();
+        state = State.ERROR;
+        noticeUntil = 0;
+        message = why.isBlank() ? "Capture stopped unexpectedly" : why;
+        String reason = message;
+        if (retries < 3) System.err.println("[clips] capture died: " + Ffmpeg.tail(full));
+        if (ddagrab && (accessLost(full) || (ddagrabWorked && ddagrabError(full)))) {
+            // Windows took the screen away for a moment (lock screen, a permission prompt, a fullscreen or
+            // display change). That's not Desktop Duplication failing for good: try again shortly.
+            screenAway(now);
+            return null;
+        }
+        if (ddagrab && neverLive && ddagrabError(full)) {
+            // Desktop Duplication doesn't work on this PC (it never produced a frame): record the
+            // Minecraft window with GDI instead.
+            CaptureSource.ddagrabFailed();
+            System.err.println("[clips] Desktop Duplication failed; capturing the Minecraft window with GDI instead");
+            return () -> relaunch(token, () -> "Switched to window capture (screen capture isn't available on this PC)");
+        }
+        if (neverLive && !trackTitles.isEmpty() && CaptureSource.reduceSound() != null) {
+            // Capture never got going and it records sound: the sound sources are the usual cause (a device
+            // that won't open, sound straight from Windows). Step down rather than record nothing: first the
+            // sound device instead of direct Windows sound, then video without desktop sound or mic.
+            String step = CaptureSource.lastStep;
+            System.err.println("[clips] capture failed before its first frames; retrying " + step + " (" + message + ")");
+            return () -> relaunch(token, () -> "Capture retried " + step + ": " + why);
+        }
+        if (restarts < 3 && (!neverLive || now - startedWall > 5000)) {
+            restarts++;
+            return () -> relaunch(token, () -> isRecording() ? "Capture restarted; recording continues" : "Capture restarted after an error: " + reason);
+        }
+        // It ran fine before: keep trying now and then rather than leave replays off for the session.
+        if (!neverLive && retries < 10) retryAt = now + 30_000;
+        return null;
+    }
+
+    /** Capture can't have the screen right now: tries again in 2 s, then less and less often (up to once a minute). */
+    private void screenAway(long now) {
+        state = State.ERROR;
+        noticeUntil = 0;
+        message = "Screen capture paused while Windows switched screens; restarting...";
+        retryAt = now + (retries > 10 ? 60_000 : Math.min(15_000, 2000L << Math.min(3, retries)));
+    }
+
+    /** Starts capture after a problem, shows {@code say}, and plans another try if it can't start. */
+    private void relaunch(int token, java.util.function.Supplier<String> say) {
+        try {
+            start(token);
+            synchronized (this) { if (token == stopCount && process != null) notice(say.get(), 15_000); }
+        } catch (IOException e) {
+            synchronized (this) {
+                if (token != stopCount) return;
+                state = State.ERROR;
+                message = e.getMessage();
+                retryAt = System.currentTimeMillis() + 15_000;
+            }
+        }
+    }
+
+    /** A pause this long between two checks means the PC slept. */
+    static final long ASLEEP_MS = 10_000;
+
+    /** After sleep the screen, the encoder and the sound devices all start over, so capture does too. */
+    private void wokeUp(int token) {
+        System.err.println("[clips] the PC was asleep; restarting capture");
+        if (kill(token)) relaunch(token, () -> "Capture restarted after your PC woke up");
+    }
+
+    private static final java.util.regex.Pattern INPUT_ENDED = java.util.regex.Pattern.compile("\\[in#(\\d+)[^\\]]*] Error during demuxing");
+
+    /**
+     * The input ffmpeg reported as gone in {@code log}: 0 for the picture, 1 and up for the sound tracks, -1 when all
+     * are there. ffmpeg itself carries on after that with nothing to record, until something restarts it.
+     */
+    public static int endedInput(String log) {
+        java.util.regex.Matcher m = INPUT_ENDED.matcher(log);
+        int first = -1;
+        while (m.find()) {
+            int n = Integer.parseInt(m.group(1));
+            if (first < 0 || n < first) first = n;
+        }
+        return first;
+    }
+
+    private int lostInput() {
+        String l = logText();
+        return ddagrab && accessLost(l) ? 0 : endedInput(l);
+    }
+
+    /** The screen or a sound source went away: starts again at once, rather than when the replays have stalled. */
+    private void restartLostInput(int token) {
+        int input;
+        boolean screen, soon;
+        String track;
+        synchronized (this) {
+            input = lostInput();
+            screen = input == 0;
+            soon = System.currentTimeMillis() - startedWall < 5000;
+            track = input > 0 && input <= trackTitles.size() ? trackTitles.get(input - 1) : null;
+            System.err.println("[clips] capture lost " + (screen ? "the screen" : track == null ? "a sound source" : "its " + track + " sound")
+                    + "; restarting: " + Ffmpeg.tail(logText()));
+        }
+        if (!kill(token)) return;
+        if (track != null && soundDrops.merge(track, 1, Integer::sum) >= 3) {
+            soundDrops.remove(track);
+            CaptureSource.pauseTrack(track);
+        }
+        if (screen && soon) {
+            // Gone again right after a restart (the lock screen, a permission prompt): give Windows a moment.
+            synchronized (this) { if (token == stopCount) screenAway(System.currentTimeMillis()); }
+            return;
+        }
+        relaunch(token, () -> screen ? "Windows switched screens; capture restarted" : "A sound source dropped out; capture restarted");
     }
 
     /** Whether an ffmpeg log shows Windows taking the screen away from Desktop Duplication (DXGI "access lost"). */
@@ -785,12 +951,12 @@ public final class CaptureEngine {
      */
     private boolean stalled(long now) {
         if (state == State.LIVE) return now - lastSegmentWall > STALL_MS;
-        return state == State.STARTING && segments.isEmpty() && now - startedWall > startStallMs && writingBytes() > 0;
+        return state == State.STARTING && run.count == 0 && now - startedWall > startStallMs && writingBytes() > 0;
     }
 
     /** Size of the replay piece ffmpeg is writing now. */
     private long writingBytes() {
-        return bufferDir == null ? 0 : size(bufferDir.resolve(String.format(java.util.Locale.ROOT, "seg%06d.ts", nextSegmentIndex)));
+        return run == null ? 0 : size(run.file(nextSegmentIndex));
     }
 
     /**
@@ -798,39 +964,38 @@ public final class CaptureEngine {
      * pieces are cut only at one): another encoder takes over for the rest of the session. Otherwise the grab
      * itself hung (e.g. Windows took the screen away): a plain restart.
      */
-    private void restartStalled(long now) {
+    private void restartStalled(long now, int token) {
+        boolean noKeyframes, checkSound;
+        String was;
+        synchronized (this) {
+            noKeyframes = writingBytes() > 256 * 1024;
+            checkSound = state == State.LIVE && !noKeyframes && !trackInputs.isEmpty();
+            was = encoder;
+            System.err.println("[clips] replay buffer stalled (" + (noKeyframes ? "no keyframes from " + was : "no new video")
+                    + "); restarting capture: " + Ffmpeg.tail(logText()));
+        }
+        if (!kill(token)) return;
         // A sound source that stopped sending holds everything up (ffmpeg waits for it before it writes video): find
         // it and leave it out for a while, rather than restart into the same stall.
-        if (state == State.LIVE && writingBytes() <= 256 * 1024 && !trackInputs.isEmpty()) {
-            kill();
+        if (checkSound) {
             List<Integer> dead = deadTracks();
             if (!dead.isEmpty()) {
-                restartWithoutTracks(dead, now, true);
+                restartWithoutTracks(dead, true, token);
                 return;
             }
         }
-        boolean noKeyframes = writingBytes() > 256 * 1024;
-        String was = encoder;
-        if (noKeyframes) NO_KEYFRAMES.add(encoder);
-        System.err.println("[clips] replay buffer stalled (" + (noKeyframes ? "no keyframes from " + was : "no new video")
-                + "); restarting capture: " + Ffmpeg.tail(log.toString()));
-        if (stallRestarts++ >= 4) {
-            kill();
-            state = State.ERROR;
-            message = "Instant replay keeps stalling on this PC. Try Codec: H.264 or the Smooth preset.";
-            retryAt = now + 60_000;
-            return;
+        if (noKeyframes) NO_KEYFRAMES.add(was);
+        synchronized (this) {
+            if (token != stopCount) return;
+            if (stallRestarts++ >= 4) {
+                state = State.ERROR;
+                message = "Instant replay keeps stalling on this PC. Try Codec: H.264 or the Smooth preset.";
+                retryAt = now + 60_000;
+                return;
+            }
         }
-        kill();
-        try {
-            start();
-            notice(noKeyframes ? "Replays had stopped updating (" + Ffmpeg.encoderLabel(was) + " stopped making keyframes); switched to "
-                    + Ffmpeg.encoderLabel(encoder) : "Replays had stopped updating; capture restarted", 15_000);
-        } catch (IOException e) {
-            state = State.ERROR;
-            message = e.getMessage();
-            retryAt = now + 15_000;
-        }
+        relaunch(token, () -> noKeyframes ? "Replays had stopped updating (" + Ffmpeg.encoderLabel(was) + " stopped making keyframes); switched to "
+                + Ffmpeg.encoderLabel(encoder) : "Replays had stopped updating; capture restarted");
     }
 
     /**
@@ -866,32 +1031,48 @@ public final class CaptureEngine {
      * lighter (720p 30 FPS with Keep clips smooth). A third time within ten minutes, Instant Replay pauses for five
      * minutes rather than keep a PC on the edge.
      */
-    private void restartForMemory(long now) {
-        memoryRestartCount++;
-        while (!memRestarts.isEmpty() && now - memRestarts.peekFirst() > 10 * 60_000L) memRestarts.pollFirst();
-        memRestarts.addLast(now);
-        kill();
+    private void restartForMemory(long now, int token) {
+        synchronized (this) {
+            memoryRestartCount++;
+            while (!memRestarts.isEmpty() && now - memRestarts.peekFirst() > 10 * 60_000L) memRestarts.pollFirst();
+            memRestarts.addLast(now);
+        }
+        if (!kill(token)) return;
         // A sound source that stopped is the usual cause: leave it out (see CaptureSource.Inputs).
-        for (int i : deadTracks()) CaptureSource.pauseTrack(trackTitles.get(i));
-        if (memRestarts.size() >= 3) {
-            state = State.ERROR;
-            message = "Instant replay paused for 5 minutes: the recorder kept using too much memory. Try the Smooth preset or Codec: H.264.";
-            retryAt = now + 5 * 60_000L;
-            System.err.println("[clips] the recorder ran out of memory 3 times in 10 minutes; replay paused for 5 minutes");
-            return;
+        List<String> titles = tracks();
+        for (int i : deadTracks()) if (i < titles.size()) CaptureSource.pauseTrack(titles.get(i));
+        boolean lower;
+        synchronized (this) {
+            if (token != stopCount) return;
+            if (memRestarts.size() >= 3) {
+                state = State.ERROR;
+                message = "Instant replay paused for 5 minutes: the recorder kept using too much memory. Try the Smooth preset or Codec: H.264.";
+                retryAt = now + 5 * 60_000L;
+                System.err.println("[clips] the recorder ran out of memory 3 times in 10 minutes; replay paused for 5 minutes");
+                return;
+            }
+            lower = canGoLower();
+            if (lower) goLower(now);
         }
-        boolean lower = settings.keepUp && !settings.source.startsWith("test") && !fellBehind
+        relaunch(token, () -> "The recorder was using too much memory, so it restarted" + (lower ? " at 720p 30 FPS" : "") + " to keep your PC fast");
+    }
+
+    /** Whether Keep clips smooth may still drop the running capture to 720p 30 FPS. */
+    private boolean canGoLower() {
+        return settings.keepUp && !settings.source.startsWith("test") && lightReason.isEmpty()
                 && (live().resolution == 0 || live().resolution > 720 || live().fps > 30);
-        if (lower) fellBehind = true;
-        try {
-            start();
-            notice("The recorder was using too much memory, so it restarted" + (lower ? " at 720p 30 FPS" : "")
-                    + " to keep your PC fast", 15_000);
-        } catch (IOException e) {
-            state = State.ERROR;
-            message = e.getMessage();
-            retryAt = now + 15_000;
-        }
+    }
+
+    /** 720p 30 FPS from the next start on: for 10 minutes the first time, then twice as long each time, up to an hour. */
+    private void goLower(long now) {
+        fellBehindUntil = now + (10 * 60_000L << Math.min(3, fellBehindCount++));
+        if (fellBehindUntil - now > 60 * 60_000L) fellBehindUntil = now + 60 * 60_000L;
+    }
+
+    /** One rough patch (a world loading, an update installing) shouldn't cost the whole evening its quality. */
+    private void fullQualityAgain(int token) {
+        System.err.println("[clips] trying full quality again");
+        if (kill(token)) relaunch(token, () -> "Recording at full quality again");
     }
 
     /**
@@ -899,12 +1080,12 @@ public final class CaptureEngine {
      * video keeps coming: its number, or -1. Checked once a second, from eight seconds after going live.
      */
     private int silentTrack(long now) {
-        if (state != State.LIVE || bufferDir == null || meterMoved.length == 0) return -1;
+        if (state != State.LIVE || run == null || meterMoved.length == 0) return -1;
         if (now >= meterCheckAt) {
             meterCheckAt = now + 1000;
             for (int i = 0; i < meterMoved.length; i++) {
                 long len = -1;
-                try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(bufferDir.resolve("meter" + i + ".txt").toFile(), "r")) {
+                try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(run.dir.resolve(run.meterName(i)).toFile(), "r")) {
                     len = r.length(); // through an open file: always current on Windows, unlike the folder listing
                 } catch (IOException ignored) {}
                 if (len != meterSize[i]) {
@@ -922,22 +1103,14 @@ public final class CaptureEngine {
      * Restarts capture without the audio tracks {@code dead}, whose sources stopped sending sound, for
      * {@link CaptureSource#TRACK_PAUSE_MS}. Waiting on them is what held video back (memory) or stalled the replays.
      */
-    private void restartWithoutTracks(List<Integer> dead, long now, boolean stalledVideo) {
-        List<String> titles = new ArrayList<>();
-        for (int i : dead) if (i < trackTitles.size()) titles.add(trackTitles.get(i));
+    private void restartWithoutTracks(List<Integer> dead, boolean stalledVideo, int token) {
+        List<String> titles = new ArrayList<>(), all = tracks();
+        for (int i : dead) if (i < all.size()) titles.add(all.get(i));
         for (String t : titles) CaptureSource.pauseTrack(t);
         String names = String.join(" and ", titles);
         System.err.println("[clips] " + names + " sound stopped coming through" + (stalledVideo ? " and replays stopped" : "")
                 + "; restarting capture without it for 10 minutes");
-        kill();
-        try {
-            start();
-            notice(names + " sound stopped coming through, so replays record without it for 10 minutes", 15_000);
-        } catch (IOException e) {
-            state = State.ERROR;
-            message = e.getMessage();
-            retryAt = now + 15_000;
-        }
+        if (kill(token)) relaunch(token, () -> names + " sound stopped coming through, so replays record without it for 10 minutes");
     }
 
     /** Longest a sound source may take to open and deliver one second of sound ({@link #deadTracks}). */
@@ -948,7 +1121,8 @@ public final class CaptureEngine {
      * already ended so devices are free); one that can't deliver that within {@link #PROBE_SECONDS} has stopped.
      */
     private List<Integer> deadTracks() {
-        List<List<String>> inputs = trackInputs;
+        List<List<String>> inputs;
+        synchronized (this) { inputs = trackInputs; }
         if (inputs.isEmpty()) return List.of();
         boolean[] ok = new boolean[inputs.size()];
         List<Thread> threads = new ArrayList<>();
@@ -990,50 +1164,62 @@ public final class CaptureEngine {
      * Capture fell seconds behind the clock or is mostly repeating frames: restart it (dropping the queued frames,
      * so replays end at the key press again) and, with Keep clips smooth, at 720p 30 FPS from now on.
      */
-    private void catchUp(long now) {
+    private Runnable catchUp(long now, int token) {
         boolean wasBehind = behind;
         synchronized (progress) { behind = false; choppy = false; }
-        boolean lower = settings.keepUp && !settings.source.startsWith("test") && !fellBehind
-                && (live().resolution == 0 || live().resolution > 720 || live().fps > 30);
-        if (!lower && (!wasBehind || now - lastCatchUp < 60_000)) return;
+        boolean lower = canGoLower();
+        if (!lower && (!wasBehind || now - lastCatchUp < 60_000)) return null;
         lastCatchUp = now;
-        if (lower) fellBehind = true;
+        if (lower) goLower(now);
         System.err.println("[clips] capture " + (wasBehind ? "fell behind" : "is stuttering") + "; restarting" + (lower ? " at 720p 30 FPS" : ""));
-        kill();
-        try {
-            start();
-            notice(lower ? "Your PC couldn't keep up, so clips now record at 720p 30 FPS to stay smooth and on time"
-                    : "Capture had fallen behind; restarted so replays end at the moment you press the key", 15_000);
-        } catch (IOException e) {
-            state = State.ERROR;
-            message = e.getMessage();
-            retryAt = now + 15_000;
-        }
+        return () -> {
+            if (kill(token)) relaunch(token, () -> lower ? "Your PC couldn't keep up, so clips now record at 720p 30 FPS to stay smooth and on time"
+                    : "Capture had fallen behind; restarted so replays end at the moment you press the key");
+        };
     }
 
-    /** Ends the running capture at once (it's stuck or behind, so there's nothing worth flushing). */
-    private void kill() {
-        Process p = process;
-        if (p == null) return;
-        stopping = true;
+    /**
+     * Ends the running capture at once (it's stuck or behind, so there's nothing worth waiting for) and keeps what it
+     * wrote. Not to be called holding the lock. False when capture was stopped meanwhile: then leave it alone.
+     */
+    private boolean kill(int token) {
+        Process p;
+        synchronized (this) {
+            if (token != stopCount) return false;
+            p = process;
+            if (p == null) return true;
+            stopping = true;
+        }
         p.destroyForcibly();
         try { p.waitFor(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        try { readSegmentList(); } catch (IOException ignored) {}
-        process = null;
-        deletePid(CAPTURE_PID);
-        stopping = false;
+        synchronized (this) {
+            if (token != stopCount) return false;
+            settle();
+            process = null;
+            deletePid(CAPTURE_PID);
+            stopping = false;
+            state = State.STARTING; // it's on its way back
+        }
+        return true;
     }
 
     /** Starts capture again once a planned retry is due (see {@link #retryAt}). */
-    private void retryIfDue() {
-        if (retryAt == 0 || closed || System.currentTimeMillis() < retryAt || state != State.ERROR) return;
-        retryAt = 0;
-        retries++;
+    private void retry() {
+        int token;
+        synchronized (this) {
+            if (state != State.ERROR) return;
+            token = stopCount;
+            retryAt = 0;
+            retries++;
+        }
         try {
-            start();
+            start(token);
         } catch (IOException e) {
-            message = e.getMessage();
-            if (retries < 10) retryAt = System.currentTimeMillis() + Math.min(30_000, 2000L << Math.min(4, retries));
+            synchronized (this) {
+                if (token != stopCount) return;
+                message = e.getMessage();
+                if (retries < 10) retryAt = System.currentTimeMillis() + Math.min(30_000, 2000L << Math.min(4, retries));
+            }
         }
     }
 
@@ -1086,6 +1272,8 @@ public final class CaptureEngine {
                 Files.createFile(recordingTs);
             }
             recordNextIndex = recordStartIndex;
+            partRun = null;
+            partFormat = null;
             System.err.println("[clips] recording encoder didn't start: " + Ffmpeg.tail(full));
             notice("Recording encoder didn't start" + (why.isBlank() ? "" : ": " + why) + " - recording at replay quality", 15_000);
             return;
@@ -1114,7 +1302,9 @@ public final class CaptureEngine {
         // lost a little unwritten output, so it reliably reaches ~600 ms back.
         Segment last = segments.isEmpty() ? null : segments.get(segments.size() - 1);
         Path dead = recordingTs;
-        parts.add(new Part(dead, partStartWall));
+        parts.add(new Part(dead, partStartWall, partFormat));
+        partRun = null;
+        partFormat = null;
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
         Files.createFile(recordingTs);
         double wrote = -1;
@@ -1126,19 +1316,17 @@ public final class CaptureEngine {
         } else if (wrote > 0) {
             long reach = partStartWall + Math.round(wrote * 1000) - 300;
             recordNextIndex = nextSegmentIndex;
-            resumeWall = lastSegmentWall;
+            resumeWall = last.endWall;
             for (int i = segments.size() - 1; i >= 0; i--) {
                 Segment sg = segments.get(i);
-                long endWall = lastSegmentWall - Math.round((last.end - sg.end) * 1000);
-                if (endWall <= reach) break;
+                if (sg.endWall <= reach) break;
                 recordNextIndex = sg.index;
-                resumeWall = endWall - Math.round(sg.length() * 1000);
+                resumeWall = sg.startWall();
             }
-            resumeWall -= 125;
         } else {
             boolean currentIsEnough = lastSegmentWall <= now - 600;
             recordNextIndex = currentIsEnough ? nextSegmentIndex : last.index;
-            resumeWall = lastSegmentWall - 125 - (currentIsEnough ? 0 : Math.round(last.length() * 1000));
+            resumeWall = currentIsEnough ? last.endWall : last.startWall();
         }
         partStartWall = Math.min(now, resumeWall);
         notice("Recording encoder stopped" + (why.isBlank() ? "" : ": " + why) + " - continuing at replay quality", 15_000);
@@ -1208,54 +1396,109 @@ public final class CaptureEngine {
         }
     }
 
-    /** Reads new lines of ffmpeg's segment list ("seg000012.ts,11.000,12.000"). */
+    /** Reads new lines of the capture's segment list ("seg000012.ts,11.000,12.000"). */
     private void readSegmentList() throws IOException {
-        Path csv = bufferDir.resolve("segments.csv");
+        Run r = run;
+        if (r == null || r.settled) return;
+        Path csv = r.dir.resolve(r.listName());
         if (!Files.exists(csv)) return;
         long size = Files.size(csv);
-        if (size <= csvBytesRead) return;
+        if (size <= r.csvRead) return;
         String text;
         try (var ch = Files.newByteChannel(csv, StandardOpenOption.READ)) {
-            ch.position(csvBytesRead);
-            java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate((int) (size - csvBytesRead));
+            ch.position(r.csvRead);
+            java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate((int) (size - r.csvRead));
             while (buf.hasRemaining() && ch.read(buf) > 0) {}
             text = new String(buf.array(), 0, buf.position(), StandardCharsets.UTF_8);
         }
         int lastNl = text.lastIndexOf('\n');
         if (lastNl < 0) return;
-        csvBytesRead += text.substring(0, lastNl + 1).getBytes(StandardCharsets.UTF_8).length;
+        r.csvRead += text.substring(0, lastNl + 1).getBytes(StandardCharsets.UTF_8).length;
+        List<double[]> found = new ArrayList<>(); // {number, start, end}
         for (String line : text.substring(0, lastNl).split("\n")) {
             String[] p = line.trim().split(",");
             if (p.length < 3) continue;
             try {
-                String name = p[0];
-                int idx = Integer.parseInt(name.replaceAll("\\D", ""));
-                segments.add(new Segment(idx, name, Double.parseDouble(p[1]), Double.parseDouble(p[2])));
-                nextSegmentIndex = Math.max(nextSegmentIndex, idx + 1);
-                lastSegmentWall = System.currentTimeMillis();
-                csvLinesRead++;
+                found.add(new double[]{Integer.parseInt(p[0].replaceAll("\\D", "")), Double.parseDouble(p[1]), Double.parseDouble(p[2])});
             } catch (NumberFormatException ignored) {}
+        }
+        if (found.isEmpty()) return;
+        // Footage times run with the clock; a segment turns up here a moment after its last frame, sometimes a little
+        // later. So the earliest any has turned up says best where the run started.
+        long now = System.currentTimeMillis();
+        r.baseWall = Math.min(r.baseWall, now - Math.round(found.get(found.size() - 1)[2] * 1000));
+        for (double[] f : found) add(r, (int) f[0], f[1], f[2], now - BEHIND_US / 1000);
+        lastSegmentWall = now;
+    }
+
+    private void add(Run r, int index, double start, double end, long earliest) {
+        segments.add(new Segment(index, r.file(index), end - start, Math.max(earliest, r.baseWall + Math.round(end * 1000)), r));
+        nextSegmentIndex = Math.max(nextSegmentIndex, index + 1);
+        r.end = end;
+        r.count++;
+    }
+
+    /**
+     * The capture has ended: takes in the last of what it wrote, including the piece it was in the middle of (up to
+     * a second, or everything since an encoder's last keyframe), and hands it to a recording made from the buffer.
+     */
+    private void settle() {
+        Run r = run;
+        if (r == null || r.settled) return;
+        try { readSegmentList(); } catch (IOException e) { System.err.println("[clips] reading the last of the buffer: " + e.getMessage()); }
+        r.settled = true;
+        Path rest = r.file(nextSegmentIndex);
+        if (size(rest) > 0) {
+            try {
+                double length = Ffmpeg.probe(rest).duration();
+                if (length > 0.05) {
+                    if (r.baseWall == Long.MAX_VALUE) r.baseWall = Math.min(startedWall, System.currentTimeMillis() - Math.round(length * 1000));
+                    add(r, nextSegmentIndex, r.end, r.end + length, 0);
+                }
+            } catch (IOException ignored) {} // it ended before there was a whole frame in it
+        }
+        try {
+            if (recording && recProcess == null && !recordingPaused) appendToRecording();
+        } catch (IOException e) {
+            System.err.println("[clips] adding to the recording: " + e.getMessage());
         }
     }
 
-    /** Deletes segments that are older than the replay window and no longer needed by a recording. */
-    private void prune() {
-        if (segments.isEmpty()) return;
+    /** Deletes segments that are older than the replay window and no longer needed by a recording or a save. */
+    private void prune(long now) {
         double keep = settings.bufferSeconds() + Math.max(settings.replayAfterSeconds, longestPostRoll()) + 3;
-        double newest = segments.get(segments.size() - 1).end;
         // A recording from the buffer needs every segment it hasn't copied yet; one with its own encoder needs
         // them only until that encoder is known to work.
         boolean recordingNeedsBuffer = recording && !recordingPaused && (recProcess == null || !recVerified);
+        int needed = Integer.MAX_VALUE;
+        for (int p : pins) needed = Math.min(needed, p);
+        if (recordingNeedsBuffer) needed = Math.min(needed, recordNextIndex);
+        double newer = -0.001;
+        for (Segment s : segments) newer += s.length;
         while (!segments.isEmpty()) {
             Segment s = segments.get(0);
-            if (newest - s.end < keep) break;
-            if (recordingNeedsBuffer && s.index >= recordNextIndex) break;
-            try { Files.deleteIfExists(bufferDir.resolve(s.name)); } catch (IOException ignored) {}
+            newer -= s.length;
+            boolean old = newer >= keep || now - s.endWall > keep * 1000 + GAP_MS;
+            if (!old || s.index >= needed) break;
+            try { Files.deleteIfExists(s.file); } catch (IOException ignored) {}
             segments.remove(0);
         }
-        long cutoff = System.currentTimeMillis() - (long) (keep * 1000) - 2000;
+        long cutoff = now - (long) (keep * 1000) - GAP_MS - 2000;
         markerWalls.removeIf(t -> t < cutoff);
         markerNames.keySet().removeIf(t -> t < cutoff);
+    }
+
+    /** The newest {@code seconds} of footage, oldest first; footage from long before a gap isn't used to fill it up. */
+    private List<Segment> newest(double seconds, long now) {
+        ArrayDeque<Segment> pick = new ArrayDeque<>();
+        double total = 0;
+        for (int i = segments.size() - 1; i >= 0 && total < seconds; i--) {
+            Segment s = segments.get(i);
+            if (now - s.endWall > seconds * 1000 + GAP_MS) break;
+            pick.addFirst(s);
+            total += s.length;
+        }
+        return new ArrayList<>(pick);
     }
 
     private int longestPostRoll() {
@@ -1265,8 +1508,8 @@ public final class CaptureEngine {
     }
 
     private synchronized double buffered() {
-        if (segments.isEmpty()) return 0;
-        double total = segments.get(segments.size() - 1).end - segments.get(0).start;
+        double total = 0;
+        for (Segment s : newest(settings.bufferSeconds(), System.currentTimeMillis())) total += s.length;
         return Math.min(settings.bufferSeconds(), total);
     }
 
@@ -1309,14 +1552,11 @@ public final class CaptureEngine {
         long now = System.currentTimeMillis();
         int target;
         List<Segment> recent;
-        Path dir;
         synchronized (this) {
             if (state != State.LIVE || process == null) return null;
             if (healthCache != null && now - healthAt < 1000) return healthCache;
             target = live().fps;
-            int from = Math.max(0, segments.size() - 10);
-            recent = new ArrayList<>(segments.subList(from, segments.size()));
-            dir = bufferDir;
+            recent = new ArrayList<>(segments.subList(Math.max(0, segments.size() - Math.min(10, run.count)), segments.size()));
         }
         double fps = -1, rep = -1, lag = -1;
         synchronized (progress) {
@@ -1331,14 +1571,14 @@ public final class CaptureEngine {
             if (p != null && lagFloorUs != Long.MAX_VALUE) lag = Math.max(0, ((p[0] - startedWall) * 1000 - p[1] - lagFloorUs) / 1000.0);
         }
         double mbMin = -1;
-        if (recent.size() >= 3 && dir != null) {
+        if (recent.size() >= 3) {
             long bytes = 0;
             double secs = 0;
             for (Segment sgm : recent) {
-                long sz = size(dir.resolve(sgm.name));
+                long sz = size(sgm.file);
                 if (sz <= 0) continue;
                 bytes += sz;
-                secs += sgm.length();
+                secs += sgm.length;
             }
             if (secs > 1) mbMin = bytes / 1e6 / secs * 60;
         }
@@ -1433,15 +1673,14 @@ public final class CaptureEngine {
         // never more than the replay length: the buffer keeps a few seconds of slack that belong to no clip
         if (settings.bufferSeconds() > 0) seconds = Math.min(seconds, settings.bufferSeconds());
         synchronized (this) {
-            if (process == null || segments.isEmpty())
-                throw new IOException(process == null ? "Instant replay is off" : "Replay buffer is still filling");
+            needFootage();
             // While we wait for the post-roll, the buffer must not drop the start of this clip.
             if (afterSeconds > 0) postRolls.add(afterSeconds);
         }
-        Path joined;
-        double total = 0;
+        List<Segment> pick;
         List<Double> markers = new ArrayList<>();
         java.util.Map<Double, String> labels = new java.util.HashMap<>();
+        Integer pin;
         try {
             if (afterSeconds > 0) {
                 try { Thread.sleep(afterSeconds * 1000L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
@@ -1451,67 +1690,111 @@ public final class CaptureEngine {
             // without a half-written frame at the end.
             awaitNextSegment();
             synchronized (this) {
-                if (segments.isEmpty()) throw new IOException("Replay buffer is empty");
-                List<Segment> pick = new ArrayList<>();
-                for (int i = segments.size() - 1; i >= 0 && total < seconds - 0.5; i--) {
-                    pick.add(0, segments.get(i));
-                    total += segments.get(i).length();
-                }
-                // Next to the buffer, not in it: a capture restart clears the buffer folder.
-                joined = Files.createTempFile(library.metaDir(), "replay", ".ts");
-                try (OutputStream out = Files.newOutputStream(joined)) {
-                    for (Segment s : pick) Files.copy(bufferDir.resolve(s.name), out);
-                } catch (IOException e) {
-                    Files.deleteIfExists(joined);
-                    throw e;
-                }
-                // The clip ends at lastSegmentWall (when the newest segment closed).
+                pick = newest(seconds - 0.5, System.currentTimeMillis());
+                if (pick.isEmpty()) throw new IOException("Replay buffer is empty");
                 for (long w : markerWalls) {
-                    double fromEnd = (lastSegmentWall - w) / 1000.0;
-                    if (fromEnd >= 0 && fromEnd <= total) {
-                        double at = Math.max(0, total - fromEnd);
-                        markers.add(at);
-                        if (markerNames.containsKey(w)) labels.put(at, markerNames.get(w));
-                    }
+                    double at = timeIn(pick, w);
+                    if (at < 0) continue;
+                    markers.add(at);
+                    if (markerNames.containsKey(w)) labels.put(at, markerNames.get(w));
                 }
+                pins.add(pin = pick.get(0).index);
             }
         } finally {
             if (afterSeconds > 0) synchronized (this) { postRolls.remove(Integer.valueOf(afterSeconds)); }
         }
         String g = game == null || game.isBlank() ? settings.defaultGame : game;
         Path dest = Library.unique(library.folder(Clip.Kind.REPLAY), Library.stampName(g, "mp4"));
+        // Next to the buffer, not in it: a capture restart clears the buffer folder.
+        List<Footage.Piece> pieces = new ArrayList<>();
         try {
-            remux(joined, dest);
+            try {
+                Run from = null;
+                OutputStream out = null;
+                try {
+                    for (Segment s : pick) {
+                        if (s.run != from) {
+                            if (out != null) out.close();
+                            from = s.run;
+                            Path joined = Files.createTempFile(library.metaDir(), "replay", ".ts");
+                            pieces.add(new Footage.Piece(joined, from.format));
+                            out = Files.newOutputStream(joined);
+                        }
+                        Files.copy(s.file, out);
+                    }
+                } finally {
+                    if (out != null) out.close();
+                }
+            } finally {
+                synchronized (this) { pins.remove(pin); }
+            }
+            try {
+                Footage.join(pieces, dest, MAX_ENCODE_SECONDS);
+            } catch (Footage.TooLong e) {
+                // A very long look-back across a change of quality: the part since the change.
+                System.err.println("[clips] " + e.getMessage() + "; saving the newest part");
+                Footage.Piece last = pieces.get(pieces.size() - 1);
+                double skipped = 0;
+                for (Footage.Piece p : pieces) if (p != last) skipped += Ffmpeg.probe(p.ts()).duration();
+                Footage.join(List.of(last), dest, 0);
+                List<Double> kept = new ArrayList<>();
+                java.util.Map<Double, String> named = new java.util.HashMap<>();
+                for (double m : markers) {
+                    if (m < skipped) continue;
+                    kept.add(m - skipped);
+                    if (labels.containsKey(m)) named.put(m - skipped, labels.get(m));
+                }
+                markers = kept;
+                labels = named;
+            }
         } finally {
-            Files.deleteIfExists(joined);
+            for (Footage.Piece p : pieces) Files.deleteIfExists(p.ts());
         }
         return library.addNew(dest, Clip.Kind.REPLAY, title, g, markers, labels, null);
     }
 
-    /** Waits (up to 2.5 s) until ffmpeg closes the segment it is currently writing. */
+    /** Footage in different formats is encoded into one clip up to this length; longer, that would take minutes. */
+    static final double MAX_ENCODE_SECONDS = 600;
+
+    /** Throws when there's nothing to save: capture is off, or has only just started. */
+    private void needFootage() throws IOException {
+        if (state == State.OFF) throw new IOException("Instant replay is off");
+        if (segments.isEmpty()) throw new IOException(state == State.ERROR && !message.isBlank() ? message : "Replay buffer is still filling");
+    }
+
+    /**
+     * Where the moment {@code wall} is in the footage {@code pick}, in seconds from its start, or -1 when it's from
+     * before. A moment lost to a capture restart is where the footage carries on; one just after the end is the end.
+     */
+    private static double timeIn(List<Segment> pick, long wall) {
+        double at = 0;
+        if (wall < pick.get(0).startWall()) return -1;
+        for (Segment s : pick) {
+            if (wall < s.endWall) return at + Math.max(0, (wall - s.startWall()) / 1000.0);
+            at += s.length;
+        }
+        return wall - pick.get(pick.size() - 1).endWall < 2000 ? at : -1;
+    }
+
     /**
      * Saves a still of the game as it is now: the last frame of the newest finished segment (at most about a second
      * behind the key press), at the capture's full size, as a PNG in {@code dir}. Returns the file.
      */
     public Path snapshot(Path dir, String name) throws IOException {
-        synchronized (this) {
-            if (process == null || segments.isEmpty())
-                throw new IOException(process == null ? "Instant replay is off" : "Replay buffer is still filling");
-        }
+        synchronized (this) { needFootage(); }
         awaitNextSegment();
         Segment last;
-        synchronized (this) {
-            if (segments.isEmpty()) throw new IOException("Replay buffer is still filling");
-            last = segments.get(segments.size() - 1);
-        }
-        Path seg = bufferDir.resolve(last.name);
         Path tmp = Files.createTempFile("evade-still", ".ts");
         try {
-            Files.write(tmp, readStable(seg));
+            synchronized (this) {
+                needFootage();
+                last = segments.get(segments.size() - 1);
+                Files.copy(last.file, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
             Files.createDirectories(dir);
             Path out = Library.unique(dir, Library.safe(name) + ".png");
             // Output seeking: every frame is decoded, only the one ~2 frames before the end is written.
-            double at = Math.max(0, last.length() - 2.0 / Math.max(1, live().fps));
+            double at = Math.max(0, last.length - 2.0 / Math.max(1, last.run.format.fps()));
             Ffmpeg.run(List.of("-i", tmp.toString(), "-ss", Library.fmt(at), "-frames:v", "1", "-update", "1", out.toString()));
             if (!Files.exists(out) || Files.size(out) == 0) throw new IOException("No picture came out of the replay buffer");
             return out;
@@ -1520,6 +1803,7 @@ public final class CaptureEngine {
         }
     }
 
+    /** Waits (up to 2.5 s) until ffmpeg closes the segment it is currently writing. */
     private void awaitNextSegment() throws IOException {
         int before;
         synchronized (this) {
@@ -1536,66 +1820,61 @@ public final class CaptureEngine {
         }
     }
 
-    /**
-     * Reads a segment ffmpeg is still writing, cut to whole 188-byte TS packets so the tail is never a torn
-     * packet.
-     */
-    private static byte[] readStable(Path p) throws IOException {
-        byte[] b = Files.readAllBytes(p);
-        int len = b.length - (b.length % 188);
-        return len == b.length ? b : java.util.Arrays.copyOf(b, len);
-    }
-
-    private void remux(Path ts, Path mp4) throws IOException {
-        List<String> a = new ArrayList<>(List.of("-fflags", "+genpts+discardcorrupt", "-i", ts.toString(), "-map", "0", "-c", "copy"));
-        a.addAll(mp4OutputArgs(mp4));
-        Ffmpeg.run(a);
-    }
-
-    /** Output options shared by every remux to MP4: HEVC tag, track names, faststart. */
-    private List<String> mp4OutputArgs(Path mp4) throws IOException {
-        Files.createDirectories(mp4.getParent());
-        List<String> a = new ArrayList<>();
-        if (Ffmpeg.isHevc(encoder)) a.addAll(List.of("-tag:v", "hvc1")); // plays in QuickTime / iOS / browsers
-        for (int i = 0; i < trackTitles.size(); i++) {
-            // MP4 keeps a track's name in handler_name ("title" is dropped); write both.
-            a.addAll(List.of("-metadata:s:a:" + i, "title=" + trackTitles.get(i), "-metadata:s:a:" + i, "handler_name=" + trackTitles.get(i)));
-        }
-        a.addAll(List.of("-avoid_negative_ts", "make_zero", "-movflags", "+faststart", mp4.toString()));
-        return a;
-    }
-
     // ------------------------------------------------------------------ recording
 
-    public synchronized void startRecording(String game) throws IOException {
-        if (recording) return;
-        if (process == null) start();
-        if (bufferDir != null && process != null) readSegmentList(); // know exactly which segment is being written
-        recordingGame = game == null || game.isBlank() ? settings.defaultGame : game;
-        Path dir = library.folder(Clip.Kind.RECORDING);
-        Files.createDirectories(dir);
-        recordingTs = Library.unique(dir, Library.stampName(recordingGame, "ts"));
-        parts.clear();
-        recordingPaused = false;
-        pausedTotalMs = 0;
-        startPartWriter();
-        recordingStartWall = partStartWall = System.currentTimeMillis();
-        recordingMarkers.clear();
-        recordingLabels.clear();
-        recording = true;
+    public void startRecording(String game) throws IOException {
+        synchronized (recordOps) {
+            boolean off;
+            synchronized (this) {
+                if (recording) return;
+                off = process == null;
+            }
+            if (off) start();
+            CaptureSource.Inputs own = ownEncoderInputs();
+            synchronized (this) {
+                readSegmentList(); // know exactly which segment is being written
+                recordingGame = game == null || game.isBlank() ? settings.defaultGame : game;
+                Path dir = library.folder(Clip.Kind.RECORDING);
+                Files.createDirectories(dir);
+                recordingTs = Library.unique(dir, Library.stampName(recordingGame, "ts"));
+                parts.clear();
+                recordingPaused = false;
+                pausedTotalMs = 0;
+                startPartWriter(own);
+                recordingStartWall = partStartWall = System.currentTimeMillis();
+                recordingMarkers.clear();
+                recordingLabels.clear();
+                recording = true;
+            }
+        }
         fire();
     }
 
+    /** What the recording's own encoder reads when recordings have their own bitrate, else null (made from the buffer). */
+    private CaptureSource.Inputs ownEncoderInputs() {
+        if (settings.recordBitrateMbps <= 0 || settings.recordBitrateMbps == settings.replayBitrateMbps) return null;
+        Settings l;
+        String enc;
+        CaptureSource.Window w;
+        synchronized (this) {
+            l = live();
+            enc = encoder;
+            w = window;
+        }
+        return CaptureSource.build(l, enc, w); // may look for sound devices, so not under the lock
+    }
+
     /**
-     * Starts writing {@code recordingTs}: with the recording's own encoder when it has its own bitrate, otherwise
-     * from the replay buffer, beginning with the segment being written right now.
+     * Starts writing {@code recordingTs}: with the recording's own encoder ({@code own}) when it has its own bitrate,
+     * otherwise from the replay buffer, beginning with the segment being written right now.
      */
-    private void startPartWriter() throws IOException {
+    private void startPartWriter(CaptureSource.Inputs own) throws IOException {
         recVerified = false;
-        if (settings.recordBitrateMbps > 0 && settings.recordBitrateMbps != settings.replayBitrateMbps) {
+        partRun = null;
+        partFormat = null;
+        if (own != null) {
             // Recordings have their own bitrate: a second encode writes the recording directly (crash-safe TS).
-            CaptureSource.Inputs in = CaptureSource.build(live(), encoder, window);
-            List<String> args = captureArgs(in, settings.recordBitrateMbps, false);
+            List<String> args = captureArgs(own, settings.recordBitrateMbps, false);
             args.addAll(List.of("-f", "mpegts", recordingTs.toString()));
             synchronized (recLog) { recLog.setLength(0); }
             recProcess = CaptureProcessGuard.start(Ffmpeg.interactiveBuilder(args));
@@ -1603,6 +1882,7 @@ public final class CaptureEngine {
             Ffmpeg.drain(recProcess.getErrorStream(), recLog);
             Ffmpeg.drain(recProcess.getInputStream(), recLog);
             recStartedWall = System.currentTimeMillis();
+            partFormat = new Footage.Format(encoder, own.outW(), own.outH(), live().fps, settings.quality, List.copyOf(own.audioTitles()));
         } else {
             Files.createFile(recordingTs);
         }
@@ -1627,75 +1907,92 @@ public final class CaptureEngine {
      * nothing up to the press is lost). Returns false when there's no recording or it's already paused.
      */
     public boolean pauseRecording() throws IOException {
-        Process own;
-        synchronized (this) {
-            if (!recording || recordingStopping || recordingPaused) return false;
-            recordingPaused = true; // the janitor stops adding segments right away
-            pausedSinceWall = System.currentTimeMillis();
-            own = recProcess;
-        }
-        boolean fromBuffer = own == null;
-        if (own != null) {
-            quit(own);
+        synchronized (recordOps) {
+            Process own;
             synchronized (this) {
-                deletePid(RECORD_PID);
-                if (recProcess == own) recProcess = null;
-                if (!recVerified && size(recordingTs) == 0) {
-                    // its encoder never wrote anything: this stretch comes from the buffer instead
-                    fromBuffer = true;
-                    recordNextIndex = recordStartIndex;
-                }
+                if (!recording || recordingPaused) return false;
+                recordingPaused = true; // the janitor stops adding segments right away
+                pausedSinceWall = System.currentTimeMillis();
+                own = recProcess;
             }
-        }
-        if (fromBuffer) awaitNextSegment(); // the press lands inside a finished segment
-        synchronized (this) {
-            if (!recording) return false;
-            if (fromBuffer && process != null) {
-                readSegmentList();
-                boolean alive = process.isAlive();
-                appendToRecording(!alive);
+            boolean fromBuffer = own == null || endOwnEncoder(own);
+            if (fromBuffer) awaitNextSegment(); // the press lands inside a finished segment
+            synchronized (this) {
+                if (fromBuffer) appendToRecording();
+                newPart(); // stays empty (and is dropped) if the recording is stopped while paused
             }
-            parts.add(new Part(recordingTs, partStartWall));
-            recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
-            Files.createFile(recordingTs); // stays empty (and is dropped) if the recording is stopped while paused
         }
         fire();
         return true;
+    }
+
+    /** Lets the recording's own encoder finish its file. True when it never wrote any: the buffer has it all. */
+    private boolean endOwnEncoder(Process own) {
+        quit(own);
+        synchronized (this) {
+            deletePid(RECORD_PID);
+            if (recProcess != own) return recProcess == null; // it had stopped by itself and the buffer took over
+            recProcess = null;
+            if (recVerified || size(recordingTs) > 0) return false;
+            recordNextIndex = recordStartIndex;
+            partRun = null;
+            partFormat = null;
+            return true;
+        }
+    }
+
+    /** Closes the part being written and begins the next one in a new file. */
+    private void newPart() throws IOException {
+        parts.add(new Part(recordingTs, partStartWall, partFormat));
+        recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+        Files.createFile(recordingTs);
+        partRun = null;
+        partFormat = null;
     }
 
     /** Resumes a paused recording in a new part; the parts are joined into one clip when it stops. */
-    public synchronized boolean resumeRecording() throws IOException {
-        if (!recording || recordingStopping || !recordingPaused) return false;
-        if (process != null) readSegmentList();
-        Files.deleteIfExists(recordingTs);
-        long now = System.currentTimeMillis();
-        startPartWriter();
-        partStartWall = now;
-        pausedTotalMs += now - pausedSinceWall;
-        recordingPaused = false;
+    public boolean resumeRecording() throws IOException {
+        synchronized (recordOps) {
+            if (!isRecordingPaused()) return false;
+            CaptureSource.Inputs own = ownEncoderInputs();
+            synchronized (this) {
+                readSegmentList();
+                Files.deleteIfExists(recordingTs);
+                long now = System.currentTimeMillis();
+                startPartWriter(own);
+                partStartWall = now;
+                pausedTotalMs += now - pausedSinceWall;
+                recordingPaused = false;
+            }
+        }
         fire();
         return true;
     }
 
-    /** Appends finished segments (and with {@code finish}, the one in progress) to the recording file. */
-    private void appendToRecording(boolean finish) throws IOException {
-        try (OutputStream out = Files.newOutputStream(recordingTs, StandardOpenOption.APPEND)) {
+    /** Appends finished segments to the recording; footage from another capture run goes into a part of its own. */
+    private void appendToRecording() throws IOException {
+        OutputStream out = null;
+        try {
             for (Segment s : segments) {
                 if (s.index < recordNextIndex) continue;
-                Path f = bufferDir.resolve(s.name);
-                if (Files.exists(f)) Files.copy(f, out);
+                if (s.run != partRun) {
+                    if (out != null) { out.close(); out = null; }
+                    if (partRun != null) newPart();
+                    partRun = s.run;
+                    partFormat = s.run.format;
+                    partStartWall = s.startWall();
+                }
+                if (out == null) out = Files.newOutputStream(recordingTs, StandardOpenOption.APPEND);
+                if (Files.exists(s.file)) Files.copy(s.file, out);
                 recordNextIndex = s.index + 1;
             }
-            if (finish) {
-                Path cur = bufferDir.resolve(String.format("seg%06d.ts", recordNextIndex));
-                if (Files.exists(cur)) out.write(readStable(cur));
-                recordNextIndex++;
-            }
+        } finally {
+            if (out != null) out.close();
         }
     }
 
     /** A recording file to finish, with its markers relative to its own start. */
-    private record Finished(Path ts, List<Double> markers, java.util.Map<Double, String> labels) {}
+    private record Finished(Path ts, Footage.Format format, List<Double> markers, java.util.Map<Double, String> labels) {}
 
     /**
      * Finishes the recording, converts it to MP4 and adds it to the library. If its own encoder stopped partway
@@ -1703,49 +2000,36 @@ public final class CaptureEngine {
      * that fail, each part is saved and the newest is returned.
      */
     public Clip stopRecording() throws IOException {
-        Process own;
-        synchronized (this) {
-            if (!recording || recordingStopping) return null;
-            recordingStopping = true;
-            own = recProcess;
-        }
         List<Finished> files;
         String game;
-        try {
+        synchronized (recordOps) {
+            Process own;
             boolean paused;
-            synchronized (this) { paused = recordingPaused; }
-            boolean fromBuffer = own == null && !paused;
-            if (own != null) {
-                // recProcess stays set until the end, so nothing copies buffer segments into its file meanwhile.
-                quit(own);
-                synchronized (this) {
-                    deletePid(RECORD_PID);
-                    // Stopped before its encoder wrote anything: the buffer still has every segment since the start.
-                    if (!recVerified && size(recordingTs) == 0) {
-                        fromBuffer = true;
-                        if (recProcess == own) recProcess = null;
-                        recordNextIndex = recordStartIndex;
-                    }
-                }
-            }
-            if (fromBuffer) awaitNextSegment();
             synchronized (this) {
-                if (own != null && recProcess == own) recProcess = null;
-                if (fromBuffer) {
-                    boolean alive = process != null && process.isAlive();
-                    if (process != null) readSegmentList();
-                    // If capture is still running, everything up to now is in finished segments; if it already
-                    // stopped, ffmpeg closed the last file cleanly and it can be taken whole.
-                    appendToRecording(!alive);
-                }
-                files = finishedFiles();
-                game = recordingGame;
-                recording = false;
-                recordingPaused = false;
-                parts.clear();
+                if (!recording) return null;
+                recordingStopping = true;
+                own = recProcess;
+                paused = recordingPaused;
             }
-        } finally {
-            synchronized (this) { recordingStopping = false; }
+            try {
+                boolean fromBuffer = own == null ? !paused : endOwnEncoder(own);
+                if (fromBuffer) awaitNextSegment();
+                synchronized (this) {
+                    // If capture is still running, everything up to now is in finished segments; if it has just
+                    // ended, settle() takes in the piece it was writing.
+                    if (fromBuffer) {
+                        if (process == null || !process.isAlive()) settle();
+                        appendToRecording();
+                    }
+                    files = finishedFiles();
+                    game = recordingGame;
+                    recording = false;
+                    recordingPaused = false;
+                    parts.clear();
+                }
+            } finally {
+                synchronized (this) { recordingStopping = false; }
+            }
         }
         fire();
         applyPendingRestart();
@@ -1770,7 +2054,7 @@ public final class CaptureEngine {
         Clip last = null;
         IOException error = null;
         for (Finished f : files) {
-            try { last = finishRecording(f.ts(), f.markers(), f.labels(), game); }
+            try { last = finishRecording(f, game); }
             catch (IOException e) { error = e; System.err.println("[clips] saving " + f.ts().getFileName() + ": " + e.getMessage()); }
         }
         if (last == null && error != null) throw error;
@@ -1781,7 +2065,7 @@ public final class CaptureEngine {
     private List<Finished> finishedFiles() {
         List<Finished> out = new ArrayList<>();
         List<Part> all = new ArrayList<>(parts);
-        all.add(new Part(recordingTs, partStartWall));
+        all.add(new Part(recordingTs, partStartWall, partFormat));
         for (int i = 0; i < all.size(); i++) {
             Part p = all.get(i);
             long until = i + 1 < all.size() ? all.get(i + 1).startWall() : Long.MAX_VALUE;
@@ -1794,77 +2078,63 @@ public final class CaptureEngine {
                 m.add(at);
                 if (recordingLabels.containsKey(t)) l.put(at, recordingLabels.get(t));
             }
-            out.add(new Finished(p.ts(), m, l));
+            out.add(new Finished(p.ts(), p.format() != null ? p.format() : new Footage.Format(encoder, outW, outH, live().fps, settings.quality, trackTitles), m, l));
         }
         return out;
     }
 
-    /**
-     * Joins the parts of a recording whose own encoder stopped partway into one MP4. ffmpeg's concat demuxer
-     * lines up each part after the one before, so the timeline runs straight through.
-     */
+    /** Joins the parts of a recording (before and after a pause, a capture restart or a stopped encoder) into one MP4. */
     private Clip joinRecording(List<Finished> files, String game) throws IOException {
         Path first = files.get(0).ts();
         Path mp4 = Library.unique(first.getParent(), first.getFileName().toString().replaceAll("\\.ts$", ".mp4"));
+        double[] lengths = Footage.join(files.stream().map(f -> new Footage.Piece(f.ts(), f.format())).toList(), mp4, MAX_ENCODE_SECONDS);
         List<Double> markers = new ArrayList<>();
         java.util.Map<Double, String> labels = new java.util.HashMap<>();
-        StringBuilder list = new StringBuilder("ffconcat version 1.0\n");
         double offset = 0;
-        for (Finished f : files) {
-            double length = Ffmpeg.probe(f.ts()).duration();
-            list.append("file '").append(f.ts().toAbsolutePath().toString().replace("'", "'\\''")).append("'\n");
+        for (int i = 0; i < lengths.length; i++) {
+            Finished f = files.get(i);
             for (double m : f.markers()) {
-                double at = offset + Math.min(m, length);
+                double at = offset + Math.min(m, lengths[i]);
                 markers.add(at);
                 String label = f.labels().get(m);
                 if (label != null) labels.put(at, label);
             }
-            offset += length;
-        }
-        Path script = Files.createTempFile(library.metaDir(), "parts", ".ffconcat");
-        try {
-            Files.writeString(script, list.toString());
-            List<String> a = new ArrayList<>(List.of("-f", "concat", "-safe", "0", "-fflags", "+genpts+discardcorrupt",
-                    "-i", script.toString(), "-map", "0", "-c", "copy"));
-            a.addAll(mp4OutputArgs(mp4));
-            Ffmpeg.run(a);
-        } catch (IOException e) {
-            Files.deleteIfExists(mp4);
-            throw e;
-        } finally {
-            Files.deleteIfExists(script);
+            offset += lengths[i];
         }
         for (Finished f : files) Files.deleteIfExists(f.ts());
         return library.addNew(mp4, Clip.Kind.RECORDING, null, game, markers, labels, null);
     }
 
-    private Clip finishRecording(Path ts, List<Double> markers, java.util.Map<Double, String> labels, String game) throws IOException {
+    private Clip finishRecording(Finished f, String game) throws IOException {
+        Path ts = f.ts();
         Path mp4 = Library.unique(ts.getParent(), ts.getFileName().toString().replaceAll("\\.ts$", ".mp4"));
         try {
-            remux(ts, mp4);
-            Files.deleteIfExists(ts);
+            Footage.join(List.of(new Footage.Piece(ts, f.format())), mp4, 0);
         } catch (IOException e) {
             // Keep the .ts; it's still playable and the library will pick it up.
             Files.deleteIfExists(mp4);
-            return library.addNew(ts, Clip.Kind.RECORDING, null, game, markers, labels, null);
+            return library.addNew(ts, Clip.Kind.RECORDING, null, game, f.markers(), f.labels(), null);
         }
-        return library.addNew(mp4, Clip.Kind.RECORDING, null, game, markers, labels, null);
+        Files.deleteIfExists(ts);
+        return library.addNew(mp4, Clip.Kind.RECORDING, null, game, f.markers(), f.labels(), null);
     }
 
     /**
-     * Joins the finished segments newer than {@code afterIndex} into {@code out} (for live analysis). Returns the
-     * newest segment index included, or {@code afterIndex} when there's nothing new.
+     * Joins the finished segments newer than {@code afterIndex} into {@code out} (for live analysis): at most the
+     * last minute, and only from one capture run at a time (the next call gets the rest). Returns the newest segment
+     * index included, or {@code afterIndex} when there's nothing new.
      */
     public synchronized int copyNewSegments(int afterIndex, Path out) throws IOException {
         if (process == null) return afterIndex;
         readSegmentList();
         int last = afterIndex;
+        Run from = null;
         try (OutputStream o = Files.newOutputStream(out)) {
-            for (Segment s : segments) {
-                if (s.index <= afterIndex) continue;
-                Path f = bufferDir.resolve(s.name);
-                if (!Files.exists(f)) continue;
-                Files.copy(f, o);
+            for (Segment s : segments.subList(Math.max(0, segments.size() - 60), segments.size())) {
+                if (s.index <= afterIndex || !Files.exists(s.file)) continue;
+                if (from != null && s.run != from) break;
+                from = s.run;
+                Files.copy(s.file, o);
                 last = s.index;
             }
         }
@@ -1887,5 +2157,5 @@ public final class CaptureEngine {
         }
     }
 
-    public synchronized String lastLog() { return Ffmpeg.tail(log.toString()); }
+    public synchronized String lastLog() { return Ffmpeg.tail(logText()); }
 }

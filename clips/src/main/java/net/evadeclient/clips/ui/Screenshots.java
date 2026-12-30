@@ -179,6 +179,11 @@ public final class Screenshots {
         SwingUtilities.invokeAndWait(() -> { c.edit = e; app.library.save(); win.editor.reload(); win.editor.showTab("Frame"); win.editor.seek(d * 0.2); });
         Thread.sleep(2000);
         shot(win, out.resolve("editor-frame.png"));
+        // blurred background: the preview is the finished vertical frame, with captions where they'll be
+        e.fitMode = "blur";
+        SwingUtilities.invokeAndWait(() -> { c.edit = e; app.library.save(); win.editor.reload(); win.editor.showTab("Frame"); win.editor.seek(d * 0.34 + 4 * 0.3 + 0.08); });
+        Thread.sleep(2000);
+        shot(win, out.resolve("editor-blur.png"));
         SwingUtilities.invokeAndWait(() -> win.editor.showTab("Export"));
         Thread.sleep(800);
         shot(win, out.resolve("editor-export.png"));

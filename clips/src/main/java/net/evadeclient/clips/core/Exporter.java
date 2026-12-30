@@ -126,7 +126,16 @@ public final class Exporter {
     private static final double PREROLL = 1;
     /** Pieces further apart than this (seconds) are read through separate, fast-seeked inputs. */
     private static final double SEEK_GAP = 15;
-    private static final String LOUDNORM = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000";
+
+    /**
+     * Evens out the loudness of {@code sec} seconds of sound. Under 3 seconds ffmpeg's loudnorm just turns everything up
+     * to the target, which made a loud hiss out of near silence and not-a-number samples (a failed export) out of real
+     * silence, so short sound is padded for it. Its last samples carry late timestamps: they are counted again.
+     */
+    static String loudness(double sec) {
+        return ",apad=whole_dur=3.2,loudnorm=I=-14:TP=-1.5:LRA=11,asetpts=N/SR/TB,aresample=48000,"
+                + "aeval=exprs='if(isnan(val(ch))+isinf(val(ch)),0,val(ch))':c=same,atrim=duration=" + String.format(Locale.ROOT, "%.5f", sec);
+    }
 
     // ------------------------------------------------------------------ output files
 
@@ -486,8 +495,9 @@ public final class Exporter {
         int n = pieces.size();
         List<Source> sources = sources(pieces);
         Source[] srcOf = new Source[n];
+        int[] srcNo = new int[n];
         for (Source s : sources) {
-            for (int i : s.pieces) srcOf[i] = s;
+            for (int i : s.pieces) { srcOf[i] = s; srcNo[i] = sources.indexOf(s); }
             if (s.seek > 0) a.addAll(List.of("-ss", Library.fmt(s.seek)));
             if (clip.duration > 0 && s.hi < clip.duration - 1) a.addAll(List.of("-t", Library.fmt(s.hi - s.seek + 1)));
             a.addAll(List.of("-i", src.toString()));
@@ -606,60 +616,58 @@ public final class Exporter {
         StringBuilder fc = new StringBuilder();
         // Every input's pieces: video split, audio (the single track, or game + mic (+ voice chat) mixed at the
         // chosen levels) split the same way.
-        String[] vSrc = new String[n], aSrc = new String[n];
+        List<Run> runs = runs(pieces, srcNo, workFps, w * (double) h * 1.5);
+        int rn = runs.size();
+        int[] firstOf = new int[rn]; // each run's first piece
+        for (int i = 1; i < rn; i++) firstOf[i] = firstOf[i - 1] + runs.get(i - 1).pieces().size();
+        String[] vSrc = new String[rn], aSrc = new String[n];
         for (int k = 0; k < sources.size(); k++) {
             List<Integer> idx = sources.get(k).pieces;
             int cnt = idx.size();
-            if (cnt == 1) vSrc[idx.get(0)] = "[" + k + ":v]";
+            List<Integer> mine = new ArrayList<>();
+            for (int i = 0; i < rn; i++) if (srcNo[firstOf[i]] == k) mine.add(i);
+            if (mine.size() == 1) vSrc[mine.get(0)] = "[" + k + ":v]";
             else {
-                fc.append("[").append(k).append(":v]split=").append(cnt);
-                for (int j = 0; j < cnt; j++) { String l = "[vs" + k + "_" + j + "]"; fc.append(l); vSrc[idx.get(j)] = l; }
+                fc.append("[").append(k).append(":v]split=").append(mine.size());
+                for (int j = 0; j < mine.size(); j++) { String l = "[vs" + k + "_" + j + "]"; fc.append(l); vSrc[mine.get(j)] = l; }
                 fc.append(";");
             }
             if (!audio) continue;
-            if (clip.audioTracks >= 2) {
-                fc.append(trackMix(clip, e, k, "m" + k));
-                if (cnt > 1) fc.append(",asplit=").append(cnt);
-            } else if (cnt > 1) {
-                fc.append("[").append(k).append(":a:0]asplit=").append(cnt);
-            } else {
-                aSrc[idx.get(0)] = "[" + k + ":a:0]";
-                continue;
-            }
+            fc.append(clip.audioTracks >= 2 ? trackMix(clip, e, k, "m" + k) + "," : "[" + k + ":a:0]")
+                    .append(thenSilence(sources.get(k).hi - sources.get(k).seek, "s" + k)).append(",asplit=").append(cnt);
             for (int j = 0; j < cnt; j++) { String l = "[as" + k + "_" + j + "]"; fc.append(l); aSrc[idx.get(j)] = l; }
             fc.append(";");
         }
-        for (int i = 0; i < n; i++) {
-            EditSpec.Piece s = pieces.get(i);
-            double t0 = s.start() - srcOf[i].seek, t1 = s.end() - srcOf[i].seek;
-            fc.append(vSrc[i]).append("trim=start=").append(Library.fmt(t0)).append(":end=").append(Library.fmt(t1))
-                    .append(",setpts=(PTS-STARTPTS)/").append(Library.fmt(s.speed()));
+        List<String> heard = new ArrayList<>();
+        for (int i = 0; i < rn; i++) {
+            Run run = runs.get(i);
+            double seek = srcOf[firstOf[i]].seek;
+            fc.append(vSrc[i]).append("trim=start=").append(Library.fmt(run.lo() - seek)).append(":end=").append(Library.fmt(run.hi() - seek))
+                    .append(",setpts='(").append(run.outputTime("T-STARTT")).append(")/TB'");
             // Slow parts get in-between frames, so slow motion stays smooth instead of stuttering.
-            if (s.speed() < 0.97 && !gif) {
+            if (run.slow() && !gif) {
                 if ("flow".equals(e.smoothing)) fc.append(",minterpolate=fps=").append(workFps).append(":mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1");
                 else if ("blend".equals(e.smoothing)) fc.append(",framerate=fps=").append(workFps);
             }
-            fc.append(",fps=").append(workFps).append(pieceTail(s, w, h, workFps)).append(",setsar=1[v").append(i).append("];");
-            if (audio) {
-                fc.append(aSrc[i]).append("atrim=start=").append(Library.fmt(t0)).append(":end=").append(Library.fmt(t1))
-                        .append(",asetpts=PTS-STARTPTS").append(atempo(s.speed())).append(audioTail(s)).append("[a").append(i).append("];");
-            }
+            fc.append(",fps=").append(workFps).append(runTail(run, w, h, workFps)).append(",setsar=1[v").append(i).append("];");
+            if (audio) fc.append(runAudio(run, List.of(aSrc).subList(firstOf[i], firstOf[i] + run.pieces().size()), seek, 1, workFps, "ap" + i, heard));
         }
-        for (int i = 0; i < n; i++) fc.append("[v").append(i).append("]").append(audio ? "[a" + i + "]" : "");
-        fc.append("concat=n=").append(n).append(":v=1:a=").append(audio ? 1 : 0).append("[vc]").append(audio ? "[ac]" : "").append(";");
+        for (int i = 0; i < rn; i++) fc.append("[v").append(i).append("]");
+        fc.append("concat=n=").append(rn).append(":v=1:a=0[vc];");
+        if (audio) fc.append(String.join("", heard)).append("concat=n=").append(heard.size()).append(":v=0:a=1[ac];");
 
         // A webcam file is cut exactly like the gameplay (the same pieces, shifted by its offset).
         if (camInput >= 0) {
-            String[] cSrc = new String[n];
-            if (n == 1) cSrc[0] = "[" + camInput + ":v]";
+            String[] cSrc = new String[rn];
+            if (rn == 1) cSrc[0] = "[" + camInput + ":v]";
             else {
-                fc.append("[").append(camInput).append(":v]split=").append(n);
-                for (int i = 0; i < n; i++) { cSrc[i] = "[cs" + i + "]"; fc.append(cSrc[i]); }
+                fc.append("[").append(camInput).append(":v]split=").append(rn);
+                for (int i = 0; i < rn; i++) { cSrc[i] = "[cs" + i + "]"; fc.append(cSrc[i]); }
                 fc.append(";");
             }
-            for (int i = 0; i < n; i++) {
-                EditSpec.Piece s = pieces.get(i);
-                double len = s.end() - s.start(), cs = s.start() + e.camOffset, ce = s.end() + e.camOffset;
+            for (int i = 0; i < rn; i++) {
+                Run run = runs.get(i);
+                double len = run.hi() - run.lo(), cs = run.lo() + e.camOffset, ce = run.hi() + e.camOffset;
                 double a0 = Math.max(0, cs), b0 = Math.min(camDur, ce);
                 if (b0 - a0 < 0.04) {
                     // Nothing of the webcam at this moment: hold its nearest frame.
@@ -674,11 +682,11 @@ public final class Exporter {
                     if (pre > 0.001 && post > 0.001) fc.append(":");
                     if (post > 0.001) fc.append("stop_mode=clone:stop_duration=").append(Library.fmt(post));
                 }
-                fc.append(",setpts=PTS/").append(Library.fmt(s.speed())).append(",fps=").append(workFps).append(pieceTail(s, 640, 480, workFps))
+                fc.append(",setpts='(").append(run.outputTime("T")).append(")/TB',fps=").append(workFps).append(runTail(run, 640, 480, workFps))
                         .append(",setsar=1[cp").append(i).append("];");
             }
-            for (int i = 0; i < n; i++) fc.append("[cp").append(i).append("]");
-            fc.append("concat=n=").append(n).append(":v=1:a=0,tpad=stop_mode=clone:stop=-1[camc];");
+            for (int i = 0; i < rn; i++) fc.append("[cp").append(i).append("]");
+            fc.append("concat=n=").append(rn).append(":v=1:a=0,tpad=stop_mode=clone:stop=-1[camc];");
         }
 
         // Zoom keyframes and zoom punches glide over the source frame (in a split layout, the gameplay only).
@@ -708,8 +716,8 @@ public final class Exporter {
             if (!zoomExpr.isEmpty()) fc.append(zoomExpr).append(",");
             fc.append(zoomCrop.isEmpty() ? "null" : zoomCrop).append(",split[fg0][bg0];")
                     .append("[bg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=increase,crop=")
-                    .append(ow).append(":").append(oh).append(",boxblur=20:2,eq=brightness=-0.08[bg];")
-                    .append("[fg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=decrease[fg];")
+                    .append(ow).append(":").append(oh).append(",boxblur=20:2,lutyuv=y=minval+(val-minval)*0.85[bg];")
+                    .append("[fg0]scale=").append(ow).append(":").append(oh).append(":force_original_aspect_ratio=decrease:flags=lanczos[fg];")
                     .append("[bg][fg]overlay=(W-w)/2:(H-h)/2");
         } else {
             Region r = region(w, h, e);
@@ -718,7 +726,8 @@ public final class Exporter {
             if (r.w != w || r.h != h) fc.append("crop=").append(r.w).append(":").append(r.h).append(":").append(r.x).append(":").append(r.y).append(",");
             fc.append("scale=").append(ow).append(":").append(oh).append(":flags=lanczos");
         }
-        if (fps > 0) fc.append(",fps=").append(fps);
+        // Everything is at workFps by now, so there's no fps filter here. One would never finish after a zoom: zoompan
+        // reports a far too late end, and fps repeats the last frame until then, filling the memory.
         fc.append(",setsar=1");
         if (e.fadeIn > 0) fc.append(",fade=t=in:st=0:d=").append(Library.fmt(e.fadeIn));
         if (e.fadeOut > 0) fc.append(",fade=t=out:st=").append(Library.fmt(Math.max(0, dur - e.fadeOut))).append(":d=").append(Library.fmt(e.fadeOut));
@@ -834,7 +843,7 @@ public final class Exporter {
             } else {
                 fc.append(";anullsrc=r=48000:cl=stereo,atrim=duration=").append(Library.fmt(dur)).append(",aformat=sample_fmts=fltp:channel_layouts=stereo");
             }
-            String tail = o.normalize && p != Preset.QUICK_TRIM ? LOUDNORM : "";
+            String tail = o.normalize && p != Preset.QUICK_TRIM ? loudness(dur) : "";
             List<String> extra = new ArrayList<>();
             if (musicInput >= 0) {
                 // Duck the music under the clip's own sound: the game and your mic push it down while they're loud.
@@ -887,26 +896,101 @@ public final class Exporter {
     }
 
     /**
-     * After a piece's frames are at the output rate: played backwards for a rewind (long high-resolution pieces
-     * are turned around at half size, because every frame is held in memory until the piece ends), then its
-     * freeze frame.
+     * Pieces that play straight on from each other (a speed ramp's steps, or parts split without a cut), handled as
+     * one stretch of video. Cut up, every step was rounded to whole frames, so a ramp came out longer or shorter than
+     * planned and everything after it (hitmarkers, captions) was off. {@code frames} is exact: rounding never adds up.
      */
-    private static String pieceTail(EditSpec.Piece s, int w, int h, int fps) {
-        StringBuilder sb = new StringBuilder();
-        if (s.reverse()) {
-            double bytes = s.playLength() * fps * w * (double) h * 1.5;
-            if (bytes <= 900e6) sb.append(",reverse");
-            else sb.append(",scale=").append(even(w / 2.0)).append(":").append(even(h / 2.0)).append(",reverse,scale=").append(w).append(":").append(h);
+    record Run(List<EditSpec.Piece> pieces, int frames) {
+        boolean reverse() { return pieces.get(0).reverse(); }
+        double lo() { return reverse() ? pieces.get(pieces.size() - 1).start() : pieces.get(0).start(); }
+        double hi() { return reverse() ? pieces.get(0).end() : pieces.get(pieces.size() - 1).end(); }
+        double playLength() { return pieces.stream().mapToDouble(EditSpec.Piece::playLength).sum(); }
+        boolean slow() { return Exporter.slow(pieces.get(0)); }
+
+        /** Output seconds at {@code t}, an ffmpeg expression for source seconds since {@link #lo()}. */
+        String outputTime(String t) {
+            if (pieces.size() == 1) return "(" + t + ")/" + Library.fmt(pieces.get(0).speed());
+            StringBuilder sb = new StringBuilder();
+            for (EditSpec.Piece p : pieces) {
+                if (sb.length() > 0) sb.append("+");
+                sb.append(String.format(Locale.ROOT, "clip(%s-%.5f,0,%.5f)/%.5f", t, p.start() - lo(), p.end() - p.start(), p.speed()));
+            }
+            return sb.toString();
         }
-        if (s.hold() > 0) sb.append(",tpad=stop_mode=clone:stop_duration=").append(Library.fmt(s.hold()));
-        return sb.toString();
     }
 
-    /** The audio side of {@link #pieceTail}: backwards for a rewind, then silence under the freeze frame. */
-    private static String audioTail(EditSpec.Piece s) {
+    /** Slow enough to get in-between frames. That's heavy work, so a ramp's slow and fast parts are separate runs. */
+    private static boolean slow(EditSpec.Piece p) { return p.speed() < 0.97; }
+
+    /** {@code bytes}: a frame's size, for how much of a rewind can be held in memory at once. {@code src}: which input each piece is read from. */
+    static List<Run> runs(List<EditSpec.Piece> pieces, int[] src, int fps, double bytes) {
+        List<Run> out = new ArrayList<>();
+        double at = 0;
+        for (int i = 0; i < pieces.size(); ) {
+            EditSpec.Piece first = pieces.get(i);
+            double start = at, held = first.playLength();
+            at += first.outputLength();
+            int j = i + 1;
+            for (; j < pieces.size(); j++) {
+                EditSpec.Piece a = pieces.get(j - 1), b = pieces.get(j);
+                if (a.hold() > 0 || a.reverse() != b.reverse() || src[j] != src[i] || slow(a) != slow(b)) break;
+                if (Math.abs(a.reverse() ? a.start() - b.end() : a.end() - b.start()) > 1e-6) break;
+                held += b.playLength();
+                if (b.reverse() && held * fps * bytes > MAX_HELD) break;
+                at += b.outputLength();
+            }
+            int frames = (int) (Math.round(at * fps) - Math.round(start * fps));
+            out.add(new Run(List.copyOf(pieces.subList(i, j)), Math.max(1, frames)));
+            i = j;
+        }
+        return out;
+    }
+
+    /** Bytes of frames a rewind may hold in memory. */
+    private static final double MAX_HELD = 900e6;
+
+    /**
+     * After a run's frames are at the output rate: played backwards for a rewind (long high-resolution ones are
+     * turned around at half size, because every frame is held in memory until the run ends), then its last frame
+     * held for a freeze frame or a source that ends early, to exactly the planned number of frames.
+     */
+    private static String runTail(Run r, int w, int h, int fps) {
         StringBuilder sb = new StringBuilder();
-        if (s.reverse()) sb.append(",areverse");
-        if (s.hold() > 0) sb.append(",apad=pad_dur=").append(Library.fmt(s.hold()));
+        if (r.reverse()) {
+            if (r.playLength() * fps * w * (double) h * 1.5 <= MAX_HELD) sb.append(",reverse");
+            else sb.append(",scale=").append(even(w / 2.0)).append(":").append(even(h / 2.0)).append(",reverse,scale=").append(w).append(":").append(h);
+        }
+        return sb.append(",tpad=stop_mode=clone:stop=-1,trim=end_frame=").append(r.frames()).toString();
+    }
+
+    /**
+     * Follows a source's sound with {@code sec} of silence, for sound that ends before the picture. A joined-on source
+     * and not apad, because apad fails the export when it gets no samples at all (a piece read from beyond the end).
+     */
+    private static String thenSilence(double sec, String name) {
+        return "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[" + name + "h];anullsrc=r=48000:cl=stereo,atrim=duration="
+                + Library.fmt(sec + 1) + ",aformat=sample_fmts=fltp[" + name + "q];[" + name + "h][" + name + "q]concat=n=2:v=0:a=1";
+    }
+
+    /**
+     * A run's sound: a chain per piece, from {@code in} to new labels added to {@code out}, together as long as its
+     * picture. Sound and picture are joined separately: joined together, some exports waited on each other forever.
+     */
+    private static String runAudio(Run r, List<String> in, double seek, double volume, int fps, String name, List<String> out) {
+        StringBuilder sb = new StringBuilder();
+        int n = r.pieces().size();
+        double hold = r.pieces().get(n - 1).hold(), fit = r.frames() / (double) fps / (r.playLength() + hold);
+        for (int i = 0; i < n; i++) {
+            EditSpec.Piece p = r.pieces().get(i);
+            String label = "[" + name + "_" + i + "]";
+            sb.append(in.get(i)).append("atrim=start=").append(Library.fmt(p.start() - seek)).append(":end=").append(Library.fmt(p.end() - seek))
+                    .append(",asetpts=PTS-STARTPTS").append(p.reverse() ? ",areverse" : "")
+                    // atempo never finishes with less than one of its windows (about 50 ms) to work on: give it more
+                    .append(p.speed() == 1 ? "" : ",apad=pad_dur=0.2" + atempo(p.speed()))
+                    .append(volume == 1 ? "" : ",volume=" + Library.fmt(volume)).append(",aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo")
+                    .append(",apad,atrim=duration=").append(String.format(Locale.ROOT, "%.5f", (p.playLength() + (i == n - 1 ? hold : 0)) * fit)).append(label).append(";");
+            out.add(label);
+        }
         return sb.toString();
     }
 
@@ -1255,10 +1339,16 @@ public final class Exporter {
             double[] lens = new double[clips.size()];
             for (int ci = 0; ci < clips.size(); ci++) {
                 Clip c = clips.get(ci);
-                a.addAll(List.of("-i", c.path(root).toString()));
                 EditSpec e = (c.edit != null ? c.edit : EditSpec.whole(c.duration)).fill();
                 boolean audio = c.hasAudio && !e.mute;
                 List<EditSpec.Piece> segs = e.pieces();
+                // Only the stretch the clip's edit uses is read: ten seconds out of an hour's recording used to
+                // mean decoding the whole hour.
+                double lo = segs.stream().mapToDouble(EditSpec.Piece::start).min().orElse(0), hi = segs.stream().mapToDouble(EditSpec.Piece::end).max().orElse(0);
+                double seek = lo > PREROLL + 1 ? lo - PREROLL : 0;
+                if (seek > 0) a.addAll(List.of("-ss", Library.fmt(seek)));
+                if (c.duration > 0 && hi < c.duration - 1) a.addAll(List.of("-t", Library.fmt(hi - seek + 1)));
+                a.addAll(List.of("-i", c.path(root).toString()));
                 int segN = segs.size();
                 double clipLen = e.outputDuration();
                 lens[ci] = clipLen;
@@ -1266,39 +1356,37 @@ public final class Exporter {
                 // split once per piece. Never more split outputs than pieces: a spare one ends up as a stray track.
                 String[] aSrc = new String[segN];
                 if (audio) {
-                    if (c.audioTracks >= 2) {
-                        fc.append(trackMix(c, e, ci, "m" + ci));
-                        if (segN > 1) fc.append(",asplit=").append(segN);
-                    } else if (segN > 1) fc.append("[").append(ci).append(":a:0]asplit=").append(segN);
-                    if (c.audioTracks >= 2 || segN > 1) {
-                        for (int k = 0; k < segN; k++) { aSrc[k] = "[am" + ci + "_" + k + "]"; fc.append(aSrc[k]); }
-                        fc.append(";");
-                    } else aSrc[0] = "[" + ci + ":a:0]";
+                    fc.append(c.audioTracks >= 2 ? trackMix(c, e, ci, "m" + ci) + "," : "[" + ci + ":a:0]")
+                            .append(thenSilence(hi - seek, "s" + ci)).append(",asplit=").append(segN);
+                    for (int k = 0; k < segN; k++) { aSrc[k] = "[am" + ci + "_" + k + "]"; fc.append(aSrc[k]); }
+                    fc.append(";");
                 }
-                String[] vSrc = new String[segN];
-                if (segN > 1) {
-                    fc.append("[").append(ci).append(":v]split=").append(segN);
-                    for (int k = 0; k < segN; k++) { vSrc[k] = "[mv" + ci + "_" + k + "]"; fc.append(vSrc[k]); }
+                List<Run> runs = runs(segs, new int[segN], fps, W * (double) H * 1.5);
+                int rn = runs.size();
+                String[] vSrc = new String[rn];
+                if (rn > 1) {
+                    fc.append("[").append(ci).append(":v]split=").append(rn);
+                    for (int k = 0; k < rn; k++) { vSrc[k] = "[mv" + ci + "_" + k + "]"; fc.append(vSrc[k]); }
                     fc.append(";");
                 } else vSrc[0] = "[" + ci + ":v]";
-                for (int k = 0; k < segN; k++) {
-                    EditSpec.Piece s = segs.get(k);
-                    fc.append(vSrc[k]).append("trim=start=").append(Library.fmt(s.start())).append(":end=").append(Library.fmt(s.end()))
-                            .append(",setpts=(PTS-STARTPTS)/").append(Library.fmt(s.speed()))
+                List<String> heard = new ArrayList<>();
+                int frames = 0;
+                for (int k = 0, at = 0; k < rn; k++) {
+                    Run run = runs.get(k);
+                    fc.append(vSrc[k]).append("trim=start=").append(Library.fmt(run.lo() - seek)).append(":end=").append(Library.fmt(run.hi() - seek))
+                            .append(",setpts='(").append(run.outputTime("T-STARTT")).append(")/TB'")
                             .append(",scale=").append(W).append(":").append(H).append(":force_original_aspect_ratio=decrease:flags=lanczos")
                             .append(",pad=").append(W).append(":").append(H).append(":(ow-iw)/2:(oh-ih)/2:color=black,fps=").append(fps)
-                            .append(pieceTail(s, W, H, fps)).append(",setsar=1,format=yuv420p[v").append(ci).append("_").append(k).append("];");
-                    if (audio) {
-                        fc.append(aSrc[k]).append("atrim=start=").append(Library.fmt(s.start())).append(":end=").append(Library.fmt(s.end()))
-                                .append(",asetpts=PTS-STARTPTS").append(atempo(s.speed())).append(audioTail(s)).append(",volume=").append(Library.fmt(e.volume))
-                                .append(",aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo");
-                    } else {
-                        fc.append("anullsrc=r=48000:cl=stereo,atrim=duration=").append(Library.fmt(s.outputLength())).append(",aformat=sample_fmts=fltp:channel_layouts=stereo");
-                    }
-                    fc.append("[a").append(ci).append("_").append(k).append("];");
+                            .append(runTail(run, W, H, fps)).append(",setsar=1,format=yuv420p[v").append(ci).append("_").append(k).append("];");
+                    if (audio) fc.append(runAudio(run, List.of(aSrc).subList(at, at + run.pieces().size()), seek, e.volume, fps, "ap" + ci + "_" + k, heard));
+                    frames += run.frames();
+                    at += run.pieces().size();
                 }
-                for (int k = 0; k < segN; k++) fc.append("[v").append(ci).append("_").append(k).append("][a").append(ci).append("_").append(k).append("]");
-                fc.append("concat=n=").append(segN).append(":v=1:a=1[cv").append(ci).append("][ca").append(ci).append("];");
+                for (int k = 0; k < rn; k++) fc.append("[v").append(ci).append("_").append(k).append("]");
+                fc.append("concat=n=").append(rn).append(":v=1:a=0[cv").append(ci).append("];");
+                if (audio) fc.append(String.join("", heard)).append("concat=n=").append(heard.size()).append(":v=0:a=1[ca").append(ci).append("];");
+                else fc.append("anullsrc=r=48000:cl=stereo,atrim=duration=").append(String.format(Locale.ROOT, "%.5f", frames / (double) fps))
+                        .append(",aformat=sample_fmts=fltp:channel_layouts=stereo[ca").append(ci).append("];");
                 cv[ci] = "[cv" + ci + "]";
                 ca[ci] = "[ca" + ci + "]";
                 if (tr.equals("dip")) {
@@ -1334,12 +1422,13 @@ public final class Exporter {
                 total = acc;
             } else {
                 total = 0;
-                for (int i = 0; i < clips.size(); i++) { fc.append(cv[i]).append(ca[i]); total += lens[i]; }
-                fc.append("concat=n=").append(clips.size()).append(":v=1:a=1[vout][acat];");
+                for (int i = 0; i < clips.size(); i++) { fc.append(cv[i]); total += lens[i]; }
+                fc.append("concat=n=").append(clips.size()).append(":v=1:a=0[vout];").append(String.join("", ca))
+                        .append("concat=n=").append(clips.size()).append(":v=0:a=1[acat];");
                 aJoined = "[acat]";
             }
             // Music under the whole montage, ducked under the clips' sound; then the loudness evened out.
-            String tail = o.normalize ? LOUDNORM : "";
+            String tail = o.normalize ? loudness(total) : "";
             if (musicUsable(o.music)) {
                 a.addAll(List.of("-stream_loop", "-1", "-i", o.music.file));
                 int mi = clips.size();

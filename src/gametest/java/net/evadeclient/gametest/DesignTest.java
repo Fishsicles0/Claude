@@ -344,6 +344,7 @@ final class DesignTest {
             } finally {
                 ctx.runOnClient(c -> { EvadeClient.profiles.switchTo(mine); for (var st : starters) EvadeClient.profiles.delete(st.profile()); });
             }
+            ctx.runOnClient(c -> EvadeMenu.openAllForTest());
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(4);
             int everything = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
@@ -578,6 +579,7 @@ final class DesignTest {
             int bright = ctx.computeOnClient(c -> fps.lightStep());
             shot(ctx, "hud-sky");
             // A key and a click on their way down: the ripple spreads, then fades.
+            server.runCommand("fill -20 119 -20 20 119 20 barrier");
             var held = List.of(ctx.computeOnClient(c -> c.options.keyJump), ctx.computeOnClient(c -> c.options.keyUp));
             for (int i = 0; i < 3; i++) {
                 ctx.runOnClient(c -> held.forEach(k -> k.setDown(true)));

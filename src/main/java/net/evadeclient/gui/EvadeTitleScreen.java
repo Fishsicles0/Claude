@@ -1038,7 +1038,7 @@ public class EvadeTitleScreen extends Screen {
         x += fs + 8;
         TitleArt.textMid(ctx, playerName, x, cy, TitleArt.onDark(Tokens.N950), Role.STRONG);
         x += TitleArt.width(playerName, Role.STRONG) + 12;
-        Theme.disc(ctx, x + 2, cy, 5, microsoft ? Tokens.OK : Tokens.N600);
+        Theme.disc(ctx, x, cy - 2, 5, microsoft ? Tokens.OK : Tokens.N600);
         TitleArt.textMid(ctx, accountNote, x + 10, cy, TitleArt.onDark(Theme.lerpColor(Tokens.N700, Tokens.N900, h)), Role.SMALL);
     }
 

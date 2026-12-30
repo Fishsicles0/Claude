@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The launcher's Obsidian tokens must match the game's (net.evadeclient.util.Tokens): the neutral ramp, the red ramp,
- * the status colours and the radii (scaled by {@link Obsidian#DP}). The installer is a separate module, so the values
+ * The launcher's Obsidian tokens must match the game's (net.evadeclient.util.Tokens): the red ramp, the status colours
+ * and the radii (scaled by {@link Obsidian#DP}); the neutral ramp is the launcher's own. The installer is a separate module, so the values
  * are copied; this test reads the game's source and fails when the two drift apart. It is skipped when the installer
  * is built on its own (no game source next to it).
  */
@@ -47,16 +47,16 @@ class ObsidianTokensTest {
         return Float.parseFloat(m.group(1));
     }
 
+    /** The launcher's greys, as in launcher 2.16.2: the owner kept the launcher's look when the game's menus got a new ramp (30 Dec 2026). */
     @Test
-    void neutralsMatchTheGame() throws Exception {
-        String src = tokens();
-        Assumptions.assumeTrue(src != null, "game source not present");
+    void neutralsStayTheLaunchersOwn() {
         Color[] mine = {Obsidian.N0, Obsidian.N25, Obsidian.N50, Obsidian.N100, Obsidian.N150, Obsidian.N200, Obsidian.N250, Obsidian.N300,
                 Obsidian.N350, Obsidian.N400, Obsidian.N500, Obsidian.N600, Obsidian.N700, Obsidian.N800, Obsidian.N900, Obsidian.N950};
-        List<Integer> game = array(src, "OBSIDIAN");
-        assertEquals(game.size(), mine.length);
+        String[] kept = {"040507", "07080b", "0b0c10", "0e1015", "121419", "15171d", "1b1e25", "20232b",
+                "262a33", "2e323b", "444955", "636976", "8c919c", "b4b8c1", "dadde3", "f4f5f7"};
+        assertEquals(kept.length, mine.length);
         for (int i = 0; i < mine.length; i++)
-            assertEquals(Integer.toHexString(game.get(i)), Integer.toHexString(mine[i].getRGB() & 0xFFFFFF), "neutral " + i);
+            assertEquals(kept[i], String.format("%06x", mine[i].getRGB() & 0xFFFFFF), "neutral " + i);
     }
 
     @Test

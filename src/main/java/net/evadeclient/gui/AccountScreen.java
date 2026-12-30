@@ -43,7 +43,7 @@ public final class AccountScreen extends EvadeDialog {
         if (skin != null) PlayerFaceRenderer.draw(ctx, skin.get(), bx, y, fs, Theme.fa(0xFFFFFFFF));
         boolean microsoft = minecraft.getUser().getXuid().isPresent();
         kit.textCentredY(kit.ellipsize(minecraft.getUser().getName(), Role.TITLE, bw - fs - 14), bx + fs + 14, y + 12, Tokens.N950, Role.TITLE);
-        Theme.disc(ctx, bx + fs + 16, y + 29, 5, microsoft ? Tokens.OK : Tokens.N600);
+        Theme.disc(ctx, bx + fs + 14, y + 27, 5, microsoft ? Tokens.OK : Tokens.N600);
         kit.textCentredY(microsoft ? "Signed in with Microsoft" : "Offline profile, for singleplayer and offline servers", bx + fs + 26, y + 29, Tokens.N700, Role.SMALL);
         y += fs + 16;
         y = note("info", Tokens.N600, "To play on another account, close the game, choose that account in the launcher and press Play.", y);

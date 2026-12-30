@@ -231,9 +231,9 @@ final class VersionsPage {
         Launcher.Instance inst = instanceFor(ver);
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Evade", r != null ? "Client " + r.evadeVersion() : "Latest build"});
-        rows.add(new String[]{"Loader", r != null ? "Fabric " + r.loaderVersion() : "Fabric"});
+        rows.add(new String[]{"Loader", r != null ? (ver.full() ? "Fabric " : "Legacy Fabric ") + r.loaderVersion() : ver.full() ? "Fabric" : "Legacy Fabric"});
         rows.add(new String[]{"Java", ver.java() + ", comes with Minecraft"});
-        rows.add(new String[]{"Performance", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium and more"});
+        if (ver.full()) rows.add(new String[]{"Performance", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium and more"});
         rows.add(new String[]{"Instance", inst != null ? inst.name : "New: “Evade " + ver.id() + "”"});
         int buttonTop = y + h - 24 - 64;
         g.setColor(LauncherView.HAIRLINE);

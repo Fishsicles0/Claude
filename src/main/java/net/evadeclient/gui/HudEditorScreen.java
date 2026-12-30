@@ -694,7 +694,7 @@ public class HudEditorScreen extends Screen {
                 out.add(new DockItem("stack", "layers", null, "Stack: they move together, one under another", true, false, this::stackSelection));
         }
         out.add(null);
-        out.add(new DockItem("sample", "sword", null, sample ? "Sample combat data on (P)" : "Showing live data. Preview with samples (P)", true, sample,
+        out.add(new DockItem("sample", "flask", null, sample ? "Sample combat data on (P)" : "Showing live data. Preview with samples (P)", true, sample,
                 () -> sample = !sample));
         out.add(new DockItem("grid", "grid", null, grid() ? "Grid on (G)" : "Snap to a grid (G)", true, grid(), () -> settings().hudGrid.set(!grid())));
         out.add(new DockItem("help", "help", null, "Shortcuts (?)", true, pop == Pop.HELP, () -> togglePop(Pop.HELP, -1, -1)));

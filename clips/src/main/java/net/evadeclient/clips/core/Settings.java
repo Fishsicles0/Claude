@@ -345,6 +345,22 @@ public final class Settings {
         if (hotkeySaveLong == null) hotkeySaveLong = "";
         if (hotkeyScreenshot == null) hotkeyScreenshot = "";
         if (hotkeySaveShare == null) hotkeySaveShare = "";
+        // The Settings page's sliders and number boxes refuse values outside their range (the page then can't open).
+        autoClipBefore = Math.max(5, Math.min(120, autoClipBefore));
+        autoClipAfter = Math.max(0, Math.min(15, autoClipAfter));
+        controlPort = controlPort < 1024 || controlPort > 65535 ? 47821 : controlPort;
+        storageLimitGb = clamp(storageLimitGb, 0, 10000, 50);
+        micVolume = clamp(micVolume, 0, 2, 1);
+        watermarkSize = clamp(watermarkSize, 2, 30, 6);
+        watermarkOpacity = clamp(watermarkOpacity, 0.1, 1, 0.8);
+        watermarkMargin = clamp(watermarkMargin, 0, 15, 3);
+        if (hotkeySaveClip == null) hotkeySaveClip = "F8";
+        if (hotkeyRecord == null) hotkeyRecord = "F9";
+        if (hotkeyMarker == null) hotkeyMarker = "F7";
+        if (hotkeyPauseRecord == null) hotkeyPauseRecord = "";
+        if (autoEditPreset == null) autoEditPreset = "";
+        if (systemAudioDevice == null) systemAudioDevice = "";
+        if (micDevice == null) micDevice = "";
         autoShrinkDays = Math.max(0, Math.min(3650, autoShrinkDays));
         replayAfterSeconds = Math.max(0, Math.min(30, replayAfterSeconds));
         // Older versions could capture the screen, any window or a region: Evade Clips now records Minecraft only.
@@ -378,5 +394,9 @@ public final class Settings {
         if (ffmpegPath == null) ffmpegPath = "";
         defaultGame = "Minecraft";
         return this;
+    }
+
+    private static double clamp(double v, double min, double max, double unset) {
+        return Double.isNaN(v) ? unset : Math.max(min, Math.min(max, v));
     }
 }

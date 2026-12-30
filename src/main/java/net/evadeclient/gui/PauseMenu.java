@@ -6,6 +6,7 @@ import net.evadeclient.gui.kit.PingBars;
 import net.evadeclient.gui.title.TitleArt;
 import net.evadeclient.gui.title.TitleButton;
 import net.evadeclient.gui.title.TitleButton.Style;
+import net.evadeclient.mixin.TooltipMessageAccessor;
 import net.evadeclient.mixin.WidgetTooltipAccessor;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.module.misc.StreamerMode;
@@ -172,6 +173,7 @@ public final class PauseMenu {
             lx += lw + 14;
         }
         widgets.addAll(others);
+        widgets.add(new Tip(List.copyOf(widgets), w, h)); // last, so it draws over the buttons
     }
 
     private static TitleButton put(List<AbstractWidget> widgets, Item i, Style style, int x, int y, int w, int h) {
@@ -181,7 +183,8 @@ public final class PauseMenu {
         b.setWidth(w);
         b.setHeight(h);
         if (h < 22) b.role(Role.LABEL);
-        b.setTooltip(((WidgetTooltipAccessor) i.button).evade$tooltip().get());
+        Tooltip t = ((WidgetTooltipAccessor) i.button).evade$tooltip().get();
+        if (t != null) b.tip(((TooltipMessageAccessor) t).evade$message());
         widgets.add(b);
         return b;
     }
@@ -247,6 +250,43 @@ public final class PauseMenu {
 
         private int pingFor = -1, onlineFor = -1;
         private String pingText = "", onlineText = "";
+
+        @Override public boolean isMouseOver(double mouseX, double mouseY) { return false; }
+        @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return null; }
+        @Override protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    }
+
+    /** The tooltip of the button under the mouse, after a short rest on it; takes no clicks and no focus. */
+    private static final class Tip extends AbstractWidget {
+        private static final int DELAY = 450;
+        private final List<AbstractWidget> widgets;
+        private final int sw, sh;
+        private AbstractWidget over;
+        private double since;
+
+        Tip(List<AbstractWidget> widgets, int sw, int sh) {
+            super(0, 0, 1, 1, Component.empty());
+            this.widgets = widgets;
+            this.sw = sw;
+            this.sh = sh;
+            this.active = false;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+            AbstractWidget now = null;
+            for (AbstractWidget w : widgets)
+                if (w instanceof TitleButton b && b.tip() != null && !b.inlineTip() && b.visible && (b.isHovered() || b.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard())) now = w;
+            double t = System.nanoTime() / 1e6;
+            if (now != over) { over = now; since = t; }
+            if (over == null) return;
+            float a = Motion.level() == Motion.Level.OFF ? t - since >= DELAY ? 1f : 0f
+                    : Motion.standard((float) ((t - since - DELAY) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
+            if (a <= 0.01f) return;
+            List<int[]> avoid = new ArrayList<>();
+            for (AbstractWidget w : widgets) if (w != over && w instanceof TitleButton && w.visible) avoid.add(new int[]{w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight(), 2});
+            TitleArt.tooltip(ctx, ((TitleButton) over).tip(), over.getX(), over.getY(), over.getX() + over.getWidth(), over.getY() + over.getHeight(), sw, sh, a, avoid);
+        }
 
         @Override public boolean isMouseOver(double mouseX, double mouseY) { return false; }
         @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return null; }

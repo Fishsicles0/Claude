@@ -54,7 +54,11 @@ public final class InstallerCore {
     public static final String SITE = System.getProperty("evade.siteBase", System.getProperty("evade.site", "https://evadeclient.com"));
     public static final String PROFILE_KEY = "evade-client", PROFILE_NAME = "Evade Client";
     public static final String VERSION_ID = "evade-client-" + MC_VERSION;
-    private static final String FABRIC_META_ROOT = "https://meta.fabricmc.net/v2/versions/loader/";
+    private static final String FABRIC_META_ROOT = "https://meta.fabricmc.net/v2/versions/loader/",
+            LEGACY_META_ROOT = "https://meta.legacyfabric.net/v2/versions/loader/";
+
+    /** Where Fabric's loader for {@code mc} is listed: Legacy Fabric keeps the old versions. */
+    static String loaderMeta(String mc) { return (GameVersions.orDefault(mc).full() ? FABRIC_META_ROOT : LEGACY_META_ROOT) + mc; }
     /**
      * The Minecraft version the launcher's pages are showing (the selected instance's; see {@link GameVersions}): what
      * Modrinth searches, add-ons and mod checks are for. Installs never read it: they take the version from their release.
@@ -393,6 +397,7 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
+        MsAuth.approved = Boolean.getBoolean("evade.msauth") || "true".equals(str(site, "microsoftSignIn")); // the site's switch
         JsonObject build = buildFor(site, mc);
         tested = testedMods(site, mc);
         if (build == null) throw new IOException("Evade for Minecraft " + mc + " isn't out yet");
@@ -404,19 +409,20 @@ public final class InstallerCore {
 
         String loader = null;
         try {
-            for (JsonElement e : getJson(FABRIC_META_ROOT + mc).getAsJsonArray()) {
+            for (JsonElement e : getJson(loaderMeta(mc)).getAsJsonArray()) {
                 JsonObject l = e.getAsJsonObject().getAsJsonObject("loader");
                 if (l.get("stable").getAsBoolean()) { loader = l.get("version").getAsString(); break; }
             }
         } catch (IOException | RuntimeException e) {
-            throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
+            throw new IOException("Couldn't reach Fabric (" + host(loaderMeta(mc)) + ")", e);
         }
         if (loader == null) throw new IOException("No stable Fabric Loader found for " + mc);
 
+        boolean full = GameVersions.orDefault(mc).full(); // false: Evade is the only mod (1.8.9)
         String query = "?game_versions=" + enc("[\"" + mc + "\"]") + "&loaders=" + enc("[\"fabric\"]");
         JsonObject api = null;
         String apiVersion = null, apiUrl = null, apiSha = null, apiFile = null;
-        try {
+        if (full) try {
             JsonArray versions = getJson(MODRINTH + query).getAsJsonArray();
             for (JsonElement e : versions) {
                 JsonObject v = e.getAsJsonObject();
@@ -437,20 +443,20 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException("Couldn't reach Modrinth (Fabric API)", e);
         }
-        if (api == null || apiUrl == null || apiFile == null) throw new IOException("No Fabric API release found for " + mc);
+        if (full && (api == null || apiUrl == null || apiFile == null)) throw new IOException("No Fabric API release found for " + mc);
 
         ModFile voice = null;
-        try { voice = latestOnModrinth("Simple Voice Chat", SVC + query); } catch (Exception e) { /* optional: install without voice chat */ }
+        if (full) try { voice = latestOnModrinth("Simple Voice Chat", SVC + query); } catch (Exception e) { /* optional: install without voice chat */ }
 
-        java.util.List<ModFile> perf = modsWithLibraries(PERF, query);
-        java.util.List<ModFile> packFeatures = modsWithLibraries(PACK_FEATURES, query);
-        java.util.List<ModFile> lightsList = modsWithLibraries(new String[][]{DYNAMIC_LIGHTS}, query);
+        java.util.List<ModFile> perf = full ? modsWithLibraries(PERF, query) : java.util.List.of();
+        java.util.List<ModFile> packFeatures = full ? modsWithLibraries(PACK_FEATURES, query) : java.util.List.of();
+        java.util.List<ModFile> lightsList = full ? modsWithLibraries(new String[][]{DYNAMIC_LIGHTS}, query) : java.util.List.of();
         // LambDynamicLights only needs Fabric API; anything more (a library we couldn't add) leaves it out.
         ModFile dynamicLights = lightsList.size() == 1 ? lightsList.get(0) : null;
 
         // Shaders (optional): Iris, the exact Sodium build it asks for, and the shader packs the player can tick (ShaderPacks).
         ModFile iris = null, irisSodium = null, pack = null;
-        try { iris = latestOnModrinth("Iris", "https://api.modrinth.com/v2/project/iris/version" + query); } catch (Exception e) { /* no shaders */ }
+        if (full) try { iris = latestOnModrinth("Iris", "https://api.modrinth.com/v2/project/iris/version" + query); } catch (Exception e) { /* no shaders */ }
         if (iris != null) {
             String sodiumVersion = iris.requiredVersions().get(SODIUM_ID);
             try {
@@ -504,7 +510,7 @@ public final class InstallerCore {
         }
         // Optional extras (off by default): each group is only offered when all its mods and their libraries were found.
         java.util.Map<String, java.util.List<ModFile>> optional = new java.util.LinkedHashMap<>();
-        for (OptionalMods.Group g : OptionalMods.GROUPS) {
+        if (full) for (OptionalMods.Group g : OptionalMods.GROUPS) {
             java.util.List<ModFile> files = modsWithLibraries(g.mods(), query, g.newest());
             Set<String> got = new HashSet<>();
             for (ModFile f : files) got.add(f.name());
@@ -818,9 +824,9 @@ public final class InstallerCore {
         p.update(0.05, "Setting up Fabric Loader " + r.loaderVersion());
         JsonObject profile;
         try {
-            profile = getJson(FABRIC_META_ROOT + r.minecraft() + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
+            profile = getJson(loaderMeta(r.minecraft()) + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
         } catch (IOException | RuntimeException e) {
-            throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
+            throw new IOException("Couldn't reach Fabric (" + host(loaderMeta(r.minecraft())) + ")", e);
         }
         String versionId = versionId(r.minecraft());
         profile.addProperty("id", versionId);
@@ -832,14 +838,20 @@ public final class InstallerCore {
             Path aside = staging.resolve("old");
 
             // 2. Fabric API and Evade Client: both downloaded and hash-checked first, then swapped in together.
-            Path api = staging.resolve(safeName(r.fabricApiFile()));
-            p.update(0.15, "Downloading Fabric API " + r.fabricApiVersion());
-            download(r.fabricApiUrl(), api, r.fabricApiSha512(), "SHA-512", 0.15, 0.55, p);
+            List<Path> core = new ArrayList<>();
+            if (r.fabricApiUrl() != null) {
+                Path api = staging.resolve(safeName(r.fabricApiFile()));
+                p.update(0.15, "Downloading Fabric API " + r.fabricApiVersion());
+                download(r.fabricApiUrl(), api, r.fabricApiSha512(), "SHA-512", 0.15, 0.55, p);
+                core.add(api);
+            }
             Path evade = staging.resolve(safeName("evade-client-" + r.evadeVersion() + ".jar"));
             p.update(0.55, "Downloading Evade Client v" + r.evadeVersion());
             download(r.evadeUrl(), evade, r.evadeSha256(), "SHA-256", 0.55, 0.75, p);
-            swapIn(mods, aside, List.of(api, evade), n -> n.startsWith("evade-client") || n.startsWith("fabric-api"));
-            Set<String> placed = new HashSet<>(List.of(lower(api.getFileName().toString()), lower(evade.getFileName().toString())));
+            core.add(evade);
+            swapIn(mods, aside, core, n -> n.startsWith("evade-client") || n.startsWith("fabric-api"));
+            Set<String> placed = new HashSet<>();
+            for (Path f : core) placed.add(lower(f.getFileName().toString()));
 
             Path versionDir = mc.resolve("versions").resolve(versionId);
             Files.createDirectories(versionDir);
@@ -854,7 +866,8 @@ public final class InstallerCore {
             // 4. Carry over the player's settings and server list the first time.
             if (o.copySettings()) {
                 p.update(0.83, "Copying your settings");
-                for (String f : new String[]{"options.txt", "servers.dat"}) {
+                // 1.8.9 writes its options another way (key numbers, not names): only the server list carries over.
+                for (String f : GameVersions.orDefault(o.minecraft()).full() ? new String[]{"options.txt", "servers.dat"} : new String[]{"servers.dat"}) {
                     Path src = mc.resolve(f), dst = game.resolve(f);
                     if (Files.exists(src) && !Files.exists(dst)) Files.copy(src, dst);
                 }
@@ -1289,7 +1302,7 @@ public final class InstallerCore {
         if (r == null) return null;
         if (!r.evadeVersion().equals(str(m, "evade"))) return "Evade Client v" + r.evadeVersion() + " is out";
         if (!r.loaderVersion().equals(str(m, "loader"))) return "Fabric Loader " + r.loaderVersion() + " is out";
-        if (!r.fabricApiVersion().equals(str(m, "fabricApi"))) return "Fabric API " + shortVersion(r.fabricApiVersion()) + " is out";
+        if (r.fabricApiVersion() != null && !r.fabricApiVersion().equals(str(m, "fabricApi"))) return "Fabric API " + shortVersion(r.fabricApiVersion()) + " is out";
         if (voice && r.voiceChat() != null && !r.voiceChat().version().equals(str(m, "voiceChat"))) return "Simple Voice Chat " + r.voiceChat().version() + " is out";
         if (perf && r.performance() != null) {
             Set<String> have = new HashSet<>();

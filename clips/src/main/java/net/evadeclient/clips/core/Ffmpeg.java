@@ -65,7 +65,6 @@ public final class Ffmpeg {
         if (ffmpeg == null) ffprobe = null; // looked up again next time
     }
 
-    /** Path to ffmpeg, or null when none can be found. */
     private static String queueCheckedFor;
     private static boolean inputQueue;
 
@@ -99,6 +98,7 @@ public final class Ffmpeg {
         return ok;
     }
 
+    /** Path to ffmpeg, or null when none can be found. */
     public static synchronized String ffmpeg() {
         if (ffmpeg == null) ffmpeg = locate("ffmpeg");
         return ffmpeg;
