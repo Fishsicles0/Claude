@@ -11,7 +11,7 @@ import net.evadeclient.util.Tokens;
  * against the row, CRITIQUE fix 5), an n900 knob and a small "O" glyph. On: an accent track with a light top rim, a
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
- * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
+ * a slower spring, smooth-unioned with the leading one).
  * <p>Both sizes use the accent when on, as in 2.9: the owner preferred red switches to the neutral row switch that
  * reviews 3 and 4 asked for.
  */
@@ -75,7 +75,7 @@ public final class Toggle {
             float kxs = Theme.snap(k.ctx, kx);
             float mdx = morph ? Math.max(-0.45f * d, Math.min(0.45f * d, (trail - t) * (w - h))) : 0;
             if (halo > 0.01f && !dis && !muted) Paint.glow(k, kxs, ky, kxs + d, ky + d, d / 2, large ? 4 : 3, Theme.alpha(Tokens.A600, 0.5f * halo));
-            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : 0xFFFFFFFF, t);
+            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : Theme.relLum(Tokens.A600) > 0.45f ? Tokens.ON_ACCENT : 0xFFFFFFFF, t);
             if (Paint.gpu()) {
                 UiShape.shape(kxs, ky, kxs + d, ky + d).radius(d / 2).fill(Theme.alpha(0xFF000000, 0.35f))
                         .morph(mdx, 0, d * 0.8f).asShadow(0.8f, 0.6f, false).draw(k.ctx);

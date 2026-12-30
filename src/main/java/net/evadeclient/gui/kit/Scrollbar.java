@@ -55,6 +55,4 @@ public final class Scrollbar {
         if (bottom) Paint.vgradient(k.ctx, x1, y2 - 16, x2, y2, 0, clear, bg);
     }
 
-    /** The default fade colour behind content on a window body. */
-    public static int windowBg() { return Tokens.N100; }
 }

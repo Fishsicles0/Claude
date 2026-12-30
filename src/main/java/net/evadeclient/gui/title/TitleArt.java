@@ -26,7 +26,7 @@ public final class TitleArt {
 
     // ------------------------------------------------------------------ textures
 
-    static final Identifier GLOW = tex("glow"), VIGNETTE = tex("vignette"), RAMP_H = tex("ramp_h"), SHEEN = tex("sheen");
+    static final Identifier GLOW = tex("glow"), VIGNETTE = tex("vignette"), SHEEN = tex("sheen");
     private static final Identifier MARK_256 = tex("mark_256"), MARK_512 = tex("mark_512"), WORD_960 = tex("word_960");
     /** Icons that ship in textures/title (the rest come from the menu's nav set through {@link Icons}). */
     private static final String[] OWN = {"users", "clips", "power", "access", "play", "external"};
@@ -282,14 +282,6 @@ public final class TitleArt {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || dw <= 0 || dh <= 0) return;
         ctx.blit(RenderPipelines.GUI_TEXTURED, GLOW, cx - dw / 2, cy - dh / 2, 0, 0, dw, dh, 256, 256, 256, 256, c);
-    }
-
-    /** A horizontal ramp from {@code color} at x1 to clear at x2 (or mirrored when {@code flip}). */
-    public static void rampH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, boolean flip) {
-        int c = Theme.fa(color);
-        if (c >>> 24 == 0 || x2 <= x1 || y2 <= y1) return;
-        if (flip) ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 256, 0, x2 - x1, y2 - y1, -256, 4, 256, 4, c);
-        else ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 0, 0, x2 - x1, y2 - y1, 256, 4, 256, 4, c);
     }
 
     public static void vignette(GuiGraphics ctx, int w, int h, int color) {

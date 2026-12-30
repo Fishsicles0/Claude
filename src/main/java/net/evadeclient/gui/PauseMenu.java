@@ -6,6 +6,7 @@ import net.evadeclient.gui.kit.PingBars;
 import net.evadeclient.gui.title.TitleArt;
 import net.evadeclient.gui.title.TitleButton;
 import net.evadeclient.gui.title.TitleButton.Style;
+import net.evadeclient.mixin.TooltipMessageAccessor;
 import net.evadeclient.mixin.WidgetTooltipAccessor;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.module.misc.StreamerMode;
@@ -44,7 +45,8 @@ import java.util.Map;
  * The pause menu, in Evade's look: one column down the left with the world or server you're on at its head, so the game
  * stays in view beside it. It is still the game's own pause screen: every button the game or another mod put there is
  * kept, with its action, its greyed-out state and its tooltip, and only drawn and placed by Evade ({@link
- * TitleButton#standIn}). Added to them: Evade Menu, HUD Editor and Wardrobe.
+ * TitleButton#standIn}). Added to them: Evade Menu, HUD Editor, Wardrobe and,
+ * on a server, Switch Server.
  *
  * <p>With Title Screen off, or its Evade Pause Menu setting off, the game's own layout stays and only gets an Evade Menu
  * button in the top-left corner.
@@ -69,6 +71,8 @@ public final class PauseMenu {
             buttons.add(button("HUD Editor", 6, 6, "Move and resize what's on your screen", () -> client.setScreen(new HudEditorScreen(screen))));
             if (net.evadeclient.gui.title.WardrobeTeaser.available())
                 buttons.add(button("Wardrobe", 6, 6, "Capes, wings, hats, bandanas and emotes", () -> client.setScreen(new WardrobeScreen(screen))));
+            if (client.getSingleplayerServer() == null || remoteForTest)
+                buttons.add(button("Switch Server", 6, 6, "Your servers, with live ping. You stay here until you join one.", () -> client.setScreen(new ServerBrowserScreen(screen))));
         });
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LAST);
         ScreenEvents.AFTER_INIT.register(LAST, (client, screen, w, h) -> {
@@ -76,6 +80,9 @@ public final class PauseMenu {
             arrange(client, screen, w, h);
         });
     }
+
+    /** Tests: show the menu as it is on a server (Switch Server). */
+    public static boolean remoteForTest;
 
     private static Button button(String label, int x, int y, String tip, Runnable action) {
         return Button.builder(Component.literal(label), b -> action.run()).bounds(x, y, 110, 20)
@@ -94,8 +101,8 @@ public final class PauseMenu {
     private static final Map<String, String[]> KNOWN = Map.ofEntries(
             Map.entry("menu.returnToGame", new String[]{"0", "play"}),
             Map.entry("Evade Menu", new String[]{"10", "evade"}), Map.entry("menu.options", new String[]{"11", "settings"}),
-            Map.entry("HUD Editor", new String[]{"12", "hud"}), Map.entry("Wardrobe", new String[]{"13", "wardrobe"}),
-            Map.entry("gui.advancements", new String[]{"14", "hub:trophy"}), Map.entry("gui.stats", new String[]{"15", "hub:bars"}),
+            Map.entry("HUD Editor", new String[]{"12", "hud"}), Map.entry("Wardrobe", new String[]{"13", "wardrobe"}), Map.entry("Switch Server", new String[]{"14", "server"}),
+            Map.entry("gui.advancements", new String[]{"15", "hub:trophy"}), Map.entry("gui.stats", new String[]{"15", "hub:bars"}),
             Map.entry("menu.shareToLan", new String[]{"16", "hub:broadcast"}), Map.entry("menu.playerReporting", new String[]{"16", "hub:shield"}),
             Map.entry("menu.server_links", new String[]{"18", "hub:link"}), Map.entry("menu.feedback", new String[]{"18", "hub:chat"}),
             Map.entry("menu.returnToMenu", new String[]{"90", "power"}), Map.entry("menu.disconnect", new String[]{"90", "power"}),
@@ -169,6 +176,7 @@ public final class PauseMenu {
             lx += lw + 14;
         }
         widgets.addAll(others);
+        widgets.add(new Tip(List.copyOf(widgets), w, h)); // last, so it draws over the buttons
     }
 
     private static TitleButton put(List<AbstractWidget> widgets, Item i, Style style, int x, int y, int w, int h) {
@@ -178,7 +186,8 @@ public final class PauseMenu {
         b.setWidth(w);
         b.setHeight(h);
         if (h < 22) b.role(Role.LABEL);
-        b.setTooltip(((WidgetTooltipAccessor) i.button).evade$tooltip().get());
+        Tooltip t = ((WidgetTooltipAccessor) i.button).evade$tooltip().get();
+        if (t != null) b.tip(((TooltipMessageAccessor) t).evade$message());
         widgets.add(b);
         return b;
     }
@@ -244,6 +253,43 @@ public final class PauseMenu {
 
         private int pingFor = -1, onlineFor = -1;
         private String pingText = "", onlineText = "";
+
+        @Override public boolean isMouseOver(double mouseX, double mouseY) { return false; }
+        @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return null; }
+        @Override protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    }
+
+    /** The tooltip of the button under the mouse, after a short rest on it; takes no clicks and no focus. */
+    private static final class Tip extends AbstractWidget {
+        private static final int DELAY = 450;
+        private final List<AbstractWidget> widgets;
+        private final int sw, sh;
+        private AbstractWidget over;
+        private double since;
+
+        Tip(List<AbstractWidget> widgets, int sw, int sh) {
+            super(0, 0, 1, 1, Component.empty());
+            this.widgets = widgets;
+            this.sw = sw;
+            this.sh = sh;
+            this.active = false;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+            AbstractWidget now = null;
+            for (AbstractWidget w : widgets)
+                if (w instanceof TitleButton b && b.tip() != null && !b.inlineTip() && b.visible && (b.isHovered() || b.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard())) now = w;
+            double t = System.nanoTime() / 1e6;
+            if (now != over) { over = now; since = t; }
+            if (over == null) return;
+            float a = Motion.level() == Motion.Level.OFF ? t - since >= DELAY ? 1f : 0f
+                    : Motion.standard((float) ((t - since - DELAY) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
+            if (a <= 0.01f) return;
+            List<int[]> avoid = new ArrayList<>();
+            for (AbstractWidget w : widgets) if (w != over && w instanceof TitleButton && w.visible) avoid.add(new int[]{w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight(), 2});
+            TitleArt.tooltip(ctx, ((TitleButton) over).tip(), over.getX(), over.getY(), over.getX() + over.getWidth(), over.getY() + over.getHeight(), sw, sh, a, avoid);
+        }
 
         @Override public boolean isMouseOver(double mouseX, double mouseY) { return false; }
         @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return null; }

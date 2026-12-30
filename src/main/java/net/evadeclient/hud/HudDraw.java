@@ -228,17 +228,6 @@ public final class HudDraw {
         return tr.getSplitter().plainHeadByWidth(s, Math.max(0, maxWidth), smooth ? HudElementModule.smoothStyle() : Style.EMPTY);
     }
 
-    /** {@code t} at 3/4 size with its top-left at (x, y): the small second line of a card. */
-    public static void smallNum(GuiGraphics ctx, Component t, float x, float y, int color) {
-        var m = ctx.pose();
-        m.pushMatrix();
-        m.translate(x, y);
-        m.scale(0.75f, 0.75f);
-        if (t.getStyle().equals(HudElementModule.monoStyle())) t = Component.literal(t.getString()).setStyle(HudElementModule.hudMono(ctx));
-        text(ctx, Minecraft.getInstance().font, t, 0, 0, color, false);
-        m.popMatrix();
-    }
-
     /**
      * A number at 3/4 size, centred on {@code centerX}, in the mono raster made for that size (the full-size raster
      * squeezed to 3/4 loses strokes).
@@ -311,18 +300,6 @@ public final class HudDraw {
         ctx.pose().scale(s, s);
         text(ctx, tr, text, 0, 0, color, true);
         ctx.pose().popMatrix();
-    }
-
-    /** Draws the four armour pieces in a row (helmet first). Returns the width used. */
-    public static int armorRow(GuiGraphics ctx, LivingEntity e, int x, int y, boolean percent) {
-        int dx = 0;
-        for (EquipmentSlot slot : ARMOR_TOP_DOWN) {
-            ItemStack s = e.getItemBySlot(slot);
-            if (!s.isEmpty()) itemWithDurability(ctx, s, x + dx, y, percent);
-            else Theme.round(ctx, x + dx + 3, y + 3, x + dx + 13, y + 13, 0x30FFFFFF, Theme.R_XS);
-            dx += 18;
-        }
-        return dx;
     }
 
     /**
