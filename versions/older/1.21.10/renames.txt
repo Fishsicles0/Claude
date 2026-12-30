@@ -140,3 +140,6 @@ re: gamerule tnt_explodes => gamerule tntExplodes
 # ---- spears came with 1.21.11
 @CosmeticsTest.java re: , \{"iron_spear", "spear"\} => ""
 @SettingLayout.java re: Low-End PC Mode, Sharper Distant Textures, => Low-End PC Mode,
+
+# the test's stand-in website answers a moment later, like the real one, instead of in the middle of the click
+@CosmeticsTest.java,CosmeticsFreeTest.java re: return CompletableFuture\.completedFuture\((.*)\); => return new CompletableFuture<JsonObject>().completeOnTimeout($1, 5, java.util.concurrent.TimeUnit.MILLISECONDS);
