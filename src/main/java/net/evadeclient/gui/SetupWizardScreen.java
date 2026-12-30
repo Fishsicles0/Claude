@@ -10,6 +10,7 @@ import net.evadeclient.gui.kit.Surface;
 import net.evadeclient.module.mods.Performance;
 import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Icons;
+import net.evadeclient.util.Lang;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
@@ -38,13 +39,13 @@ public final class SetupWizardScreen extends EvadePanelScreen {
 
     private static final String[] STEPS = {"Style", "Performance", "Tips"};
 
-    /** Tips: icon, title, text. */
+    /** Tips: icon, title, text ({0} is the menu key). */
     private static final String[][] TIPS = {
-            {"mods", "Open the menu", "Right Shift opens Evade any time (change it under Settings). Ctrl+F jumps to search."},
+            {"mods", "Open the menu", "{0} opens Evade any time (change it in Performance & Settings). Ctrl+F jumps to search."},
             {"settings", "Toggle and tune", "Click a mod to switch it on; right-click or the gear opens its settings and keybind."},
-            {"star", "Pin favourites", "Click the star next to a mod’s name to keep it on the Pinned page."},
-            {"keyboard", "Chat commands", "Type .help in chat. Tab completes commands, mod and setting names."},
-            {"edit", "Move the HUD", "Edit HUD Layout in the sidebar lets you drag every widget where you want it."},
+            {"star", "Pin favourites", "Click the star next to a mod’s name to keep it at the top of the list."},
+            {"info", "Stuck?", "Type .support in chat for help and our Discord. .help lists commands, .setup opens this again."},
+            {"edit", "Move the HUD", "HUD Editor in the sidebar lets you drag every widget where you want it."},
             {"wardrobe", "Dress up", "Wardrobe in the sidebar has capes, hats, wings, pets and emotes. Your look shows on the title screen."},
     };
 
@@ -54,6 +55,14 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             {"Balanced", "Smooth and still good looking. The right start for most PCs.", "0.55"},
             {"Quality", "Keeps the eye candy. For a strong graphics card.", "0.18"},
     };
+
+    /** The tips as shown now (icon, title, text). */
+    public static String[][] tips() {
+        String[][] out = new String[TIPS.length][];
+        for (int i = 0; i < out.length; i++)
+            out[i] = new String[]{TIPS[i][0], TIPS[i][1], TIPS[i][2].contains("{0}") ? Lang.fmt(TIPS[i][2], FirstRun.menuKey()) : TIPS[i][2]};
+        return out;
+    }
 
     public SetupWizardScreen(Screen parent) {
         super("Welcome to Evade", parent);
@@ -471,8 +480,9 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         int y = hero("You’re set.", "A few things worth knowing before you play.", top);
         int cols = cw >= 600 ? 3 : 2, gap = 10;
         int cardW = (cw - gap * (cols - 1)) / cols, cardH = 92;
-        for (int i = 0; i < TIPS.length; i++) {
-            String[] tip = TIPS[i];
+        String[][] tips = tips();
+        for (int i = 0; i < tips.length; i++) {
+            String[] tip = tips[i];
             int x = cx + (i % cols) * (cardW + gap), yy = y + (i / cols) * (cardH + gap);
             float a = enter(i), fd = Theme.fade;
             Theme.fade = fd * a;

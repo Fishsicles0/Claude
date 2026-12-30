@@ -16,6 +16,7 @@ class OwnJavaTest {
     void knowsTheMinecraftLaunchersJava() {
         assertTrue(OwnJava.borrowed(Path.of("C:\\Users\\me\\AppData\\Local\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta")));
         assertTrue(OwnJava.borrowed(Path.of("C:\\Users\\me\\AppData\\Roaming\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta")));
+        assertTrue(OwnJava.borrowed(Path.of("C:\\Users\\me\\AppData\\Roaming\\.minecraft\\runtime\\java-runtime-epsilon\\windows-x64\\java-runtime-epsilon"))); // Minecraft 26
         assertTrue(OwnJava.borrowed(Path.of("C:\\XboxGames\\Minecraft Launcher\\runtime\\java-runtime-gamma\\windows-x64\\java-runtime-gamma")));
         assertFalse(OwnJava.borrowed(Path.of("C:\\Users\\me\\AppData\\Local\\EvadeJava")));
         assertFalse(OwnJava.borrowed(Path.of("C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.5")));
