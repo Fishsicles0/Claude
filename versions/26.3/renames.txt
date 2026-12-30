@@ -68,6 +68,7 @@ re: \bLightTexture\.FULL_BRIGHT\b => net.minecraft.util.LightCoordsUtil.FULL_BRI
 re: \.mulPose\((Axis\.|new Quaternionf|motion\.orientation) => .rotate($1
 net.minecraft.client.renderer.state.BlockOutlineRenderState -> net.minecraft.client.renderer.state.level.BlockOutlineRenderState
 net.minecraft.client.renderer.state.CameraRenderState -> net.minecraft.client.renderer.state.level.CameraRenderState
+re: Lnet/minecraft/client/renderer/state/CameraRenderState; => Lnet/minecraft/client/renderer/state/level/CameraRenderState;
 # entity type constants, GPU info
 re: \bEntityType\.([A-Z][A-Z_]+)\b => net.minecraft.world.entity.EntityTypes.$1
 re: \.getDevice\(\)\.getRenderer\(\) => .getDevice().getDeviceInfo().name()

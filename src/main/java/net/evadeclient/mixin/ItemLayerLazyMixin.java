@@ -28,7 +28,8 @@ public abstract class ItemLayerLazyMixin {
     @Redirect(method = "<init>", at = @At(value = "NEW",
             target = "net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState"), require = 0)
     private ItemStackRenderState.LayerRenderState evade$firstLayer(ItemStackRenderState outer) {
-        if (evade$making || Performance.active() == null) return outer.new LayerRenderState();
+        // 26.4 makes one while registries load, before the game object: touching Performance then would break every mod.
+        if (evade$making || net.minecraft.client.Minecraft.getInstance() == null || Performance.active() == null) return outer.new LayerRenderState();
         ItemStackRenderState.LayerRenderState p = evade$placeholder;
         if (p == null) {
             evade$making = true;

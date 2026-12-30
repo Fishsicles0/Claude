@@ -1,0 +1,94 @@
+# What moved between Minecraft 26.3 and 26.4, applied after ../26.3/renames.txt (same format).
+com.mojang.renderpearl.api.pipeline.RenderPipeline -> com.mojang.blaze3d.pipeline.RenderPipeline
+com.mojang.renderpearl.api.vertex.VertexFormat -> com.mojang.blaze3d.vertex.VertexFormat
+net.minecraft.client.renderer.RenderPipelines -> net.minecraft.client.renderer.pipeline.RenderPipelines
+re: Lcom/mojang/renderpearl/api/pipeline/RenderPipeline; => Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+re: Lcom/mojang/renderpearl/api/vertex/VertexFormat; => Lcom/mojang/blaze3d/vertex/VertexFormat;
+re: Lnet/minecraft/client/renderer/RenderPipelines; => Lnet/minecraft/client/renderer/pipeline/RenderPipelines;
+# Texture objects became providers and handles: Evade keeps its own (render/tex)
+net.minecraft.client.renderer.texture.DynamicTexture -> net.evadeclient.render.tex.DynamicTexture
+net.minecraft.client.renderer.texture.AbstractTexture -> net.minecraft.client.renderer.texture.TextureHandle
+AbstractTexture -> TextureHandle
+re: ([\w.]+(?:\(\)\.\w+)*\(\)|\bmc|\btm)\.register\((id|tid|tex|t|IDS\[i\]|IMAGE_ID|CONTROL|TEX_ID|CUSTOM_ID|l\.id\(\)), (?=new (?:Dynamic|Smooth)Texture|tex\)|texture\)|control\)) => net.evadeclient.render.tex.DynamicTexture.register($1, $2, 
+re: ((?:mc|c|minecraft|Minecraft\.getInstance\(\))\.getTextureManager\(\))\.getTexture\((\w+)\) == => net.evadeclient.render.tex.DynamicTexture.of($1, $2) ==
+# Screens and widgets read the mouse from the drawing context; the partial tick comes from the game
+re: \bvoid (extractRenderState|extractBackground|extractContents|extractWidgetRenderState)\(((?:final )?)(GuiGraphicsExtractor|net\.minecraft\.client\.gui\.GuiGraphicsExtractor) (\w+), int (\w+), int (\w+), float (\w+)\) \{ => void $1($2$3 $4) { int $5 = $4.mouseX(), $6 = $4.mouseY(); float $7 = net.evadeclient.util.Frame.delta();
+re: \bsuper\.(extractRenderState|extractBackground|extractContents|extractWidgetRenderState)\((\w+), [^;]*\); => super.$1($2);
+# Small moves
+re: \bMth\.clamp\( => net.evadeclient.util.Clamp.clamp(
+re: \.getFluidInCamera\(\) => .getFogType()
+re: \bisHoveredOrFocused\(\) => isHighlighted()
+re: \bmc\.mouseHandler\.(x|y)pos\(\) => ((net.evadeclient.mixin.MousePosAccessor) mc.mouseHandler).evade\$$1pos()
+# GUI drawing takes a GuiPipeline
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.GUI_TEXTURED_PREMULTIPLIED_ALPHA\b => net.minecraft.client.gui.GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.GUI_TEXTURED\b => net.minecraft.client.gui.GuiPipeline.TEXTURED
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.GUI_INVERT\b => net.minecraft.client.gui.GuiPipeline.INVERT
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.GUI\b => net.minecraft.client.gui.GuiPipeline.DEFAULT
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.CROSSHAIR\b => net.minecraft.client.gui.GuiPipeline.CROSSHAIR
+re: (?:net\.minecraft\.client\.renderer\.(?:pipeline\.)?)?RenderPipelines\.VIGNETTE\b => net.minecraft.client.gui.GuiPipeline.VIGNETTE
+@Crosshair.java,MinimapHud.java,PotionHud.java,MapDraw.java com.mojang.blaze3d.pipeline.RenderPipeline -> net.minecraft.client.gui.GuiPipeline
+@Crosshair.java,MinimapHud.java,PotionHud.java,MapDraw.java RenderPipeline -> GuiPipeline
+@UiShape.java re: @Override public RenderPipeline pipeline\(\) \{ return pipeline; \} => @Override public net.minecraft.client.gui.GuiPipeline pipeline() { return net.evadeclient.render.GuiPipes.of(pipeline); }
+@UiShape.java re: RenderSystem\.getCompiledPipelineNullable\((\w+)\) != null => net.evadeclient.render.ScreenPass.compiled($1)
+# HUD elements and Fabric's screen events only get the drawing context (and the screen)
+re: \(ctx, (?:tickCounter|tc)\) -> => ctx ->
+re: \bvanilla\.extractRenderState\(ctx, tc\) => vanilla.extractRenderState(ctx)
+re: \btc\.getGameTimeDeltaPartialTick\( => net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(
+re: \(s, ctx, mx, my, delta\) -> => (s, ctx) ->
+# One file each
+re: (?:net\.minecraft\.client\.resources\.sounds\.)?SimpleSoundInstance\.forUI\( => net.evadeclient.util.UiSound.forUI(
+re: \bnew oshi\.SystemInfo\(\) => oshi.spi.SystemInfoFactory.create()
+@NickHider.java re: Optional<T> visit\( => Optional<T> visitUnbounded(
+@OpenToFriends.java,ChatRequests.java re: \b(a|message)\.visit\( => $1.visitUnbounded(
+@EvadeTitleScreen.java re: !(w|o)\.visible\b => !$1.isVisible()
+@AutoReconnect.java re: cancel\.visible = now\.visible = show; => cancel.setVisible(show); now.setVisible(show);
+@ServerHud.java re: textures\.register\(ICON_ID, texture\) => net.evadeclient.render.tex.DynamicTexture.register(textures, ICON_ID, texture)
+@BetterTooltips.java re: dye\.getTextureDiffuseColor\(\) => net.evadeclient.util.DyeColors.diffuse(dye)
+@EnchantGlint.java re: \btex\.getTexture\(\) => tex.textureView().texture()
+@EnchantGlint.java re: device\.createCommandEncoder\(\)\.writeToTexture\(gpu, buffer\) => buffer.writeToGpuTexture(device.createCommandEncoder(), gpu)
+@HitColor.java re: \(\(OverlayTextureAccessor\) overlay\)\.evade\$texture\(\) => net.evadeclient.util.OverlayPixels.of(overlay)
+@SkinLayers3D.java re: ^(\s*)(Optional<net\.minecraft\.server\.packs\.resources\.Resource> r = ) => $1NativeImage kept = net.evadeclient.util.SkinPixels.copy(tex); if (kept != null) return new Skin(kept, true); $2
+@TechOverlays.java re: !start\.isValid\(\) => start.getPieces().isEmpty()
+@ChunkSampler.java re: chunk\.getNoiseBiome\(x >> 2, y >> 2, z >> 2\) => chunk.getBiome(x, y, z)
+@AmbientParticleCacheMixin.java re: \.getBiomeManager\(\) => ""
+@AmbientParticleCacheMixin.java re: \.getNoiseBiomeAtQuart\([^;]*\); => .getBiome(pos);
+@PickupFeedMixin.java re: packet\.getItemId\(\) => packet.itemId()
+@PickupFeedMixin.java re: packet\.getPlayerId\(\) => packet.playerId()
+@PickupFeedMixin.java re: packet\.getAmount\(\) => packet.amount()
+@ReplayPlayer.java re: new HashMap<>\(\), false\); => new HashMap<>(), false, net.minecraft.commands.SuggestionBox.EMPTY);
+@ReplayPlayer.java re: \.lerpHeadTo\(headYaw, 3\) => .lerpHeadTo(headYaw)
+@Replays.java keySocialInteractions -> keyOtherPlayers
+@ReplayRender.java,Clips.java re: \b(enc|encoder)\.copyTextureToBuffer\( => net.evadeclient.util.Readback.copy($1, 
+@StreamerMode.java re: (net\.minecraft\.client\.gui\.components\.debug\.DebugScreenEntries\.\w+) => $1.identifier()
+@evade.mixins.json re: "OverlayTextureAccessor", => "OverlayTextureAccessor", "MousePosAccessor", "SkinPixelsMixin",
+re: minecraft:core/screenquad => minecraft:core/screentriangle
+# Mixins: handlers and targets
+re: \b(void evade\$\w+)\((GuiGraphicsExtractor) (\w+), int (\w+), int (\w+), float (\w+), CallbackInfo ci\) \{ => $1($2 $3, CallbackInfo ci) { int $4 = $3.mouseX(), $5 = $3.mouseY(); float $6 = net.evadeclient.util.Frame.delta();
+@PackEntryMixin.java re: GuiGraphicsExtractor ctx, int mouseX, int mouseY, boolean hovered, float delta, => GuiGraphicsExtractor ctx, boolean hovered,
+@PlayerListHudMixin.java,HypixelStatsTabMixin.java re: "extractRenderState" => "extractContents"
+@ChatScreenV25Mixin.java re: CommandSuggestions;extractRenderState\(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II\)V => CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+@TooltipKitMixin.java re: boolean extraSpace, => int extraSpace,
+@CameraMixin.java re: ;getFluidInCamera\(\) => ;getFogType()
+@ReplayFogMixin.java,FogRendererMixin.java re: ClientLevel world,$ => ClientLevel world, boolean bossFog,
+@ShinyPotsHotbarMixin.java,CooldownHotbarMixin.java re: DeltaTracker tickCounter,\s => ""
+@RedArmorMixin.java re: ILnet/minecraft/resources/Identifier;II\)V => ILnet/minecraft/resources/Identifier;II)I
+re: (ChatComponent;|")extractRenderState\(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet => $1extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet
+@ChatHudV25Mixin.java re: Font tr, int tick, int mx, int my, => Font tr, int tick,
+@ChatPeekMixin.java re: index = 5\) => index = 3)
+@PickupFeedMixin.java re: Packet;getItemId\(\)I => Packet;itemId()I
+@SplashOverlayMixin.java re: Lcom/mojang/blaze3d/pipeline/RenderPipeline; => Lnet/minecraft/client/gui/GuiPipeline;
+@SplashOverlayMixin.java com.mojang.blaze3d.pipeline.RenderPipeline -> net.minecraft.client.gui.GuiPipeline
+@SplashOverlayMixin.java RenderPipeline -> GuiPipeline
+@ShinyPotsSlotMixin.java,ItemHighlightSlotMixin.java re: "extractSlot\(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/inventory/Slot;II\)V" => "extractWidgetRenderState"
+@PlayerLiteralTextMixin.java re: "visit\( => "visitUnbounded(
+@ReplayPovSkinMixin.java re: "renderPlayerHand" => "submitPlayerHand"
+@ReplayPovSkinMixin.java re: AvatarRenderer;render(Right|Left)Hand => AvatarRenderer;submit$1Hand
+@evade.mixins.json re: "InventorySearchMixin", => "InventorySearchMixin", "InventorySearchSlotMixin",
+re: \b(void evade\$\w+)\(((?:net\.minecraft\.client\.gui\.)?GuiGraphicsExtractor) (\w+), DeltaTracker (\w+), CallbackInfo ci\) \{ => $1($2 $3, CallbackInfo ci) { DeltaTracker $4 = $3.deltaTracker();
+# Tests only
+re: \bnew (?:net\.minecraft\.client\.input\.)?KeyEvent\((?=(?:com\.mojang\.blaze3d\.platform\.)?InputConstants\.KEY_) => net.evadeclient.gametest.TestKeys.event(
+re: \(sc, dc, mx, my, d\) -> => (sc, dc) ->
+re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.Clamp
+@PcFixesTest.java re: \bb\.visible\) => b.isVisible())
+@AllContentTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\([^;]*\); => level.getBiome(pos);
+@SocialUpgradesTest.java re: \b(line|tab)\.visit\( => $1.visitUnbounded(
