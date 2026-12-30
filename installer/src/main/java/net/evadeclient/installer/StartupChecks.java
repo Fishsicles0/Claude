@@ -18,41 +18,12 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
-            {"Play, fixed", "Play never opens a folder window: it finds the Xbox app's Minecraft Launcher, or tells you to get it, and names Lunar, Badlion or Feather if one is open."},
-            {"Printer upgrades", "The schematic printer takes blocks from your whole inventory, and looking at a ghost block tells you what it is."},
-            {"Evade 3.8", "Settings history with undo, FPS Doctor, profile compare and faster frames in busy scenes."},
-            {"Pause downloads", "Pause and resume big downloads; a dropped connection picks up where it stopped."},
-            {"Evade Clips 1.4", "Pause a recording, see live capture health, auto-edited clips and a session recap."},
-            {"Evade 3.7", "Chat search, exact schematic placement, an injection guard and easier settings."},
-            {"Repair button", "Instances have a Repair button: the next Play downloads Evade's files again and checks each one."},
-            {"Injection guard", "Every Evade profile now blocks tools that inject into a running game."},
-            {"Evade 3.6", "Tidier settings, new mods, smoother frames and menus in six languages."},
-            {"New Versions page", "Clean cards for each Minecraft version, with one big Play button."},
-            {"No admin prompt", "The launcher and Evade Clips open without asking for administrator rights."},
-            {"Tested mod builds", "Play installs the FPS mod builds Evade was tested with, and smoother memory settings on PCs with 12 GB or more."},
-            {"More shader packs", "Pick from nine shader packs, plus Evade Shaders 2.1 with colored light."},
-            {"Game starts again with FPS mods", "Play installs the Sodium build every FPS mod works with, and leaves out any bundled mod that won't run with the others."},
-            {"Clips stays light", "Evade Clips can no longer fill your PC's memory: a sound source that stops is left out, and the recorder restarts at a hard limit."},
-            {"Replays keep moving", "Instant replay restarts by itself if it stalls, and records 720p 30 FPS on built-in graphics so clips stay smooth."},
-            {"Clips setup check", "A setup check on the Record page, a preset picked for your PC, a longer-replay key, a screenshot key and voice chat without a virtual cable."},
-            {"Cosmetics store", "Browse bundles, collections and every category on the new Cosmetics page, all free."},
-            {"Smooth previews", "Animated cosmetics blend from frame to frame in the launcher too."},
-            {"Loading screens", "Start-up, updates and launching show animated screens with stages, speed and time left."},
-            {"Finds your Java", "The launcher also finds Java on your PATH, and says plainly what to install if there is none."},
-            {"Smoother clips", "Evade Clips records every real frame, without a hitch each second, in truer colours."},
-            {"Minecraft updates never blocked", "Evade runs on its own copy of Java, so the Minecraft Launcher can always update its Java."},
-            {"Evade 3.1.1", "The 2.9 look is back in the client, with everything 3.x added."},
-            {"Steadier glass", "Glass panels hold an even pane over busy scenes, and long folder paths shorten at a folder."},
-            {"Evade 3.1", "The finished new look: install it from Home, or let it update on its own."},
-            {"Neutral tabs", "Segmented controls lose their red tick, like the client's."},
-            {"Calmer switches", "Switches that are on are a light grey instead of red, like the client's settings."},
-            {"Plainer words", "Real ellipses and sentence-case labels across the launcher and Clips."},
-            {"Calmer crash help", "A crash card is only as tall as it needs to be, with one red edge instead of a red wash."},
-            {"Clips matches the launcher", "The Clips pages use the same dark buttons and colours as the rest of the launcher."},
-            {"A new look", "The launcher matches Evade 3.0: sharper, calmer and easier to read, with Evade Glass on the account card (switch it off in Settings)."},
-            {"Honest update status", "If the launcher can't check for updates it says so, with when it last checked and a Retry, instead of showing \"Up to date\"."},
-            {"Fixes itself", "If a download doesn't match the release list, the launcher fetches a fresh list and retries on its own."},
-            {"One version everywhere", "Every screen shows the same client and launcher version."}};
+            {"A new launcher", "Home shows your version, your servers with who's online, and the news on one screen, with a labelled sidebar."},
+            {"Opens faster", "The window appears first and the rest loads behind it."},
+            {"Versions as a list", "Pick a Minecraft version and see its loader, Java and FPS mods before you play."},
+            {"Join from Home", "Hover one of your servers and press Join to start Evade and go straight in."},
+            {"Roomier pages", "Instances, Mods, Settings and Clips use larger rows, clearer labels and the same colours as the game menu."},
+            {"Everything stays free", "Every mod, cosmetic and feature is free, with nothing to buy."}};
 
     /** Checks every installed instance's own mods and packs; {@code report(instance, updates)} runs for each with updates. */
     static void modUpdates(List<Launcher.Instance> instances, BiConsumer<Launcher.Instance, Integer> report) {

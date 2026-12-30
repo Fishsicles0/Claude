@@ -40,7 +40,7 @@ final class LauncherImport {
             p.add(mods + (mods == 1 ? " mod" : " mods"));
             if (worlds > 0) p.add(worlds + (worlds == 1 ? " world" : " worlds"));
             if (packs > 0) p.add(packs + (packs == 1 ? " pack" : " packs"));
-            return String.join("  ·  ", p);
+            return String.join(", ", p);
         }
     }
 

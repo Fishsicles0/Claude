@@ -15,8 +15,8 @@ final class GameVersions {
     /**
      * @param id      Minecraft's version name
      * @param family  the short name on the Versions page ("26.x")
-     * @param tag     the chip on its tile
-     * @param blurb   one line under the tile
+     * @param tag     what sets it apart, in a word
+     * @param blurb   its line in the list
      * @param about   the details panel's description
      * @param java    the Java version this Minecraft needs (the Minecraft Launcher brings it)
      * @param since   when this Minecraft came out, for the details panel
@@ -26,11 +26,11 @@ final class GameVersions {
         String label() { return "Minecraft " + id; }
     }
 
-    static final Version LATEST = new Version("26.3", "26.x", "NEWEST",
+    static final Version LATEST = new Version("26.3", "26.x", "Newest",
             "The newest Minecraft, with all of Evade",
             "Evade on the newest Minecraft: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.3.",
             25, "Dec 2026");
-    static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "STABLE",
+    static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "Stable",
             "The version Evade has run on longest",
             "Evade on Minecraft 1.21.11, the version most of its players are on: every module, the HUD editor, cosmetics, Clips and replays.",
             21, "Dec 2025");

@@ -137,7 +137,7 @@ final class ShaderPackSheet {
             g.setColor(FAINT);
             String perf = p.perf();
             InstallerCore.ModFile f = v.release != null ? v.release.shaderPacks().get(p.key()) : null;
-            if (!dense) g.drawString(ellipsizeEnd(g, perf + (f != null ? "  ·  " + f.version() : "") + (p.ours() ? "  ·  Free with Evade Client" : ""), iw - 150), tx, ry + 64 - 2 * d - d / 2);
+            if (!dense) g.drawString(ellipsizeEnd(g, perf + (f != null ? ", " + f.version() : "") + (p.ours() ? ", Free with Evade Client" : ""), iw - 150), tx, ry + 64 - 2 * d - d / 2);
             if (avail) v.hit(id, new Rectangle(ix - 10, ry + 2, iw - 100, rh - 6));
             v.game.name(id, p.name() + " shader pack, " + (on ? "ticked" : "not ticked") + ". " + p.sub() + ". " + p.perf());
             v.ghostButton(g, "ov-spinfo:" + p.key(), ix + iw - 88, ry + rh / 2 - (dense ? 14 : 16), 88, dense ? 28 : 32, "Details", false);
@@ -173,7 +173,7 @@ final class ShaderPackSheet {
         chip(g, p.tier(), ix + g.getFontMetrics().stringWidth(p.name()) + 12, y + 33, p.light());
         g.setFont(v.inter.deriveFont(12.5f));
         g.setColor(DIM);
-        g.drawString(ellipsizeEnd(g, "By " + p.author() + "  ·  " + p.home(), iw), ix, y + 72);
+        g.drawString(ellipsizeEnd(g, "By " + p.author() + ", " + p.home(), iw), ix, y + 72);
         int ry = y + 108;
         InstallerCore.ModFile f = v.release != null ? v.release.shaderPacks().get(p.key()) : null;
         String[][] rows = {
@@ -186,7 +186,7 @@ final class ShaderPackSheet {
         for (String[] r : rows) {
             g.setFont(v.interBold.deriveFont(11f));
             g.setColor(FAINT);
-            g.drawString(r[0].toUpperCase(java.util.Locale.ROOT), ix, ry);
+            g.drawString(r[0], ix, ry);
             g.setFont(v.inter.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, r[1], iw - 110), ix + 110, ry);
@@ -234,8 +234,8 @@ final class ShaderPackSheet {
 
     /** A small label pill (green for the light packs); returns its width. */
     private int chip(Graphics2D g, String text, int x, int y, boolean light) {
-        g.setFont(v.interBold.deriveFont(9.5f));
-        String s = text.toUpperCase(java.util.Locale.ROOT);
+        g.setFont(v.interSemi.deriveFont(10.5f));
+        String s = text;
         int cw = g.getFontMetrics().stringWidth(s) + 14;
         g.setColor(light ? new Color(52, 211, 153, 30) : new Color(255, 255, 255, 16));
         g.fill(new RoundRectangle2D.Double(x, y, cw, 16, 16, 16));
@@ -246,10 +246,10 @@ final class ShaderPackSheet {
 
     private void checkbox(Graphics2D g, int x, int y, boolean on, boolean enabled, float t) {
         if (!enabled) on = false;
-        g.setColor(on ? RED : mix(new Color(0x1A1D23), new Color(0x272B34), t));
+        g.setColor(on ? RED : mix(Obsidian.N250, Obsidian.N350, t));
         g.fill(new RoundRectangle2D.Double(x, y, 20, 20, 7, 7));
         if (!on) {
-            g.setColor(enabled ? mix(new Color(0x31353E), new Color(0x464B57), t) : new Color(0x23262F));
+            g.setColor(enabled ? mix(Obsidian.N400, Obsidian.N500, t) : Obsidian.N300);
             g.draw(new RoundRectangle2D.Double(x + .5, y + .5, 19, 19, 7, 7));
         } else {
             g.setColor(Color.WHITE);

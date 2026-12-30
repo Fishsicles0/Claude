@@ -193,7 +193,6 @@ final class ViewExtras {
             case "ap-dark": return "Dark theme" + (prefs.light ? "" : ", selected");
             case "ap-light": return "Light theme" + (prefs.light ? ", selected" : "");
             case "ap-motion": return "Reduce motion, " + (prefs.reduceMotion ? "on" : "off");
-            case "ap-glass": return "Evade Glass, " + (prefs.glass ? "on" : "off");
             case "ap-keys": return "Show keyboard shortcuts";
             default: break;
         }
@@ -244,11 +243,10 @@ final class ViewExtras {
         control(g, "Text size", ix, ry, colW, compact, (cx, cy, cw) ->
                 segmented(g, new String[]{"ap-text:100", "ap-text:115", "ap-text:130"}, new String[]{"100%", "115%", "130%"},
                         prefs.textSize == 130 ? 2 : prefs.textSize == 115 ? 1 : 0, cx, cy, cw, 32));
-        // Reduce motion and Evade Glass share the column: two switches side by side
-        int half = (colW - 20) / 2;
-        String[][] sw = {{"ap-motion", "Reduce motion", "Calmer"}, {"ap-glass", "Evade Glass", "Lensing"}};
-        boolean[] val = {prefs.reduceMotion, prefs.glass};
-        for (int k = 0; k < 2; k++) {
+        int half = colW;
+        String[][] sw = {{"ap-motion", "Reduce motion", "Shorter, simpler animations"}};
+        boolean[] val = {prefs.reduceMotion};
+        for (int k = 0; k < sw.length; k++) {
             int sx = c2 + k * (half + 20);
             final int kk = k;
             if (compact) {
@@ -257,7 +255,7 @@ final class ViewExtras {
                 g.drawString(LauncherView.ellipsizeEnd(g, sw[k][1], half - 48), sx, ry + 21);
                 v.toggle(g, sw[k][0] + "-sw", sx + half - 40, ry + 6, val[k], true);
             } else {
-                v.label(g, sw[k][1].toUpperCase(Locale.ROOT), sx, ry + 6);
+                v.label(g, sw[k][1], sx, ry + 6);
                 v.toggle(g, sw[k][0] + "-sw", sx, ry + 16 + 6, val[k], true);
                 g.setFont(v.inter.deriveFont(11.5f));
                 g.setColor(FAINT);
@@ -277,7 +275,7 @@ final class ViewExtras {
             int lw = Math.min(110, g.getFontMetrics().stringWidth(label) + 14);
             c.paint(x + lw, y, w - lw);
         } else {
-            v.label(g, label.toUpperCase(Locale.ROOT), x, y + 6);
+            v.label(g, label, x, y + 6);
             c.paint(x, y + 16, w);
         }
     }
@@ -340,7 +338,7 @@ final class ViewExtras {
         // toolbar
         int tw = lw - 24 - 36 - 8;
         float st = v.anim("inst-sort", "inst-sort".equals(v.hovered));
-        g.setColor(mix(CARD_2, new Color(0x1E2129), st));
+        g.setColor(mix(CARD_2, Obsidian.N300, st));
         g.fill(new RoundRectangle2D.Double(lx + 12, ly + 12, tw, 36, 16, 16));
         LauncherView.icon(g, "list", lx + 32, ly + 30, 14, DIM);
         g.setFont(v.inter.deriveFont(12.5f));
@@ -376,10 +374,10 @@ final class ViewExtras {
                 q.dispose();
                 if (row.header().equals(InstanceOrganizer.PINNED)) star(g, lx + 48, y + 15, 10, AMBER, true);
                 int hx = lx + (row.header().equals(InstanceOrganizer.PINNED) ? 60 : 44);
-                g.setFont(v.interBold.deriveFont(10.5f));
+                g.setFont(v.semi(12f, row.header()));
                 g.setColor(mix(DIM, TEXT, t));
-                String hs = LauncherView.ellipsizeEnd(g, row.header().toUpperCase(Locale.ROOT), lw - 140);
-                v.spaced(g, hs, hx, y + 19, 1.2f);
+                String hs = LauncherView.ellipsizeEnd(g, row.header(), lw - 140);
+                g.drawString(hs, hx, y + 19);
                 g.setFont(v.inter.deriveFont(11f));
                 g.setColor(FAINT);
                 String cnt = String.valueOf(row.count());
@@ -407,20 +405,20 @@ final class ViewExtras {
             int px = lx + 80 + g.getFontMetrics().stringWidth(nm) + 8;
             if (pinned) { star(g, px + 6, y + 24, 11, AMBER, true); px += 18; }
             if (playing) {
-                g.setFont(v.interBold.deriveFont(9f));
-                int pw = g.getFontMetrics().stringWidth("ACTIVE") + 14;
+                g.setFont(v.interSemi.deriveFont(10.5f));
+                int pw = g.getFontMetrics().stringWidth("Selected") + 14;
                 Obsidian.tag(g, px, y + 17, pw, 16, false);
                 g.setColor(Obsidian.N900);
-                center(g, "ACTIVE", px, y + 17, pw, 16);
+                center(g, "Selected", px, y + 17, pw, 16);
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
             // Play time was always cut off at the end ("4 GB…"): it now takes memory's place (memory is on the right).
             String played = v.game.playtimeShort(i);
-            String head = (i.installed != null ? "Client " + i.installed.evadeVersion() : "Not installed yet") + "  ·  " + i.modCount + " mods  ·  ";
-            String sub = head + (played.isEmpty() ? i.memoryGb + " GB" : played.substring(5) + " played");
+            String head = (i.installed != null ? "Client " + i.installed.evadeVersion() : "Not installed yet") + ", " + i.modCount + " mods, ";
+            String sub = head + (played.isEmpty() ? i.memoryGb + " GB" : played.substring(2) + " played");
             // Narrow list: "41h" alone still says it, where "41h pl…" didn't.
-            if (!played.isEmpty() && g.getFontMetrics().stringWidth(sub) > lw - 130) sub = head + played.substring(5);
+            if (!played.isEmpty() && g.getFontMetrics().stringWidth(sub) > lw - 130) sub = head + played.substring(2);
             g.drawString(LauncherView.ellipsizeEnd(g, sub, lw - 130), lx + 80, y + 48);
             if (!v.game.rowPlaying(g, lx + lw - 40, y + 35, i)) v.statusDot(g, lx + lw - 40, y + 35, i);
             v.hit(id, new Rectangle(lx + 12, y, lw - 24, 64));
@@ -449,7 +447,7 @@ final class ViewExtras {
         boolean pinned = prefs.pinned.contains(i.id);
         iconTile(g, "inst-group", right - 40, y, 40, "folder", prefs.groups.containsKey(i.id));
         float t = v.anim("inst-pin", "inst-pin".equals(v.hovered));
-        g.setColor(mix(new Color(0x1A1D23), new Color(0x23272F), t));
+        g.setColor(mix(Obsidian.N250, Obsidian.N300, t));
         g.fill(new RoundRectangle2D.Double(right - 88, y, 40, 40, 16, 16));
         star(g, right - 68, y + 20, 15, pinned ? AMBER : mix(DIM, TEXT, t), pinned);
         v.hit("inst-pin", new Rectangle(right - 88, y, 40, 40));
@@ -464,7 +462,7 @@ final class ViewExtras {
 
     private void iconTile(Graphics2D g, String id, int x, int y, int s, String icon, boolean on) {
         float t = v.anim(id, id.equals(v.hovered));
-        g.setColor(on ? new Color(225, 29, 46, 44) : mix(new Color(0x1A1D23), new Color(0x23272F), t));
+        g.setColor(on ? new Color(225, 29, 46, 44) : mix(Obsidian.N250, Obsidian.N300, t));
         g.fill(new RoundRectangle2D.Double(x, y, s, s, 24, 24));
         LauncherView.icon(g, icon, x + s / 2, y + s / 2, 15, on ? RED_HI : mix(DIM, TEXT, t));
         v.hit(id, new Rectangle(x, y, s, s));
@@ -504,14 +502,14 @@ final class ViewExtras {
         }
         int y = Math.max(20, (H - h) / 2);
         v.raised(g, x, y, w, h);
-        v.label(g, "EVADE LAUNCHER " + v.version, ix, y + 34);
+        v.label(g, "Evade Launcher " + v.version, ix, y + 34);
         g.setFont(v.interBold.deriveFont(21f));
         g.setColor(TEXT);
         g.drawString("What's new", ix, y + 64);
         int ly = y + 92;
         for (int k = 0; k < StartupChecks.WHATS_NEW.length; k++) {
-            g.setColor(RED);
-            g.fill(new Ellipse2D.Double(ix + 2, ly + 6, 8, 8));
+            g.setColor(Obsidian.N600);
+            g.fill(new Ellipse2D.Double(ix + 3, ly + 7, 6, 6));
             g.setFont(v.interSemi.deriveFont(13.5f));
             g.setColor(TEXT);
             g.drawString(StartupChecks.WHATS_NEW[k][0], ix + 22, ly + 15);
@@ -552,7 +550,7 @@ final class ViewExtras {
         for (String[] s : SHORTCUTS) {
             g.setFont(v.interSemi.deriveFont(12f));
             int kw = g.getFontMetrics().stringWidth(s[0]) + 18;
-            g.setColor(new Color(0x21252D));
+            g.setColor(Obsidian.N300);
             g.fill(new RoundRectangle2D.Double(ix, ry + 4, kw, 24, 16, 16));
             g.setColor(TEXT);
             center(g, s[0], ix, ry + 4, kw, 24);
@@ -587,7 +585,6 @@ final class ViewExtras {
             case "ap-dark" -> { prefs.light = false; changed(); }
             case "ap-light" -> { prefs.light = true; changed(); }
             case "ap-motion" -> { prefs.reduceMotion = !prefs.reduceMotion; changed(); }
-            case "ap-glass" -> { prefs.glass = !prefs.glass; changed(); }
             case "ap-keys", "ov-keys-open" -> { v.overlay = "keys"; v.game.focusId = null; }
             case "ov-wn-ok", "ov-keys-close" -> { v.overlay = null; v.game.focusId = null; }
             case "inst-sort" -> {

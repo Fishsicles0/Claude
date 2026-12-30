@@ -126,7 +126,7 @@ final class ContentAddons {
         int tx = x + 78 + g.getFontMetrics().stringWidth(a.name()) + 10;
         g.setFont(v.inter.deriveFont(11f));
         g.setColor(FAINT);
-        g.drawString(a.category() + "  ·  " + a.licence() + "  ·  modrinth.com/mod/" + a.slug(), tx, ry + 24);
+        g.drawString(a.category() + ", " + a.licence() + ", modrinth.com/mod/" + a.slug(), tx, ry + 24);
         g.setFont(v.inter.deriveFont(12f));
         g.setColor(DIM);
         g.drawString(ellipsizeEnd(g, a.what(), w - 270), x + 78, ry + 45);

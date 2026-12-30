@@ -1,59 +1,31 @@
 #!/usr/bin/env python3
-"""Makes the launcher's Home banner and news pictures from the site's own screenshots (site/assets/*.webp).
+"""Makes the launcher's Home photos from full-size Evade Network shots.
 
-Run from the repo root after the site screenshots change:  python3 installer/tools/hero-images.py
-Writes JPEGs into installer/src/main/resources/evade/hero/ (Java's ImageIO can't read WebP).
+python3 installer/tools/hero-images.py <folder of full-size shots> name=file.jpg [name=file.jpg ...]
+Names: keep, spawn, temple, hub. Each is cropped to 1920 wide or less and written to
+installer/src/main/resources/evade/hero/photo-<name>.jpg (quality 88, no upscaling).
 """
 import os
 import sys
-from PIL import Image, ImageFilter
 
-SRC = "site/assets"
-OUT = "installer/src/main/resources/evade/hero"
-# name in the launcher -> site screenshot
-IMAGES = {
-    "menu": "menu-hero",
-    "hud": "hud",
-    "styles": "gui-styles",
-    "clips": "clips-library",
-    "settings": "menu-settings",
-    "theme": "theme-modern",
-}
+from PIL import Image
 
-# Home's hero backdrops: gameplay, softly blurred so the title and Play button read cleanly on top.
-BACKDROPS = {
-    "bg-hud": "hud",
-    "bg-world": "hud-clip",
-    "bg-menu": "menu-hero",
-    "bg-clips": "clips-library",
-}
+OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "evade", "hero")
+
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    for name, src in IMAGES.items():
-        path = os.path.join(SRC, src + ".webp")
-        if not os.path.exists(path):
-            print("missing", path, file=sys.stderr)
-            continue
-        im = Image.open(path).convert("RGB")
-        w = 1280
-        if im.width > w:
-            im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-        out = os.path.join(OUT, name + ".jpg")
-        im.save(out, "JPEG", quality=84, optimize=True, progressive=False)
-        print("wrote", out, os.path.getsize(out) // 1024, "KB")
-    for name, src in BACKDROPS.items():
-        path = os.path.join(SRC, src + ".webp")
-        if not os.path.exists(path):
-            print("missing", path, file=sys.stderr)
-            continue
-        im = Image.open(path).convert("RGB")
-        w = 1100
-        im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-        im = im.filter(ImageFilter.GaussianBlur(6))
-        out = os.path.join(OUT, name + ".jpg")
-        im.save(out, "JPEG", quality=82, optimize=True)
-        print("wrote", out, os.path.getsize(out) // 1024, "KB")
+    src, pairs = sys.argv[1], [a.split("=", 1) for a in sys.argv[2:]]
+    for name, file in pairs:
+        im = Image.open(os.path.join(src, file)).convert("RGB")
+        w, h = im.size
+        ch = min(h, round(w * 10 / 16))
+        im = im.crop((0, (h - ch) // 2, w, (h - ch) // 2 + ch))
+        if im.width > 1920:
+            im = im.resize((1920, round(1920 * im.height / im.width)), Image.LANCZOS)
+        out = os.path.join(OUT, f"photo-{name}.jpg")
+        im.save(out, quality=88, optimize=True, progressive=False)
+        print(out, im.size, os.path.getsize(out) // 1024, "KB")
+
 
 if __name__ == "__main__":
     main()

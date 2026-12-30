@@ -214,7 +214,7 @@ final class LauncherApp implements LauncherView.Actions {
         frame.setResizable(false);
         if (!perPixel) {
             float k = view.uiScale;
-            try { frame.setShape(new RoundRectangle2D.Double(0, 0, LauncherView.W * k, LauncherView.H * k, 22 * k, 22 * k)); } catch (Exception ignored) { }
+            try { frame.setShape(new RoundRectangle2D.Double(0, 0, LauncherView.W * k, LauncherView.H * k, 2 * LauncherView.RADIUS * k, 2 * LauncherView.RADIUS * k)); } catch (Exception ignored) { }
         }
         frame.setIconImages(List.of(LauncherView.image("/evade/icon-128.png")));
         frame.setLocationRelativeTo(null);
@@ -519,13 +519,10 @@ final class LauncherApp implements LauncherView.Actions {
                 view.playerName = a != null ? a.name() : null;
                 view.playerUuid = a != null ? a.uuid() : null;
                 view.playerFace = null;
-                view.playerBody = null;
             });
             if (a == null) return;
             BufferedImage face = Profile.face(a.uuid());
             if (face != null) ui(() -> { if (a.uuid().equals(view.playerUuid)) view.playerFace = face; });
-            BufferedImage body = Profile.body(a.uuid());
-            if (body != null) ui(() -> { if (a.uuid().equals(view.playerUuid)) view.playerBody = body; });
         });
     }
 
@@ -634,7 +631,6 @@ final class LauncherApp implements LauncherView.Actions {
     @Override public void removeServer(int index) {
         if (index < 0 || index >= settings.servers.size()) return;
         Launcher.Server sv = settings.servers.remove(index);
-        if (settings.servers.isEmpty()) view.serversEditing = false;
         Launcher.saveSettings(settings);
         syncServersEverywhere();
         view.toast("Removed " + sv.name());
@@ -1297,10 +1293,6 @@ final class LauncherApp implements LauncherView.Actions {
                 else view.toast(result);
             });
         });
-    }
-
-    @Override public void sidebarToggled() {
-        Launcher.saveSettings(settings);
     }
 
     // ------------------------------------------------------------------ close

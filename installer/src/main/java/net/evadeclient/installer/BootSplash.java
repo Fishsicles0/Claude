@@ -19,8 +19,8 @@ import java.io.InputStream;
 
 /**
  * The start-up splash: from the moment Evade is opened until its window is ready (finding Java, the first-start copy
- * of Java, finishing a launcher update, starting Clips), a small slab shows Evade's reactor turning over its speed
- * lines, the wordmark and what's happening. Without it, a slow start was a few seconds of nothing.
+ * of Java, finishing a launcher update, starting Clips), a small slab shows Evade's mark, what's happening and
+ * a moving bar. Without it, a slow start was a few seconds of nothing.
  * <p>
  * It appears only if starting takes longer than {@link #DELAY_MS}, so a quick start (or a second start that only
  * brings the open window forward) never flashes it. It fades out as the launcher window appears. Never shown with
@@ -30,7 +30,7 @@ final class BootSplash {
     private BootSplash() {}
 
     static final int DELAY_MS = 700;
-    private static final int W = 420, H = 300;
+    private static final int W = 380, H = 220;
 
     private static JWindow window;
     private static Canvas canvas;
@@ -140,7 +140,7 @@ final class BootSplash {
     static final class Canvas extends JComponent {
         private final long start = System.currentTimeMillis();
         private final Font semi = font("/evade/inter-semibold.ttf"), regular = font("/evade/inter-medium.ttf");
-        private final Image mark = load("/evade/mark.png"), word = load("/evade/word.png");
+        private final Image mark = load("/evade/mark.png");
         /** Fixed animation time for screenshots (negative: live). */
         long frozen = -1;
 
@@ -159,41 +159,19 @@ final class BootSplash {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             Shape slab = LoadingArt.slab(w, h);
-            g.setPaint(Obsidian.linear(0, 0, 0, h, new float[]{0f, 1f}, Obsidian.N150, Obsidian.N50));
+            g.setColor(Obsidian.N100);
             g.fill(slab);
-            Shape clip = g.getClip();
-            g.clip(slab);
-            Obsidian.glow(g, w / 2.0, h * 0.4, w * 0.6, h * 0.55, Obsidian.RED600, 0.12f);
-            LoadingArt.streaks(g, 0, 10, w, h - 70, w / 2.0, ms, motion, 0.85f);
-            // a top light and a hairline round the slab
-            g.setPaint(Obsidian.linear(0, 0, 0, 70, Obsidian.white(.05f), Obsidian.white(0)));
-            g.fill(slab);
-            g.setClip(clip);
-            g.setColor(Obsidian.white(0.09f));
-            g.draw(Obsidian.rr(0.5, 0.5, w - 1, h - 1, Obsidian.R_XL));
-
-            double size = 138;
-            LoadingArt.core(g, w / 2.0, 96, size, -1, ms, motion, mark);
-            if (word != null) {
-                int ww = 118, wh = (int) Math.round(ww * word.getHeight(null) / (double) Math.max(1, word.getWidth(null)));
-                g.drawImage(word, (w - ww) / 2, 176, ww, wh, null);
-            }
+            Obsidian.border(g, 0, 0, w, h, Obsidian.R_LG, Obsidian.white(.12f));
+            if (mark != null) g.drawImage(mark, (w - 56) / 2, 36, 56, 56, null);
             String t = title + (title.isEmpty() ? "" : LoadingArt.dots(ms, motion));
-            g.setFont(semi.deriveFont(14f));
-            g.setColor(Obsidian.N900);
-            centre(g, t, w, h - 64, title);
-            g.setFont(regular.deriveFont(11.5f));
-            g.setColor(Obsidian.N600);
+            g.setFont(semi.deriveFont(15f));
+            g.setColor(Obsidian.N950);
+            centre(g, t, w, 128, title);
+            g.setFont(regular.deriveFont(12f));
+            g.setColor(Obsidian.N800);
             String d = detail.isEmpty() ? "Evade Launcher " + LauncherInfo.VERSION : detail;
-            centre(g, d, w, h - 40, d);
-            // a hairline progress shimmer along the bottom edge
-            double sx = motion ? ((ms % 1500) / 1500.0) : 0.4;
-            double bw = w * 0.36, bx = -bw + (w + bw) * (sx * sx * (3 - 2 * sx));
-            g.clip(slab);
-            g.setPaint(Obsidian.linear(bx, 0, bx + bw, 0, new float[]{0f, .5f, 1f},
-                    Obsidian.alpha(Obsidian.RED500, 0), Obsidian.alpha(Obsidian.RED400, .9f), Obsidian.alpha(Obsidian.RED500, 0)));
-            g.fill(new java.awt.geom.Rectangle2D.Double(bx, h - 3, bw, 3));
-            g.setClip(clip);
+            centre(g, d, w, 150, d);
+            LoadingArt.bar(g, 40, 178, w - 80, 6, -1, ms, motion);
         }
 
         /** Centres {@code s}; the trailing dots don't move it ({@code base} is measured instead). */

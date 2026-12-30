@@ -49,7 +49,6 @@ final class Launcher {
         boolean preferGpu = true;     // Windows: "High performance" graphics for Minecraft's Java (GpuPreference)
         boolean clips = true;         // ffmpeg for the built-in Evade Clips (older launchers: install the separate app)
         String clipsVersion;          // the separate Evade Clips version installed last (older launchers)
-        boolean sidebarCollapsed;     // the sidebar shows icons only
         /** The player's servers (Servers row on Home), also put at the top of each instance's Multiplayer list. */
         List<Server> servers = new ArrayList<>();
         /** The player was told about (or removed) the old separate Evade Clips app. */
@@ -89,7 +88,6 @@ final class Launcher {
         s.preferGpu = bool(o, "preferGpu", true);
         s.clips = bool(o, "clips", true);
         s.clipsVersion = InstallerCore.str(o, "clipsVersion");
-        s.sidebarCollapsed = bool(o, "sidebarCollapsed", false);
         s.legacyClipsHandled = bool(o, "legacyClipsHandled", false);
         try {
             if (o.has("servers") && o.get("servers").isJsonArray()) for (var e : o.getAsJsonArray("servers")) {
@@ -114,7 +112,6 @@ final class Launcher {
         o.addProperty("preferGpu", s.preferGpu);
         o.addProperty("clips", s.clips);
         if (s.clipsVersion != null) o.addProperty("clipsVersion", s.clipsVersion);
-        o.addProperty("sidebarCollapsed", s.sidebarCollapsed);
         o.addProperty("legacyClipsHandled", s.legacyClipsHandled);
         com.google.gson.JsonArray servers = new com.google.gson.JsonArray();
         for (Server sv : s.servers) {

@@ -128,8 +128,8 @@ final class ContentVersions {
         g.setFont(v.inter.deriveFont(12f));
         g.setColor(FAINT);
         String cur = k != null && k.current() != null ? k.current().number() : null;
-        g.drawString(ellipsizeEnd(g, "For Minecraft " + InstallerCore.mc() + (cur != null ? "  ·  installed: " + cur : "")
-                + (pinned(k) ? "  ·  pinned" : ""), iw - 60), ix, y + 70);
+        g.drawString(ellipsizeEnd(g, "For Minecraft " + InstallerCore.mc() + (cur != null ? ", installed: " + cur : "")
+                + (pinned(k) ? ", pinned" : ""), iw - 60), ix, y + 70);
         Rectangle area = new Rectangle(x + 12, y + 90, w - 24, h - 90 - 76);
         if (list == null) {
             g.setFont(v.inter.deriveFont(12.5f));
@@ -182,12 +182,12 @@ final class ContentVersions {
         int bx = x + 16 + g.getFontMetrics().stringWidth(num) + 10;
         String type = ver.type() == null ? "release" : ver.type();
         Color tc = type.equals("release") ? OK : AMBER;
-        g.setFont(v.interBold.deriveFont(9.5f));
-        int tw = g.getFontMetrics().stringWidth(type.toUpperCase(java.util.Locale.ROOT)) + 14;
+        g.setFont(v.interSemi.deriveFont(10.5f));
+        int tw = g.getFontMetrics().stringWidth(type) + 14;
         g.setColor(new Color(tc.getRed(), tc.getGreen(), tc.getBlue(), 36));
         g.fill(new RoundRectangle2D.Double(bx, y + 15, tw, 16, 16, 16));
         g.setColor(tc);
-        LauncherView.center(g, type.toUpperCase(java.util.Locale.ROOT), bx, y + 15, tw, 16);
+        LauncherView.center(g, type, bx, y + 15, tw, 16);
         g.setFont(v.inter.deriveFont(11.5f));
         g.setColor(FAINT);
         String date = ver.published() != null && ver.published().length() >= 10 ? ver.published().substring(0, 10) : "";
