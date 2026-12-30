@@ -345,3 +345,6 @@ html.modal-open { overflow: hidden; }
 .rarity::before { border-radius: 50%; box-shadow: none; transform: none; } .item-cat { color: var(--faint); }
 .item-body { display: flex; flex-direction: column; } .item-body .item-name { order: -1; } .item-body .item-row { display: none; }
 @media (max-width: 1000px), (pointer: coarse) { .shop select, .sf-arrow, .net-cpy { min-height: 44px; min-width: 44px; } .shop select { height: 44px; } .sf-dots { gap: 0; } .sf-dot { width: 44px; height: 44px; margin-top: -13px; } .sf-dot i { width: 28px; } }
+
+/* The next page of the grid (shop.js). */
+.shop-more { display: flex; margin: 24px auto 0; min-width: min(100%, 320px); } .shop-more[hidden] { display: none; }

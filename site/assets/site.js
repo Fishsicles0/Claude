@@ -232,7 +232,8 @@ addEventListener("hashchange", openHash);
 const grid = one("#grid");
 if (grid) {
   const q = one("#q"), empty = one("#empty"), more = one("#more");
-  let filter = "all";
+  let filter = "all", open = false;
+  const allMods = one("#allMods");
   // "better tooltips", "BetterTooltips" and "better-tooltips" all find BetterTooltips.
   const flat = s => s.toLowerCase().replace(/[\s_.\-]+/g, "");
   const inTab = m => filter === "all" || m.dataset.c === filter || (filter === "new" && m.dataset.new === "1");
@@ -246,12 +247,14 @@ if (grid) {
       if (ok) shown++;
       else if (hit && term) elsewhere++;
     });
+    grid.classList.toggle("short", !open && !term && filter === "all"); // phones start with the first 20 (site.css)
     empty.classList.toggle("show", shown === 0);
     if (more) {
       more.hidden = !elsewhere;
       if (elsewhere) more.innerHTML = `<span>${elsewhere} more ${elsewhere === 1 ? "match" : "matches"} in other tabs.</span><button type="button" id="moreAll">Search all mods</button>`;
     }
   };
+  if (allMods) allMods.addEventListener("click", () => { open = true; apply(); const next = all(".mod", grid)[20]; if (next) { next.tabIndex = next.tabIndex < 0 ? -1 : next.tabIndex; next.focus({ preventScroll: true }); } });
   const select = f => {
     filter = f;
     all(".tab").forEach(x => { const on = x.dataset.f === f; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });

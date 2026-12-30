@@ -983,3 +983,12 @@ html.locked { scroll-behavior: auto; }
 html.locked body { position: fixed; left: 0; right: 0; top: var(--at, 0); width: 100%; }
 html.locked nav.top { position: fixed; top: 0; left: 0; right: 0; }
 html.locked main { padding-top: var(--nav-h); }
+
+/* Phones: the mod list starts with 20 compact rows, and the sideways cards are as tall as their own text. */
+.all-mods { display: none; }
+@media (max-width: 760px) {
+  .mod { padding: 16px 18px; } .mod .mod-foot { padding-top: 8px; }
+  .grid.short .mod:nth-child(n + 21) { display: none; } .grid.short ~ .all-mods { display: flex; width: 100%; margin-top: 16px; }
+  .steps.feats { align-items: start; grid-auto-columns: 86%; }
+  .foot-bottom { padding-top: 24px; padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+}

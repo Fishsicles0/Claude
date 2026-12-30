@@ -80,7 +80,9 @@ function render(store) {
     </article>`;
   }).join("");
   const dots = feat.map((c, i) => `<button class="sf-dot${i === 0 ? " on" : ""}" type="button" data-go="${i}" aria-label="Show ${esc(c.name)}"><i></i></button>`).join("");
-  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${art(c.icon)}<b>${esc(c.name)}</b><small>${c.count}</small></button>`).join("");
+  // Only what the grid lists: store.json's own counts include the exclusive and partner items.
+  const listed = slot => [...byId.values()].filter(i => i.slot === slot && !i.exclusive && !i.partner).length;
+  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${art(c.icon)}<b>${esc(c.name)}</b><small>${listed(c.slot)}</small></button>`).join("");
   const bundle = b => {
     const c = cols.get(b.collection) || { accent: "#e11d2e", backdrop: ["#1b1d24", "#0c0d11"] };
     return `<button class="sf-bundle" type="button" data-bundle="${esc(b.id)}">
