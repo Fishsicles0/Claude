@@ -94,6 +94,40 @@ final class LauncherApp implements LauncherView.Actions {
         installTray();
         if (view.page == LauncherView.Page.CLIPS) pageShown(LauncherView.Page.CLIPS);
         view.repaint();
+        Thread warm = new Thread(LauncherApp::warmClips, "clips-warm-up");
+        warm.setDaemon(true);
+        warm.setPriority(Thread.MIN_PRIORITY);
+        warm.start();
+    }
+
+    /**
+     * Loads the code Clips' pages are made of ahead of time, so the first click on Clips doesn't hold the window up.
+     * Only classes and a text document of its own: no part of the window is touched from here.
+     */
+    private static void warmClips() {
+        try {
+            Thread.sleep(1500); // the first page's pictures and lists go first
+            ClassLoader cl = LauncherApp.class.getClassLoader();
+            for (String part : new String[]{"clips.ui.LibraryPanel", "clips.ui.RecordPanel", "clips.ui.EditorPanel", "clips.ui.SettingsPanel",
+                    "clips.ui.Timeline", "clips.ui.VideoPlayer", "clips.ui.SetupCheck", "clips.core.CaptureSource", "clips.core.EditSpec", "clips.core.EditPresets"})
+                warm(cl, "net.evadeclient." + part);
+            for (String c : new String[]{"JMenuItem", "JMenu", "JCheckBox", "JToggleButton", "JScrollPane", "JPopupMenu", "JComboBox", "JList", "JSlider",
+                    "JTabbedPane", "JSpinner", "JFormattedTextField", "JProgressBar", "JToolTip", "BoxLayout"}) warm(cl, "javax.swing." + c);
+            for (String c : new String[]{"ComboBox", "PopupMenu", "List", "Label", "Viewport", "ScrollBar", "Button", "ScrollPane", "ToggleButton", "CheckBox",
+                    "Slider", "TabbedPane", "Spinner", "FormattedTextField", "ProgressBar"}) warm(cl, "com.formdev.flatlaf.ui.Flat" + c + "UI");
+            for (String c : new String[]{"BlockView", "InlineView", "ParagraphView", "ImageView"}) warm(cl, "javax.swing.text.html." + c);
+            // the first formatted text reads Java's own style sheet and page grammar
+            var kit = new javax.swing.text.html.HTMLEditorKit();
+            kit.read(new java.io.StringReader("<html><body width=100>Evade<br><b>Clips</b></body></html>"), kit.createDefaultDocument(), 0);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception | LinkageError e) {
+            System.err.println("Clips warm-up: " + e); // it opens the slower way
+        }
+    }
+
+    private static void warm(ClassLoader cl, String name) {
+        try { Class.forName(name, true, cl); } catch (ClassNotFoundException | LinkageError ignored) { }
     }
 
     /** Waits (at most {@code ms}) until the window has been painted once, so start-up work doesn't slow it down. */
@@ -248,6 +282,18 @@ final class LauncherApp implements LauncherView.Actions {
         clipsPages.onPageChanged(p -> { view.clipsPage = p; view.repaint(); });
         view.clipsHost = clipsPages;
         view.add(clipsPages);
+    }
+
+    /** Start-up, off the UI thread: gets the window's backdrop drawn while the rest loads. */
+    static void drawAhead() {
+        Thread t = new Thread(() -> {
+            try {
+                double dpi = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getDefaultTransform().getScaleX();
+                LauncherView.drawBackgroundAhead(dpi * screenScale(), perPixelTranslucency());
+            } catch (RuntimeException | Error e) { /* the window draws it itself */ }
+        }, "backdrop-start");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static boolean perPixelTranslucency() {
@@ -759,6 +805,9 @@ final class LauncherApp implements LauncherView.Actions {
     private final java.util.Set<String> notified = new java.util.HashSet<>();
     private static final long RELEASE_MAX_AGE = 60_000, RECHECK_EVERY = 10 * 60_000;
 
+    /** Play doesn't wait longer than this for a fresh version list (a dead connection can take minutes to say so). */
+    private static final long CHECK_BEFORE_PLAY_MS = 8_000;
+
     @Override public void play() {
         Launcher.Instance i = view.selected();
         if (i == null || busy) return;
@@ -770,7 +819,9 @@ final class LauncherApp implements LauncherView.Actions {
             String mc = i.mc;
             work.submit(() -> {
                 InstallerCore.Release fresh = null;
-                try { fresh = core.fetchRelease(mc); } catch (Exception e) { /* offline: play with what we have */ }
+                // offline, or no answer in a few seconds: play with what we have
+                java.util.concurrent.Future<InstallerCore.Release> ask = work.submit(() -> core.fetchRelease(mc));
+                try { fresh = ask.get(CHECK_BEFORE_PLAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (Exception e) { ask.cancel(true); }
                 InstallerCore.Release f = fresh;
                 if (f != null) releases.put(mc, f);
                 ui(() -> {
@@ -897,6 +948,7 @@ final class LauncherApp implements LauncherView.Actions {
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();
                     // a stale release list (the site moved to a newer client) fails the hash check: refetch it once and retry
                     InstallerCore.Options opts = Launcher.options(settings, i, copySettings, ffmpeg, true);
+                    try {
                     skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), () -> core.fetchRelease(i.mc), fresh -> ui(() -> {
                         releases.put(fresh.minecraft(), fresh);
                         view.release = fresh;
@@ -907,6 +959,12 @@ final class LauncherApp implements LauncherView.Actions {
                         loadNews();
                     })));
                     i.dirty = false;
+                    } catch (java.io.IOException e) {
+                        // The connection failed, not the PC: the version that's installed is untouched, so play that.
+                        if (setupOnly || !InstallerCore.connectionTrouble(e) || !InstallerCore.playable(settings.minecraftDir(), i.dir, i.mc)) throw e;
+                        System.err.println("Update put off: " + e.getMessage());
+                        skipped.add("The update couldn't be downloaded, so this is the version you had. Evade tries again next time");
+                    }
                     if (ffmpeg && net.evadeclient.clips.core.Ffmpeg.available()) {
                         net.evadeclient.clips.core.Ffmpeg.configure(clips.settings.ffmpegPath);
                         clips.fireFfmpegChanged();

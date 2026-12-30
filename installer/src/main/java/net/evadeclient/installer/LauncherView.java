@@ -1051,41 +1051,70 @@ public final class LauncherView extends JPanel {
         BufferedImage bgLayer = bgLayers.get(key);
         if (bgLayer == null) {
             if (bgLayers.size() > 3) bgLayers.clear();
-            bgLayer = deviceImage(W, H, scale);
-            Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
-            b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
-            Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
-            // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
-            b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
-            b.fill(win);
-            Shape was = b.getClip();
-            b.clip(win);
-            // the key light: one faint emissive red wash from the top, and a cooler one low on the right
-            Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
-            Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
-            // the rail: a darker, recessed panel (n25) with a fade line on its edge
-            b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
-            b.fillRect(0, 0, RAIL, H);
-            b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
-            b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
-            b.setClip(was);
-            // film grain at device resolution: breaks up the large flat fills
-            if (!LauncherTheme.light()) {
-                Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
-                Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
-                Obsidian.grain(gr, dev, 0.55f);
-                gr.dispose();
-            }
-            // the window's edge: a hairline all round and a specular rim along the top
-            Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
-            Obsidian.rim(b, win, 0.12f);
-            b.dispose();
+            bgLayer = takeAhead(key + "|" + LauncherTheme.look());
+            if (bgLayer == null) bgLayer = background(scale, roundCorners);
             bgLayers.put(key, bgLayer);
         }
         g.drawImage(bgLayer, 0, 0, W, H, null);
+    }
+
+    private static String aheadKey;
+    private static java.util.concurrent.FutureTask<BufferedImage> ahead;
+
+    /** Start-up: draws the backdrop on its own thread while the window is still being put together. */
+    static void drawBackgroundAhead(double scale, boolean round) {
+        var task = new java.util.concurrent.FutureTask<>(() -> background(scale, round));
+        synchronized (LauncherView.class) { aheadKey = scale + "|" + round + "|" + LauncherTheme.look(); ahead = task; }
+        Thread t = new Thread(task, "backdrop");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** The backdrop drawn ahead, once, if it's the one that's needed; null: draw it now. */
+    private static BufferedImage takeAhead(String key) {
+        java.util.concurrent.FutureTask<BufferedImage> f;
+        synchronized (LauncherView.class) {
+            f = key.equals(aheadKey) ? ahead : null;
+            ahead = null;
+            aheadKey = null;
+        }
+        try { return f == null ? null : f.get(); } catch (Exception e) { return null; }
+    }
+
+    private static BufferedImage background(double scale, boolean roundCorners) {
+        BufferedImage bgLayer = deviceImage(W, H, scale);
+        Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
+        b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
+        Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
+        // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
+        b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
+        b.fill(win);
+        Shape was = b.getClip();
+        b.clip(win);
+        // the key light: one faint emissive red wash from the top, and a cooler one low on the right
+        Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
+        Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
+        // the rail: a darker, recessed panel (n25) with a fade line on its edge
+        b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
+        b.fillRect(0, 0, RAIL, H);
+        b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
+        b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
+        b.setClip(was);
+        // film grain at device resolution: breaks up the large flat fills
+        if (!LauncherTheme.light()) {
+            Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
+            Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
+            Obsidian.grain(gr, dev, 0.55f);
+            gr.dispose();
+        }
+        // the window's edge: a hairline all round and a specular rim along the top
+        Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
+        Obsidian.rim(b, win, 0.12f);
+        b.dispose();
+        return bgLayer;
     }
 
     private static BufferedImage deviceImage(int w, int h, double scale) {
@@ -2625,7 +2654,7 @@ public final class LauncherView extends JPanel {
         if (!skipped.isEmpty()) {
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(AMBER);
-            String s = skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
+            String s = skipped.get(0).startsWith("The update couldn't") ? skipped.get(0) : skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
             g.drawString(ellipsizeEnd(g, s, w - 250), x, y + h - 28);
         } else if (!startedDirectly) {
             g.setFont(inter.deriveFont(11.5f));

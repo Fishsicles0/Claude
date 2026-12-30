@@ -45,4 +45,24 @@ class DamagedFilesTest {
         Files.delete(evade);
         assertTrue(InstallerCore.brokenFile(game, m).contains("missing"));
     }
+
+    @Test
+    void aFailedUpdatePlaysTheInstalledVersionOnlyWhenItsWhole() throws Exception {
+        Path mc = game.resolve("mc");
+        String id = InstallerCore.versionId("1.21.11");
+        Path version = Files.createDirectories(mc.resolve("versions").resolve(id)).resolve(id + ".json");
+        Path evade = jar("evade-client-1.jar");
+        Files.writeString(game.resolve("evade-install.json"), "{\"evade\":\"1\",\"minecraft\":\"1.21.11\"}");
+        assertFalse(InstallerCore.playable(mc, game, "1.21.11"));
+        Files.writeString(version, "{\"mainClass\":\"x\"}");
+        assertTrue(InstallerCore.playable(mc, game, "1.21.11"));
+        assertFalse(InstallerCore.playable(mc, game, "26.3"));
+        cut(evade);
+        assertFalse(InstallerCore.playable(mc, game, "1.21.11"));
+
+        assertTrue(InstallerCore.connectionTrouble(new java.io.IOException("Couldn't reach Fabric (meta.fabricmc.net)")));
+        assertTrue(InstallerCore.connectionTrouble(new java.io.IOException("x", new java.net.ConnectException())));
+        assertFalse(InstallerCore.connectionTrouble(new java.nio.file.AccessDeniedException("mods/evade.jar")));
+        assertFalse(InstallerCore.connectionTrouble(new java.io.IOException("There isn't enough space on the drive for x")));
+    }
 }

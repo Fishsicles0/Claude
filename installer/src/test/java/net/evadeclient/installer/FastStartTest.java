@@ -45,4 +45,20 @@ class FastStartTest {
         assertFalse(FastStart.prepare(dir, dir, "java", VM));
         try (var l = Files.list(dir.resolve(VM))) { assertEquals(0, l.count()); }
     }
+
+    @Test
+    void anArchiveFromAnotherCopyIsMadeAgain(@TempDir Path dir) throws Exception {
+        Path jsa = dir.resolve("EvadeLauncher.jsa"), exe = Files.writeString(dir.resolve("Evade.exe"), "one");
+        assertFalse(FastStart.renew(jsa, exe)); // first run: Java makes it at the end
+        Files.writeString(jsa, "classes");
+        assertFalse(FastStart.renew(jsa, exe));
+        assertTrue(Files.exists(jsa), "from this copy: kept");
+        Files.writeString(exe, "a newer launcher");
+        assertTrue(FastStart.renew(jsa, exe));
+        assertFalse(Files.exists(jsa), "from before the update: goes");
+        assertFalse(FastStart.renew(jsa, exe));
+        Files.writeString(jsa, "new classes");
+        assertFalse(FastStart.renew(jsa, exe));
+        assertTrue(Files.exists(jsa));
+    }
 }

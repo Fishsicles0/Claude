@@ -333,11 +333,17 @@ public final class InstallerCore {
 
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private final HttpClient http = HttpClient.newBuilder()
-            .proxy(ProxySelector.getDefault())
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+    private HttpClient http;
+
+    /** Made on first use: it takes a tenth of a second, which the window shouldn't wait for. */
+    private synchronized HttpClient http() {
+        if (http == null) http = HttpClient.newBuilder()
+                .proxy(ProxySelector.getDefault())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(15))
+                .build();
+        return http;
+    }
 
     // ------------------------------------------------------------------ locations
 
@@ -393,7 +399,7 @@ public final class InstallerCore {
         JsonObject site;
         try {
             // never a cached copy; signature (when enabled) and never-older checks in ReleaseManifest
-            site = ReleaseManifest.fetch(http, SITE);
+            site = ReleaseManifest.fetch(http(), SITE);
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
@@ -778,7 +784,7 @@ public final class InstallerCore {
         if (pinnedOrUrl == null || pinnedOrUrl.isBlank()) throw new IOException("No checksum is listed for ffmpeg, so it wasn't downloaded");
         if (ReleaseManifest.sha256(pinnedOrUrl)) return pinnedOrUrl.strip();
         if (!pinnedOrUrl.startsWith("https://")) throw new IOException("ffmpeg's checksum address isn't https");
-        HttpResponse<String> sha = http.send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> sha = http().send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
         String first = sha.statusCode() == 200 ? sha.body().strip().split("\\s+")[0] : "";
         if (!ReleaseManifest.sha256(first)) throw new IOException("ffmpeg's checksum couldn't be fetched, so ffmpeg wasn't downloaded");
         return first;
@@ -1316,6 +1322,25 @@ public final class InstallerCore {
         }
         if (!evade) return "Evade Client's file is missing from the mods folder";
         return damaged == null ? null : damaged + " is damaged";
+    }
+
+    /** True when {@code e} came from a server or the connection, not from the files on this PC. */
+    static boolean connectionTrouble(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.ConnectException || t instanceof java.net.UnknownHostException
+                    || t instanceof java.nio.channels.UnresolvedAddressException) return true;
+            String m = String.valueOf(t.getMessage());
+            if (t instanceof IOException && (m.startsWith("Couldn't reach ") || m.startsWith("Couldn't download ") || m.startsWith("The download from "))) return true;
+        }
+        return false;
+    }
+
+    /** True when an instance has a finished install whose files are whole, so it can start without downloading anything. */
+    static boolean playable(Path mc, Path gameDir, String minecraft) {
+        JsonObject m = readMarker(gameDir);
+        if (m == null || !minecraft.equals(str(m, "minecraft")) || brokenFile(gameDir, m) != null) return false;
+        String id = versionId(minecraft);
+        return readJsonObject(mc.resolve("versions").resolve(id).resolve(id + ".json")).has("mainClass");
     }
 
     /** True unless the file is certainly not a complete jar: it starts like one, and its table of contents is there and fits. */
@@ -2050,7 +2075,7 @@ public final class InstallerCore {
 
     /** A page as text (HTTP 200 only). */
     String getText(String url) throws IOException, InterruptedException {
-        HttpResponse<InputStream> res = http.send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
         // the request's own time limit ends once the headers arrive: a page that stops halfway needs its own
         try (InputStream in = stallGuard(res.body(), PAGE_STALL_MS)) {
             if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
@@ -2082,7 +2107,7 @@ public final class InstallerCore {
         if (!allowedDownload(url)) throw new IOException("Won't download " + target.getFileName() + " from " + host(url) + " (not an allowed host)");
         if (expectedHash == null || expectedHash.isBlank())
             throw new IOException("No checksum is listed for " + target.getFileName() + ", so it wasn't downloaded");
-        HttpResponse<InputStream> res = http.send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
         if (res.statusCode() != 200) {
             try { res.body().close(); } catch (IOException ignored) {}
             throw new IOException("Couldn't download " + target.getFileName() + " from " + host(url) + " (HTTP " + res.statusCode()
@@ -2178,7 +2203,7 @@ public final class InstallerCore {
     InputStream resume(String url, long from) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT).header("Range", "bytes=" + from + "-")
                 .timeout(Duration.ofSeconds(60)).GET().build();
-        HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(req, HttpResponse.BodyHandlers.ofInputStream());
         InputStream in = stallGuard(res.body(), STALL_MS);
         if (res.statusCode() == 206) return in;
         if (res.statusCode() == 200) { in.skipNBytes(from); return in; }
