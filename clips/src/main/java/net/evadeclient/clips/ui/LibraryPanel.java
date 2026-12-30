@@ -638,14 +638,35 @@ public final class LibraryPanel extends JPanel {
     }
 
     private void editTags(List<Clip> list) {
-        String current = String.join(", ", list.get(0).tags);
-        String t = (String) JOptionPane.showInputDialog(this, "Tags, separated by commas (e.g. clutch, 1v3, montage)",
-                "Tags", JOptionPane.PLAIN_MESSAGE, null, null, current);
+        String t = (String) JOptionPane.showInputDialog(this, (list.size() > 1 ? "Tags all " + list.size() + " clips have (each keeps its other tags)" : "Tags")
+                + ", separated by commas (e.g. clutch, 1v3, montage)", "Tags", JOptionPane.PLAIN_MESSAGE, null, null, sharedTags(list));
         if (t == null) return;
-        List<String> tags = new ArrayList<>();
-        for (String s : t.split(",")) if (!s.isBlank() && !tags.contains(s.trim())) tags.add(s.trim());
-        for (Clip c : list) c.tags = new ArrayList<>(tags);
+        retag(list, t);
         app.library.update(list.get(0));
+    }
+
+    /** The tags every one of these clips has, as the Tags box shows them. */
+    static String sharedTags(List<Clip> list) {
+        List<String> all = new ArrayList<>(list.get(0).tags);
+        for (Clip c : list) all.retainAll(c.tags);
+        return String.join(", ", all);
+    }
+
+    /** Applies the edited Tags box: what was added goes on every clip, what was taken out comes off, the rest stays. */
+    static void retag(List<Clip> list, String typed) {
+        List<String> before = split(sharedTags(list)), after = split(typed);
+        for (Clip c : list) {
+            List<String> tags = new ArrayList<>(c.tags);
+            tags.removeAll(before);
+            for (String x : after) if (!tags.contains(x)) tags.add(x);
+            c.tags = tags;
+        }
+    }
+
+    private static List<String> split(String s) {
+        List<String> out = new ArrayList<>();
+        for (String x : s.split(",")) if (!x.isBlank() && !out.contains(x.trim())) out.add(x.trim());
+        return out;
     }
 
     private void deleteSelected() {

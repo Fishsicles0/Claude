@@ -156,8 +156,13 @@ public final class EditTests {
         pop.captions.add(new EditSpec.Caption("clutch", 1, 1.6, "center", "pop"));
         pop.captions.add(new EditSpec.Caption("time", 1.6, 2.2, "center", "highlight"));
         Path popOut = export(srcFile, src, pop, o, "pop");
-        double popOn = whiteShare(frame(popOut, 1.4), 300, 280, 980, 440), popOff = whiteShare(frame(popOut, 3), 300, 280, 980, 440);
-        check(popOn > popOff + 0.04, String.format("pop caption on screen while its word is spoken (%.0f%% vs %.0f%% white)", popOn * 100, popOff * 100));
+        // Checked against the caption's own picture: letters are as white as they're drawn, where they're drawn, whatever
+        // this PC's Java makes of the font (a plain "how much white" limit passed or failed on hair-thin differences).
+        Exporter.Sprite word = Exporter.captionSprite("clutch", "center", "pop", 1280, 720);
+        double[] popOn = drawn(frame(popOut, 1.4), word), popOff = drawn(frame(popOut, 3), word);
+        check(popOn[0] > 0.97 && popOn[1] < 0.01 && popOff[0] < 0.01,
+                String.format("pop caption on screen while its word is spoken (%.0f%% of its letters there, %.1f%% white around them; %.0f%% left afterwards)",
+                        popOn[0] * 100, popOn[1] * 100, popOff[0] * 100));
 
         autoCaptionTests();
         presetTests(srcFile, src, o);
@@ -815,6 +820,27 @@ public final class EditTests {
             n++;
         }
         return sum / Math.max(1, n);
+    }
+
+    /** {share of the sprite's solid white pixels that are white in the frame, share of white pixels where it's see-through}. */
+    private static double[] drawn(BufferedImage frame, Exporter.Sprite sp) {
+        BufferedImage im = sp.image();
+        int letters = 0, there = 0, around = 0, stray = 0;
+        for (int y = 1; y < im.getHeight() - 1; y++) for (int x = 1; x < im.getWidth() - 1; x++) {
+            int fx = sp.x() + x, fy = sp.y() + y;
+            if (fx < 0 || fy < 0 || fx >= frame.getWidth() || fy >= frame.getHeight()) continue;
+            int solid = 0, clear = 0;
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                int q = im.getRGB(x + dx, y + dy);
+                if (q == 0xFFFFFFFF) solid++;
+                if (q >>> 24 == 0) clear++;
+            }
+            int p = frame.getRGB(fx, fy);
+            boolean white = (p >> 16 & 255) > 230 && (p >> 8 & 255) > 230 && (p & 255) > 230;
+            if (solid == 9) { letters++; if (white) there++; } // inside a letter, away from its blurred edge
+            else if (clear == 9) { around++; if (white) stray++; }
+        }
+        return new double[]{there / (double) Math.max(1, letters), stray / (double) Math.max(1, around)};
     }
 
     private static double whiteShare(BufferedImage img, int x0, int y0, int x1, int y1) {
