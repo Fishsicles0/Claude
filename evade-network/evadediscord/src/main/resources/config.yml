@@ -17,6 +17,12 @@ channels:
   polls: "1582094989008175285"             # 📊 polls (staff /poll)
   showcase: "1582094990568591632"          # 🏆 showcase: weekly recap, Sunday 8 PM ET
   tickets-category: "1582256631448604805"  # 🎫 Tickets: one private channel per open ticket
+  events: "1582087738470039703"            # 🎉 events: the live board and one post per big event (1.7.0)
+  kitpvp-top: "1582087771374354432"        # 📜 kitpvp-info: live Kit PvP top 5 (1.7.0)
+  lfg-duel: "1582087780274544670"          # ⚔️ find-a-duel: /lfg calls
+  lfg-2v2: "1582087780274544670"
+  lfg-team: "1582095011623739484"          # 💬 hcf-general
+  team-forum: "1582100043274518528"        # 🤝 faction-recruitment (only linked to)
   ban-log: ""                              # 🔨 ban-log (public, read-only): made on the first ban when empty
   faction-top: ""                          # 🏆 faction-top (public, read-only): made on first use when empty (1.5.0)
 
@@ -28,6 +34,9 @@ roles:
   # Given to linked players who have evadediscord.staff in game. Never removed automatically.
   giveaways: "1582087719675232267"   # @Giveaways ping role
   sync-staff: "1582242852346536077"
+  linked: "1582242864174338179"      # @Linked: everyone with a linked Minecraft account (1.7.0)
+  events: "1582087717661970669"      # @Events ping role (opt-in)
+  duels: "1582087726537117838"       # @Duels Pings role (opt-in)
 
 # Which world counts as which realm (anything else is HCF).
 realms:
@@ -114,3 +123,20 @@ deathban-dm:
 faction-top:
   enabled: true
   message: ""   # filled in by the plugin
+
+# 1.7.0 (needs the EvadeHCF build that writes plugins/EvadeHCF/discord-feed.json): events on Discord.
+events:
+  enabled: true
+  # These get a post in #events and their result in #showcase. Smaller ones only show on the board.
+  big: [koth, conquest, citadel, dragon, tournament, cup, hosttour, sotw, eotw]
+  notice-minutes: 15    # how long before a big one starts it's posted (only if at least half the players it needs are on)
+  # The @Events role: at most one ping per this many hours, and none between these hours (ET). Posts still go up.
+  ping-gap-hours: 3
+  quiet-from: 0
+  quiet-to: 9
+
+# 1.7.0: /lfg (find a duel, a 2v2 partner or a team)
+lfg:
+  minutes: 60             # a call closes by itself after this long
+  cooldown-minutes: 10    # between two calls from the same person
+  ping-gap-minutes: 60    # @Duels Pings at most this often (and never in the quiet hours above)

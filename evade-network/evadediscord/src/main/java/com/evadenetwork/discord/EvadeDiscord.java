@@ -74,6 +74,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     Community community;
     Ranks ranks;
     HcfFeed hcfFeed; // 1.5.0: deathban DMs + live #faction-top
+    EventFeed eventFeed; // 1.7.0: events, winners and leaderboards from the game
+    Lfg lfg;
+    Linking linking;
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -90,8 +93,12 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         ranks = new Ranks(this);
         Bukkit.getPluginManager().registerEvents(ranks, this);
         hcfFeed = new HcfFeed(this);
+        eventFeed = new EventFeed(this);
+        lfg = new Lfg(this);
+        linking = new Linking(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
+        DiscordSRV.api.subscribe(linking);
         DiscordSRV.api.addSlashCommandProvider(slash);
         Votes.hook(this);
         // DiscordSRV may already be connected (plugin reload) or connect later (normal boot).
@@ -102,6 +109,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
             if (ready) giveaways.tick();
             if (ready) community.tickPolls();
+            if (ready) lfg.tick();
         }, 20L * 30, 20L * 15);
         Bukkit.getScheduler().runTaskTimer(this, () -> community.every5(), 20L * 60, 20L * 300);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
@@ -117,7 +125,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
-        DiscordUtil.getJda().addEventListener(tickets, giveaways, community);
+        DiscordUtil.getJda().addEventListener(tickets, giveaways, community, lfg);
         tickets.ensurePanel();
         changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
@@ -143,9 +151,10 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         }
         try {
             community.every5();
-            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways, community);
+            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways, community, lfg);
             DiscordSRV.api.removeSlashCommandProvider(slash);
             DiscordSRV.api.unsubscribe(this);
+            DiscordSRV.api.unsubscribe(linking);
         } catch (Throwable ignored) {
         }
     }
@@ -511,6 +520,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                 s.sendMessage(Component.text("EvadeDiscord: Discord " + (ready ? "connected" : "NOT connected") + ", TPS "
                         + String.format(Locale.ROOT, "%.1f", snap.tps()) + ", status message "
                         + (statusMessageId == null ? "not found yet" : statusMessageId), ready ? NamedTextColor.GREEN : NamedTextColor.RED));
+                s.sendMessage(Component.text("Events: " + eventFeed.status(), NamedTextColor.GRAY));
                 s.sendMessage(Component.text("/evadediscord reload | test | backup [note] | notify <text> | milestone <player> <text>", NamedTextColor.GRAY));
             }
         }

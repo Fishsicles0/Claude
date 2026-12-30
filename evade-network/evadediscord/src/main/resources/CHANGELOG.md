@@ -1,5 +1,13 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.7.0 | The game's events, live on Discord
+- **#events** now shows what's on, what's coming up in your own time zone, and who won last. It keeps itself up to date.
+- Big events (KOTH, Citadel, Conquest, tournaments and the Practice Cup) get their own post, which turns into the result. Winners also go in **#showcase**.
+- Want a ping for them? Pick **Events** in Channels & Roles. It's never more than one every 3 hours, and none at night.
+- **/lfg** finds you a duel, a 2v2 partner or an HCF team. Your call shows up in game too.
+- **/leaderboard** has HCF, Kit PvP and Duels boards, and **#kitpvp-info** has a live Kit PvP top 5.
+- Linking is easier: type **/discord link** in game, then **/link** with your code here. No DM needed.
+
 ## 1.6.0 | Discord
 - Tickets don't get forgotten any more: staff get a reminder if yours has waited 6 hours for a reply.
 - If a ticket goes quiet for 3 days after staff answered, the bot asks if you still need help.

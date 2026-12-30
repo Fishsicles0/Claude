@@ -1,5 +1,6 @@
 package com.evadenetwork.discord;
 
+import com.google.gson.JsonObject;
 import github.scarsz.discordsrv.DiscordSRV;
 import github.scarsz.discordsrv.api.commands.PluginSlashCommand;
 import github.scarsz.discordsrv.api.commands.SlashCommand;
@@ -13,6 +14,7 @@ import github.scarsz.discordsrv.dependencies.jda.api.events.interaction.SlashCom
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.OptionMapping;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.OptionType;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.build.CommandData;
+import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.build.OptionData;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.build.SubcommandData;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -41,9 +43,16 @@ final class SlashCommands implements SlashCommandProvider {
                 new PluginSlashCommand(plugin, new CommandData("online", "Who's playing right now, by realm"), guild),
                 new PluginSlashCommand(plugin, new CommandData("player", "Look up a player's Evade Network stats")
                         .addOption(OptionType.STRING, "name", "Minecraft name", true), guild),
-                new PluginSlashCommand(plugin, new CommandData("link", "How to link your Minecraft account"), guild),
+                new PluginSlashCommand(plugin, new CommandData("link", "Link your Minecraft account")
+                        .addOption(OptionType.STRING, "code", "The 4-digit code from /discord link in game", false), guild),
+                new PluginSlashCommand(plugin, new CommandData("lfg", "Find a duel, a 2v2 partner or an HCF team")
+                        .addOptions(new OptionData(OptionType.STRING, "for", "What you're looking for", true).addChoice("A duel", "duel")
+                                .addChoice("A 2v2 partner", "2v2").addChoice("An HCF team", "team"))
+                        .addOption(OptionType.STRING, "note", "Kit, region, when you play... (optional)", false), guild),
                 new PluginSlashCommand(plugin, new CommandData("staff", "Which staff are in game right now"), guild),
-                new PluginSlashCommand(plugin, new CommandData("leaderboard", "Top kills and playtime on Evade Network"), guild),
+                new PluginSlashCommand(plugin, new CommandData("leaderboard", "Top players and teams on Evade Network")
+                        .addOptions(new OptionData(OptionType.STRING, "board", "Which one (default: everything together)", false).addChoice("Everything together", "all")
+                                .addChoice("HCF", "hcf").addChoice("Kit PvP", "kitpvp").addChoice("Duels", "duels")), guild),
                 new PluginSlashCommand(plugin, new CommandData("poll", "Staff: post a poll in #polls")
                         .addOption(OptionType.STRING, "question", "The question", true)
                         .addOption(OptionType.STRING, "options", "2 to 5 answers separated by ; (e.g. Yes; No; Maybe)", true)
@@ -137,9 +146,12 @@ final class SlashCommands implements SlashCommandProvider {
 
     @SlashCommand(path = "link")
     public void link(SlashCommandEvent e) {
-        e.reply("**Link your Minecraft account**\n1. Join `" + plugin.getConfig().getString("status.ip")
-                + "` and type `/discord link`.\n2. DM the 4-digit code to this bot.\n3. You get the **Linked** role. "
-                + "Unlink with `/discord unlink` in game.").setEphemeral(true).queue();
+        plugin.linking.command(e, opt(e, "code"));
+    }
+
+    @SlashCommand(path = "lfg")
+    public void lfg(SlashCommandEvent e) {
+        plugin.lfg.command(e, opt(e, "for"), opt(e, "note"));
     }
 
     // ------------------------------------------------------------------ community
@@ -151,7 +163,17 @@ final class SlashCommands implements SlashCommandProvider {
 
     @SlashCommand(path = "leaderboard")
     public void leaderboard(SlashCommandEvent e) {
-        e.replyEmbeds(plugin.community.leaderboard()).queue();
+        String which = opt(e, "board");
+        if (which.isEmpty() || which.equals("all")) {
+            e.replyEmbeds(plugin.community.leaderboard()).queue();
+            return;
+        }
+        JsonObject feed = plugin.eventFeed.feed();
+        if (feed == null || !feed.has("boards")) {
+            e.reply("That leaderboard isn't up right now. Try again in a minute.").setEphemeral(true).queue();
+            return;
+        }
+        e.replyEmbeds(EventText.boards(which, feed.getAsJsonObject("boards")).build()).queue();
     }
 
     @SlashCommand(path = "poll")

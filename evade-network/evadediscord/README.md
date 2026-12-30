@@ -6,7 +6,7 @@ Integration Guide" (Dec 15 2026).
 
 | Guide item | What EvadeDiscord does |
 |---|---|
-| Link accounts | DiscordSRV `/discord link`; the **Linked** role is added on link. Linked staff (`evadediscord.staff`) get **Staff**. |
+| Link accounts | DiscordSRV `/discord link` in game, then `/link code:1234` on Discord (or DM the bot). A missing Linked role is put back every 30 minutes; the **Linked** role is added on link. Linked staff (`evadediscord.staff`) get **Staff**. |
 | Bot commands (GSMC) | Slash commands, guild-only: `/status` `/online` `/player <name>` `/link` for everyone; `/say` and `/whitelist add/remove/list` for Staff, Developer, Admin, Owner. |
 | Monitoring | `🟢︱server-status` embed edited every minute (players per realm, TPS, uptime) + live count in the Important category name. `📈︱server-alerts`: started, stopping, TPS < 15 (twice in a row) and recovery with per-world entity/chunk counts, `/evadediscord backup [note]`. |
 | Milestones | `🎖️︱milestones`: first joins (player #N), playtime ranks (needs the 3-line EvadeHCF patch in `patches/`), votes. |
@@ -15,20 +15,23 @@ Integration Guide" (Dec 15 2026).
 | Tickets | `🎫︱create-ticket` panel with a menu: Support, Report a player, Appeal, Bug report, Staff application, Other. Opens a private channel in `🎫 Tickets` (member + Staff/Dev/Admin/Owner), pings @Staff, asks that type's questions, shows the linked Minecraft name. **Claim** (staff) and **Close** buttons; on close a `.txt` transcript goes to `📁︱ticket-transcripts` and the member's DMs, then the channel is deleted. One open ticket each, 5 min cooldown. Slash: `/ticket` `/close`, staff `/ticket-add` `/ticket-remove`. In game: `/ticket <message>` for linked players. |
 | Giveaways | Staff `/giveaway start prize duration [winners] [note]` posts in `🎁︱giveaways` and pings @Giveaways. Members press **🎉 Enter** (again to leave); entry count updates live. At the end winners are drawn at random, the post is updated and winners are pinged to claim with a ticket. `/giveaway end`, `/giveaway reroll`, `/giveaway list`. Saved in giveaways.yml, so restarts keep entries. Optional `giveaways.require-linked`. |
 | Changelog | After every restart, any plugin or Minecraft version change is posted in `📝︱changelog` and published to following servers. Notes come from a `## <version>` section in `plugins/<Plugin>/CHANGELOG.md` or `plugins/EvadeDiscord/changelog/<Plugin>.md`. The first boot only records versions. Staff can post by hand: `/changelog changes:"a; b; c" [title]`. |
+| Events (1.7.0) | Reads `plugins/EvadeHCF/discord-feed.json` every 15 s. `🎉︱events`: one live board (on now, next, last winners) plus one post per big event that goes from "coming up" to "live" to the result. Pings only @Events, once per 3 h at most, never between midnight and 9 AM ET. Winners also go to `showcase`. Without the feed file nothing is posted. Settings: `events:`. |
+| Leaderboards (1.7.0) | `/leaderboard board:hcf, kitpvp or duels`, and a Kit PvP top 5 in `kitpvp-info` once there are kills. |
+| Finding people (1.7.0) | `/lfg` for a duel, a 2v2 or a team, with an optional note, posts a call with **I'm in** and **Close**, says it in game, and closes after an hour. One call per person, 10 min cooldown, @Duels Pings at most once an hour. Settings: `lfg:`. |
 | Stats dashboard | The status embed and `/player` read live server data directly; no JSON file needed. |
 
 Not done on purpose: FakePlayerPlugin (fake players mislead people about the player count), GSMC
 (replaced by our slash commands), GriefPrevention/Vault/economy bridge (EvadeHCF has its own claims and money).
 
 ## Install
-1. `EvadeDiscord-1.2.0.jar` into `plugins/` next to DiscordSRV, restart.
+1. `EvadeDiscord-1.7.0.jar` into `plugins/` next to DiscordSRV, restart.
 2. Give the Staff rank `evadediscord.staff` (sees /helpop in game, gets the Discord Staff role once linked).
 3. `/evadediscord test` checks every channel id and posts a test line in `server-alerts`.
 
 Optional: apply `patches/evadehcf-rankup-to-discord.patch` to EvadeHCF so playtime rank-ups post in milestones.
 
 ## Build
-`mvn package` (paper-api 1.21.11, DiscordSRV 1.29.0, both `provided`). Output: `target/EvadeDiscord-1.2.0.jar`.
+`mvn package` (paper-api 1.21.11, DiscordSRV 1.29.0, both `provided`). Output: `target/EvadeDiscord-1.7.0.jar`.
 
 ## Commands
 `/helpop <msg>` · `/ticket <msg>` · `/evadediscord [status|reload|test|backup [note]|notify <text>|milestone <player> <text>]` (op).
