@@ -13,7 +13,7 @@ const Half: React.FC<{top: number; rate: number; name: string; hot?: boolean}> =
   const k = useSpring(REVEAL, 'slam');
   return (
     <div style={{position: 'absolute', left: 0, top, width: 1080, height: HALF, overflow: 'hidden'}}>
-      <Take src="duel.mp4" x={-420} y={-122} rate={rate} start={30} />
+      <Take src="duel.mp4" x={-535} y={-160} scale={1.12} rate={rate} start={30} />
       <div className="font-sans" style={{position: 'absolute', left: SAFE.left, top: hot ? 48 : SAFE.top, fontSize: 44, fontWeight: 700, letterSpacing: '-.03em', color: '#fff', background: hot ? brand.color.accent : '#111114', padding: '14px 24px', borderRadius: 14}}>{name}</div>
       <div style={{position: 'absolute', left: SAFE.left - 6, top: hot ? 140 : SAFE.top + 92, transform: `scale(${mix(k, 1.3, 1)})`, transformOrigin: '0 50%', opacity: Math.min(1, k * 1.5)}}>
         <Display size={210} weight={820} style={{fontVariantNumeric: 'tabular-nums', textShadow: '0 6px 50px rgba(0,0,0,.6)', lineHeight: 1}}>{rate.toFixed(1)}<span style={{fontSize: 74, letterSpacing: '-.03em'}}> FPS</span></Display>
@@ -27,12 +27,12 @@ const Split: React.FC = () => (
     <Half top={0} rate={M.lows.without} name="Vanilla" />
     <Half top={HALF + BAND} rate={M.lows.with} name={brand.name} hot />
     <Captions top={HALF + 54} list={[{at: 0, text: 'Same PC.', size: 146}, {at: 2, text: 'Same server.', size: 146}, {at: 4, text: 'Which one lags?', size: 128}, {at: 9, text: 'Worst moments.', size: 128}, {at: 13, text: 'Not even close.', size: 136}]} />
-    <Note>1% low FPS, played back at the measured rate. {M.lows.source}</Note>
+    <Note>The same fight, shown at each one's measured 1% low FPS. {M.lows.source}</Note>
   </AbsoluteFill>
 );
 
 const Note: React.FC<{children: React.ReactNode}> = ({children}) => (
-  <div className="font-sans" style={{position: 'absolute', left: SAFE.left, right: SAFE.right + 40, top: 1520, fontSize: 23, lineHeight: 1.35, color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,.9)', letterSpacing: '-.005em'}}>{children}</div>
+  <div className="font-sans" style={{position: 'absolute', left: SAFE.left, right: SAFE.right + 40, top: 1520, fontSize: 23, lineHeight: 1.35, color: '#fff', background: 'rgba(9,9,11,.72)', borderRadius: 16, padding: '16px 22px', letterSpacing: '-.005em'}}>{children}</div>
 );
 
 const Times: React.FC = () => (
