@@ -196,7 +196,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     private int hero(String q, String line, int y) {
         // The eyebrow (window title and step), then one headline: DISPLAY on a tall window, HEADLINE on a short one.
         // The stepper (or its compact chip) already says which step this is (CRITIQUE6: the step was shown twice).
-        String eyebrow = "WELCOME TO EVADE";
+        String eyebrow = "Welcome to Evade";
         UiFont.caps(kit.ctx, font, eyebrow, cx, y, Tokens.N700, Role.CAPS, 0.9f, smooth);
         boolean big = wh * 0.052f >= 23;
         Role r = big ? Role.DISPLAY : Role.HEADLINE;

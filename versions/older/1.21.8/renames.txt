@@ -200,3 +200,6 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @Doll.java re: state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ; // not part of the state here
 @CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
 @ServerUiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
+
+# ---- a draw without vertices still needs a vertex buffer bound here (the game's own full-screen passes bind the quad)
+@ScreenPass.java re: pass\.draw\(0, 3\); => pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer()); pass.draw(0, 3);

@@ -93,6 +93,7 @@ final class DesignTest {
     private static void studio(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true); // what is put on stays on, whatever a server answers
             net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
             net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
             net.evadeclient.cosmetics.CosmeticAssets.preloadBundled();
@@ -172,7 +173,7 @@ final class DesignTest {
         } finally {
             size(ctx, 1920, 1080, 2);
             ctx.setScreen(() -> null);
-            ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
+            ctx.runOnClient(c -> { net.evadeclient.cosmetics.Wardrobe.setTestMode(false); net.evadeclient.cosmetics.Wardrobe.resetForTest(); });
         }
     }
 

@@ -294,7 +294,10 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("CosmeticsTest")) CosmeticsTest.run(ctx, sp);
             if (want("CosmeticsFreeTest")) CosmeticsFreeTest.run(ctx, sp);
             if (want("CosmeticsQualityTest")) CosmeticsQualityTest.run(ctx, sp);
-            if (want("CapeOrientationTest")) CapeOrientationTest.run(ctx, sp);
+            if (want("CapeOrientationTest")) {
+                CapeOrientationTest.run(ctx, sp);
+                ctx.runOnClient(c -> net.evadeclient.cosmetics.CosmeticsApi.transport = net.evadeclient.cosmetics.CosmeticsApi.NETWORK); // not its stand-in server, which says you wear nothing
+            }
             if (want("PetsTest")) PetsTest.run(ctx, sp);
             if (want("EmoteExtrasTest")) EmoteExtrasTest.run(ctx, sp);
             if (want("TextHotkeysTest")) TextHotkeysTest.run(ctx, sp);
@@ -3139,6 +3142,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     /** ArmorHUD durability text, elytra time, ammo and held totals; Cooldowns formats, sort and old-config migration. */
     private void testArmorAndCooldowns(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
+        server.runCommand("gamemode survival @a"); // a suite before this one may end in creative, which hides the ammo count
         server.runCommand("clear @a");
         server.runCommand("effect clear @a");
         server.runCommand("item replace entity @a armor.head with netherite_helmet[damage=400]"); // 7 of 407 left
