@@ -1,0 +1,51 @@
+// Evade for Minecraft 1.8.9: its own small code base on Legacy Fabric (the 1.8 game shares almost nothing with the
+// versions the root build covers). Java 8 classes, like the game's own runtime.
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.16.1'
+    id 'legacy-looming' version '1.16.1'
+}
+def root = file('../..')
+def rootProps = new Properties()
+file("$root/gradle.properties").withInputStream { rootProps.load(it) }
+version = rootProps.mod_version
+group = 'net.evadeclient'
+base { archivesName = 'evade-client-1.8.9' }
+
+repositories {
+    exclusiveContent { // only ever ask Legacy Fabric's own server for its files
+        forRepository { maven { url = 'https://maven.legacyfabric.net/' } }
+        filter { includeGroupByRegex 'net\\.legacyfabric.*' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.legacyfabric:yarn:${minecraft_version}+build.${yarn_build}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+// In-game self test (never in the jar): ./gradlew runGametest
+sourceSets { gametest { compileClasspath += main.compileClasspath + main.output; runtimeClasspath += main.runtimeClasspath + main.output } }
+loom {
+    mods { evade { sourceSet sourceSets.main }; 'evade-test' { sourceSet sourceSets.gametest } }
+    runs {
+        gametest {
+            client()
+            source sourceSets.gametest
+            runDir 'build/run/gametest'
+            property 'evade.selftest', 'true'
+            programArgs '--width', '1920', '--height', '1080', '--username', 'EvadeTester'
+        }
+    }
+}
+
+processResources {
+    // The same fonts, icons and logo as the main client.
+    from("$root/src/main/resources") {
+        include 'assets/evade/icon.png', 'assets/evade/font/inter-*.ttf', 'assets/evade/textures/gui/hub/*_96.png', 'assets/evade/textures/gui/nav/*_96.png',
+                'assets/evade/textures/gui/logo_word.png', 'assets/evade/textures/gui/logo_mark_brand.png'
+    }
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 8; options.compilerArgs << '-Xlint:-options' }
+java { withSourcesJar() }
