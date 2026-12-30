@@ -1,0 +1,81 @@
+# Minecraft 1.20.5 and 1.20.6, from the 1.21.1 sources.
+
+# ---- names of things
+re: \b((?:net\.minecraft\.resources\.)?ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\( => new $1(
+
+# ---- frame time is a plain number
+re: ^import net\.minecraft\.client\.DeltaTracker; => ""
+re: \bDeltaTracker (\w+), boolean (\w+) => float $1, long nanos, boolean $2
+re: \bDeltaTracker (\w+) => float $1
+re: Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera; => FJZLnet/minecraft/client/Camera;
+re: render\(Lnet/minecraft/client/DeltaTracker;Z\)V => render(FJZ)V
+re: GameRenderer;renderLevel\(Lnet/minecraft/client/DeltaTracker;\)V => GameRenderer;renderLevel(FJ)V
+re: "renderLevel\(Lnet/minecraft/client/DeltaTracker;\)V" => "renderLevel(FJ)V"
+re: Lnet/minecraft/client/DeltaTracker; => F
+re: \b((?:\w+\.)*\w+(?:\(\))?)\.getTimer\(\)\.getGameTimeDeltaPartialTick\(\w+\) => $1.getFrameTime()
+re: \b((?:\w+\.)*\w+(?:\(\))?)\.getTimer\(\)\.getRealtimeDeltaTicks\(\) => $1.getDeltaFrameTime()
+re: \b(\w+)\.getGameTimeDeltaPartialTick\(\w+\) => $1
+re: \b\w+\.getGameTimeDeltaTicks\(\) => net.minecraft.client.Minecraft.getInstance().getDeltaFrameTime()
+
+# ---- vertices: closed one by one, and other names
+@MinimapHud.java,Crosshair.java,BlockOutline.java,GhostMesh.java,MapDraw.java,RenderContext.java,GuiDraw.java,GpuDevice.java re: ^((?!\s*return).*\.(?:addVertex|vertex)\(.*\));$ => $1.endVertex();
+re: \.addVertex\( => .vertex(
+re: \.setUv\( => .uv(
+@GuiDraw.java re: (?<!ctx)\.setColor\( => .color(
+re: \.setNormal\( => .normal(
+@GpuDevice.java,GuiDraw.java re: ^import com\.mojang\.blaze3d\.vertex\.MeshData; => import com.mojang.blaze3d.vertex.BufferBuilder;
+@GpuDevice.java re: \bMeshData mesh\b => BufferBuilder.RenderedBuffer mesh
+@GpuDevice.java re: mesh\.close\(\) => mesh.release()
+@GpuDevice.java re: var b = Tesselator\.getInstance\(\)\.begin\((.*)\);$ => BufferBuilder b = Tesselator.getInstance().getBuilder(); b.begin($1);
+@GpuDevice.java re: b\.buildOrThrow\(\) => b.end()
+@GuiDraw.java re: public void draw\(MeshData mesh\) \{ => public void end(BufferBuilder b, com.mojang.blaze3d.vertex.VertexSorting sorting) { if (!b.building()) return; var mesh = b.end();
+@UiShape.java re: VertexFormat\.builder\(\) => net.evadeclient.older.Formats.builder()
+@UiShape.java re: VertexFormatElement\.(POSITION|COLOR|UV0)\b => com.mojang.blaze3d.vertex.DefaultVertexFormat.ELEMENT_$1
+@UiShape.java re: for \(int id = VertexFormatElement\.MAX_COUNT - 1; id > 6; id--\) => ""
+@UiShape.java re: if \(VertexFormatElement\.byId\(id\) == null\) => if (count > 0)
+@UiShape.java re: VertexFormatElement\.register\(id, 0, => new VertexFormatElement(0,
+@UiShape.java re: b\.evade\$beginElement\(\w+\) => net.evadeclient.older.Formats.next(b)
+@UiShape.java re: (putColor\(net\.evadeclient\.older\.Formats\.next\(b\), colC\);) => $1 v.endVertex();
+
+# ---- other names
+re: \.openPath\((.+?)\)(\)?;|\)\)$|$) => .openFile(($1).toFile())$2
+re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx, 
+@Particles.java re: ^import net\.minecraft\.world\.item\.enchantment\.EnchantmentEffectComponents; => ""
+@Particles.java re: !EnchantmentHelper\.has\(player\.getWeaponItem\(\), EnchantmentEffectComponents\.DAMAGE\) => EnchantmentHelper.getDamageBonus(player.getMainHandItem(), living.getType()) <= 0f
+@Performance.java re: \bBlockAttachedEntity\b => HangingEntity
+@ReplayPlayer.java re: ^import net\.minecraft\.server\.ServerLinks; => ""
+@ReplayPlayer.java re: null, false, Map\.of\(\), ServerLinks\.EMPTY\) => null, false)
+@DisconnectedScreenAccessor.java re: @Accessor\("details"\) => @Accessor("reason")
+@DisconnectedScreenAccessor.java re: ^import net\.minecraft\.network\.DisconnectionDetails; => import net.minecraft.network.chat.Component;
+@AutoReconnect.java re: ^import net\.minecraft\.network\.DisconnectionDetails; => ""
+@DisconnectedScreenAccessor.java,AutoReconnect.java re: \bDisconnectionDetails\b => Component
+@AutoReconnect.java re: reason = info\.reason\(\) => reason = info
+@FasterCraft.java re: RecipeBookMenu<\?, \?> => RecipeBookMenu<?>
+@EvadeRenderLayers.java re: public final class EvadeRenderLayers \{ => public final class EvadeRenderLayers extends RenderType {
+@EvadeRenderLayers.java re: private EvadeRenderLayers\(\) \{\} => private EvadeRenderLayers() { super("evade", null, null, 0, false, false, null, null); }
+
+# ---- colours are four floats here
+@TeaserFigure.java,WardrobePreview.java re: OverlayTexture\.NO_OVERLAY\);$ => OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+@CosmeticDraw.java re: \bpart\.render\(m, (.*), OverlayTexture\.NO_OVERLAY, color\); => net.evadeclient.older.Tint.part(part, m, $1, OverlayTexture.NO_OVERLAY, color);
+@CosmeticModel.java re: int light, int overlay, int color\) \{$ => int light, int overlay, float red, float green, float blue, float alpha) {
+@CosmeticModel.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), color, => vc.vertex(p.x(), p.y(), p.z(), red, green, blue, alpha,
+@SkinLayers3D.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), 0xFFFFFFFF, => vc.vertex(p.x(), p.y(), p.z(), 1f, 1f, 1f, 1f,
+@BetterTooltips.java re: dye\.getTextureDiffuseColors\(\) => net.evadeclient.older.Tint.of(dye.getTextureDiffuseColors())
+
+@Crosshair.java re: CrossbowItem\.getChargeDuration\(active, p\) => CrossbowItem.getChargeDuration(active)
+@BetterTooltips.java,ArmorHud.java re: \.is\(Enchantments\.(\w+)\) => .value() == Enchantments.$1
+@SoftParticle.java re: \bTYPE\b(?! =) => Layer.TYPE
+@SoftParticle.java re: private static final RenderType TYPE = => private static final class Layer extends RenderType { private Layer() { super("evade", null, null, 0, false, false, null, null); } static final RenderType TYPE =
+@SoftParticle.java re: \.createCompositeState\(false\)\);$ => .createCompositeState(false)); }
+
+# ---- hooks
+@GameRendererMixin.java,ReplayGameRendererMixin.java re: (evade\$(?:worldStart|worldEnd|worldDrawn))\(float (\w+), => $1(float $2, long nanos,
+@HeldItemRendererInvoker.java re: ItemStack stack, Player player\) => ItemStack stack)
+@HeldItemRendererMixin.java re: (applyEatTransform\(.*ItemStack;)Lnet/minecraft/world/entity/player/Player;\)V => $1)V
+@HeldItemRendererMixin.java re: HumanoidArm arm, ItemStack stack, Player p, Operation => HumanoidArm arm, ItemStack stack, Operation
+@HeldItemRendererMixin.java re: original\.call\(self, matrices, tickDelta, arm, stack, p\) => original.call(self, matrices, tickDelta, arm, stack)
+@InGameOverlayRendererMixin.java re: VertexConsumer;setColor\(FFFF\) => VertexConsumer;color(FFFF)
+@ReplayClientMixin.java re: DeltaTracker\$Timer;advanceTime\(JZ\)I => Timer;advanceTime(J)I
+@RedArmorMixin.java re: VertexConsumer;III?\)V => VertexConsumer;IIFFFF)V
+@ModelPartLoopMixin.java re: VertexConsumer;III\)V => VertexConsumer;IIFFFF)V
+@HitboxFilterMixin.java re: float tickProgress, float r, float g, float b, CallbackInfo => float tickProgress, CallbackInfo
