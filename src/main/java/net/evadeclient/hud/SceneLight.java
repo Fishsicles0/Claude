@@ -6,7 +6,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
+//#if MC26
+//$$ import com.mojang.renderpearl.api.GpuFormat;
+//#else
 import com.mojang.blaze3d.textures.TextureFormat;
+//#endif
 import net.evadeclient.EvadeClient;
 import net.evadeclient.render.ScreenPass;
 import net.minecraft.client.Minecraft;
@@ -123,7 +127,11 @@ public final class SceneLight {
         for (int i = 0; i <= n; i++) {
             boolean last = i == n;
             int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | (last ? GpuTexture.USAGE_COPY_SRC : GpuTexture.USAGE_TEXTURE_BINDING);
+            //#if MC26
+            //$$ tex[i] = device.createTexture("Evade scene light " + i, usage, GpuFormat.RGBA8_UNORM, last ? W : x, last ? H : y, 1, 1);
+            //#else
             tex[i] = device.createTexture("Evade scene light " + i, usage, TextureFormat.RGBA8, last ? W : x, last ? H : y, 1, 1);
+            //#endif
             views[i] = device.createTextureView(tex[i]);
             x = Math.max(W, x / 2);
             y = Math.max(H, y / 2);
