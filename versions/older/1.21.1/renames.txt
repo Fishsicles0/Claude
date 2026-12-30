@@ -1,0 +1,1 @@
+# Minecraft 1.21.4 -> 1.21.1 (tag MC1211): what changed between them, on top of 1.21.4's rules
