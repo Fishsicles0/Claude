@@ -996,6 +996,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.waitTicks(5);
         boolean graded = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
         String gradeState = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).debugState());
+        ctx.runOnClient(c -> net.evadeclient.util.Notifications.clear()); // a toast keeps its colours, so none may cover the sample
+        ctx.waitTicks(2);
         java.nio.file.Path greyShot = ctx.takeScreenshot("evade-color-grading-grey");
         int colourful = 0, sampled = 0;
         try {
