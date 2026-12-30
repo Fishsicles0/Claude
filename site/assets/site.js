@@ -44,6 +44,31 @@ scrollers();
 let scrollersT = 0;
 addEventListener("resize", () => { clearTimeout(scrollersT); scrollersT = setTimeout(scrollers, 200); }, { passive: true });
 
+// ---------- Docs and Privacy on phones: each section folds under its heading. A link to a section, and the browser's
+// own "find in page", open it. Wider screens keep the plain page.
+const foldPage = matchMedia("(max-width: 760px)").matches && one("[data-page=docs] .faq-layout > .doc, [data-page=privacy] .faq-layout > .doc");
+if (foldPage) {
+  foldPage.classList.add("folds");
+  const set = (sec, on) => { const b = one(".fold-btn", sec), f = one(".fold", sec); b.setAttribute("aria-expanded", on); if (on) f.removeAttribute("hidden"); else f.setAttribute("hidden", "until-found"); };
+  all(".doc-sec", foldPage).forEach((sec, i) => {
+    const h = one("h2", sec); if (!h) return;
+    const f = document.createElement("div"), b = document.createElement("button");
+    f.className = "fold"; f.id = "fold-" + (sec.id || i);
+    while (h.nextSibling) f.append(h.nextSibling);
+    b.type = "button"; b.className = "fold-btn"; b.setAttribute("aria-controls", f.id); b.append(...h.childNodes);
+    h.append(b); sec.append(f); set(sec, false);
+    b.addEventListener("click", () => set(sec, b.getAttribute("aria-expanded") !== "true"));
+    f.addEventListener("beforematch", () => set(sec, true));
+  });
+  const openHash = hash => {
+    const t = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))), sec = t && t.closest(".folds .doc-sec");
+    if (sec && one(".fold", sec)) { set(sec, true); requestAnimationFrame(() => t.scrollIntoView()); }
+  };
+  addEventListener("hashchange", () => openHash(location.hash));
+  document.addEventListener("click", e => { const a = e.target.closest("a[href*='#']"); if (a && a.pathname === location.pathname) openHash(a.hash); });
+  openHash(location.hash);
+}
+
 // ---------- section lists (Docs, FAQ, Privacy, Servers): the section you're reading is lit, and on phones its chip
 // scrolls into view in the row
 const secNav = one(".faq-nav");

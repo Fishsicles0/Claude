@@ -144,7 +144,7 @@ def mod_rows(ver):
     rows, sums = [], []
     for mc, b in sorted((ver.get("versions") or {}).items(), key=lambda kv: [int(x) for x in kv[0].split(".")], reverse=True):
         f = b["file"]; name = f.rsplit("/", 1)[-1]; sid = "sha-mod-" + mc.replace(".", "-")
-        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.</small></div><span class="size">{b.get("size", "")}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
+        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.</small></div><span class="size">{mb(b.get("size", ""))}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
         sums.append(f'    <div class="sum"><b>{name}<small>Evade Client v{b["version"]} for Minecraft {mc}</small></b><code id="{sid}">{b["sha256"]}</code><button class="copy" data-copy="#{sid}">Copy</button></div>')
     return "".join(r + "\n" for r in rows), "".join(r + "\n" for r in sums)
 
@@ -1080,6 +1080,12 @@ def file_key(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 
 
+def mb(size: str) -> str:
+    """"8251 KB" (version.json) as "8.1 MB"; small files stay in KB."""
+    m = re.fullmatch(r"(\d+) KB", size or "")
+    return f"{int(m[1]) / 1024:.1f} MB" if m and int(m[1]) >= 1024 else size
+
+
 def main() -> None:
     ver = json.loads((OUT / "version.json").read_text())
     mods = scan_mods(load_new(ver))
@@ -1106,19 +1112,19 @@ def main() -> None:
         "{{LATEST}}": latest_releases(),
         "{{MCS_SHORT}}": mc_list(ver).replace(" and ", " + "),
         "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_SUMS}}": mod_rows(ver)[1],
-        "{{SIZE_MOD}}": ver["size"], "{{SHA_MOD}}": ver["sha256"],
-        "{{SIZE_EXE}}": ver["installer"]["windows"]["size"], "{{SHA_EXE}}": ver["installer"]["windows"]["sha256"],
-        "{{SIZE_IJAR}}": ver["installer"]["jar"]["size"], "{{SHA_IJAR}}": ver["installer"]["jar"]["sha256"],
+        "{{SIZE_MOD}}": mb(ver["size"]), "{{SHA_MOD}}": ver["sha256"],
+        "{{SIZE_EXE}}": mb(ver["installer"]["windows"]["size"]), "{{SHA_EXE}}": ver["installer"]["windows"]["sha256"],
+        "{{SIZE_IJAR}}": mb(ver["installer"]["jar"]["size"]), "{{SHA_IJAR}}": ver["installer"]["jar"]["sha256"],
         "{{CLIPS_VERSION}}": clips.get("version", ""),
-        "{{SIZE_SHADERS}}": ((ver.get("shaders") or {}).get("evade") or {}).get("size", ""),
+        "{{SIZE_SHADERS}}": mb(((ver.get("shaders") or {}).get("evade") or {}).get("size", "")),
         "{{SHA_SHADERS}}": ((ver.get("shaders") or {}).get("evade") or {}).get("sha256", ""),
         "{{SHADERS_VERSION}}": ((ver.get("shaders") or {}).get("evade") or {}).get("version", ""),
         # The launcher has its own version (installer/build.gradle), shown apart from the client's.
         "{{LAUNCHER_VERSION}}": ver["installer"].get("version", ""),
         "{{SHA_SERVER_API}}": (ver.get("serverApi") or {}).get("sha256", "not published yet"),
-        "{{SIZE_CLIPS_EXE}}": (clips.get("windows") or {}).get("size", ""),
+        "{{SIZE_CLIPS_EXE}}": mb((clips.get("windows") or {}).get("size", "")),
         "{{SHA_CLIPS_EXE}}": (clips.get("windows") or {}).get("sha256", ""),
-        "{{SIZE_CLIPS_JAR}}": (clips.get("jar") or {}).get("size", ""),
+        "{{SIZE_CLIPS_JAR}}": mb((clips.get("jar") or {}).get("size", "")),
         "{{SHA_CLIPS_JAR}}": (clips.get("jar") or {}).get("sha256", ""),
     }
     tokens |= news(ver)
