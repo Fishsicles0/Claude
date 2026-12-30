@@ -42,6 +42,7 @@
   <url><loc>https://evadeclient.com/mods/hotbar-keys</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/inventory-viewer</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/item-counter</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/jump-timing</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/look-info</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/memory</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/minimap</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
@@ -85,6 +86,7 @@
   <url><loc>https://evadeclient.com/mods/enchant-glint</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/fullbright</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/hit-colour</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/hit-direction</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/hitboxes</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/inventory-blur</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/item-highlight</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
@@ -108,6 +110,7 @@
   <url><loc>https://evadeclient.com/mods/break-guard</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/faster-craft</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/fov-changer</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/hit-sound</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/hud-toggle</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/inventory-search</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/no-hurt-cam</loc><lastmod>2026-12-30</lastmod><priority>0.5</priority></url>
