@@ -82,6 +82,7 @@ final class AppHost {
         StartTrace.mark("clips core ready (or put off)");
         String clipsNote = note;
         LauncherApp[] launcher = new LauncherApp[1];
+        if (!minimized) LauncherApp.drawAhead();
         SwingUtilities.invokeAndWait(() -> {
             Theme.install();
             StartTrace.mark("look and feel ready");

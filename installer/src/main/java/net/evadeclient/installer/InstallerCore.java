@@ -333,11 +333,17 @@ public final class InstallerCore {
 
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private final HttpClient http = HttpClient.newBuilder()
-            .proxy(ProxySelector.getDefault())
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+    private HttpClient http;
+
+    /** Made on first use: it takes a tenth of a second, which the window shouldn't wait for. */
+    private synchronized HttpClient http() {
+        if (http == null) http = HttpClient.newBuilder()
+                .proxy(ProxySelector.getDefault())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(15))
+                .build();
+        return http;
+    }
 
     // ------------------------------------------------------------------ locations
 
@@ -393,7 +399,7 @@ public final class InstallerCore {
         JsonObject site;
         try {
             // never a cached copy; signature (when enabled) and never-older checks in ReleaseManifest
-            site = ReleaseManifest.fetch(http, SITE);
+            site = ReleaseManifest.fetch(http(), SITE);
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
@@ -778,7 +784,7 @@ public final class InstallerCore {
         if (pinnedOrUrl == null || pinnedOrUrl.isBlank()) throw new IOException("No checksum is listed for ffmpeg, so it wasn't downloaded");
         if (ReleaseManifest.sha256(pinnedOrUrl)) return pinnedOrUrl.strip();
         if (!pinnedOrUrl.startsWith("https://")) throw new IOException("ffmpeg's checksum address isn't https");
-        HttpResponse<String> sha = http.send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> sha = http().send(request(pinnedOrUrl), HttpResponse.BodyHandlers.ofString());
         String first = sha.statusCode() == 200 ? sha.body().strip().split("\\s+")[0] : "";
         if (!ReleaseManifest.sha256(first)) throw new IOException("ffmpeg's checksum couldn't be fetched, so ffmpeg wasn't downloaded");
         return first;
@@ -1294,12 +1300,76 @@ public final class InstallerCore {
         return updateReason(gameDir, r, perf, voice, shaders, packs, lights, optional, null);
     }
 
+    /**
+     * What's wrong with the files Evade put in the mods folder (a power cut or a failing drive can leave a jar cut
+     * short, and Minecraft then won't start), or null. Mods the player added, removed or switched off are their own.
+     */
+    static String brokenFile(Path gameDir, JsonObject marker) {
+        Set<String> ours = new HashSet<>();
+        if (marker.has("addedFiles") && marker.get("addedFiles").isJsonArray())
+            for (JsonElement f : marker.getAsJsonArray("addedFiles")) if (f.isJsonPrimitive()) ours.add(lower(f.getAsString()));
+        boolean evade = false;
+        String damaged = null;
+        try (Stream<Path> s = Files.list(gameDir.resolve("mods"))) {
+            for (Path f : s.toList()) {
+                String n = lower(f.getFileName().toString());
+                boolean own = n.startsWith("evade-client");
+                evade |= own;
+                if (n.endsWith(".jar") && (own || n.startsWith("fabric-api-") || ours.contains(n)) && !wholeJar(f)) damaged = f.getFileName().toString();
+            }
+        } catch (IOException e) {
+            if (!(e instanceof java.nio.file.NoSuchFileException)) return null; // can't tell
+        }
+        if (!evade) return "Evade Client's file is missing from the mods folder";
+        return damaged == null ? null : damaged + " is damaged";
+    }
+
+    /** True when {@code e} came from a server or the connection, not from the files on this PC. */
+    static boolean connectionTrouble(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.ConnectException || t instanceof java.net.UnknownHostException
+                    || t instanceof java.nio.channels.UnresolvedAddressException) return true;
+            String m = String.valueOf(t.getMessage());
+            if (t instanceof IOException && (m.startsWith("Couldn't reach ") || m.startsWith("Couldn't download ") || m.startsWith("The download from "))) return true;
+        }
+        return false;
+    }
+
+    /** True when an instance has a finished install whose files are whole, so it can start without downloading anything. */
+    static boolean playable(Path mc, Path gameDir, String minecraft) {
+        JsonObject m = readMarker(gameDir);
+        if (m == null || !minecraft.equals(str(m, "minecraft")) || brokenFile(gameDir, m) != null) return false;
+        String id = versionId(minecraft);
+        return readJsonObject(mc.resolve("versions").resolve(id).resolve(id + ".json")).has("mainClass");
+    }
+
+    /** True unless the file is certainly not a complete jar: it starts like one, and its table of contents is there and fits. */
+    static boolean wholeJar(Path f) {
+        try (var ch = java.nio.channels.FileChannel.open(f)) {
+            long size = ch.size();
+            if (size < 22) return false;
+            int n = (int) Math.min(size, 22 + 0xFFFF);
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(n).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            while (b.hasRemaining() && ch.read(b, size - n + b.position()) > 0) { }
+            for (int i = n - 22; i >= 0; i--) {
+                if (b.getInt(i) != 0x06054b50) continue;
+                long table = b.getInt(i + 12) & 0xFFFFFFFFL, at = b.getInt(i + 16) & 0xFFFFFFFFL;
+                if (at == 0xFFFFFFFFL || at + table <= size - n + i) return true;
+            }
+            return false;
+        } catch (IOException e) {
+            return true; // busy or not readable right now: not known to be damaged
+        }
+    }
+
     /** {@code shaderPacks}: the {@link ShaderPacks} keys ticked (null: the defaults). */
     static String updateReason(Path gameDir, Release r, boolean perf, boolean voice, boolean shaders, boolean packs, boolean lights,
                                Set<String> optional, Set<String> shaderPacks) {
         JsonObject m = readMarker(gameDir);
         if (m == null) return "Evade Client isn't installed in this instance yet";
         if (r == null) return null;
+        String broken = brokenFile(gameDir, m);
+        if (broken != null) return broken;
         if (!r.evadeVersion().equals(str(m, "evade"))) return "Evade Client v" + r.evadeVersion() + " is out";
         if (!r.loaderVersion().equals(str(m, "loader"))) return "Fabric Loader " + r.loaderVersion() + " is out";
         if (r.fabricApiVersion() != null && !r.fabricApiVersion().equals(str(m, "fabricApi"))) return "Fabric API " + shortVersion(r.fabricApiVersion()) + " is out";
@@ -1717,9 +1787,20 @@ public final class InstallerCore {
         return p != null && p.isJsonObject() ? p.getAsJsonObject() : null;
     }
 
+    /** True for a file with nothing in it but blanks or zero bytes. */
+    private static boolean emptied(Path f) throws IOException {
+        for (byte b : Files.readAllBytes(f)) if (b != 0 && !Character.isWhitespace(b)) return false;
+        return true;
+    }
+
     private static void addProfile(Path file, boolean createIfMissing, Options o) throws IOException {
         JsonObject root;
-        if (Files.exists(file)) {
+        Path saved = file.resolveSibling(file.getFileName() + ".evade-backup");
+        if (Files.exists(file) && emptied(file)) {
+            // A power cut can leave the list empty. Nothing in it is left to lose: start from Evade's copy, or a new list.
+            root = readJsonObject(saved);
+            if (root.size() == 0) root.addProperty("version", 3);
+        } else if (Files.exists(file)) {
             try {
                 JsonElement parsed = JsonParser.parseString(Files.readString(file));
                 if (!parsed.isJsonObject()) throw new IOException("not a JSON object");
@@ -1729,8 +1810,7 @@ public final class InstallerCore {
                         + "Open the Minecraft Launcher once, close it, and try again.", e);
             }
             // Keep a backup the first time we touch the player's launcher config.
-            Path backup = file.resolveSibling(file.getFileName() + ".evade-backup");
-            if (!Files.exists(backup)) Files.copy(file, backup);
+            if (!Files.exists(saved)) Files.copy(file, saved);
         } else if (createIfMissing) {
             root = new JsonObject();
             root.add("settings", new JsonObject());
@@ -1948,14 +2028,17 @@ public final class InstallerCore {
 
     static void writeAtomic(Path file, byte[] content) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(tmp, content);
+        // on the disk before it takes the old file's place: a power cut would otherwise leave an empty file
+        try (var ch = java.nio.channels.FileChannel.open(tmp, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING)) {
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(content);
+            while (b.hasRemaining()) ch.write(b);
+            ch.force(true);
+        }
         move(tmp, file);
     }
 
     private static void writeAtomic(Path file, String content, java.nio.charset.Charset cs) throws IOException {
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, content, cs);
-        move(tmp, file);
+        writeAtomic(file, content.getBytes(cs));
     }
 
     static JsonObject readJsonObject(Path f) {
@@ -1992,15 +2075,19 @@ public final class InstallerCore {
 
     /** A page as text (HTTP 200 only). */
     String getText(String url) throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
-        return res.body();
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        // the request's own time limit ends once the headers arrive: a page that stops halfway needs its own
+        try (InputStream in = stallGuard(res.body(), PAGE_STALL_MS)) {
+            if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
+    /** A page (a version list, news) is given up on when nothing arrives for this long. */
+    static long PAGE_STALL_MS = 15_000;
+
     JsonElement getJson(String url) throws IOException, InterruptedException {
-        HttpResponse<String> res = http.send(request(url), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + host(url));
-        return JsonParser.parseString(res.body());
+        return JsonParser.parseString(getText(url));
     }
 
     void download(String url, Path target, String expectedHash, String algo,
@@ -2020,7 +2107,7 @@ public final class InstallerCore {
         if (!allowedDownload(url)) throw new IOException("Won't download " + target.getFileName() + " from " + host(url) + " (not an allowed host)");
         if (expectedHash == null || expectedHash.isBlank())
             throw new IOException("No checksum is listed for " + target.getFileName() + ", so it wasn't downloaded");
-        HttpResponse<InputStream> res = http.send(request(url), HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(request(url), HttpResponse.BodyHandlers.ofInputStream());
         if (res.statusCode() != 200) {
             try { res.body().close(); } catch (IOException ignored) {}
             throw new IOException("Couldn't download " + target.getFileName() + " from " + host(url) + " (HTTP " + res.statusCode()
@@ -2042,7 +2129,7 @@ public final class InstallerCore {
                         in.close();
                         if (label != null) p.update(total > 0 ? from + (to - from) * Math.min(1.0, done / (double) total) : from, "Paused · " + label);
                         while (paused) Thread.sleep(150);
-                        in = resume(url, done);
+                        in = resumePatiently(url, done);
                         continue;
                     }
                     n = in.read(buf);
@@ -2050,7 +2137,7 @@ public final class InstallerCore {
                     // A dropped connection carries on from where it stopped (a few times) instead of starting over.
                     if (paused || done > 0 && resumes++ < 3) {
                         try { in.close(); } catch (IOException ignored) {}
-                        if (!paused) in = resume(url, done);
+                        if (!paused) in = resumePatiently(url, done);
                         continue;
                     }
                     throw e;
@@ -2074,6 +2161,7 @@ public final class InstallerCore {
             }
         } catch (IOException e) {
             Files.deleteIfExists(tmp);
+            if (diskFull(target, e)) throw new IOException("There isn't enough space on the drive for " + target.getFileName() + ". Free some up and try again.", e);
             throw new IOException("The download from " + host(url) + " stopped (" + e.getMessage() + "). Check your connection and try again.", e);
         } finally {
             try { in.close(); } catch (IOException ignored) {}
@@ -2086,6 +2174,25 @@ public final class InstallerCore {
         move(tmp, target);
     }
 
+    /** True when {@code e} is a full drive (Windows, Linux and macOS each word it their own way). */
+    static boolean diskFull(Path at, IOException e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+        if (m.contains("no space left") || m.contains("not enough space") || m.contains("quota exceeded")) return true;
+        try { return Files.getFileStore(at.getParent()).getUsableSpace() < 1 << 20; } catch (IOException | RuntimeException x) { return false; }
+    }
+
+    /** How long to wait before each new try at carrying on (Wi-Fi often needs a few seconds to come back). */
+    static long[] RESUME_WAITS = {0, 1000, 3000, 6000};
+
+    private InputStream resumePatiently(String url, long from) throws IOException, InterruptedException {
+        IOException last = null;
+        for (long wait : RESUME_WAITS) {
+            if (wait > 0) Thread.sleep(wait);
+            try { return resume(url, from); } catch (IOException e) { last = e; }
+        }
+        throw last;
+    }
+
     /** Pause / Resume on the install screen: downloads stop between reads and carry on from the same byte. */
     static volatile boolean paused;
 
@@ -2096,7 +2203,7 @@ public final class InstallerCore {
     InputStream resume(String url, long from) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT).header("Range", "bytes=" + from + "-")
                 .timeout(Duration.ofSeconds(60)).GET().build();
-        HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> res = http().send(req, HttpResponse.BodyHandlers.ofInputStream());
         InputStream in = stallGuard(res.body(), STALL_MS);
         if (res.statusCode() == 206) return in;
         if (res.statusCode() == 200) { in.skipNBytes(from); return in; }

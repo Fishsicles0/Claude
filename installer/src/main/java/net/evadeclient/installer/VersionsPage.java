@@ -142,37 +142,10 @@ final class VersionsPage {
         int lift = Math.round(-2 * t);
         int mode = ThemedGraphics.island(g); // photo cards keep the dark look in every theme
         y += lift;
-        int r = Obsidian.R_LG;
-        Shape box = Obsidian.rr(x, y, w, h, r);
-        Obsidian.shadow(g, x, y, w, h, r, 4, 14, .45f);
-        if (s > 0.01f) Obsidian.glow(g, x + w / 2.0, y + h, w * 0.55, h * 0.30, Obsidian.RED500, .22f * s);
-        g.setColor(LauncherView.CARD);
-        g.fill(box);
-        Shape was = g.getClip();
-        g.clip(box);
+        int r = Obsidian.R_LG, top = y;
         Image img = v.heroImages.get(picture(ver));
-        if (img != null) LauncherView.cover(g, img, x, y, w, h, 0.5);
-        Color ink = Obsidian.N50;
-        g.setColor(Obsidian.alpha(ink, 0.55f - 0.12f * t - 0.08f * s));
-        g.fill(box);
-        g.setPaint(Obsidian.linear(0, y + h * 0.25, 0, y + h, new float[]{0f, .55f, 1f},
-                Obsidian.alpha(ink, 0), Obsidian.alpha(ink, .82f), Obsidian.alpha(ink, .96f)));
-        g.fill(box);
-        // the picked card: a warm red wash rising from the bottom
-        if (s > 0.01f) {
-            g.setPaint(Obsidian.linear(0, y + h * 0.4, 0, y + h, Obsidian.alpha(Obsidian.RED900, 0), Obsidian.alpha(Obsidian.RED900, .30f * s)));
-            g.fill(box);
-        }
-        g.setPaint(Obsidian.linear(0, y, 0, y + 70, Obsidian.white(.05f), Obsidian.white(0)));
-        g.fill(box);
-        g.setClip(was);
-        Obsidian.border(g, x, y, w, h, r, LauncherView.mix(Obsidian.white(.08f + .06f * t), Obsidian.alpha(Obsidian.RED500, .95f), s));
-        if (s > 0.01f) {
-            g.setStroke(new BasicStroke(2f));
-            g.setColor(Obsidian.alpha(Obsidian.RED500, .9f * s));
-            g.draw(Obsidian.rr(x + 0.5, y + 0.5, w - 1, h - 1, r));
-            g.setStroke(new BasicStroke(1f));
-        }
+        if ((t == 0 || t == 1) && (s == 0 || s == 1)) Obsidian.layer(g, java.util.Arrays.asList("version", img, t, s), x, y, w, h, Math.max(48, h * .32), b -> photo(b, img, x, top, w, h, r, t, s));
+        else photo(g, img, x, y, w, h, r, t, s);
 
         int ix = x + 22, iw = w - 44;
         pill(g, ver.tag(), ix, y + 20, false);
@@ -207,6 +180,39 @@ final class VersionsPage {
         ThemedGraphics.mode(g, mode);
         v.hit(id, new Rectangle(x, y - lift, w, h));
         v.game.name(id, ver.label() + (on ? ", shown" : ""));
+    }
+
+    /** A version card's picture, dimmed, with the picked one's red light. */
+    private static void photo(Graphics2D g, Image img, int x, int y, int w, int h, int r, float t, float s) {
+        Shape box = Obsidian.rr(x, y, w, h, r);
+        Obsidian.shadow(g, x, y, w, h, r, 4, 14, .45f);
+        if (s > 0.01f) Obsidian.glow(g, x + w / 2.0, y + h, w * 0.55, h * 0.30, Obsidian.RED500, .22f * s);
+        g.setColor(LauncherView.CARD);
+        g.fill(box);
+        Shape was = g.getClip();
+        g.clip(box);
+        if (img != null) LauncherView.cover(g, img, x, y, w, h, 0.5);
+        Color ink = Obsidian.N50;
+        g.setColor(Obsidian.alpha(ink, 0.55f - 0.12f * t - 0.08f * s));
+        g.fill(box);
+        g.setPaint(Obsidian.linear(0, y + h * 0.25, 0, y + h, new float[]{0f, .55f, 1f},
+                Obsidian.alpha(ink, 0), Obsidian.alpha(ink, .82f), Obsidian.alpha(ink, .96f)));
+        g.fill(box);
+        // the picked card: a warm red wash rising from the bottom
+        if (s > 0.01f) {
+            g.setPaint(Obsidian.linear(0, y + h * 0.4, 0, y + h, Obsidian.alpha(Obsidian.RED900, 0), Obsidian.alpha(Obsidian.RED900, .30f * s)));
+            g.fill(box);
+        }
+        g.setPaint(Obsidian.linear(0, y, 0, y + 70, Obsidian.white(.05f), Obsidian.white(0)));
+        g.fill(box);
+        g.setClip(was);
+        Obsidian.border(g, x, y, w, h, r, LauncherView.mix(Obsidian.white(.08f + .06f * t), Obsidian.alpha(Obsidian.RED500, .95f), s));
+        if (s > 0.01f) {
+            g.setStroke(new BasicStroke(2f));
+            g.setColor(Obsidian.alpha(Obsidian.RED500, .9f * s));
+            g.draw(Obsidian.rr(x + 0.5, y + 0.5, w - 1, h - 1, r));
+            g.setStroke(new BasicStroke(1f));
+        }
     }
 
     private void details(Graphics2D g, GameVersions.Version ver, int x, int y, int w, int h) {

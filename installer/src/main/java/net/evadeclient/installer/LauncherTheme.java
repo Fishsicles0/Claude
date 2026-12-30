@@ -42,6 +42,9 @@ final class LauncherTheme {
     /** Bumped on every change, so cached layers know to redraw. */
     private static volatile int generation;
 
+    /** Everything the colours depend on, as one word: two looks with the same word draw the same. */
+    static String look() { return light + "," + accent + "," + textScale + "," + reduceMotion + "," + glass; }
+
     static void apply(UiPrefs p) {
         light = p.light;
         accent = Math.floorMod(p.accent, ACCENTS.length);

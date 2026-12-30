@@ -20,6 +20,7 @@ final class StartupChecks {
     static final String[][] WHATS_NEW = {
             {"More Minecraft versions", "The Versions page adds Minecraft 26.4.1, and a smaller Evade for 1.8.9 with the menu, HUD and PvP mods."},
             {"Evade 3.9", "New menus and HUD, one code for your whole setup, and about 50 fixes."},
+            {"A quicker launcher", "It opens faster, pages move smoothly, and Play starts the version you have when an update can't download."},
             {"Evade Clips 1.5", "Replays survive a capture restart, sound stays in step, and exports with zooms and speed ramps finish."},
             {"Play, fixed", "Play never opens a folder window: it finds the Xbox app's Minecraft Launcher, or tells you to get it, and names Lunar, Badlion or Feather if one is open."},
             {"Printer upgrades", "The schematic printer takes blocks from your whole inventory, and looking at a ghost block tells you what it is."},
