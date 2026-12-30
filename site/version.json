@@ -4,13 +4,13 @@
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
   "size": "16095 KB",
-  "sha256": "aa9d8c61923f649e323cccc6a598188abaebf35c93d23ca128cd164b6fc0d5da",
+  "sha256": "f6f747edf4e15966d129cfb08f6c234512ca9c88f1c2fb282ef6fe0a4b5b6ebc",
   "versions": {
-    "26.4.1": { "version": "3.9.2", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16127 KB", "sha256": "47504df0e7f14ad40091a4d70d12914ed8f6332bf4b31f5f1632c899f278f750" },
-    "26.3": { "version": "3.9.2", "file": "downloads/evade-client-26.3-latest.jar", "size": "16110 KB", "sha256": "90ea67f83726158b58ea84be6fd6717213d0879d72d6bb7b54fd8ba23cfd3754" },
-    "1.21.10": { "version": "3.9.2", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16095 KB", "sha256": "c56d134ed3c4ba0b3abaf82f935acd829ec86ee940aa1df6795ec1c4b5975f7a" },
-    "1.21.8": { "version": "3.9.2", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16113 KB", "sha256": "bbf5f11aef6049e9bc8b624446c87dfd1c1e6fcb75937975f4a1c880ae1b77fc" },
-    "1.21.5": { "version": "3.9.2", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16144 KB", "sha256": "f3387145e16e89bc599e9d2376a599abd26e937b52b30601208a6cfb183a33a1" },
+    "26.4.1": { "version": "3.9.2", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16128 KB", "sha256": "005082da3c97688479a0355859abc91be3dc3c42b9e92b127fd81c28e8628256" },
+    "26.3": { "version": "3.9.2", "file": "downloads/evade-client-26.3-latest.jar", "size": "16111 KB", "sha256": "1a0149e15bea86a7896ef0e7164f1bb728e62aaf318b3f10e412ca473acb99fd" },
+    "1.21.10": { "version": "3.9.2", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16095 KB", "sha256": "65f504974c35c91f3d0ab7ab371525bdf34555803b5814f2578da3672f09aef0" },
+    "1.21.8": { "version": "3.9.2", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16113 KB", "sha256": "33e888e4a1458a6782c6598338470924f0dc1bb1247ddf4359eab9aa5b1ea743" },
+    "1.21.5": { "version": "3.9.2", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16144 KB", "sha256": "da2a97d9d025ad59e73ceb5d8393b4da696a6990fd4febc600093c786a33b1f9" },
     "1.8.9": { "version": "3.9.2", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "2f4b7f7d0ce078e1fe085532726506214ac9113ad6486417eefcbceb1f87ca05" }
   },
   "installer": {

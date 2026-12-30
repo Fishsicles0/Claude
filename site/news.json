@@ -11,6 +11,7 @@
     "Evade Shaders 3.1: underwater you can see the sea floor and cliffs again, in clear blue-green water with light rippling on the surface above you.",
     "Lava and sunsets: lava has slow, dark crust and bright seams, and the ground glows warmly at sunset and sunrise instead of turning grey.",
     "Nether fog: with Evade Shaders the Nether was darker than plain Minecraft, and you could see far lava and fires that the plain game hides.",
+    "Replays: rendering a video with a depth map could crash the game after a larger video or screenshot. On Minecraft 26.3, videos made after one with a depth map are no longer black.",
     "Streamer Mode: its tag no longer covers the Evade logo.",
     "Damage Tint: no more hard line near the corners of the screen.",
     "PvP Essentials pack: Minecraft no longer lists it in red as made for another version.",
