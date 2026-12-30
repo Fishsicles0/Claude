@@ -140,7 +140,7 @@ public final class StabilityTest {
             }
             ctx.waitTicks(400); // the test's own server, in the same memory, still unloads the chunks around you
             left(ctx, "leaving a server");
-            grown(first, snap(ctx, "after " + ROUNDS + " joins"), ROUNDS - 4, "joining and leaving a server " + ROUNDS + " times");
+            grown(first, settled(ctx, first, "after " + ROUNDS + " joins", ROUNDS - 4), ROUNDS - 4, "joining and leaving a server " + ROUNDS + " times");
         }
     }
 
@@ -187,7 +187,7 @@ public final class StabilityTest {
             ctx.waitTicks(20);
             left(ctx, "a proxy server switch");
             settle(ctx, server);
-            if (first != null) grown(first, snap(ctx, "after " + ROUNDS + " switches"), ROUNDS - 4, "switching server behind a proxy " + ROUNDS + " times");
+            if (first != null) grown(first, settled(ctx, first, "after " + ROUNDS + " switches", ROUNDS - 4), ROUNDS - 4, "switching server behind a proxy " + ROUNDS + " times");
         }
         ctx.waitFor(c -> c.level == null && c.getConnection() == null, 20 * 30);
     }
@@ -207,7 +207,7 @@ public final class StabilityTest {
         }
         ctx.waitTicks(20);
         left(ctx, "leaving a singleplayer world");
-        grown(first, snap(ctx, "after " + n + " worlds"), n - 2, "opening and leaving " + n + " worlds");
+        grown(first, settled(ctx, first, "after " + n + " worlds", n - 2), n - 2, "opening and leaving " + n + " worlds");
     }
 
     private static void dimensions(ClientGameTestContext ctx) {
@@ -226,7 +226,7 @@ public final class StabilityTest {
             }
             ctx.waitTicks(20);
             left(ctx, "changing dimension", 2); // vanilla keeps two: the search index the session's first, the F3 screen a chunk of another
-            if (first != null) grown(first, snap(ctx, "after " + ROUNDS + " dimension changes"), ROUNDS - 4, "changing dimension " + ROUNDS + " times");
+            if (first != null) grown(first, settled(ctx, first, "after " + ROUNDS + " dimension changes", ROUNDS - 4), ROUNDS - 4, "changing dimension " + ROUNDS + " times");
         }
         ctx.waitTicks(10);
     }
@@ -247,7 +247,7 @@ public final class StabilityTest {
                 if (i == 3) first = snap(ctx, "after 3 reloads");
             }
             if (System.getProperty("evade.stability.dump") != null) dump(Path.of(System.getProperty("evade.stability.dump"), "reloads.hprof"));
-            grown(first, snap(ctx, "after " + n + " reloads"), n - 3, "reloading resource packs " + n + " times");
+            grown(first, settled(ctx, first, "after " + n + " reloads", n - 3), n - 3, "reloading resource packs " + n + " times");
             ctx.takeScreenshot("evade-stability-after-reloads");
         }
         ctx.waitTicks(10);
@@ -522,8 +522,25 @@ public final class StabilityTest {
         return s;
     }
 
+    /**
+     * The later measurement. The built-in server may still be making the last world's chunks (tens of MB that go away
+     * by themselves), so memory that looks like growth is measured again a few seconds later. A leak stays.
+     */
+    private static Snap settled(ClientGameTestContext ctx, Snap first, String when, int rounds) {
+        Snap s = snap(ctx, when);
+        for (int i = 0; i < 4 && perRound(first, s, rounds) >= MAX_KB_A_ROUND; i++) {
+            ctx.waitTicks(100);
+            s = snap(ctx, when + ", " + (i + 1) * 5 + " s later");
+        }
+        return s;
+    }
+
+    private static final long MAX_KB_A_ROUND = 1024;
+    /** Over a few rounds, a cache that fills once would count as growth. */
+    private static long perRound(Snap a, Snap b, int rounds) { return (b.heapKb - a.heapKb) / Math.max(4, rounds); }
+
     private static void grown(Snap a, Snap b, int rounds, String what) {
-        long perRound = (b.heapKb - a.heapKb) / Math.max(4, rounds); // over a few rounds, a cache that fills once would count as growth
+        long perRound = perRound(a, b, rounds);
         List<String> top = new ArrayList<>();
         b.classes.entrySet().stream()
                 .map(e -> Map.entry(e.getKey(), e.getValue()[0] - a.classes.getOrDefault(e.getKey(), new long[2])[0]))
@@ -541,7 +558,7 @@ public final class StabilityTest {
             for (String n : a.threadNames) fresh.remove(n);
             EvadeClient.LOG.info("[stability] new threads while {}: {}", what, fresh);
         }
-        check(perRound < 1024, "Stability: " + what + " doesn't fill the memory (" + a.heapKb / 1024 + " MB, then " + b.heapKb / 1024 + " MB, " + perRound + " KB a round)");
+        check(perRound < MAX_KB_A_ROUND, "Stability: " + what + " doesn't fill the memory (" + a.heapKb / 1024 + " MB, then " + b.heapKb / 1024 + " MB, " + perRound + " KB a round)");
         int some = Math.max(4, rounds); // a few are made the first time something is seen
         check(b.textures - a.textures < some && b.framebuffers - a.framebuffers < some && b.programs - a.programs < some,
                 "Stability: " + what + " leaves no graphics objects behind (textures " + a.textures + " to " + b.textures + ", framebuffers "

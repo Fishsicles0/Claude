@@ -167,7 +167,7 @@ re: \bsender\.id\(\) => sender.getId()
 @PlayerCards.java re: p\.id\(\) == null \|\| p\.name\(\) == null \|\| p\.name\(\)\.isBlank\(\) \|\| isYou\(p\.id\(\)\) => p.getId() == null || p.getName() == null || p.getName().isBlank() || isYou(p.getId())
 @PlayerCards.java re: new Player\(p\.id\(\), p\.name\(\)\) => new Player(p.getId(), p.getName())
 @NickHider.java re: see\(p\.id\(\), p\.name\(\)\) => see(p.getId(), p.getName())
-"SignTextDistanceMixin", -> "SignTextDistanceMixin", "BlockCrackMixin", "FaviconClosedAccessor",
+"SignTextDistanceMixin", -> "SignTextDistanceMixin", "BlockCrackMixin", "FaviconClosedAccessor", "ChunkQueueCountMixin",
 
 # ---- mixin targets that moved or lost an argument
 @InGameOverlayRendererMixin.java re: MultiBufferSource consumers, TextureAtlasSprite sprite, => MultiBufferSource consumers,
