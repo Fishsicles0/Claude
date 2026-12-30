@@ -56,6 +56,7 @@ const waits = [];
 const ctx = { waitUntil: (p) => waits.push(p) };
 const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const get = async (path, ua, extra = {}) => {
+  if (ua === BROWSER) extra = { "sec-fetch-site": "same-origin", ...extra }; // what real browsers send
   const r = await worker.default.fetch(new Request("https://evadeclient.com" + path, { headers: { "user-agent": ua, ...extra } }), env, ctx);
   await Promise.all(waits.splice(0));
   return r;
@@ -74,6 +75,15 @@ await t("a browser download counts as a site download and the file is still serv
   assert.equal(s.days[0].siteDownloads, 1);
   assert.equal(s.days[0].downloads, 1);
   assert.deepEqual(s.days[0].files["Evade-Installer.exe"], { site: 1, launcher: 0, other: 0 });
+});
+
+await t("a scanner with a browser's name but no Sec-Fetch-Site counts as other", async () => {
+  const before = (await call("/api/stats")).days[0].siteDownloads;
+  await get("/downloads/Evade%20Shaders%20v2.1.zip", BROWSER.replace("131.0", "129.0"));
+  await get("/downloads/Evade%20Shaders%20v2.1.zip", BROWSER.replace("131.0", "130.0"));
+  const d = (await call("/api/stats")).days[0];
+  assert.equal(d.siteDownloads, before);
+  assert.equal(d.files["Evade Shaders v2.1.zip"].other, 2);
 });
 
 await t("launcher, script, bot and headless fetches are told apart; only site + launcher are in downloads", async () => {

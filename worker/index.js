@@ -96,15 +96,17 @@ async function limited(limiter, req, what = "auth") {
 const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const STAT_FILE = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}$/;
 /**
- * What kind of program asked for a download, from its User-Agent alone (nothing else about the request is used or kept):
+ * What kind of program asked for a download, from its User-Agent and whether it sent Sec-Fetch-Site (neither is kept):
  * "site" = a person's web browser, "launcher" = the Evade Launcher (Java) installing or updating, "other" = scripts,
  * bots, previews, our own release checks. Only the kind is counted, never the User-Agent itself.
+ * Every current browser sends Sec-Fetch-Site; scanners that copy a browser's User-Agent mostly don't, so they are "other"
+ * (since Dec 30 2026; earlier "site" totals include them).
  */
-function downloadKind(ua) {
+function downloadKind(ua, fetchSite) {
   ua = String(ua || "");
   if (/bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|go-http|node|axios|okhttp|libwww|scrapy|facebookexternalhit|discord|whatsapp|telegram/i.test(ua)) return "other";
   if (/^Java[-/]|Java-http-client|EvadeLauncher/i.test(ua)) return "launcher";
-  if (/^Mozilla\//.test(ua)) return "site";
+  if (/^Mozilla\//.test(ua) && fetchSite) return "site";
   return "other";
 }
 
@@ -120,7 +122,7 @@ async function countDownload(req, env, ctx, url) {
   let file = "";
   try { file = decodeURIComponent(url.pathname.slice("/downloads/".length)); } catch { return res; }
   if (full && STAT_FILE.test(file)) {
-    const key = "dl:" + file + ":" + downloadKind(req.headers.get("user-agent"));
+    const key = "dl:" + file + ":" + downloadKind(req.headers.get("user-agent"), req.headers.get("sec-fetch-site"));
     const store = env.ICONS.get(env.ICONS.idFromName("global"));
     const write = Promise.resolve().then(() => store.bump(key)).catch((e) => console.error("download count", e));
     if (ctx && ctx.waitUntil) ctx.waitUntil(write); else await write;
