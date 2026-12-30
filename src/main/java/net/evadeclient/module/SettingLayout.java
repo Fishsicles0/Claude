@@ -343,7 +343,7 @@ public final class SettingLayout {
                 Shoulder: Shoulder Offset, Height Offset
                 """);
         mod("Damage Numbers", """
-                Numbers: Show, Duration, Size, Distance Scaling, Text Shadow
+                Numbers: Show, Combat Rules<Show=Your Damage, Duration, Size, Distance Scaling, Text Shadow
                 Colours: Color, Crit Color
                 """);
         mod("Enchant Glint", """

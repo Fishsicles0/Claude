@@ -1,5 +1,6 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.ColorSetting;
@@ -8,7 +9,11 @@ import net.evadeclient.util.GameUi;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +47,12 @@ public class HitDirection extends Module {
 
     private final List<Taken> taken = new ArrayList<>();
 
+    /** Ticks after a hit from an unknown side in which knockback still belongs to it, and how strong it must be. */
+    private static final int KNOCKBACK_WINDOW = 3;
+    private static final double MIN_KNOCKBACK = 0.15;
+    /** The client tick you were last hit in without being told the side. */
+    private long unknownAt = -1000;
+
     public HitDirection() {
         super("Hit Direction", "Shows which side you were just hit from, with an arc around the crosshair.", Category.VISUALS);
     }
@@ -51,9 +62,24 @@ public class HitDirection extends Module {
 
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof ClientboundHurtAnimationPacket p) || !isEnabled() || mc.player == null || p.id() != mc.player.getId()) return;
-        if (p.yaw() == 0f) return; // what a server too old to know the side sends
-        taken.add(new Taken(p.yaw() + mc.player.getYRot(), System.currentTimeMillis()));
+        if (!isEnabled() || mc.player == null) return;
+        if (packet instanceof ClientboundHurtAnimationPacket p && p.id() == mc.player.getId()) {
+            if (p.yaw() != 0f) add(p.yaw() + mc.player.getYRot());
+        } else if (packet instanceof ClientboundDamageEventPacket p && p.entityId() == mc.player.getId()) {
+            // Servers before 1.19.4 only say that you were hurt, not by whom or from where.
+            if (p.sourceCauseId() < 0 && p.sourceType().is(DamageTypes.GENERIC)) unknownAt = EvadeClient.ticks;
+        } else if (packet instanceof ClientboundSetEntityMotionPacket p && p.getId() == mc.player.getId()
+                && EvadeClient.ticks - unknownAt <= KNOCKBACK_WINDOW) {
+            // The knockback that comes with the hit throws you away from whoever hit you.
+            Vec3 push = mc.player.getDeltaMovement();
+            if (push.horizontalDistanceSqr() < MIN_KNOCKBACK * MIN_KNOCKBACK) return; // a fall, fire, poison
+            unknownAt = -1000;
+            add((float) Math.toDegrees(Math.atan2(-push.z, -push.x)));
+        }
+    }
+
+    private void add(float angle) {
+        taken.add(new Taken(angle, System.currentTimeMillis()));
         while (taken.size() > MAX) taken.removeFirst();
     }
 

@@ -32,7 +32,12 @@ public final class HitConfirm {
     }
 
     /** Your last melee swing at an entity, waiting for the server to confirm it (or not). */
-    private record Pending(int entityId, float damage, boolean crit, double reach, long at) {}
+    private record Pending(int entityId, float damage, boolean crit, float oldDamage, boolean oldCrit, Rules rules, double reach, long at) {
+        boolean old(boolean nameless) { return rules == Rules.OLD || rules == Rules.OLD_IF_NAMELESS && nameless; }
+    }
+
+    /** Which game's damage a swing deals: 1.9 and newer, 1.8, or 1.8 only if the server turns out to be an old one. */
+    public enum Rules { NEW, OLD, OLD_IF_NAMELESS }
 
     private static final long CONFIRM_WINDOW_MS = 1500;
     /** The same for a server that doesn't say who caused a hit: short, so other people's hits are seldom taken for yours. */
@@ -50,12 +55,12 @@ public final class HitConfirm {
 
     /**
      * You're about to attack {@code target}: {@code damage} is your swing's damage as the client knows it, and
-     * {@code reach} how far away the target's box is (-1 when unknown).
+     * {@code reach} how far away the target's box is (-1 when unknown). The old ones are the same under 1.8's rules.
      */
-    public static void swing(Entity target, float damage, boolean crit, double reach) {
+    public static void swing(Entity target, float damage, boolean crit, float oldDamage, boolean oldCrit, Rules rules, double reach) {
         long now = System.currentTimeMillis();
         pending.removeIf(p -> now - p.at > CONFIRM_WINDOW_MS || p.entityId == target.getId());
-        pending.add(new Pending(target.getId(), damage, crit, reach, now));
+        pending.add(new Pending(target.getId(), damage, crit, oldDamage, oldCrit, rules, reach, now));
     }
 
     /** The hit this damage event confirms as yours, or null when it isn't one (client thread). Asking twice is fine. */
@@ -89,8 +94,10 @@ public final class HitConfirm {
         long now = System.currentTimeMillis();
         Pending swing = projectile ? null : take(e.getId(), now, nameless ? NAMELESS_WINDOW_MS : CONFIRM_WINDOW_MS);
         if (nameless && swing == null) return null;
-        return new Hit(e.getId(), e.position().add(0, e.getBbHeight(), 0), now, projectile,
-                swing == null ? -1 : swing.damage, swing != null && swing.crit, swing == null ? -1 : swing.reach);
+        Vec3 top = e.position().add(0, e.getBbHeight(), 0);
+        if (swing == null) return new Hit(e.getId(), top, now, projectile, -1, false, -1);
+        boolean old = swing.old(nameless);
+        return new Hit(e.getId(), top, now, projectile, old ? swing.oldDamage : swing.damage, old ? swing.oldCrit : swing.crit, swing.reach);
     }
 
     /** Your waiting swing at {@code entityId} from the last {@code window} ms, taken off the list. */

@@ -1,5 +1,6 @@
 package net.evadeclient.module.visuals;
 
+import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.module.hud.ReachHud;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MaceItem;
@@ -35,6 +37,8 @@ import java.util.Locale;
 public class DamageNumbers extends Module {
     public final ModeSetting show = add(new ModeSetting("Show", "Your Damage", "Your Damage", "Hit Marker")
             .describe("Your Damage: your swing’s damage with your weapon’s enchantments, before the target’s armour. Hit Marker: just a mark where each confirmed hit landed."));
+    private final ModeSetting rules = add(new ModeSetting("Combat Rules", "Auto", "Auto", "1.9 And Newer", "1.8")
+            .describe("Which game’s damage the numbers follow. Auto picks 1.8 on servers with 1.8 combat: older ones, and newer ones that bring it back."));
     public final NumberSetting duration = add(new NumberSetting("Duration", 1.0, 0.4, 3.0, 0.1)
             .describe("Seconds each number stays up while it floats away."));
     public final NumberSetting size = add(new NumberSetting("Size", 1.0, 0.5, 2.5, 0.1)
@@ -95,17 +99,61 @@ public class DamageNumbers extends Module {
         return (float) damage.getValue();
     }
 
+    /** Your swing's damage under 1.8's rules: other weapon values, no cooldown, stronger Sharpness and Strength. */
+    public static float oldSwingDamage(net.minecraft.world.entity.player.Player p, Entity target, boolean crit) {
+        ItemStack weapon = p.getWeaponItem();
+        String id = BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath();
+        int tier = id.startsWith("netherite_") ? 4 : id.startsWith("diamond_") ? 3 : id.startsWith("iron_") ? 2
+                : id.startsWith("stone_") || id.startsWith("copper_") ? 1 : 0;
+        float base = id.endsWith("_sword") ? 5 + tier : id.endsWith("_pickaxe") ? 3 + tier : id.endsWith("_axe") ? 4 + tier
+                : id.endsWith("_shovel") ? 2 + tier : 1;
+        var weakness = p.getEffect(MobEffects.WEAKNESS);
+        if (weakness != null) base -= 0.5f * (weakness.getAmplifier() + 1);
+        var strength = p.getEffect(MobEffects.STRENGTH);
+        if (strength != null) base *= 1 + 1.3f * (strength.getAmplifier() + 1);
+        base = Math.max(0, base);
+        if (crit) base *= 1.5f;
+        for (var e : weapon.getEnchantments().entrySet()) {
+            var ench = e.getKey();
+            var type = target.getType().builtInRegistryHolder();
+            if (ench.is(Enchantments.SHARPNESS)) base += 1.25f * e.getIntValue();
+            else if (ench.is(Enchantments.SMITE) && type.is(EntityTypeTags.SENSITIVE_TO_SMITE)
+                    || ench.is(Enchantments.BANE_OF_ARTHROPODS) && type.is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) base += 2.5f * e.getIntValue();
+        }
+        return base;
+    }
+
+    /** Attack speed from which a swing is always at full strength: servers with 1.8 combat set it (the game's own is 4). */
+    private static final double NO_COOLDOWN = 10;
+    /** What the usual plugin that brings 1.8 combat back to a newer server sets the attack speed to. */
+    private static final double OLD_COMBAT_SPEED = 40;
+
+    /** Whether the target takes 1.8's damage from this swing, as far as can be told before the server answers. */
+    private static HitConfirm.Rules rules(net.minecraft.world.entity.player.Player p) {
+        var m = EvadeClient.modules == null ? null : EvadeClient.modules.get(DamageNumbers.class);
+        if (m != null && !m.rules.is("Auto")) return m.rules.is("1.8") ? HitConfirm.Rules.OLD : HitConfirm.Rules.NEW;
+        if (p.getAttributeValue(Attributes.ATTACK_SPEED) < NO_COOLDOWN) return HitConfirm.Rules.NEW;
+        return p.getAttributeBaseValue(Attributes.ATTACK_SPEED) == OLD_COMBAT_SPEED ? HitConfirm.Rules.OLD : HitConfirm.Rules.OLD_IF_NAMELESS;
+    }
+
     /** Vanilla's critical hit rule, from your own state only. */
     public static boolean critical(net.minecraft.world.entity.player.Player p, Entity target, float cooldown) {
-        return cooldown > 0.9f && p.fallDistance > 0 && !p.onGround() && !p.onClimbable() && !p.isInWater()
-                && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger() && target instanceof LivingEntity && !p.isSprinting();
+        return cooldown > 0.9f && !p.isSprinting() && oldCritical(p, target);
+    }
+
+    /** 1.8's critical hit rule: the same, but sprinting doesn't matter and there is no cooldown. */
+    public static boolean oldCritical(net.minecraft.world.entity.player.Player p, Entity target) {
+        return p.fallDistance > 0 && !p.onGround() && !p.onClimbable() && !p.isInWater()
+                && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger() && target instanceof LivingEntity;
     }
 
     /** You're about to attack {@code target}: remember the swing until the server confirms it. */
     public static void swing(Entity target) {
         var p = mc.player;
         if (p == null || target == null) return;
-        HitConfirm.swing(target, swingDamage(p, target), critical(p, target, p.getAttackStrengthScale(0.5f)), ReachHud.distanceTo(target));
+        boolean oldCrit = oldCritical(p, target);
+        HitConfirm.swing(target, swingDamage(p, target), critical(p, target, p.getAttackStrengthScale(0.5f)),
+                oldSwingDamage(p, target, oldCrit), oldCrit, rules(p), ReachHud.distanceTo(target));
     }
 
     /** Every module hears this, enabled or not: confirmed hits also drive Crosshair's hit marker and Hit Sound. */
