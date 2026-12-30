@@ -27,8 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Minecraft cape, so you see what they see in other clients. Opt-in (Cosmetics, Other Capes), because it asks those
  * public cape services about the players you meet: OptiFine by name, MinecraftCapes by UUID. Nothing about you is sent.
  *
- * <p>Images are only taken from the two fixed hosts, at most 64 KB and 512 px each, two look-ups at a time, cached for
- * the session (a player without one is asked again after 30 minutes).
+ * <p>Images are only taken from the two fixed hosts, at most 64 KB and 512 px each, two look-ups at a time, kept while
+ * you still see the player (a player without one is asked again after 30 minutes).
  */
 public final class OtherCapes {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6))
@@ -36,7 +36,16 @@ public final class OtherCapes {
     private static final int MAX_BYTES = 64 * 1024, MAX_PX = 512;
     private static final long RETRY_MS = 30 * 60_000L;
 
-    private record Entry(Identifier tex, long at) {}
+    /** Capes kept loaded; past this, those of players not seen for a minute go (and are asked for again if they return). */
+    private static final int MAX_LOADED = 200;
+    private static final long UNSEEN_MS = 60_000;
+
+    private static final class Entry {
+        final Identifier tex;
+        final long at;
+        volatile long seen;
+        Entry(Identifier tex, long at) { this.tex = tex; this.at = this.seen = at; }
+    }
 
     private static final Map<UUID, Entry> CACHE = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> LOOKING = new ConcurrentHashMap<>();
@@ -55,6 +64,7 @@ public final class OtherCapes {
             return original;
         }
         if (e.tex == null) return original;
+        e.seen = System.currentTimeMillis();
         ClientAsset.Texture t = new ClientAsset.ResourceTexture(e.tex, e.tex);
         return new PlayerSkin(original.body(), t, original.elytra() != null ? original.elytra() : t, original.model(), original.secure());
     }
@@ -113,6 +123,17 @@ public final class OtherCapes {
             Identifier t = Identifier.fromNamespaceAndPath("evade", "other_capes/" + (++seq));
             mc.getTextureManager().register(t, new DynamicTexture(() -> "Evade other cape", out));
             CACHE.put(id, new Entry(t, System.currentTimeMillis()));
+            trim(System.currentTimeMillis());
+        });
+    }
+
+    /** Render thread, between frames. */
+    private static void trim(long now) {
+        if (CACHE.size() <= MAX_LOADED) return;
+        CACHE.values().removeIf(e -> {
+            if (now - e.seen <= (e.tex == null ? RETRY_MS : UNSEEN_MS)) return false;
+            if (e.tex != null) Minecraft.getInstance().getTextureManager().release(e.tex);
+            return true;
         });
     }
 

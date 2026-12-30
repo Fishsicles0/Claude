@@ -56,6 +56,7 @@ public final class CosmeticAssets {
         final long bytes;
         /** When something last asked for it (Util.getMillis). */
         long used = Util.getMillis();
+        final long since = used;
 
         Loaded(State state, CosmeticModel model, Identifier thumb, String error, int thumbFrames, long bytes) {
             this.state = state; this.model = model; this.thumb = thumb; this.error = error; this.thumbFrames = thumbFrames; this.bytes = bytes;
@@ -69,9 +70,15 @@ public final class CosmeticAssets {
      * looked at for a moment are let go past this (they come back from the jar or the cache folder when needed again).
      */
     static final long BUDGET = 384L << 20;
-    private static final long UNUSED_MS = 3_000;
+    /** How long unused before it may go: briefly kept for scrolling back, much less once well past the budget. */
+    private static final long UNUSED_MS = 3_000, UNUSED_PRESSED_MS = 150;
+    /** Items loading at once for things being drawn: cards scrolled past quickly are then never loaded at all. */
+    private static final int MAX_LOADING = 4;
+    /** Render thread. */
+    private static int loading;
     private static long budget = BUDGET;
-    private static int trimIn;
+    private static final long RETRY_MS = 2 * 60_000;
+    private static long retryMs = RETRY_MS;
 
     private static final Map<String, Loaded> LOADED = new ConcurrentHashMap<>();
     /** The item instance whose item.json data each loaded id was read into (the catalog can replace instances). */
@@ -85,13 +92,13 @@ public final class CosmeticAssets {
 
     /** The item's model when it is ready to draw, else null (and its files start loading). Render thread. */
     public static CosmeticModel model(CosmeticItem item) {
-        Loaded l = load(item);
+        Loaded l = drawn(item);
         return l != null && l.state == State.READY ? l.model : null;
     }
 
     /** The thumbnail texture when loaded, else null (and loading starts). Render thread. */
     public static Identifier thumb(CosmeticItem item) {
-        Loaded l = load(item);
+        Loaded l = drawn(item);
         return l != null && l.state == State.READY ? l.thumb : null;
     }
 
@@ -121,8 +128,15 @@ public final class CosmeticAssets {
     /** Starts loading an item's files if that hasn't happened yet. Render thread. */
     public static void request(CosmeticItem item) { load(item); }
 
+    /** For drawing, asked again every frame: waits its turn while many others are loading. */
+    private static Loaded drawn(CosmeticItem item) {
+        return loading >= MAX_LOADING && !item.bundled && !LOADED.containsKey(item.id) ? null : load(item);
+    }
+
     private static Loaded load(CosmeticItem item) {
         Loaded l = LOADED.get(item.id);
+        // A download that failed (the internet dropped, the site was busy) is tried again now and then, not given up on.
+        if (l != null && l.state == State.FAILED && !item.bundled && Util.getMillis() - l.since > retryMs) l = null;
         if (l != null) {
             l.used = Util.getMillis();
             // The catalog may have replaced this item with a new instance (start-up merge, reload) for the same files:
@@ -143,15 +157,25 @@ public final class CosmeticAssets {
             try {
                 Map<String, byte[]> files = new java.util.HashMap<>();
                 for (String f : item.files.keySet()) files.put(f, verified(item, f, readBundled(item.id, f)));
-                install(item, files);
+                try (Pictures pics = Pictures.of(files)) { install(item, files, pics); }
             } catch (Exception e) {
                 fail(item, e);
             }
         } else {
-            CompletableFuture.supplyAsync(() -> fetchAll(item)).whenComplete((files, err) ->
+            // Read and unpacked off the render thread: a big picture takes long enough to stutter the Wardrobe.
+            loading++;
+            CompletableFuture.supplyAsync(() -> {
+                Map<String, byte[]> files = fetchAll(item);
+                try {
+                    return Map.entry(files, Pictures.of(files));
+                } catch (IOException e) {
+                    throw new RuntimeException(e.getMessage(), e);
+                }
+            }).whenComplete((r, err) ->
                     Minecraft.getInstance().execute(() -> {
+                        loading--;
                         if (err != null) { fail(item, err.getCause() != null ? err.getCause() : err); return; }
-                        try { install(item, files); } catch (Exception e) { fail(item, e); }
+                        try (Pictures pics = r.getValue()) { install(item, r.getKey(), pics); } catch (Exception e) { fail(item, e); }
                     }));
         }
         return LOADED.get(item.id);
@@ -159,15 +183,13 @@ public final class CosmeticAssets {
 
     /** Every client tick, between frames: past the budget, lets go of the items unused the longest. */
     public static void tick() {
-        if (++trimIn < 10) return;
-        trimIn = 0;
         long total = memory();
         if (total <= budget) return;
-        long now = Util.getMillis();
+        long now = Util.getMillis(), unused = total > budget + budget / 4 ? UNUSED_PRESSED_MS : UNUSED_MS;
         List<Map.Entry<String, Loaded>> idle = new java.util.ArrayList<>();
         for (var e : LOADED.entrySet()) {
             Loaded l = e.getValue();
-            if (l.bytes > 0 && now - l.used > UNUSED_MS) idle.add(e);
+            if (l.bytes > 0 && now - l.used > unused) idle.add(e);
         }
         idle.sort(java.util.Comparator.comparingLong(e -> e.getValue().used));
         var textures = Minecraft.getInstance().getTextureManager();
@@ -197,18 +219,61 @@ public final class CosmeticAssets {
     /** Test hook: keep every item loaded (to check them all at once), or go back to the normal limit. */
     public static void keepAllForTest(boolean keep) { budget = keep ? Long.MAX_VALUE : BUDGET; }
 
+    /** An unpacked picture with its raw pixels (null for a thumbnail, which only goes to the graphics card). */
+    record Picture(NativeImage img, int[] raw, boolean partialAlpha) {}
+
+    /** An item's unpacked pictures; closing it frees the ones no texture took over. */
+    private static final class Pictures implements AutoCloseable {
+        private final Map<String, Picture> all = new java.util.HashMap<>();
+
+        /** Any thread. */
+        static Pictures of(Map<String, byte[]> files) throws IOException {
+            Pictures p = new Pictures();
+            try {
+                boolean model = files.containsKey("model.json");
+                if (model && files.containsKey("texture.png")) {
+                    p.all.put("texture.png", AnimatedTexture.unpack(files.get("texture.png")));
+                    if (files.containsKey("emissive.png")) p.all.put("emissive.png", AnimatedTexture.unpack(files.get("emissive.png")));
+                }
+                String thumb = thumbFile(files);
+                if (thumb != null) p.all.put(thumb, new Picture(NativeImage.read(files.get(thumb)), null, false));
+                return p;
+            } catch (IOException | RuntimeException e) {
+                p.close();
+                throw e;
+            }
+        }
+
+        /** Hands a picture over: whoever takes it closes it. */
+        Picture take(String file) { return all.remove(file); }
+
+        @Override public void close() {
+            for (Picture x : all.values()) x.img().close();
+            all.clear();
+        }
+    }
+
+    /** The card picture to use, the sharpest one there is, or null. */
+    private static String thumbFile(Map<String, byte[]> files) {
+        for (String f : THUMBS) if (files.containsKey(f)) return f;
+        return null;
+    }
+
+    /** Test hook: how soon a failed download is tried again (-1 = as in the game). */
+    public static void retryForTest(long ms) { retryMs = ms < 0 ? RETRY_MS : ms; }
+
     private static void fail(CosmeticItem item, Throwable e) {
         EvadeClient.LOG.warn("Cosmetics: couldn't load {}: {}", item.id, e.toString());
         LOADED.put(item.id, new Loaded(State.FAILED, null, null, String.valueOf(e.getMessage())));
     }
 
     /** Parses item.json and model.json and registers the textures. Render thread. */
-    private static void install(CosmeticItem item, Map<String, byte[]> files) throws IOException {
+    private static void install(CosmeticItem item, Map<String, byte[]> files, Pictures pics) throws IOException {
         byte[] itemJson = files.get("item.json");
         if (itemJson != null) {
             JsonObject o = JsonParser.parseString(new String(itemJson, StandardCharsets.UTF_8)).getAsJsonObject();
             if (o.has("fx") && o.get("fx").isJsonObject()) item.fx = o.getAsJsonObject("fx");
-            if (o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
+            if (item.emote == null && o.has("emote") && o.get("emote").isJsonObject()) item.emote = Emotes.Animation.parse(o.getAsJsonObject("emote"));
             item.animation = AnimatedTexture.Spec.parse(o.get("animation"));
             if (o.has("physics") && o.get("physics").isJsonObject()) {
                 JsonObject ph = o.getAsJsonObject("physics");
@@ -224,10 +289,10 @@ public final class CosmeticAssets {
             model = new CosmeticModel(item.id, mo, tex);
             model.bake();
             float aspect = model.texH / (float) model.texW;
-            model.tex = new AnimatedTexture(tex, files.get("texture.png"), item.animation, aspect, "Evade cosmetic " + item.id);
+            model.tex = new AnimatedTexture(tex, pics.take("texture.png"), item.animation, aspect, "Evade cosmetic " + item.id);
             if (files.containsKey("emissive.png")) {
                 Identifier glow = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/emissive");
-                model.glow = new AnimatedTexture(glow, files.get("emissive.png"), item.animation, aspect, "Evade cosmetic glow " + item.id);
+                model.glow = new AnimatedTexture(glow, pics.take("emissive.png"), item.animation, aspect, "Evade cosmetic glow " + item.id);
                 if (model.glow.frameW != model.tex.frameW || model.glow.frameH != model.tex.frameH)
                     throw new IOException("emissive.png must be the same size as texture.png");
             }
@@ -235,12 +300,12 @@ public final class CosmeticAssets {
         Identifier thumb = null;
         int thumbFrames = 1;
         long bytes = 0;
-        String thumbFile = THUMBS.stream().filter(files::containsKey).findFirst().orElse(null);
+        String thumbFile = thumbFile(files);
         if (thumbFile != null) {
             thumb = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/thumb");
             // smooth (linear) sampling: a thumbnail is an antialiased render drawn at any card size, so nearest
             // sampling made it blocky when scaled up and jagged when scaled down
-            int[] wh = register(thumb, files.get(thumbFile), "Evade cosmetic thumbnail " + item.id, 16384, true);
+            int[] wh = register(thumb, pics.take(thumbFile).img(), "Evade cosmetic thumbnail " + item.id);
             bytes = 4L * wh[0] * wh[1];
             // an animated item's thumbnail may be a strip of the same number of square frames
             if (item.animation != null && item.animation.frames() > 1 && wh[1] == wh[0] * item.animation.frames()) thumbFrames = item.animation.frames();
@@ -249,19 +314,19 @@ public final class CosmeticAssets {
         LOADED.put(item.id, new Loaded(State.READY, model, thumb, null, thumbFrames, bytes));
     }
 
-    private static int[] register(Identifier id, byte[] png, String name) throws IOException {
-        return register(id, png, name, 4096, false);
-    }
-
-    private static int[] register(Identifier id, byte[] png, String name, int maxH, boolean smooth) throws IOException {
-        NativeImage img = NativeImage.read(png);
-        if (img.getWidth() > 2048 || img.getHeight() > maxH) { img.close(); throw new IOException("texture too large"); }
+    private static int[] register(Identifier id, NativeImage img, String name) throws IOException {
+        if (img.getWidth() > 2048 || img.getHeight() > 16384) { img.close(); throw new IOException("texture too large"); }
         int[] wh = {img.getWidth(), img.getHeight()};
-        DynamicTexture tex = smooth ? new DynamicTexture(() -> name, img) {
+        DynamicTexture tex = new DynamicTexture(() -> name, img) {
             { sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }
-        } : new DynamicTexture(() -> name, img);
+        };
         Minecraft.getInstance().getTextureManager().register(id, tex);
-        tex.setPixels(null); // uploaded and never changed: the graphics card's copy is all that is needed
+        // Uploaded and never changed: the graphics card's copy is all that is needed.
+        //#if MC26
+        //$$ img.close(); // the texture keeps the emptied picture: without one it can't be closed there, and would never leave the graphics card
+        //#else
+        tex.setPixels(null);
+        //#endif
         return wh;
     }
 

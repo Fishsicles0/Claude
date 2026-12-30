@@ -45,6 +45,7 @@ public class MixinCheck {
                 checked++;
                 if (findField(target, strip(f.name, sh), null) == null)
                     report(where, "@Shadow field " + f.name + " not in " + target);
+                else if (findField(target, strip(f.name, sh), f.desc) == null) report(where, "@Shadow field " + f.name + " isn't a " + f.desc + " in " + target);
             }
         }
         for (MethodNode m : mx.methods) {
@@ -55,16 +56,22 @@ public class MixinCheck {
                     checked++;
                     String n = strip(m.name, an);
                     if (findMethod(target, n, m.desc) == null && findMethod(target, n, null) == null) report(where, "@Shadow method " + n + m.desc + " not in " + target);
+                    else if (findMethod(target, n, m.desc) == null) report(where, "@Shadow method " + n + " has other arguments than " + m.desc + " in " + target);
                 } else if (d.equals("Lorg/spongepowered/asm/mixin/gen/Accessor;")) {
                     checked++;
                     String n = (String) val(an, "value");
                     if (n == null) n = derive(m.name);
                     if (findField(target, n, null) == null) report(where, "@Accessor " + n + " not in " + target);
+                    else {
+                        String t = m.desc.startsWith("()") ? m.desc.substring(2) : m.desc.substring(1, m.desc.indexOf(')'));
+                        if (findField(target, n, t) == null) report(where, "@Accessor " + n + " isn't a " + t + " in " + target);
+                    }
                 } else if (d.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;")) {
                     checked++;
                     String n = (String) val(an, "value");
                     if (n == null) n = derive(m.name);
                     if (findMethod(target, n, null) == null) report(where, "@Invoker " + n + " not in " + target);
+                    else if (!n.equals("<init>") && findMethod(target, n, m.desc) == null) report(where, "@Invoker " + n + " has other arguments than " + m.desc + " in " + target);
                 } else {
                     Object meth = val(an, "method");
                     if (!(meth instanceof List<?> ml)) continue;

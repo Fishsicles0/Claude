@@ -119,6 +119,7 @@ const TITLES = { mods: "Mods", hud: "HUD Editor", wardrobe: "Wardrobe", profiles
 const COS = [["dragonhide_cape", "Dragonhide Cape", "Cape"], ["aurora_wings", "Aurora Wings", "Wings"], ["regal_crown", "Regal Crown", "Hat"], ["imperial_dragon_cape", "Imperial Dragon Cape", "Cape"], ["kitsune_mask", "Kitsune Mask", "Mask"], ["ember_fox", "Ember Fox", "Pet"], ["wyrmspan_wings", "Wyrmspan Wings", "Wings"], ["torii_sunset_cape", "Torii Sunset Cape", "Cape"], ["rocket_jetpack", "Rocket Jetpack", "Back"], ["cat_ears", "Cat Ears", "Hat"], ["starlit_veil", "Starlit Veil", "Cape"], ["seraph_wings", "Seraph Wings", "Wings"]];
 const thumb = id => `/cosmetics/${id}/thumb-hd.png`;
 const SPOTS = [["Home", "#3ddc84", 23, 34, "128, 71, -342"], ["Nether portal", "#b06cff", 60, 30, "96, 64, -210"], ["Diamond cave", "#3bc9ff", 82, 40, "311, -54, -402"]];
+const SPOTS_P = { "Home": [62, 26], "Nether portal": [30, 37], "Diamond cave": [80, 41] }; // clear of the HUD on a phone
 const THEMES = [["obsidian", "Obsidian Dark"], ["light", "Clean Light"], ["midnight", "Midnight"], ["oled", "OLED"]];
 const ACCS = [["Red", "#e11d2e"], ["Blue", "#2f7bff"], ["Purple", "#8b5cf6"], ["Pink", "#ec4899"], ["Orange", "#f97316"], ["Gold", "#eab308"], ["Green", "#22c55e"], ["Cyan", "#06b6d4"]];
 const PRESETS = { pvp: ["PvP", "Sprint, cooldowns, armour and hit info", ["Toggle Sprint", "Keystrokes", "CPS", "FPS", "Ping", "Cooldowns", "Armor HUD", "Totem Counter", "Combo Counter", "Reach Display", "Crosshair", "No Hurt Cam", "Potion Effects"]],
@@ -195,14 +196,16 @@ window.evadeSim = { code: makeCode };
 
 // ---------------------------------------------------------------- the HUD
 const START = { "FPS": [0, 0], "CPS": [.105, 0], "Coordinates": [0, .075], "Keystrokes": [0, .99], "Armor HUD": [1, .99], "Cooldowns": [1, .72], "Potion Effects": [0, .32], "Module List": [1, .13], "Clock": [1, 0], "Direction HUD": [.5, 0], "Server Address": [.5, .99] };
-const START_P = { "FPS": [0, 0], "CPS": [.34, 0], "Coordinates": [0, .075], "Keystrokes": [0, .98], "Armor HUD": [1, .98], "Cooldowns": [1, .7], "Potion Effects": [0, .3], "Module List": [1, .13], "Clock": [1, 0], "Direction HUD": [.5, .2], "Server Address": [.5, .84] };
-const live = { fps: 0, low: 0, ms: 0, l: [], r: [], x: 128.5, z: -342.5, yaw: 180, keys: new Set(), cool: [["Ender Pearl", 15, 0], ["Golden Apple", 6, 3]] };
+// Phones: one tidy column on the left, one on the right, for the 560 px tall stage in sim.css.
+const START_P = { "FPS": [0, 0], "CPS": [.28, 0], "Coordinates": [0, .08], "Keystrokes": [0, 1], "Armor HUD": [1, 1], "Cooldowns": [1, .742], "Potion Effects": [0, .25], "Module List": [1, .1], "Clock": [1, 0], "Direction HUD": [.5, .62], "Server Address": [0, .68] };
+const baseScale = n => phone.matches && n === "Keystrokes" ? .72 : 1;
+const live = { fps: 0, low: 0, ms: 0, l: [], r: [], x: 128.5, z: -342.5, yaw: 180, keys: new Set(), cool: [["Ender Pearl", 15, 0], ["Golden Apple", 15, 6]] };
 const DRAW = {
   "FPS": () => `<span data-f="fps">60 FPS</span>`,
   "CPS": () => `<span data-f="cps">0 | 0 CPS</span>`,
   "Coordinates": () => `X <span data-f="px"></span><br>Y 71.0<br>Z <span data-f="pz"></span><span class="sub" data-f="dir"></span>`,
   "Clock": () => `<span data-f="clock"></span>`,
-  "Server Address": () => "play.evadenetwork.com",
+  "Server Address": () => "play.example.net",
   "Potion Effects": () => `Speed II <small data-f="pot">1:24</small><span class="sub">Fire Resistance <span data-f="pot2">5:10</span></span>`,
   "Direction HUD": () => `<div data-f="strip">${Array.from({ length: 24 }, (_, i) => `<span>${["S", "210", "240", "W", "300", "330", "N", "30", "60", "E", "120", "150"][i % 12]}</span>`).join("")}</div>`,
   "Keystrokes": () => `<div class="ks"><i class="w" data-k="KeyW">W</i><i data-k="KeyA" style="grid-column:1/span 2">A</i><i data-k="KeyS">S</i><i data-k="KeyD">D</i><i class="m" data-k="M0"><span>LMB<br><small data-f="lc">0</small></span></i><i class="m" data-k="M2"><span>RMB<br><small data-f="rc">0</small></span></i><i class="s" data-k="Space"></i></div>`,
@@ -221,7 +224,7 @@ function syncHud() {
     } else if (!isOn(n) && el[n]) { el[n].remove(); delete el[n]; made = true; }
     const d = el[n]; if (!d) continue;
     d.style.setProperty("--o", setOf(n, "Background", "On") === false ? 0 : .62 * num(setOf(n, "Background Opacity", 100)) / 100);
-    d.style.setProperty("--s", Math.max(.5, Math.min(2.5, num(setOf(n, "Scale", 1)))));
+    d.style.setProperty("--s", Math.max(.5, Math.min(2.5, num(setOf(n, "Scale", baseScale(n))))));
     d.style.color = setOf(n, "Text Color", "");
     if (editing) dressPiece(d);
   }
@@ -281,7 +284,7 @@ function syncWorld() {
   if (isOn("Color Grading")) g.push(`saturate(${setOf("Color Grading", "Saturation %", 130) / 100}) contrast(${setOf("Color Grading", "Contrast %", 106) / 100})`);
   g.length ? st.setProperty("--grade", g.join(" ")) : st.removeProperty("--grade");
   root.classList.toggle("blur", isOn("Menu Blur"));
-  one("#simMarks").innerHTML = isOn("Waypoints") ? SPOTS.filter(s => S.wp.has(s[0])).map(s => `<span class="mk" style="left:${s[2]}%;top:${s[3]}%;--c:${s[1]}">${s[0]}<small>${s[0] === "Home" ? 48 : s[0] === "Diamond cave" ? 214 : 131}m</small></span>`).join("") : "";
+  one("#simMarks").innerHTML = isOn("Waypoints") ? SPOTS.filter(s => S.wp.has(s[0])).map(s => `<span class="mk" style="left:${(phone.matches ? SPOTS_P[s[0]] : s.slice(2))[0]}%;top:${(phone.matches ? SPOTS_P[s[0]] : s.slice(2))[1]}%;--c:${s[1]}">${s[0]}<small>${s[0] === "Home" ? 48 : s[0] === "Diamond cave" ? 214 : 131}m</small></span>`).join("") : "";
 }
 
 // ---------------------------------------------------------------- HUD editor: drag, snap, scale, arrow keys
@@ -358,9 +361,10 @@ addEventListener("keyup", e => { live.keys.delete(e.code); press(e.code, false);
 addEventListener("blur", () => { live.keys.clear(); all(".ks .dn", hud).forEach(x => x.classList.remove("dn")); });
 const press = (k, on) => { const x = one(`.ks [data-k="${k}"]`, hud); if (x) x.classList.toggle("dn", on); };
 stage.addEventListener("pointerdown", e => { const k = e.button === 2 ? "r" : "l"; live[k].push(performance.now()); press(e.button === 2 ? "M2" : "M0", true); slow(); });
-addEventListener("pointerup", () => { press("M0", false); press("M2", false); });
+for (const up of ["pointerup", "pointercancel"]) addEventListener(up, () => { press("M0", false); press("M2", false); }); // a scroll ends a touch with pointercancel
 stage.addEventListener("contextmenu", e => { const c = e.target.closest(".mc"); e.preventDefault(); if (c) openMod(c.dataset.m); });
 stage.addEventListener("pointermove", e => { const r = stage.getBoundingClientRect(); aim = 180 + ((e.clientX - r.left) / r.width - .5) * 130; }, { passive: true });
+phone.addEventListener("change", () => { syncHud(); syncWorld(); });
 new ResizeObserver(() => { place(); slide(); }).observe(stage);
 
 // ---------------------------------------------------------------- start

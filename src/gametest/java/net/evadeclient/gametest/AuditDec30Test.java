@@ -33,6 +33,7 @@ final class AuditDec30Test {
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> c.setScreen(null));
         profiles(ctx);
+        newDefaults(ctx);
         loadouts(ctx);
         wardrobe(ctx);
         cloudSync(ctx);
@@ -200,6 +201,24 @@ final class AuditDec30Test {
             net.evadeclient.util.Notifications.clear();
             return out.toString();
         });
+        String n = ctx.computeOnClient(c -> {
+            var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            boolean on = s.isEnabled(), nick = s.nickHider.get();
+            s.nickHider.set(false);
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < 2; i++) {
+                s.setEnabled(i == 1);
+                for (String name : new String[]{"My Server", "", "Play.Example.net", "play.example.net:25565"})
+                    out.append(net.evadeclient.module.misc.StreamerMode.serverName(new net.minecraft.client.multiplayer.ServerData(name,
+                            "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER), "Server")).append('/');
+            }
+            s.setEnabled(on);
+            s.nickHider.set(nick);
+            net.evadeclient.util.Notifications.clear();
+            return out.toString();
+        });
+        check(n.equals("My Server/play.example.net/Play.Example.net/play.example.net:25565/My Server/Server/Server/Server/"),
+                "Streamer Mode: a server whose name in your list is its address doesn't give the address away (" + n + ")");
         check(r.equals("falsetruefalse/truefalsetrue/"), "Streamer Mode: custom text, schematic replies and the position boxes don't give your coordinates away (" + r + ")");
     }
 
@@ -382,6 +401,52 @@ final class AuditDec30Test {
             return out.toString();
         });
         check(r.equals("truetruetrue"), "Profiles: what an old profile doesn't mention goes to default instead of leaking from the last one (" + r + ")");
+    }
+
+    /** Settings saved by 3.8 and earlier: the mods 3.9 turned on by default come on once, unless they had been set up. */
+    private static void newDefaults(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var pm = EvadeClient.profiles;
+            var bar = EvadeClient.modules.get(net.evadeclient.module.visuals.Scoreboard.class);
+            var boss = EvadeClient.modules.get(net.evadeclient.module.visuals.BossBar.class);
+            String was = pm.active(), coords = EvadeClient.modules.get(net.evadeclient.module.hud.CoordsHud.class).getName();
+            EvadeClient.config.save();
+            StringBuilder out = new StringBuilder();
+            try {
+                for (String kind : new String[]{"untouched", "set up", "on", "code"}) {
+                    pm.delete("Old Look");
+                    EvadeClient.config.saveTo(pm.file("Old Look"));
+                    JsonObject o = JsonParser.parseString(Files.readString(pm.file("Old Look"))).getAsJsonObject();
+                    o.addProperty("_format", 3);
+                    JsonObject b = o.getAsJsonObject(bar.getName()), s = new JsonObject();
+                    b.addProperty("enabled", kind.equals("on"));
+                    b.add("settings", s);
+                    s.addProperty("Vanilla Look", true);
+                    s.addProperty("Numbers", "Hidden");
+                    s.addProperty("Background Style", "Evade");
+                    s.addProperty(bar.maxLines.getName(), kind.equals("set up") ? 7 : bar.maxLines.getDefault());
+                    if (kind.equals("code")) { // a share code from 3.8: only what was changed
+                        b.remove("enabled");
+                        b.add("settings", s = new JsonObject());
+                        s.addProperty(bar.maxLines.getName(), 7);
+                    }
+                    o.getAsJsonObject(boss.getName()).addProperty("enabled", false);
+                    o.getAsJsonObject(coords).getAsJsonObject("settings").addProperty("Label Color", 0xFFB8B8C0);
+                    Files.writeString(pm.file("Old Look"), o.toString());
+                    pm.switchTo("Old Look");
+                    JsonObject now = JsonParser.parseString(Files.readString(pm.file("Old Look"))).getAsJsonObject();
+                    boolean label = now.getAsJsonObject(coords).getAsJsonObject("settings").get("Label Color").getAsInt() != 0xFFB8B8C0;
+                    out.append(bar.isEnabled() ? "on" : "off").append(bar.vanillaLook.get() ? " vanilla " : " new ").append(bar.numbers.get())
+                            .append(boss.isEnabled() ? " boss" : "").append(label ? " label" : "").append('/');
+                    pm.switchTo(was);
+                }
+            } catch (Exception e) { out.append(e); }
+            pm.switchTo(was);
+            pm.delete("Old Look");
+            return out.toString();
+        });
+        check(r.equals("on new Auto boss label/off vanilla Hidden boss label/on vanilla Hidden boss label/off vanilla Hidden boss label/"),
+                "Settings from before 3.9: the new Scoreboard, Boss Bar and label colours come on once, a mod you had set up stays as it was (" + r + ")");
     }
 
     private static void loadouts(ClientGameTestContext ctx) {

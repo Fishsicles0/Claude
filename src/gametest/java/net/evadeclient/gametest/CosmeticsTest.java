@@ -32,6 +32,7 @@ import net.minecraft.client.player.RemotePlayer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -753,6 +754,25 @@ public final class CosmeticsTest {
             }
         });
         check(tampered.equals("safe"), "Cosmetics: a cached file that doesn't match its sha256 is never used (" + tampered + ")");
+        // once a good copy can be had (the internet is back), the item that failed loads after all
+        if (ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED)) {
+            String again = ctx.computeOnClient(c -> {
+                try {
+                    Files.write(CosmeticAssets.cacheDir().resolve("tampered_cape").resolve("model.json"), readBundled("ember_mantle", "model.json"));
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    boolean notYet = CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED;
+                    CosmeticAssets.retryForTest(0);
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    CosmeticAssets.retryForTest(-1);
+                    return "" + notYet;
+                } catch (Exception e) {
+                    return e.toString();
+                }
+            });
+            ctx.waitFor(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) != CosmeticAssets.State.LOADING, 600);
+            check(again.equals("true") && ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.READY),
+                    "Cosmetics: a download that failed is tried again after a while and then loads (" + again + ")");
+        }
     }
 
     /**
@@ -760,6 +780,13 @@ public final class CosmeticsTest {
      * this build's copies from site-src/cosmetics go into the download cache, where they load exactly as a download
      * whose sha256 matches would, so every one of them is loaded, checked and worn below like the starter items.
      */
+    /** -Devade.cosmeticsmemory=true: only the whole catalogue's loading and the memory limit. */
+    static void memoryOnly(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> { CosmeticsCatalog.loadBundled(); CosmeticAssets.keepAllForTest(true); CosmeticAssets.preloadBundled(); });
+        testDownloadCache(ctx);
+        loadSiteItems(ctx);
+    }
+
     private static void loadSiteItems(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
             try {
@@ -851,10 +878,21 @@ public final class CosmeticsTest {
 
     /** Looking through the whole catalogue must not fill the memory: past the limit unused items go, and come back. */
     private static void testMemoryLimit(ClientGameTestContext ctx) {
+        // Their pictures as the graphics card has them, to see that those go too (thumbnails keep no copy in memory).
+        List<com.mojang.blaze3d.textures.GpuTexture> pictures = ctx.computeOnClient(c -> {
+            List<com.mojang.blaze3d.textures.GpuTexture> out = new ArrayList<>();
+            for (CosmeticItem i : CosmeticsCatalog.all()) {
+                var id = CosmeticAssets.thumb(i);
+                if (id != null) out.add(c.getTextureManager().getTexture(id).getTexture());
+            }
+            return out;
+        });
         long before = ctx.computeOnClient(c -> { long m = CosmeticAssets.memory(); CosmeticAssets.keepAllForTest(false); return m; });
         ctx.waitFor(c -> CosmeticAssets.memory() <= CosmeticAssets.budget(), 400);
         long after = ctx.computeOnClient(c -> CosmeticAssets.memory());
         check(before > CosmeticAssets.budget() && after > 0, "Cosmetics: unused items leave memory past the limit (" + (before >> 20) + " MB, then " + (after >> 20) + " MB)");
+        long gone0 = ctx.computeOnClient(c -> pictures.stream().filter(com.mojang.blaze3d.textures.GpuTexture::isClosed).count());
+        check(gone0 > pictures.size() / 2, "Cosmetics: their pictures leave the graphics card too (" + gone0 + " of " + pictures.size() + ")");
         String gone = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream()
                 .filter(i -> !i.bundled && !i.id.startsWith("cached_") && !i.id.startsWith("tampered_") && i.hasModel() && i.files.containsKey("model.json") && CosmeticAssets.state(i) == null).map(i -> i.id).findFirst().orElse(""));
         check(!gone.isEmpty(), "Cosmetics: some items were let go (" + gone + ")");
@@ -863,6 +901,30 @@ public final class CosmeticsTest {
         check(ctx.computeOnClient(c -> CosmeticAssets.model(CosmeticsCatalog.get(gone)) != null && CosmeticAssets.thumb(CosmeticsCatalog.get(gone)) != null
                 && c.getTextureManager().getTexture(CosmeticAssets.thumb(CosmeticsCatalog.get(gone))) instanceof net.minecraft.client.renderer.texture.DynamicTexture),
                 "Cosmetics: an item that was let go comes back when looked at again (" + gone + ")");
+        // flinging the Wardrobe through the whole catalogue: a page of cards a tick, then stopping at the end
+        List<CosmeticItem> all = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).toList());
+        long most = 0;
+        int pages = (all.size() + 14) / 15;
+        for (int t = 0; t < pages * 4; t++) {
+            int from = Math.min(t / 2, pages - 1) * 15;
+            most = Math.max(most, ctx.computeOnClient(c -> {
+                for (CosmeticItem i : all.subList(from, Math.min(all.size(), from + 15))) CosmeticAssets.thumb(i);
+                return CosmeticAssets.memory();
+            }));
+            ctx.waitTicks(1);
+        }
+        check(most < 2 * CosmeticAssets.budget(), "Cosmetics: scrolling through everything quickly stays within reach of the limit (at most " + (most >> 20) + " MB)");
+        for (int t = 0; t < 200 && !lastPageShown(ctx, all); t++) ctx.waitTicks(1);
+        check(lastPageShown(ctx, all), "Cosmetics: the cards you stop at are all shown");
+    }
+
+    private static boolean lastPageShown(ClientGameTestContext ctx, List<CosmeticItem> all) {
+        return ctx.computeOnClient(c -> {
+            boolean shown = true;
+            for (CosmeticItem i : all.subList(all.size() - 15, all.size()))
+                shown &= CosmeticAssets.thumb(i) != null || CosmeticAssets.state(i) == CosmeticAssets.State.READY;
+            return shown;
+        });
     }
 
     /** Takes back the ownership the per-item loop gave itself for an exclusive item (nothing else is ever owned there). */

@@ -250,20 +250,22 @@ public class ProfileManager {
     }
 
     /**
-     * A filesystem-safe profile name: letters, digits, spaces, dashes and underscores, trimmed, at most 24
+     * A filesystem-safe profile name: letters, digits, spaces, dots, dashes and underscores, trimmed, at most 24
      * characters. Names a profile can't have ("servers", "active", and names Windows reserves such as CON or
      * COM1) get " profile" added.
      */
     public static String sanitize(String name) {
         if (name == null) return "";
-        String s = name.replaceAll("[^A-Za-z0-9 _-]", "").trim();
-        if (s.length() > 24) s = s.substring(0, 24).trim();
+        String s = name.replaceAll("[^A-Za-z0-9 ._-]", "").replaceAll("\\.{2,}", ".");
+        if (s.length() > 24) s = s.substring(0, 24);
+        s = s.replaceAll("^[. ]+|[. ]+$", ""); // no hidden files, and Windows drops a dot or space at the end
         if (isReserved(s)) s = s + " profile";
         return s;
     }
 
     private static boolean isReserved(String name) {
         String n = name.toLowerCase(Locale.ROOT);
+        if (n.indexOf('.') > 0) n = n.substring(0, n.indexOf('.')); // "con.x" is reserved too
         return switch (n) {
             case "servers", "active", "con", "prn", "aux", "nul" -> true;
             default -> n.length() == 4 && (n.startsWith("com") || n.startsWith("lpt")) && n.charAt(3) >= '1' && n.charAt(3) <= '9';

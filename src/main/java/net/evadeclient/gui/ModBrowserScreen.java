@@ -617,14 +617,6 @@ public class ModBrowserScreen extends Screen {
         }
     }
 
-    /** A window shadow (or halo) with its middle filled too, as the menu draws it (the window body is translucent). */
-    private static void windowShadow(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
-        Theme.Shadow s = Theme.SH_WINDOW;
-        Theme.shadow(ctx, s, x1, y1, x2, y2, color);
-        int in = s.slice() - s.pad();
-        Theme.fill(ctx, x1 + in, y1 + in, x2 - in, y2 - in, color);
-    }
-
     private void renderTop(GuiGraphics ctx) {
         int y = wy + 14;
         int bx = wx + 12;
@@ -1500,15 +1492,6 @@ public class ModBrowserScreen extends Screen {
         m.translate(0, Theme.snap(ctx, fy - iy));
         net.evadeclient.gui.kit.Paint.pill(ctx, right - 4, iy, right, iy + th, Theme.alpha(Tokens.LINE, 0.18f));
         m.popMatrix();
-    }
-
-    /** A horizontal gradient from {@code from} (left) to {@code to} (right). */
-    private static void fadeH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int from, int to) {
-        int w = x2 - x1;
-        for (int i = 0; i < w; i++) {
-            float t = (i + 0.5f) / w;
-            Theme.fill(ctx, x1 + i, y1, x1 + i + 1, y2, Theme.lerpColor(from, to, t));
-        }
     }
 
     // ------------------------------------------------------------------ hit areas and clips

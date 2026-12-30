@@ -638,14 +638,35 @@ public final class LibraryPanel extends JPanel {
     }
 
     private void editTags(List<Clip> list) {
-        String current = String.join(", ", list.get(0).tags);
-        String t = (String) JOptionPane.showInputDialog(this, "Tags, separated by commas (e.g. clutch, 1v3, montage)",
-                "Tags", JOptionPane.PLAIN_MESSAGE, null, null, current);
+        String t = (String) JOptionPane.showInputDialog(this, (list.size() > 1 ? "Tags all " + list.size() + " clips have (each keeps its other tags)" : "Tags")
+                + ", separated by commas (e.g. clutch, 1v3, montage)", "Tags", JOptionPane.PLAIN_MESSAGE, null, null, sharedTags(list));
         if (t == null) return;
-        List<String> tags = new ArrayList<>();
-        for (String s : t.split(",")) if (!s.isBlank() && !tags.contains(s.trim())) tags.add(s.trim());
-        for (Clip c : list) c.tags = new ArrayList<>(tags);
+        retag(list, t);
         app.library.update(list.get(0));
+    }
+
+    /** The tags every one of these clips has, as the Tags box shows them. */
+    static String sharedTags(List<Clip> list) {
+        List<String> all = new ArrayList<>(list.get(0).tags);
+        for (Clip c : list) all.retainAll(c.tags);
+        return String.join(", ", all);
+    }
+
+    /** Applies the edited Tags box: what was added goes on every clip, what was taken out comes off, the rest stays. */
+    static void retag(List<Clip> list, String typed) {
+        List<String> before = split(sharedTags(list)), after = split(typed);
+        for (Clip c : list) {
+            List<String> tags = new ArrayList<>(c.tags);
+            tags.removeAll(before);
+            for (String x : after) if (!tags.contains(x)) tags.add(x);
+            c.tags = tags;
+        }
+    }
+
+    private static List<String> split(String s) {
+        List<String> out = new ArrayList<>();
+        for (String x : s.split(",")) if (!x.isBlank() && !out.contains(x.trim())) out.add(x.trim());
+        return out;
     }
 
     private void deleteSelected() {
@@ -832,9 +853,10 @@ public final class LibraryPanel extends JPanel {
         app.notify("Link copied", c.sharePrivate ? "Private link: anyone you send it to can watch" : url, false);
     }
 
-    /** Session recap: how many clips today, horizontal or vertical, and whether to make a share link right away. */
+    /** Session recap: how many clips today (or in a session that began before midnight), horizontal or vertical, and whether to make a share link right away. */
     private void recapDialog() {
-        long since = net.evadeclient.clips.core.SessionRecap.startOfToday();
+        long since = net.evadeclient.clips.core.SessionRecap.sessionStart(app.library.all(), System.currentTimeMillis());
+        boolean today = since == net.evadeclient.clips.core.SessionRecap.startOfToday(); // or a session from before midnight
         int n = net.evadeclient.clips.core.SessionRecap.pick(app.library.all(), since).size();
         if (n == 0) {
             JOptionPane.showMessageDialog(this, "No automatic clips today yet.\nEvade Client's Clips mod saves them on kills, totem pops and wins.",
@@ -845,7 +867,7 @@ public final class LibraryPanel extends JPanel {
         javax.swing.JCheckBox share = new javax.swing.JCheckBox("Make a share link when it's done", app.cloud.configured());
         share.setEnabled(app.cloud.configured());
         JPanel p = new JPanel(new java.awt.GridLayout(0, 1, 0, 6));
-        p.add(new javax.swing.JLabel(n + (n == 1 ? " clip" : " clips") + " from today, captioned, oldest first."));
+        p.add(new javax.swing.JLabel(n + (n == 1 ? " clip" : " clips") + (today ? " from today" : " from this session") + ", captioned, oldest first."));
         p.add(shape);
         p.add(share);
         if (JOptionPane.showConfirmDialog(this, p, "Session recap", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;

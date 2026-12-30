@@ -237,7 +237,7 @@ public final class ModsPage {
     }
 
     /** The category tabs, left to right. */
-    private static final MenuPage[] TABS = {MenuPage.ALL, MenuPage.HUD, MenuPage.VISUALS, MenuPage.MODS, MenuPage.SERVER, MenuPage.MISC};
+    private static final MenuPage[] TABS = {MenuPage.ALL, MenuPage.PVP, MenuPage.HUD, MenuPage.VISUALS, MenuPage.MODS, MenuPage.SERVER, MenuPage.MISC};
     private static final List<String> TAB_LABELS = java.util.Arrays.stream(TABS).map(t -> t.label).toList();
     private static final List<String> SORTS = List.of("Featured", "A–Z"), VIEWS = List.of("Cards", "List", "Compact");
     private static final List<String> VIEW_ICONS = List.of("hub:grid", "hub:lines", "hub:table");

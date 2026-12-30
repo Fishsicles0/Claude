@@ -1,0 +1,15 @@
+// Used by remap.sh only: lets the 1.21.11 build find the generated mappings (a local Maven repo).
+allprojects {
+    repositories { maven { url = new File(gradle.startParameter.currentDir, 'versions/older/build/remap/m2').toURI() } }
+}
+// The second pass (the in-game tests): the compiled mod on the main classpath.
+if (System.getenv('EVADE_REMAP_TESTS') != null) {
+    allprojects {
+        afterEvaluate {
+            dependencies {
+                compileOnly files("$rootDir/build/classes/java/main")
+                compileOnly files("$rootDir/build/resources/main")
+            }
+        }
+    }
+}

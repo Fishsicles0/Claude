@@ -711,8 +711,10 @@ public final class SettingsPage {
             } else {
                 int w = 96;
                 for (String o : opts) w = Math.max(w, k.width(o, Role.BODY) + 40);
+                boolean themes = md.getModes().contains("Clean Light");
+                if (themes) w += Dropdown.SWATCH_W + 6;
                 w = Math.min(w, 220);
-                Dropdown.draw(k, "c:" + rid, right - w, my - Dropdown.H / 2, w, opts, cur, enabled, o -> { md.set(fromLabel(ids, o)); EvadeClient.config.save(); });
+                Dropdown.draw(k, "c:" + rid, right - w, my - Dropdown.H / 2, w, opts, cur, enabled, o -> { md.set(fromLabel(ids, o)); EvadeClient.config.save(); }, themes ? SettingsPage::themeSwatch : null);
                 left = right - w;
             }
         } else if (item instanceof ColorSetting c) {
@@ -741,6 +743,17 @@ public final class SettingsPage {
 
     /** Friendlier names for a few technical choices (display only: the saved value keeps its id). */
     private static final java.util.Map<String, String> CHOICE_LABELS = java.util.Map.of("Ease Out Back", "Bouncy", "Linear", "Steady", "Modern", "Obsidian Dark");
+
+    /** A theme at a glance: its window, its cards and its accent, on a hairline so light and dark ones both show. */
+    private static void themeSwatch(Kit k, String label, int x, float cy) {
+        String preset = label.equals("Obsidian Dark") ? "Modern" : label;
+        int[] n = Tokens.neutrals(preset);
+        int[] cols = {n[3], n[7], Theme.ownAccent(preset)};
+        for (int i = 0; i < 3; i++) {
+            Paint.circle(k.ctx, x + 6 + i * 9, cy, 11, Theme.lerpColor(n[3], 0xFF808080, 0.55f));
+            Paint.circle(k.ctx, x + 6 + i * 9, cy, 9.5f, cols[i]);
+        }
+    }
 
     private static List<String> labels(List<String> opts) {
         List<String> out = new java.util.ArrayList<>(opts.size());

@@ -51,7 +51,7 @@ public final class Label {
         int w = tr.width(t) + DOT + GAP;
         int x = cx - w / 2, y = cy - 5;
         float a = (color >>> 24) / 255f;
-        Theme.round(ctx, x - 5, y - 3, x + w + 5, y + 11, Theme.alpha(0xFF0D0F15, 0.78f), 4);
+        Theme.round(ctx, x - 5, y - 3, x + w + 5, y + 11, Theme.alpha(0xFF121215, 0.78f), 4);
         HudDraw.obsidianRim(ctx, x - 5, y - 3, x + w + 5, y + 11, 4, 1f);
         Theme.disc(ctx, x, cy - DOT / 2 - 1, DOT, color);
         HudDraw.text(ctx, tr, t, x + DOT + GAP, y, Theme.alpha(0xFFFFFFFF, Math.max(0.75f, a)), false);

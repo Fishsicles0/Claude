@@ -49,6 +49,22 @@ public class StreamerMode extends Module {
     public static boolean active() { return on() != null; }
     public static boolean hidesCoordinates() { StreamerMode s = on(); return s != null && s.hideCoords.get(); }
     public static boolean hidesServerAddress() { StreamerMode s = on(); return s != null && s.hideServer.get(); }
+    /**
+     * A server's name to show: its name in your list, or its address where it has none. While the address is hidden,
+     * {@code hidden} stands in for it, also when the name in your list is that address.
+     */
+    public static String serverName(net.minecraft.client.multiplayer.ServerData info, String hidden) {
+        String name = info.name == null ? "" : info.name.strip(), ip = info.ip == null ? "" : info.ip.strip();
+        if (!hidesServerAddress()) return name.isEmpty() ? ip : name;
+        String plain = net.minecraft.ChatFormatting.stripFormatting(name);
+        return plain.isBlank() || bare(plain).equalsIgnoreCase(bare(ip)) ? hidden : name;
+    }
+
+    private static String bare(String address) {
+        String a = address.strip();
+        return a.endsWith(":25565") ? a.substring(0, a.length() - 6) : a;
+    }
+
     public static boolean hidesFriendServers() { StreamerMode s = on(); return s != null && s.hideFriends.get(); }
     public static boolean hidesF3Coordinates() { StreamerMode s = on(); return s != null && s.hideF3.get(); }
 

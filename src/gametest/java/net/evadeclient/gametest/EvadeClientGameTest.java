@@ -35,6 +35,8 @@ import java.util.Locale;
 public class EvadeClientGameTest implements FabricClientGameTest {
     /** True once the run is past ReliabilityV25Test, for {@code -Devade.half=1|2}. */
     private static boolean secondHalf;
+    /** Every setting as the game started, before any suite changed it. */
+    static String freshConfig;
     private static final java.util.Set<String> ASKED = new java.util.HashSet<>();
 
     /**
@@ -51,6 +53,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        freshConfig = ctx.computeOnClient(c -> EvadeClient.config.current());
         runAll(ctx);
         if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass
             for (String name : System.getProperty("evade.suites").split(","))
@@ -79,7 +82,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
-        if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
+        if (Boolean.getBoolean("evade.replaytest")) {
+            ReplayTest.run(ctx);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         // Screenshots show what a player sees: the example add-ons stay out of Add widget there.
@@ -196,7 +204,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
-            if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
+            if (Boolean.getBoolean("evade.cosmeticsmemory")) { CosmeticsTest.memoryOnly(ctx); return; } // the cosmetics memory limit
+            if (Boolean.getBoolean("evade.cosmeticsonly")) { // only the cosmetics checks (with shots)
+                CosmeticsTest.run(ctx, sp);
+                CosmeticsFreeTest.run(ctx, sp);
+                CosmeticsQualityTest.run(ctx, sp);
+                CapeOrientationTest.run(ctx, sp);
+                PetsTest.run(ctx, sp);
+                EmoteExtrasTest.run(ctx, sp);
+                return;
+            }
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
             if (Boolean.getBoolean("evade.designonly")) { DesignTest.run(ctx, sp); return; } // only the menu and HUD redesign (with shots)
             if (Boolean.getBoolean("evade.fastercraftonly")) { FasterCraftTest.run(ctx, sp); return; } // only Faster Craft (with shots)
@@ -495,6 +512,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         });
         check(toggled && !withF3, "Keybinds toggle in game, never as part of F3 + key (" + toggled + ", " + withF3 + ")");
 
+        //#if MC1218
+        //#else
         // A pinned F3 entry (FPS: Always) leaves Evade's HUD in place; only the full F3 screen hides it.
         Object fpsVisibility = ctx.computeOnClient(c -> {
             var was = c.debugEntries.getStatus(net.minecraft.client.gui.components.debug.DebugScreenEntries.FPS);
@@ -512,6 +531,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             return p == null ? 0L : p.getOrDefault("__frames", 0L);
         });
         check(frames > 0, "Evade's HUD stays up with a pinned F3 entry (" + frames + " HUD frames)");
+        //#endif
     }
 
     // ---- quality of life: Toggle Sprint, Zoom, Freelook, clicks -----------------------------------------
@@ -1894,10 +1914,19 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             var h = EvadeClient.modules.get(net.evadeclient.module.visuals.Hitboxes.class);
             h.items.set(false);
             var item = new net.minecraft.world.entity.item.ItemEntity(c.level, 0, -60, 0, Items.STONE.getDefaultInstance());
+            //#if MC12110
+            //$$ boolean ok = !h.shows(item) && h.shows(c.player);
+            //$$ var white = h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 1f, 1f));
+            //$$ int want = h.boxColor.get();
+            //$$ ok &= Math.round(white.red() * 255) == (want >> 16 & 255) && Math.round(white.green() * 255) == (want >> 8 & 255) && Math.round(white.blue() * 255) == (want & 255);
+            //$$ h.eyeLine.set(false);
+            //$$ ok &= h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 0f, 0f)) == null;
+            //#else
             boolean ok = !h.shows(item) && h.shows(c.player)
                     && h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_BOX).stroke() == h.boxColor.get();
             h.eyeLine.set(false);
             ok &= !h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_EYE).hasStroke();
+            //#endif
             h.items.reset();
             h.eyeLine.reset();
             return ok;
@@ -3252,6 +3281,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             }
             return s;
         });
+        // An earlier part may still be reloading resources: its loading screen covers the editor, so nothing is measured.
+        ctx.waitFor(c -> c.getOverlay() == null, 400);
         ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
         ctx.waitTicks(5);
         String problems = ctx.computeOnClient(c -> {
@@ -3601,7 +3632,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String[] style = ctx.computeOnClient(c -> {
             String probed = HudElementModule.STYLE_PROBE.get("FPS");
             HudElementModule.STYLE_PROBE = null;
-            setMode(fpsMod, "Background Style", "Evade");
+            setMode(fpsMod, "Background Style", "Obsidian");
             fpsMod.setEnabled(fpsWas);
             return new String[]{String.valueOf(probed), net.evadeclient.util.Theme.hudStyle};
         });
@@ -3720,7 +3751,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.setCursorPos(800, 280);
             in.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             for (int i = 0; i < 16; i++) frame.run();
-            in.setCursorPos(504, 88); // Back
+            point(ctx, "back");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 16; i++) frame.run();
@@ -3731,7 +3762,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 12; i++) frame.run();
-            in.setCursorPos(1724, 264);
+            point(ctx, "half#0"); // Settings; the page opens on whichever half was used last
+            in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            for (int i = 0; i < 12; i++) frame.run();
+            String key = "key:Client Settings/Menu Key";
+            in.setCursorPos(560, 640); // over the rows' labels, so the wheel scrolls the list
+            for (int n = 0; n < 60 && !SettingsFixesTest.inList(ctx, key); n++) {
+                in.scroll(-1);
+                for (int i = 0; i < 4; i++) frame.run();
+            }
+            point(ctx, key);
             for (int i = 0; i < 6; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 30; i++) frame.run(); // listening: the border breathes, the dots count
