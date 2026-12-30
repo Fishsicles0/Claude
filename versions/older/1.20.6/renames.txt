@@ -79,3 +79,8 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @RedArmorMixin.java re: VertexConsumer;III?\)V => VertexConsumer;IIFFFF)V
 @ModelPartLoopMixin.java re: VertexConsumer;III\)V => VertexConsumer;IIFFFF)V
 @HitboxFilterMixin.java re: float tickProgress, float r, float g, float b, CallbackInfo => float tickProgress, CallbackInfo
+
+# ---- tests
+@ClientGameTestContextImpl.java re: gameRenderer\.render\(RenderTickCounterConstantAccessor\.create\(options\.tickDelta\), true\) => gameRenderer.render(options.tickDelta, net.minecraft.Util.getNanos(), true)
+@TechQolTest.java re: VertexConsumer vertex\(float x, float y, float z\) \{ => VertexConsumer vertex(double x, double y, double z) {
+@TechQolTest.java re: VertexConsumer setUv1\(int u, int v\) \{ return this; \} => VertexConsumer overlayCoords(int u, int v) { return this; } @Override public void endVertex() {} @Override public void defaultColor(int r, int g, int b, int a) {} @Override public void unsetDefaultColor() {}

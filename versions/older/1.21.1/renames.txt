@@ -211,3 +211,12 @@ re: \b(?:com\.mojang\.blaze3d\.platform\.)?NativeImage\.read\( => net.evadeclien
 re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScissor($1, 
 @PictureInPictureRenderer.java,TeaserFigure.java,WardrobePreview.java re: view\.(identity|popMatrix)\(\); => view.$1(); RenderSystem.applyModelViewMatrix();
 @TeaserFigure.java,WardrobePreview.java re: (view\.rotateAround\(.*\);)$ => $1 RenderSystem.applyModelViewMatrix();
+
+# ---- item cooldowns: kept per item, in a class with two numbers
+@ItemCooldownManagerAccessor.java re: Map<ResourceLocation, \?> => Map<net.minecraft.world.item.Item, ?>
+@Cooldowns.java re: for \(Map\.Entry<ResourceLocation, \?> e : => for (Map.Entry<net.minecraft.world.item.Item, ?> e :
+@Cooldowns.java re: out\.put\(e\.getKey\(\), new Cooldown\(e\.getKey\(\), => out.put(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getKey()), new Cooldown(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getKey()),
+@Cooldowns.java re: private static Method startTick, endTick; => private static java.lang.reflect.Field startTick, endTick;
+@Cooldowns.java re: RecordComponent\[\] comps = entry\.getClass\(\)\.getRecordComponents\(\); => var comps = java.util.Arrays.stream(entry.getClass().getDeclaredFields()).filter(f -> f.getType() == int.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())).toArray(java.lang.reflect.Field[]::new);
+@Cooldowns.java re: comps\[(\d)\]\.getAccessor\(\) => comps[$1]
+@Cooldowns.java re: (startTick|endTick)\.invoke\(entry\) => $1.get(entry)
