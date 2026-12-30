@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -72,7 +73,7 @@ final class Changelog {
             staffLines.add((was == null ? "➕ **" + name + "** " + ver : "⬆️ **" + name + "** " + was + " → " + ver));
             if (ignore.stream().anyMatch(i -> i.equalsIgnoreCase(name))) continue;
             // Players see what changed, in words, not version numbers. Only posted when notes were written.
-            Notes n = notes(name, ver);
+            Notes n = notes(name, ver, was);
             if (n == null && name.equals("Minecraft")) n = new Notes(null, List.of("The server now runs Minecraft " + ver + "."));
             if (n != null) post(n.title() != null ? n.title() : friendly(name), n.lines(), null);
         }
@@ -94,8 +95,9 @@ final class Changelog {
     /**
      * Player-facing notes for one version: a "## 1.57.2" or "## 1.57.2 | Title" section, read from CHANGELOG.md inside
      * the plugin's jar, plugins/&lt;Plugin&gt;/CHANGELOG.md, or plugins/EvadeDiscord/changelog/&lt;Plugin&gt;.md.
+     * An update that skipped versions (2.0.0 straight to 2.0.3) also gets the notes of the ones in between.
      */
-    private Notes notes(String name, String version) {
+    private Notes notes(String name, String version, String was) {
         List<List<String>> sources = new ArrayList<>();
         for (File f : List.of(new File(plugin.getDataFolder(), "changelog/" + name + ".md"),
                 new File(plugin.getDataFolder().getParentFile(), name + "/CHANGELOG.md"))) {
@@ -112,25 +114,60 @@ final class Changelog {
             }
         }
         for (List<String> all : sources) {
-            String title = null;
-            List<String> lines = new ArrayList<>();
-            boolean in = false;
-            for (String l : all) {
-                if (l.startsWith("## ")) {
-                    if (in) break;
-                    String head = l.substring(3).trim();
-                    String v = head.split("[\\s|·]+")[0].replaceFirst("^v", "");
-                    in = v.equals(version);
-                    if (in && head.contains("|")) title = head.substring(head.indexOf('|') + 1).trim();
-                    continue;
-                }
-                if (!in || l.isBlank()) continue;
-                String t = l.trim();
-                lines.add(t.startsWith("-") || t.startsWith("*") || t.startsWith("•") ? t.substring(1).trim() : t);
-            }
-            if (!lines.isEmpty()) return new Notes(title, lines);
+            Notes n = read(all, version, was);
+            if (n != null) return n;
         }
         return null;
+    }
+
+    /** The section for a version and, when the file (newest first) also has the version that ran before, everything between them. */
+    static Notes read(List<String> all, String version, String was) {
+        List<String> order = new ArrayList<>();
+        Map<String, Notes> sections = new HashMap<>();
+        Notes cur = null;
+        for (String l : all) {
+            if (l.startsWith("## ")) {
+                String head = l.substring(3).trim();
+                String v = head.split("[\\s|·]+")[0].replaceFirst("^v", "");
+                cur = new Notes(head.contains("|") ? head.substring(head.indexOf('|') + 1).trim() : null, new ArrayList<>());
+                order.add(v);
+                sections.putIfAbsent(v, cur);
+                continue;
+            }
+            if (cur == null || l.isBlank()) continue;
+            String t = l.trim();
+            if (t.startsWith("### ")) cur.lines().add("\n**" + t.substring(4).trim() + "**");
+            else cur.lines().add("• " + (t.startsWith("- ") || t.startsWith("* ") || t.startsWith("• ") ? t.substring(2).trim() : t));
+        }
+        int from = order.indexOf(version);
+        if (from < 0) return null;
+        int to = was == null ? -1 : order.indexOf(was);
+        if (to <= from) to = from + 1; // unknown, or a step back to an older version: only its own notes
+        String title = null;
+        List<String> lines = new ArrayList<>();
+        for (int i = from; i < to; i++) {
+            Notes n = sections.get(order.get(i));
+            if (n.lines().isEmpty()) continue;
+            if (title == null) title = n.title();
+            else if (n.title() != null) lines.add("\n**" + n.title() + "**");
+            lines.addAll(n.lines());
+        }
+        return lines.isEmpty() ? null : new Notes(title, lines);
+    }
+
+    /** Discord takes 2,000 characters a message: long notes go out as several, always split between lines. */
+    static List<String> split(String head, List<String> lines) {
+        List<String> out = new ArrayList<>();
+        StringBuilder sb = new StringBuilder(head);
+        for (String l : lines) {
+            if (l.length() > 1900) l = l.substring(0, 1900) + "…";
+            if (sb.length() + l.length() + 1 > 1990) {
+                out.add(sb.toString());
+                sb = new StringBuilder(l.stripLeading());
+            } else sb.append("\n").append(l);
+        }
+        out.add(sb.toString());
+        return out;
     }
 
     /** Posts "**Title | 2026-12-15**" and a bullet per line in #changelog, then publishes it to following servers. */
@@ -140,15 +177,17 @@ final class Changelog {
             if (reply != null) reply.accept("The changelog channel isn't set up (channels.changelog).");
             return;
         }
-        StringBuilder sb = new StringBuilder("**").append(title).append(" | ").append(DAY.format(Instant.now())).append("**");
-        for (String l : lines) sb.append("\n• ").append(l);
-        String text = sb.length() > 1990 ? sb.substring(0, 1990) + "…" : sb.toString();
-        tc.sendMessage(text).allowedMentions(java.util.EnumSet.noneOf(github.scarsz.discordsrv.dependencies.jda.api.entities.Message.MentionType.class))
-                .queue(m -> {
-                    if (tc.isNews()) m.crosspost().queue(null, err -> { });
-                    if (reply != null) reply.accept("Posted: " + m.getJumpUrl());
-                }, err -> {
-                    if (reply != null) reply.accept("Couldn't post: " + err.getMessage());
-                });
+        List<String> bullets = lines.stream().map(l -> l.startsWith("• ") || l.startsWith("\n**") ? l : "• " + l).toList();
+        List<String> parts = split("**" + title + " | " + DAY.format(Instant.now()) + "**", bullets);
+        for (int i = 0; i < parts.size(); i++) {
+            boolean first = i == 0;
+            tc.sendMessage(parts.get(i)).allowedMentions(java.util.EnumSet.noneOf(github.scarsz.discordsrv.dependencies.jda.api.entities.Message.MentionType.class))
+                    .queue(m -> {
+                        if (tc.isNews()) m.crosspost().queue(null, err -> { });
+                        if (first && reply != null) reply.accept("Posted: " + m.getJumpUrl());
+                    }, err -> {
+                        if (first && reply != null) reply.accept("Couldn't post: " + err.getMessage());
+                    });
+        }
     }
 }

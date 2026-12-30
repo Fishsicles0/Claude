@@ -14,11 +14,13 @@ import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.User;
 import github.scarsz.discordsrv.dependencies.jda.api.events.interaction.ButtonClickEvent;
 import github.scarsz.discordsrv.dependencies.jda.api.events.interaction.SelectionMenuEvent;
+import github.scarsz.discordsrv.dependencies.jda.api.exceptions.ErrorResponseException;
 import github.scarsz.discordsrv.dependencies.jda.api.hooks.ListenerAdapter;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.InteractionHook;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.components.ActionRow;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.components.Button;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.components.selections.SelectionMenu;
+import github.scarsz.discordsrv.dependencies.jda.api.requests.ErrorResponse;
 import github.scarsz.discordsrv.dependencies.jda.api.requests.restaction.ChannelAction;
 import github.scarsz.discordsrv.util.DiscordUtil;
 import org.bukkit.Bukkit;
@@ -390,6 +392,73 @@ final class Tickets extends ListenerAdapter {
                     u -> open(g, u, type("support"), EvadeDiscord.md(msg) + "\n" + where, tell),
                     err -> tell.accept("Couldn't find your Discord account. Use /helpop instead."));
         });
+    }
+
+    // ------------------------------------------------------------------ reminders
+
+    private static final String STAFF_REMINDER = "⏰ Still waiting for a staff reply";
+    private static final String MEMBER_REMINDER = "⏰ Do you still need help";
+    private static final String LEFT_NOTICE = "🚪 The member who opened this ticket has left";
+
+    /** Every 10 minutes: nudges whoever a ticket is waiting on. What was already sent is read from the channel itself. */
+    void remind() {
+        if (!on() || !plugin.getConfig().getBoolean("tickets.reminders.enabled", true)) return;
+        Category cat = category();
+        if (cat == null) return;
+        for (TextChannel tc : cat.getTextChannels()) {
+            if (!isTicket(tc)) continue;
+            String owner = state(tc).get("owner");
+            tc.getGuild().retrieveMemberById(owner).queue(m -> remind(tc, true), err -> {
+                // Only Discord saying "not a member" means they left; a timeout doesn't.
+                if (err instanceof ErrorResponseException e && (e.getErrorResponse() == ErrorResponse.UNKNOWN_MEMBER
+                        || e.getErrorResponse() == ErrorResponse.UNKNOWN_USER)) remind(tc, false);
+            });
+        }
+    }
+
+    private void remind(TextChannel tc, boolean ownerHere) {
+        tc.getHistory().retrievePast(100).queue(msgs -> {
+            Map<String, String> st = state(tc);
+            String owner = st.get("owner");
+            List<TicketReminders.Entry> log = new ArrayList<>();
+            for (Message m : msgs) {
+                TicketReminders.Who who = who(m, owner);
+                if (who != null) log.add(0, new TicketReminders.Entry(m.getTimeCreated().toInstant().toEpochMilli(), who));
+            }
+            var c = plugin.getConfig();
+            TicketReminders.Rules rules = new TicketReminders.Rules(c.getDouble("tickets.reminders.staff-hours", 6),
+                    c.getDouble("tickets.reminders.member-hours", 72), c.getDouble("tickets.reminders.close-hours", 0));
+            String claimed = st.getOrDefault("claimed", "-"), role = c.getString("roles.ping", "");
+            String staff = !"-".equals(claimed) ? "<@" + claimed + ">" : role.isEmpty() ? "" : "<@&" + role + ">";
+            switch (TicketReminders.next(System.currentTimeMillis(), tc.getTimeCreated().toInstant().toEpochMilli(),
+                    ownerHere, log, rules)) {
+                case REMIND_STAFF -> say(tc, STAFF_REMINDER + ". " + staff);
+                case ASK_MEMBER -> say(tc, MEMBER_REMINDER + ", <@" + owner + ">? Reply here if so. "
+                        + "If it's sorted, press **Close** on the first message."
+                        + (rules.closeHours() > 0 ? " With no reply, this ticket closes by itself in "
+                        + EvadeDiscord.duration((long) (rules.closeHours() * 3_600_000)) + "." : ""));
+                case TELL_STAFF_MEMBER_LEFT -> say(tc, LEFT_NOTICE + " the Discord. Close it when you're done. " + staff);
+                case CLOSE -> close(tc, DiscordUtil.getJda().getSelfUser(), null);
+                case NONE -> { }
+            }
+        }, err -> { });
+    }
+
+    private TicketReminders.Who who(Message m, String owner) {
+        if (m.getAuthor().getId().equals(DiscordUtil.getJda().getSelfUser().getId())) {
+            String s = m.getContentRaw();
+            return s.startsWith(STAFF_REMINDER) ? TicketReminders.Who.STAFF_REMINDER
+                    : s.startsWith(MEMBER_REMINDER) ? TicketReminders.Who.MEMBER_REMINDER
+                    : s.startsWith(LEFT_NOTICE) ? TicketReminders.Who.LEFT_NOTICE : null;
+        }
+        if (m.getAuthor().isBot() || m.isWebhookMessage()) return null;
+        if (m.getAuthor().getId().equals(owner)) return TicketReminders.Who.MEMBER;
+        Member by = m.getGuild().getMemberById(m.getAuthor().getId());
+        return by == null || staff(by) ? TicketReminders.Who.STAFF : TicketReminders.Who.MEMBER;   // a friend added to the ticket
+    }
+
+    private static void say(TextChannel tc, String text) {
+        tc.sendMessage(text).allowedMentions(EnumSet.of(Message.MentionType.USER, Message.MentionType.ROLE)).queue(null, err -> { });
     }
 
     // ------------------------------------------------------------------ staff: add / remove someone

@@ -105,6 +105,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         }, 20L * 30, 20L * 15);
         Bukkit.getScheduler().runTaskTimer(this, () -> community.every5(), 20L * 60, 20L * 300);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+            if (ready) tickets.remind();
+        }, 20L * 120, 20L * 600);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
             if (ready && getConfig().getBoolean("recap.enabled", true)) community.maybeRecap();
         }, 20L * 60, 20L * 60);
     }

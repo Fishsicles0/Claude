@@ -111,7 +111,7 @@ CATEGORIES = [
         {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "Say hi to everyone who just joined Evade Network! · play.evadenetwork.com"},
     ]},
     {"key": "gamechat", "name": "🎮 Game Chat", "perms": GAME_CHAT, "channels": [
-        {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
+        {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "live_topic": True, "perms": GAME_CHAT, "slowmode": 2,
          "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadenetwork.com"},
         {"key": "hcf-chat", "emoji": "💬", "name": "hcf-chat", "perms": GAME_CHAT, "slowmode": 2,
          "topic": "Linked to HCF chat in game, both ways. · play.evadenetwork.com"},
@@ -128,19 +128,18 @@ CATEGORIES = [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
         {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadenetwork.com"},
         {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadenetwork.com"},
-        {"key": "status", "emoji": "🔴", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadenetwork.com"},
+        {"key": "status", "emoji": "🔴", "name": "server-status", "topic": "Restarts, maintenance and downtime. · play.evadenetwork.com"},
         {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadenetwork.com"},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
         {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadenetwork.com"},
         {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadenetwork.com"},
-        {"key": "sneak-peeks", "type": "news", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadenetwork.com"},
         {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadenetwork.com"},
         {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadenetwork.com"},
         {"key": "milestones", "emoji": "🎖️", "name": "milestones",
          "topic": "Posted by the server: new players, playtime ranks and votes. · play.evadenetwork.com"},
         # Made by EvadeDiscord 1.5.0 (HcfFeed), which finds it by the ID in its config, so renaming is safe.
-        {"key": "faction-top", "emoji": "🥇", "name": "faction-top",
+        {"key": "faction-top", "emoji": "🥇", "name": "faction-top", "plugin_made": True,
          "topic": "The HCF Faction Top, live: points, kills and KOTH wins. Updated every 5 minutes."},
     ]},
     {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
@@ -149,25 +148,24 @@ CATEGORIES = [
         {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
          "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadenetwork.com"},
         {"key": "bug-reports", "type": "forum", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
-         "tags": ["Hub", "HCF", "Kit PvP", "Practice", "Discord", "Fixed"],
+         "tags": ["Hub", "HCF", "Kit PvP", "Duels", "Discord", "Fixed"], "renamed_tags": {"Practice": "Duels"},
          "topic": ("One bug per post. Tag the realm.\n\n**IGN:**\n**What happened:**\n**How to make it happen again:**\n"
                    "Add a screenshot or clip. Using a bug instead of reporting it breaks the rules.")},
         {"key": "suggestions", "type": "forum", "emoji": "💡", "name": "suggestions", "slowmode": 60, "reaction": "👍",
-         "tags": ["Hub", "HCF", "Kit PvP", "Practice", "Discord", "Accepted", "Denied"],
+         "tags": ["Hub", "HCF", "Kit PvP", "Duels", "Discord", "Accepted", "Denied"], "renamed_tags": {"Practice": "Duels"},
          "topic": ("One idea per post, tagged with the realm. Search first so it's not a repeat.\n"
                    "React 👍 on the ideas you want; the most wanted get looked at first.")},
     ]},
     {"key": "community", "name": "💬 Global", "perms": PUBLIC, "channels": [
         {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadenetwork.com"},
         {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadenetwork.com"},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadenetwork.com"},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, raid and KOTH clips, montages. · play.evadenetwork.com"},
         {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands",
          "topic": "Try /status, /online and /player <name> with the Evade Network bot. · play.evadenetwork.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
         {"key": "hcf-announcements", "type": "news", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
          "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadenetwork.com"},
-        {"key": "hcf-patch-notes", "type": "news", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadenetwork.com"},
         {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
          "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadenetwork.com"},
         {"key": "hcf-general", "emoji": "💬", "name": "hcf-general", "slowmode": 2, "topic": "Talk HCF: maps, factions, raids. · play.evadenetwork.com"},
@@ -175,7 +173,6 @@ CATEGORIES = [
          "tags": ["Recruiting", "Looking for a faction", "Looking for allies"],
          "topic": ("One post per faction or player; bump it by replying, not by reposting.\n\n"
                    "**Faction / IGN:**\n**Looking for:** members, a faction, or allies\n**Timezone:**\n**What you bring:**")},
-        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadenetwork.com"},
     ]},
     {"key": "kitpvp", "name": "🗡️ Kit PvP & Duels", "perms": PUBLIC, "channels": [
         {"key": "kitpvp-info", "emoji": "📜", "name": "kitpvp-info", "perms": PUBLIC_RO,
@@ -210,7 +207,7 @@ CATEGORIES = [
     # Ticket channels are made here by EvadeDiscord, one per ticket, visible to its member and staff only.
     {"key": "tickets", "name": "🎫 Tickets", "perms": STAFF_ONLY, "channels": []},
     {"key": "console", "name": "🖥️ Console", "perms": CONSOLE, "channels": [
-        {"key": "hcf-console", "emoji": "🖥️", "name": "console",
+        {"key": "hcf-console", "emoji": "🖥️", "name": "console", "live_topic": True,
          "topic": "DiscordSRV console for the whole server (Hub, HCF and Kit PvP are one server)."},
     ]},
     {"key": "management", "name": "👑 Management", "perms": ADMIN_ONLY, "channels": [
@@ -221,6 +218,9 @@ CATEGORIES = [
     # Old channels from before Practice joined Kit PvP and the realms became one server.
     # Hidden, not deleted, so nothing is lost; delete them by hand once you're sure.
     {"key": "practice", "name": "🗄️ Archive", "perms": ADMIN_ONLY, "channels": [
+        {"key": "sneak-peeks", "type": "news", "emoji": "👀", "name": "sneak-peeks", "perms": ADMIN_ONLY, "topic": "Archived."},
+        {"key": "hcf-patch-notes", "type": "news", "emoji": "📝", "name": "hcf-patch-notes", "perms": ADMIN_ONLY, "topic": "Archived: updates go in #changelog."},
+        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "perms": ADMIN_ONLY, "topic": "Archived: clips go in #media."},
         {"key": "practice-chat", "emoji": "💬", "name": "practice-chat", "perms": ADMIN_ONLY, "topic": "Archived."},
         {"key": "practice-info", "emoji": "📜", "name": "practice-info", "perms": ADMIN_ONLY, "topic": "Archived."},
         {"key": "practice-general", "emoji": "💬", "name": "practice-general", "perms": ADMIN_ONLY, "topic": "Archived."},
@@ -249,13 +249,13 @@ WELCOME_SCREEN = {
 # Discord's join questions. Picking a realm shows its channels and gives its ping role.
 ONBOARDING = {
     "default": ["information", "faction-top", "welcome", "rules", "java", "announcements", "changelog", "status", "faq", "events",
-                "giveaways", "sneak-peeks", "polls", "showcase", "support", "create-ticket", "bug-reports", "suggestions",
+                "giveaways", "polls", "showcase", "support", "create-ticket", "bug-reports", "suggestions",
                 "general", "off-topic", "media", "bot-commands", "lounge", "link", "milestones"],
     "prompts": [
         {"title": "Which realms do you play?", "required": True, "options": [
             {"title": "HCF", "description": "Factions, raiding and KOTHs", "emoji": "⚔️", "roles": ["ping-hcf"],
-             "channels": ["hcf-announcements", "hcf-patch-notes", "hcf-info", "hcf-general", "faction-recruitment",
-                          "hcf-clips", "hcf-1", "hcf-2", "hcf-3"]},
+             "channels": ["hcf-announcements", "hcf-info", "hcf-general", "faction-recruitment",
+                          "hcf-1", "hcf-2", "hcf-3"]},
             {"title": "Kit PvP", "description": "Grab a kit, fight and duel", "emoji": "🗡️", "roles": ["ping-kitpvp"],
              "channels": ["kitpvp-info", "kitpvp-general", "duels", "duos", "duel-1", "duel-2"]},
         ]},
@@ -307,7 +307,7 @@ POSTS = {
     # Start-here hub: a banner, one card, and buttons. "#key" in a button opens that channel.
     "information": [{
         "card": True,
-        "title": "Welcome to the official Evade Network Discord!",
+        "title": "Welcome to the official Evade Network Discord! <:evade_reaper:1583604995016626176>",
         "description": (
             "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
             "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "
@@ -330,8 +330,10 @@ POSTS = {
         "**4. No spam,** including chat floods, caps spam and repeated messages.\n\n"
         "**5. Keep it SFW** in chat, names, skins and builds.\n\n"
         "**6. No ban or mute evasion** on alts.\n\n"
-                "**7. Follow Discord's Terms of Service.**\n\n"
-        "HCF has extra rules on teaming, allies and raiding in #hcf-info."), image="rules")],
+        "**7. Follow Discord's Terms of Service.**\n\n"
+        "**On HCF:** teams of 5 at most, no teaming with other teams, and no logging out to dodge a fight. More in #hcf-info.\n\n"
+        "**Seen a cheater?** `/report <name> <why>` in game, or a ticket in #create-ticket with a clip.\n"
+        "**Punished unfairly?** `/appeal` in game or an appeal ticket. Someone who wasn't involved reads it."), image="rules")],
     "announcements": [_p("📢 Announcements", "Network news and big updates. Want a ping? " + ROLES_HINT)],
     "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here, automatically after each server update. "
                       "Follow this channel to get updates in your own server.")],
@@ -352,6 +354,20 @@ POSTS = {
         "`/status` network status and TPS · `/online` who's on, by realm · `/player <name>` someone's stats"))],
     "milestones": [_p("🎖️ Milestones", "The server posts here by itself: new players joining for the first time, "
                       "playtime ranks reached, and votes. Say congrats in #general!")],
+    "staff-chat": [_p("🛡️ Staff guide", (
+        "**Tickets**\n"
+        "• Press **Claim** before you answer, so two people don't reply at once.\n"
+        "• **Close** saves a transcript to #ticket-transcripts and sends the member a copy.\n"
+        "• Never take reports or appeals in DMs. If you gave the punishment, let someone else read the appeal.\n\n"
+        "**Punishments**\n"
+        "• In game, use `/punish <player>`: it picks the right step and keeps the history.\n"
+        "• On Discord: warn, then time out, then kick. Bans are for Admins.\n"
+        "• The anti-cheat only raises alerts. Watch the player before you act.\n\n"
+        "**Bot commands**\n"
+        "`/ticket-add` `/ticket-remove` `/close` · `/giveaway start` · `/poll` · `/changelog` · `/say`\n\n"
+        "**Your account**\n"
+        "• Turn on two-factor authentication.\n"
+        "• Never run a file, scan a QR code or log in through a link someone sends you, staff included."))],
     "reports": [_p("🚨 Reports", "Every in-game `/report` and `/helpop` lands here with the player's realm and "
                    "coordinates, and pings @Staff. React ✅ when you've handled one so nobody doubles up.")],
     "server-alerts": [_p("📈 Server Alerts", "The server posts here when it starts or stops, when TPS drops below 15 "
@@ -369,17 +385,51 @@ POSTS = {
     "hub-chat": [_p("💬 Hub Chat", "This channel is **linked to Hub chat in game**. Messages here appear in game, and game chat appears here. Game rules apply.")],
     "hcf-chat": [_p("💬 HCF Chat", "This channel is **linked to HCF chat in game**, both ways. Game rules apply.")],
     "kitpvp-chat": [_p("💬 Kit PvP Chat", "This channel is **linked to Kit PvP chat in game**, both ways. Game rules apply.")],
-    "hcf-info": [_p("⚔️ HCF", (
-        "**Team size, border, map start (SOTW) and end (EOTW)** are posted here each map.\n\n"
-        "**Basics**\n"
-        "• Make or join a faction: `/f create` · `/f invite` · `/f join`\n"
-        "• Claim land, build a base, raid other factions when they go raidable.\n"
-        "• Cap **KOTHs** for loot. Watch #hcf-announcements for times.\n\n"
-        "Looking for a team? #faction-recruitment"), image="hcf")],
+    # Numbers come from EvadeHCF's config.yml (2.0.1.1). SOTW and EOTW have no dates yet; /schedule shows them once set.
+    "hcf-info": [
+        _p("⚔️ How HCF works", (
+            "Make a team, claim land, build a base and raid everyone else's.\n\n"
+            "**Your first 10 minutes**\n"
+            "**1.** `/starterkit` for free tools and food, `/reclaim` for a free pack.\n"
+            "**2.** `/f create <name>`, or find a team in #faction-recruitment. `/lff` tells team leaders you're looking.\n"
+            "**3.** Walk out along one of the four roads and claim past the warzone with `/f claim`.\n"
+            "**4.** `/f sethome`, then build. New players can't be hurt for their first hour, or until `/pvp enable`.\n\n"
+            "Stuck? `/guide` opens the full help menu."), fields=[
+            ("Team size", "5 players", True),
+            ("Claim", "1 per team, up to 32 × 32", True),
+            ("Deathban", "5 minutes", True),
+            ("DTR", "5 on your own, otherwise 2 per member (10 at most). Each death costs 1. At **0** your team is **raidable**: "
+                    "anyone can break in and open your chests.", False),
+            ("Map kit", "Protection II, Sharpness II, Power III. `/mapkit` lists every limit.", False),
+            ("Classes", "Wear a full set to become a Bard, Archer, Rogue, Mage or Miner. `/class`", False),
+        ], image="hcf"),
+        _p("🏰 HCF events", (
+            "All times are Eastern (ET). `/schedule` in game counts down to the next one.\n"
+            "KOTH needs 6 players online to start. Stairway and Destroy the Core need 4."), fields=[
+            ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past", False),
+            ("Every week", "**Faction tournament** Friday 9 PM\n**Citadel** Saturday 6 PM\n**Dragon Fight** Sunday 3 PM\n**Conquest** Sunday 6 PM", False),
+            ("Any time", "**The Rift** (`/rift`): a team dungeon you can clear once a day\n**Map Pass** (`/pass`): 50 free tiers every map\n"
+                         "**Missions** (`/missions`) and **weekly challenges** (`/challenges`)", False),
+        ]),
+        _p("📜 HCF rules", (
+            "The rules in #rules, plus:\n\n"
+            "• **5 players a team.** No teaming or truces with other teams.\n"
+            "• **Don't log out to dodge a fight.** Your body stays for 30 seconds, and if it dies, you die.\n"
+            "• **No abusing bugs** to get into a base. Report them in a private ticket.\n\n"
+            "Raiding a raidable team is part of the game: check your DTR with `/f who`.")),
+    ],
     "hcf-announcements": [_p("📢 HCF Announcements", "SOTW, EOTW, KOTHs and map resets. Want a ping? " + ROLES_HINT)],
     "kitpvp-info": [_p("🗡️ Kit PvP & Duels", (
-        "Pick a kit, fight, and build killstreaks. **Duels live here too**: `/duels` to queue or challenge someone.\n\n"
-        "Kit changes, duel arenas and events are posted here. Want a ping? " + ROLES_HINT), image="kitpvp")],
+        "Pick a kit, drop into Agora and build a killstreak. Old 1.8 combat, and your kit is free every life.\n\n"
+        "**Get there:** pick Kit PvP in the Hub, or type `/kitpvp`."), fields=[
+        ("Kits", "Fighter, Tank, Archer, Scout, Potter, Berserker and Classic. All free and evenly matched.", False),
+        ("Duels", "`/duels` to queue or `/duel <name>` to challenge someone. 15 kits, 8 of them ranked, including NoDebuff, "
+                  "Build UHC, Boxing and Sumo. Your rating is in `/elo`.", False),
+        ("Every day (ET)", "**8 PM** Golden Hour: 10 minutes of double coins and XP\n**9 PM** Practice Cup: a 1v1 bracket, "
+                           "4 players or more. `/ptourney join`", False),
+        ("Keys", "Vote with `/vote` for a free Common Key per site.", False),
+        ("Pings", ROLES_HINT, False),
+    ], image="kitpvp")],
     "duels": [_p("⚔️ Find a Duel", "Looking for someone to fight?\n\n```\nIGN:\nKit: (NoDebuff, Sumo, BuildUHC...)\nRegion / ping:\n```")],
     "support": [_p("🆘 Support", (
         "Need help? Post here with:\n• Your **IGN**\n• Which **realm** (Hub, HCF or Kit PvP)\n"
@@ -394,7 +444,9 @@ POSTS = {
         ("Why can't I see the HCF or Kit PvP channels?",
          "Pick your realms in **Channels & Roles** at the top of the channel list.", False),
         ("How do I get pinged for events or giveaways?", ROLES_HINT, False),
-        ("Is the server down?", "Check #server-status. It shows if the network is online and how many are playing.", False),
+        ("Is the server down?", "Check #server-status. Restarts and downtime are posted there. The **Online** counter at the top of the channel list shows how many are playing.", False),
+        ("How do I vote, and what do I get?", "Type `/vote` in game. Each site gives you a free Kit PvP Common Key, once a day.", False),
+        ("I died on HCF and can't join", "That's a deathban. It lasts 5 minutes, or 10 if you die again within half an hour.", False),
         ("How do I link my Minecraft account?", "Type `/discord link` in game, then DM the 4-digit code to the "
          "**Evade Network** bot. You get the **Linked** role and your rank shows here.", False),
         ("How do I talk to staff privately?", "Open a ticket in #create-ticket. Only you and staff see it. "

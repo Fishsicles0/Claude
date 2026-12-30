@@ -1,5 +1,9 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.6.0 | Discord
+- Tickets don't get forgotten any more: staff get a reminder if yours has waited 6 hours for a reply.
+- If a ticket goes quiet for 3 days after staff answered, the bot asks if you still need help.
+
 ## 1.5.1 | Discord
 - New **🔴 Online: N** counter at the very top of the channel list shows how many are playing right now.
 - The live status card in #server-status is gone; the online counter at the top replaces it.

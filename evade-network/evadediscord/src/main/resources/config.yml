@@ -65,6 +65,12 @@ reports:
 tickets:
   enabled: true
   cooldown-seconds: 300   # between two tickets from the same member
+  # 1.6.0: nudges in open tickets, each sent once per wait. 0 switches that step off.
+  reminders:
+    enabled: true
+    staff-hours: 6      # ping staff (or whoever claimed it) when the member has waited this long
+    member-hours: 72    # ask the member if they still need help this long after staff's last reply
+    close-hours: 0      # close it this long after that question got no reply (0 = never close by itself)
 
 giveaways:
   require-linked: false   # true = only linked Minecraft accounts can enter

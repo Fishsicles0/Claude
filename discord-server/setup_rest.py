@@ -24,6 +24,7 @@ from pathlib import Path
 import layout
 from common import channel_name, load_state, permissions, save_state
 from discord_api import MARKER, Discord
+from safe_apply import SafeApply
 from setup_server import BOT_OVERWRITE, VERIFICATION, check_layout
 
 TEXT, VOICE, CATEGORY, NEWS, FORUM = 0, 2, 4, 5, 15
@@ -36,6 +37,14 @@ def ow_json(target_id: int, kind: int, perms: dict) -> dict:
     return {"id": str(target_id), "type": kind, "allow": str(allow.value), "deny": str(deny.value)}
 
 
+def merge_tags(live: list[dict], wanted: list[str], renamed: dict[str, str]) -> list[dict]:
+    """A forum's tags after an update: renamed tags keep their id (so posts stay tagged), staff's own tags stay."""
+    have = {t["name"] for t in live}
+    tags = [{**t, "name": renamed[t["name"]]} if renamed.get(t["name"], t["name"]) not in have else t for t in live]
+    have = {t["name"] for t in tags}
+    return (tags + [{"name": t} for t in wanted if t not in have])[:20]
+
+
 class Setup:
     def __init__(self, api: Discord, guild_id: int, update: bool, rename: bool, icon: Path | None):
         self.api, self.gid, self.update, self.rename, self.icon = api, guild_id, update, rename, icon
@@ -46,6 +55,7 @@ class Setup:
         self.roles: dict[str, str] = {}
         self.channels: dict[str, dict] = {}
         self.changes = 0
+        self.dry = False
         self.warnings: list[str] = []
 
     def log(self, msg):
@@ -74,7 +84,8 @@ class Setup:
         self.automod()
         self.onboarding()
         self.posts()
-        save_state(self.state)
+        if not self.dry:
+            save_state(self.state)
         self.log(f"\nDone: {self.changes} changes. IDs saved to state.json.")
         if self.warnings:
             self.log("\nWarnings:\n  " + "\n  ".join(self.warnings))
@@ -120,8 +131,10 @@ class Setup:
         skipped = [s["name"] for s in layout.ROLES if current[self.roles[s["key"]]] >= self.my_top]
         if skipped:
             self.warn(f"{', '.join(skipped)} sit above the bot's role; drag them into place by hand if needed")
-        target = [{"id": rid, "position": self.my_top - 1 - i} for i, rid in enumerate(order)]
-        if target and all(t["position"] > 0 for t in target) and any(current[t["id"]] != t["position"] for t in target):
+        # With more roles than free positions the lowest ones share position 1, which is fine: they're cosmetic. (This
+        # used to skip the whole reorder, which left Staff under the ping roles and unable to time anyone out.)
+        target = [{"id": rid, "position": max(1, self.my_top - 1 - i)} for i, rid in enumerate(order)]
+        if target and any(current[t["id"]] != t["position"] for t in target):
             self.api("PATCH", f"/guilds/{self.gid}/roles", target)
             self.log("~ role order")
 
@@ -181,14 +194,14 @@ class Setup:
                     ch = self.api("POST", f"/guilds/{self.gid}/channels", {**body, "type": ctype})
                     self.log(f"+ {kind} {name}")
                     self.changes += 1
-                elif self.update:
+                elif self.update and not spec.get("plugin_made"):
                     if spec.get("dynamic"):
                         body.pop("name")  # renamed by a live updater (e.g. the player counter)
+                    if spec.get("live_topic"):
+                        body.pop("topic")  # DiscordSRV writes player counts and TPS there
                     if ctype == FORUM and ch["type"] == FORUM:
-                        have = {t["name"] for t in ch.get("available_tags", [])}
-                        body["available_tags"] = ch.get("available_tags", []) + [
-                            {"name": t} for t in spec.get("tags", []) if t not in have]
-                        body["available_tags"] = body["available_tags"][:20]
+                        body["available_tags"] = merge_tags(
+                            ch.get("available_tags", []), spec.get("tags", []), spec.get("renamed_tags", {}))
                     elif ctype == FORUM:
                         body.pop("available_tags")
                     if ctype == NEWS and ch["type"] == TEXT:
@@ -336,7 +349,10 @@ class Setup:
                 self.card_post(key, ch, specs[0])
                 continue
             mine = {}
-            for msg in self.api("GET", f"/channels/{ch['id']}/messages?limit=50"):
+            # Pinned posts count too: in a busy channel they're far above the last 50 messages, and missing them
+            # would post the same card twice.
+            for msg in (self.api("GET", f"/channels/{ch['id']}/messages?limit=50")
+                        + self.api("GET", f"/channels/{ch['id']}/pins")):
                 foot = (msg.get("embeds") or [{}])[-1].get("footer", {}).get("text", "")
                 if msg["author"]["id"] == self.me["id"] and MARKER in foot:
                     mine[foot.split(MARKER, 1)[1]] = msg
@@ -420,13 +436,18 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--name", action="store_true")
     ap.add_argument("--icon", default=layout.ICON_PATH or None)
+    ap.add_argument("--dry-run", action="store_true", help="list what would change, touch nothing")
     args = ap.parse_args()
     errors = check_layout()
     if errors:
         sys.exit("layout.py has problems:\n  " + "\n  ".join(errors))
     icon = Path(args.icon).expanduser() if args.icon else None
-    Setup(Discord(os.environ.get("DISCORD_TOKEN", "proxy-injected")), args.guild_id,
-          args.update, args.name, icon).run()
+    api = SafeApply(Discord(os.environ.get("DISCORD_TOKEN", "proxy-injected")), args.dry_run)
+    setup = Setup(api, args.guild_id, args.update or args.dry_run, args.name, icon)
+    setup.dry = args.dry_run
+    setup.run()
+    print(f"\n{'Would make' if args.dry_run else 'Made'} {len(api.log)} changes:")
+    print("  " + "\n  ".join(api.log) if api.log else "  none")
 
 
 if __name__ == "__main__":
