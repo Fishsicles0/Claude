@@ -1,0 +1,161 @@
+{
+ "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
+ "releases": [
+  {
+   "id": "hcf-2-0-1-2",
+   "version": "HCF 2.0.1.2",
+   "date": "2026-12-30",
+   "mode": "HCF",
+   "title": "A better first five minutes on HCF",
+   "home": [
+    "Your starter kit is given to you on your first trip to HCF",
+    "/tl sends your coordinates to your team, and /raidable lists raidable teams"
+   ],
+   "groups": [
+    {
+     "items": [
+      "New players land in the middle of spawn. Some used to start on top of the sky arena, high above the town.",
+      "Your first trip to HCF gives you the starter kit straight away, with three short tips on what to do first.",
+      "First Steps and Map Pass reminders now show when you reach HCF.",
+      "<b>/tl</b> sends your coordinates to your team. <b>/raidable</b> lists every raidable team. <b>/cobble</b> stops you picking up cobblestone, dirt and other filler blocks. <b>/list</b> shows who is playing where.",
+      "Commands you know from other servers work here too, such as /map, /balance, /hq, /dtr, /focus, /market, /tutorial and /lfg."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hcf-2-0-1",
+   "version": "HCF 2.0.1",
+   "date": "2026-12-29",
+   "mode": "HCF",
+   "title": "The Crate Court faces the steps",
+   "home": [
+    "The Crate Court opens straight off the steps up from spawn",
+    "The Key Master shows your Nether keys and how to earn more"
+   ],
+   "groups": [
+    {
+     "items": [
+      "Walk up the steps from spawn, through the gatehouse and into the Crate Court. You no longer have to go round the wall.",
+      "Common crates are on the left, Rare on the right and Legendary across the back. The Nether crate and the Key Master are in the back corners.",
+      "The Key Master shows how many Nether keys you have. You earn them by winning the Nether KOTH."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hcf-2-0",
+   "version": "HCF 2.0",
+   "date": "2026-12-29",
+   "mode": "HCF",
+   "title": "The biggest HCF update yet",
+   "home": [
+    "16 custom enchants and 16 ability items, all earned by playing",
+    "The Rift, a team dungeon you can clear once a day",
+    "A free Map Pass with 50 tiers of rewards",
+    "New roads, towers and event sites across the overworld"
+   ],
+   "groups": [
+    {
+     "name": "New things to do",
+     "items": [
+      "<b>Custom enchants</b> (/enchants): 16 of them, bought as books with XP levels. An item holds up to 3.",
+      "<b>Ability items</b> (/abilities): 16 one-use items, such as the Switcher, Grappling Hook and Anti-Trap Beacon. They come from events, the Map Pass and shards, and are never sold for money.",
+      "<b>The Rift</b> (/rift): a dungeon for you and your team, with five halls, ten waves and the Rift Warden. You can't lose anything inside, and it pays once a day.",
+      "<b>Map Pass</b> (/pass): 50 tiers of rewards every map, free for everyone. Weekly challenges and playtime rewards came with it.",
+      "<b>New events</b>: Skydrops, Feast, Payload and Hot Zone.",
+      "<b>Minigames</b> (/games): One in the Chamber, Spleef and Survival Games. Your own items are kept safe while you play.",
+      "<b>Build-Off</b> (/buildoff): enter your team's base and vote on everyone else's. Visitors walk round a copy, so nobody learns where your base is.",
+      "<b>Hub Hunt</b> (/hunt): find the 40 small chests hidden round the Hub to earn the Treasure Hunter title."
+     ]
+    },
+    {
+     "name": "Smaller changes",
+     "items": [
+      "KOTH winners pick an extra prize: Treasure, Combat or Potions.",
+      "/reclaim gives everyone a free pack once a map, and /redeem takes codes.",
+      "/f lockclaim keeps strangers out of your claim during SOTW, behind a glass wall they can see.",
+      "/history, /ping and /sync are new."
+     ]
+    },
+    {
+     "name": "The map",
+     "items": [
+      "All four overworld roads are laid again in one clean plan.",
+      "The Citadel, Conquest and both KOTH keeps have roofed lookout towers, timber floors, gatehouses and clean courtyards. Each site flies its own color.",
+      "Each of Conquest's four shrines stands under its own colored canopy, so you can call a point at a glance.",
+      "The spawn town's streets are paved evenly. Steps you had to jump up are now stairs."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "voice",
+   "version": "Voice chat",
+   "when": "December 2026",
+   "mode": "Network",
+   "title": "Talk to the players near you",
+   "home": [
+    "Type /voice to talk to players within 48 blocks, in your browser"
+   ],
+   "groups": [
+    {
+     "items": [
+      "Type /voice for your own link to <a href=\"/voice\">the voice page</a>. Allow your mic, and players within 48 blocks hear you.",
+      "The closer someone is, the louder they are. With 3D sound on, you hear which side they are on.",
+      "It works in HCF, KitPvP and the Hub, on PC and phone, with nothing to download.",
+      "Type /voice again in game to mute, deafen or turn down one player."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "terrain",
+   "version": "HCF terrain",
+   "when": "December 2026",
+   "mode": "HCF",
+   "title": "New land and a lived-in warzone",
+   "groups": [
+    {
+     "items": [
+      "The overworld is green rolling hills with spruce groves, ponds and flowers.",
+      "The stone underneath has pockets of granite, diorite and andesite, and plenty of ore.",
+      "The warzone has cottages, wells, camps, ruined watchtowers and boulders to fight round."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cosmetics",
+   "version": "Cosmetics Showcase",
+   "when": "December 2026",
+   "mode": "Network",
+   "title": "Try on every cosmetic",
+   "groups": [
+    {
+     "items": [
+      "Type /cosmetics anywhere, or visit the stylist at HCF spawn.",
+      "See every rank, chat tag, greeting, color, trail and kill effect in one place, and click one to preview it.",
+      "Right-click anything you have unlocked to wear it."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tournament",
+   "version": "Evade Tournament",
+   "when": "December 2026",
+   "mode": "Network",
+   "title": "A hosted 1v1 bracket",
+   "groups": [
+    {
+     "items": [
+      "Up to 32 players fight in a single-elimination bracket. Join with /tournament join from HCF, KitPvP or the Hub.",
+      "You play in the tournament kit, and your HCF gear stays safe.",
+      "Watch any match with /tournament spectate. The champion wears a [Tourney Champ] tag for 7 days."
+     ]
+    }
+   ]
+  }
+ ]
+}

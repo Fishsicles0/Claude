@@ -1,7 +1,7 @@
 // Security headers on every page. The CSP only allows this site's own files, plus Minecraft heads (store name box),
 // the voice WebSocket and Cloudflare Web Analytics (Cloudflare adds its beacon script to every page). Inline style attributes are allowed (the intro letters use style="--i:n").
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc-heads.net; font-src 'self'; connect-src 'self' wss://evadenetwork.com https://cloudflareinsights.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
-const SEC = {"Strict-Transport-Security":"max-age=31536000; includeSubDomains","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=(), interest-cohort=()","Cross-Origin-Opener-Policy":"same-origin","Content-Security-Policy":CSP};
+const SEC = {"Strict-Transport-Security":"max-age=31536000; includeSubDomains","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Cross-Origin-Opener-Policy":"same-origin","Content-Security-Policy":CSP};
 const cache = new Map();
 function body(p){ if(!cache.has(p)){ const b=atob(FILES[p][1]); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); cache.set(p,u);} return cache.get(p); }
 // Old or duplicate addresses -> the one real address (so Google only sees one copy of each page).
@@ -61,7 +61,7 @@ export default { async fetch(req, env = {}, ctx){
   const found=!!FILES[p]; if(!found)p='/404.html';
   const h=new Headers(SEC);
   // The voice page is the only page allowed to ask for the microphone.
-  if(p==='/voice.html')h.set('Permissions-Policy','camera=(), microphone=(self), geolocation=(), interest-cohort=()'); h.set('Content-Type',FILES[p][0]);
+  if(p==='/voice.html')h.set('Permissions-Policy','camera=(), microphone=(self), geolocation=()'); h.set('Content-Type',FILES[p][0]);
   // Versioned assets (?v=hash) never change, so cache them for a year. Everything else revalidates with an ETag.
   const etag='"'+FILES[p][2]+'"'; h.set('ETag',etag);
   h.set('Cache-Control', p.startsWith('/assets/')&&url.searchParams.has('v')?'public, max-age=31536000, immutable':p.startsWith('/assets/')?'public, max-age=86400, stale-while-revalidate=604800':'public, max-age=0, must-revalidate');

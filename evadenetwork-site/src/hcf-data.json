@@ -1,0 +1,281 @@
+{
+ "source": "EvadeHCF 2.0.1.1",
+ "enchants": [
+  {
+   "name": "Night Vision",
+   "on": "helmet",
+   "text": "See in the dark while you wear it",
+   "tiers": [
+    "Common"
+   ],
+   "cost": [
+    5
+   ]
+  },
+  {
+   "name": "Hydrated",
+   "on": "helmet",
+   "text": "Breathe underwater while you wear it",
+   "tiers": [
+    "Common"
+   ],
+   "cost": [
+    5
+   ]
+  },
+  {
+   "name": "Autosmelt",
+   "on": "pickaxe",
+   "text": "Iron, gold and copper ore drop as ingots",
+   "tiers": [
+    "Common"
+   ],
+   "cost": [
+    5
+   ]
+  },
+  {
+   "name": "Magnet",
+   "on": "tool",
+   "text": "What you mine goes straight into your inventory",
+   "tiers": [
+    "Common"
+   ],
+   "cost": [
+    5
+   ]
+  },
+  {
+   "name": "Lumberjack",
+   "on": "axe",
+   "text": "Chop one log and the whole tree falls",
+   "tiers": [
+    "Common"
+   ],
+   "cost": [
+    5
+   ]
+  },
+  {
+   "name": "Speed",
+   "on": "boots",
+   "text": "Speed I or II while you wear them",
+   "tiers": [
+    "Rare",
+    "Legendary"
+   ],
+   "cost": [
+    15,
+    25
+   ]
+  },
+  {
+   "name": "Fire Resistance",
+   "on": "leggings",
+   "text": "Fire and lava can't hurt you",
+   "tiers": [
+    "Rare"
+   ],
+   "cost": [
+    15
+   ]
+  },
+  {
+   "name": "Implants",
+   "on": "helmet",
+   "text": "Slowly fills your hunger",
+   "tiers": [
+    "Rare"
+   ],
+   "cost": [
+    15
+   ]
+  },
+  {
+   "name": "Scholar",
+   "on": "weapon or pickaxe",
+   "text": "+50% XP from mobs and ores",
+   "tiers": [
+    "Rare"
+   ],
+   "cost": [
+    15
+   ]
+  },
+  {
+   "name": "Soft Landing",
+   "on": "boots",
+   "text": "Half fall damage",
+   "tiers": [
+    "Rare"
+   ],
+   "cost": [
+    15
+   ]
+  },
+  {
+   "name": "Recover",
+   "on": "chestplate",
+   "text": "A player kill gives Regeneration III and 2 bonus hearts for 6s",
+   "tiers": [
+    "Legendary"
+   ],
+   "cost": [
+    25
+   ]
+  },
+  {
+   "name": "Hellforged",
+   "on": "armor",
+   "text": "1 in 3 (I) or 1 in 2 (II) hits don't wear the piece down",
+   "tiers": [
+    "Rare",
+    "Legendary"
+   ],
+   "cost": [
+    15,
+    25
+   ]
+  },
+  {
+   "name": "Plunder",
+   "on": "weapon",
+   "text": "1 in 3 mobs drop their loot twice",
+   "tiers": [
+    "Legendary"
+   ],
+   "cost": [
+    25
+   ]
+  },
+  {
+   "name": "Last Stand",
+   "on": "chestplate",
+   "text": "Under 3 hearts: Resistance III for 4s, once every 3 minutes",
+   "tiers": [
+    "Infernal"
+   ],
+   "cost": [
+    50
+   ]
+  },
+  {
+   "name": "Pearl Master",
+   "on": "leggings",
+   "text": "Ender pearls come back 3 seconds sooner",
+   "tiers": [
+    "Infernal"
+   ],
+   "cost": [
+    50
+   ]
+  },
+  {
+   "name": "Invisibility",
+   "on": "chestplate",
+   "text": "Invisible until you hit or get hit (10s)",
+   "tiers": [
+    "Infernal"
+   ],
+   "cost": []
+  }
+ ],
+ "abilities": [
+  {
+   "name": "Switcher",
+   "cd": 15,
+   "cost": 20,
+   "text": "Throw it at an enemy within 10 blocks to swap places"
+  },
+  {
+   "name": "Grappling Hook",
+   "cd": 25,
+   "cost": 25,
+   "text": "Cast it, reel in, and fly to where it landed"
+  },
+  {
+   "name": "Anti-Build Bone",
+   "cd": 60,
+   "cost": 35,
+   "text": "Hit an enemy 3 times: they can't build, break or open doors for 15s"
+  },
+  {
+   "name": "Ninja Star",
+   "cd": 90,
+   "cost": 40,
+   "text": "After 3s, teleports you to the last player who hit you (15s)"
+  },
+  {
+   "name": "Time Warp",
+   "cd": 75,
+   "cost": 35,
+   "text": "After 2s, takes you back to where you threw your last pearl (16s)"
+  },
+  {
+   "name": "Berserk",
+   "cd": 90,
+   "cost": 45,
+   "text": "Strength I, Speed III and Resistance I for 6s"
+  },
+  {
+   "name": "Pocket Bard",
+   "cd": 90,
+   "cost": 45,
+   "text": "Speed III, Resistance II and Regeneration II for your team within 20 blocks, 5s"
+  },
+  {
+   "name": "Shadow Cloak",
+   "cd": 120,
+   "cost": 40,
+   "text": "Fully invisible, armor too, for 20s or until a hit"
+  },
+  {
+   "name": "Rocket",
+   "cd": 45,
+   "cost": 25,
+   "text": "Launches you up and forward with no fall damage"
+  },
+  {
+   "name": "Second Chance",
+   "cd": 60,
+   "cost": 30,
+   "text": "Resets your ender pearl cooldown"
+  },
+  {
+   "name": "Antidote",
+   "cd": 45,
+   "cost": 20,
+   "text": "Clears Poison, Slowness, Weakness, Wither and Blindness"
+  },
+  {
+   "name": "Focus",
+   "cd": 90,
+   "cost": 40,
+   "text": "20% more damage to the last player you hit, for 8s"
+  },
+  {
+   "name": "Combo",
+   "cd": 90,
+   "cost": 40,
+   "text": "For 8s, each hit you land stores 1s of Strength I (up to 8s)"
+  },
+  {
+   "name": "Guard Shell",
+   "cd": 90,
+   "cost": 40,
+   "text": "Resistance III for 5s, but Slowness I"
+  },
+  {
+   "name": "Web Bomb",
+   "cd": 45,
+   "cost": 30,
+   "text": "Throw it: cobwebs burst where it lands and melt after 5s"
+  },
+  {
+   "name": "Anti-Trap Beacon",
+   "cd": 120,
+   "cost": 45,
+   "text": "Nobody can build or close doors within 12 blocks for 20s. 6 hits break it"
+  }
+ ]
+}

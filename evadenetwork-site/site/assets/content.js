@@ -12,8 +12,10 @@
    - Images are paths on this site, like "/assets/art-squad.webp".
    - Links to this site start with "/" (e.g. "/store"). Links to other
      sites are full addresses ("https://...").
-   - Leave a list empty ([]) and the page shows a designed empty state
-     instead, so nothing ever looks broken.
+   - News, patch notes and events are written into index.html now: news by
+     hand, patch notes by src/build-pages.py from src/updates.json, event
+     times by assets/schedule.js. A list filled in here replaces that part
+     of the page; an empty list ([]) leaves it alone.
    ===================================================================== */
 window.EVADE_HOME = {
 

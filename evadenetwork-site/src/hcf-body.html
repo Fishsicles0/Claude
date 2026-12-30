@@ -1,0 +1,152 @@
+<main id="content">
+<section class="g-hero" aria-labelledby="g-h">
+  <div class="g-bg" aria-hidden="true"><picture><source media="(max-aspect-ratio: 3/4)" srcset="/media/photos/nether-2-koth-p900.webp"><img src="/media/photos/nether-2-koth-1920.webp" srcset="/media/photos/nether-2-koth-720.webp 720w, /media/photos/nether-2-koth-1280.webp 1280w, /media/photos/nether-2-koth-1920.webp 1920w" sizes="(max-aspect-ratio: 1/1) 170vh, 100vw" alt="" width="1920" height="1200" fetchpriority="high"></picture></div>
+  <div class="wrap g-hero-in">
+    <h1 id="g-h">Hardcore <span class="o">Factions</span><span class="dot">.</span></h1>
+    <p class="g-lead">Build a team of five, claim land and fight over the map. Every death weakens your team, and a team that dies too often can be raided.</p>
+    <div class="g-act">
+      <button class="sbtn" type="button" data-copy="play.evadenetwork.com" aria-label="Copy server address play.evadenetwork.com"><span>{{i:copy}}play.evadenetwork.com</span></button>
+      <a class="ghost-btn" href="/#join"><span>How to join</span></a>
+    </div>
+  </div>
+</section>
+
+<nav class="g-nav" aria-label="On this page"><div class="wrap"><a href="#start">First hour</a><a href="#dtr">DTR</a><a href="#events">Events</a><a href="#classes">Classes</a><a href="#enchants">Enchants</a><a href="#abilities">Abilities</a><a href="#more">More to do</a><a href="#rules">Map rules</a><a href="#commands">Commands</a></div></nav>
+
+<section class="sec" id="start" aria-labelledby="start-h"><div class="wrap">
+  <h2 id="start-h">Your first <span class="o">hour</span><span class="dot">.</span></h2>
+  <p class="g-lead">You start with a 60-minute PvP timer, so nobody can hurt you while you settle in. You can't hurt anyone either. Type <code>/pvp enable</code> to end it early.</p>
+  <ol class="g-steps">
+    <li><h3>Take your kit</h3><p>Your first trip to HCF gives you stone tools, 32 steak and 16 logs. <code>/starterkit</code> works once every map.</p></li>
+    <li><h3>Make a team</h3><p><code>/f create</code> and a name. Invite friends with <code>/f invite</code>, or use <code>/lff</code> to look for a team.</p></li>
+    <li><h3>Leave spawn</h3><p>Take one of the four roads past the warzone, the fighting ring round spawn where nobody can build.</p></li>
+    <li><h3>Claim your land</h3><p><code>/f claim</code> gives you a wand. Click two corners, up to 32 by 32 blocks, then type <code>/f claim confirm</code>.</p></li>
+    <li><h3>Set your home</h3><p>Stand in your claim and type <code>/f sethome</code>. Your team can come back with <code>/f home</code>.</p></li>
+  </ol>
+</div></section>
+
+<section class="sec" id="dtr" aria-labelledby="dtr-h"><div class="wrap g-split">
+  <div>
+    <h2 id="dtr-h">When you can be <span class="o">raided</span><span class="dot">.</span></h2>
+    <p class="g-lead">DTR means deaths till raidable. It is your team's shared health. At 0, enemies can break into your base and open your chests.</p>
+    <ul class="g-list">
+      <li>A death costs 1 DTR, or 0.5 in the Nether.</li>
+      <li>After a death, your DTR doesn't grow back for 40 minutes.</li>
+      <li>New teams lose no DTR for their first 12 hours.</li>
+      <li>TNT never breaks claimed blocks. Raiders have to break in by hand.</li>
+    </ul>
+  </div>
+  <div class="card calc" data-calc>
+    <h3>Try it</h3>
+    <div class="calc-row"><span id="c-team">Players on your team</span><div class="calc-seg" role="group" aria-labelledby="c-team"><button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="false">2</button><button type="button" aria-pressed="false">3</button><button type="button" aria-pressed="false">4</button><button type="button" aria-pressed="true">5</button></div></div>
+    <div class="calc-row"><span id="c-dead">Deaths</span><div class="calc-step" role="group" aria-labelledby="c-dead"><button type="button" data-d="-1" aria-label="One death fewer">&minus;</button><output data-deaths>0</output><button type="button" data-d="1" aria-label="One more death">+</button></div></div>
+    <div class="calc-pips" data-pips aria-hidden="true"></div>
+    <p class="calc-out" role="status" data-out><b>10 DTR.</b> Your base is safe. 10 more deaths and it can be raided.</p>
+  </div>
+</div></section>
+
+<section class="sec" id="events" aria-labelledby="events-h"><div class="wrap">
+  <h2 id="events-h">What's <span class="o">on</span><span class="dot">.</span></h2>
+  <p class="g-lead" data-tz>These events start by themselves. Times are US Eastern.</p>
+  <ul class="ev-rows">
+    <li data-event="koth"><div class="ev-n"><h3>KOTH</h3><p>Hold the hill for 2 minutes. The keeps take turns, and the winner gets gapples, diamonds, pearls and one extra prize to pick. Needs 6 players online.</p></div><p class="ev-t"><time data-when>Daily, 2 AM, 8 AM, 2 PM, 8 PM</time><span data-until></span></p></li>
+    <li data-event="stairway"><div class="ev-n"><h3>Stairway to Heaven</h3><p>Climb a 110-block tower and hold the top alone for 60 seconds. Needs 4 players online.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 12:30 AM</time><span data-until></span></p></li>
+    <li data-event="core"><div class="ev-n"><h3>Destroy the Core</h3><p>A core appears at one of the event sites. The team that breaks it the most wins. Needs 4 players online.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 1:30 AM</time><span data-until></span></p></li>
+    <li data-event="teams"><div class="ev-n"><h3>Faction Tournament</h3><p>Team against team. Needs 4 teams.</p></div><p class="ev-t"><time data-when>Friday, 9 PM</time><span data-until></span></p></li>
+    <li data-event="citadel"><div class="ev-n"><h3>Citadel</h3><p>Hold the walled keep alone for 5 minutes. The winners own its treasury, which refills every day, until the next siege.</p></div><p class="ev-t"><time data-when>Saturday, 6 PM</time><span data-until></span></p></li>
+    <li data-event="conquest"><div class="ev-n"><h3>Conquest</h3><p>Four shrines are live at once. Hold them to score, and the first team to 300 points wins. Each death costs your team 10.</p></div><p class="ev-t"><time data-when>Sunday, 6 PM</time><span data-until></span></p></li>
+  </ul>
+  <p class="g-fine">A slot is skipped if too few players are online or another event is running. <code>/schedule</code> shows the times in game.</p>
+  <h3 class="g-sub">Started by staff</h3>
+  <p class="g-lead">These have no set time. Watch the <a href="https://discord.gg/KPJ3TwpQdm" rel="noopener">Discord</a> for when one is coming.</p>
+  <dl class="g-defs">
+    <div><dt>Skydrops</dt><dd>Loot crates parachute into the warzone. <code>/drops</code> shows where they are.</dd></div>
+    <div><dt>Feast</dt><dd>Five loaded chests land in the wild and unlock when a timer runs out.</dd></div>
+    <div><dt>Payload</dt><dd>Stand by the cart to push it down the road to spawn. The team that pushed it furthest wins.</dd></div>
+    <div><dt>Hot Zone</dt><dd>Hold a zone that keeps moving round the warzone.</dd></div>
+  </dl>
+</div></section>
+
+<section class="sec" id="classes" aria-labelledby="classes-h"><div class="wrap">
+  <h2 id="classes-h">Pick a <span class="o">class</span><span class="dot">.</span></h2>
+  <p class="g-lead">Wear the full set and the effects start. Class kits come from crates. A team can run one Bard, one Archer, one Mage and two Rogues at a time.</p>
+  <div class="cls">
+    <div class="c-gold"><h3>Bard</h3><p class="cls-a">Full gold armor</p><p>Keeps the team strong. Hold sugar, iron or blaze powder to buff everyone within 20 blocks, or spend energy on a bigger burst.</p></div>
+    <div class="c-leather"><h3>Archer</h3><p class="cls-a">Full leather armor</p><p>A critical arrow marks the target for 10 seconds. Marked players glow and take 25% more damage.</p></div>
+    <div class="c-chain"><h3>Rogue</h3><p class="cls-a">Full chainmail armor</p><p>Hit someone from behind with a gold sword to take 3 hearts. The sword breaks, and you wait 10 seconds for the next one.</p></div>
+    <div class="c-mage"><h3>Mage</h3><p class="cls-a">Gold helmet and boots, chainmail between</p><p>Spends energy to curse enemies within 15 blocks with weakness, slowness, poison, wither, hunger or blindness.</p></div>
+    <div class="c-iron"><h3>Miner</h3><p class="cls-a">Full iron armor</p><p>Haste II, Fire Resistance and Night Vision. Deep underground you turn invisible until you fight.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="enchants" aria-labelledby="ench-h"><div class="wrap">
+  <h2 id="ench-h">Custom <span class="o">enchants</span><span class="dot">.</span></h2>
+  <p class="g-lead">Type <code>/enchants</code> to buy a book with XP levels, then click it onto your gear. An item holds up to 3. None of them add sword damage or armor.</p>
+  <table class="g-tbl"><caption class="sr">All 16 custom enchants</caption><thead><tr><th scope="col">Enchant</th><th scope="col">What it does</th><th scope="col">Goes on</th><th scope="col">Tier</th><th scope="col" class="num">Price</th></tr></thead><tbody>
+{{ENCHANTS}}
+  </tbody></table>
+</div></section>
+
+<section class="sec" id="abilities" aria-labelledby="abil-h"><div class="wrap">
+  <h2 id="abil-h">Ability <span class="o">items</span><span class="dot">.</span></h2>
+  <p class="g-lead">Each one works once. You win them from events and the Map Pass, or buy them with shards you earn by playing. They are never sold for money, and they don't work in the Nether, in the End or near a live capture.</p>
+  <table class="g-tbl"><caption class="sr">All 16 ability items</caption><thead><tr><th scope="col">Ability</th><th scope="col">What it does</th><th scope="col" class="num">Cooldown</th><th scope="col" class="num">Price</th></tr></thead><tbody>
+{{ABILITIES}}
+  </tbody></table>
+</div></section>
+
+<section class="sec" id="more" aria-labelledby="more-h"><div class="wrap">
+  <h2 id="more-h">More to <span class="o">do</span><span class="dot">.</span></h2>
+  <dl class="g-defs">
+    <div><dt>The Rift <code>/rift</code></dt><dd>A team dungeon with five halls and a boss, the Rift Warden. You have 12 minutes, you can't lose anything inside, and it pays once a day.</dd></div>
+    <div><dt>Map Pass <code>/pass</code></dt><dd>50 tiers of keys, shards, pearls and enchant books. It is free for everyone and starts over each map.</dd></div>
+    <div><dt>Daily missions <code>/missions</code></dt><dd>Three new missions every day. Each pays shards, and finishing all three gives a crate key.</dd></div>
+    <div><dt>Minigames <code>/games</code></dt><dd>One in the Chamber, Spleef and Survival Games, when staff open one. Your own items are kept safe.</dd></div>
+    <div><dt>Build-Off <code>/buildoff</code></dt><dd>Enter your team's base and vote on the others. Visitors walk round a copy, so your base stays secret.</dd></div>
+    <div><dt>Hub Hunt <code>/hunt</code></dt><dd>40 small chests are hidden round the Hub. Find them all for the Treasure Hunter title.</dd></div>
+  </dl>
+</div></section>
+
+<section class="sec" id="rules" aria-labelledby="rules-h"><div class="wrap">
+  <h2 id="rules-h">Map <span class="o">rules</span><span class="dot">.</span></h2>
+  <dl class="g-facts">
+    <div><dt>Team size</dt><dd>5 players</dd></div>
+    <div><dt>Land</dt><dd>1 claim per team, up to 32 by 32</dd></div>
+    <div><dt>Deathban</dt><dd>5 minutes, or 10 if you die again within 30 minutes</dd></div>
+    <div><dt>Combat tag</dt><dd>30 seconds. Log out while tagged and a villager stays behind. If it is killed, you die.</dd></div>
+    <div><dt>Best enchants</dt><dd>Protection II, Sharpness II, Power III</dd></div>
+    <div><dt>Ender pearls</dt><dd>16-second cooldown</dd></div>
+    <div><dt>Golden apples</dt><dd>60-second cooldown, 1 hour for enchanted ones</dd></div>
+    <div><dt>Nether portal</dt><dd>About 700 blocks west of spawn. <code>/nether</code> points the way.</dd></div>
+    <div><dt>End portal</dt><dd>About 800 blocks east of spawn. <code>/end</code> points the way.</dd></div>
+    <div><dt>Turned off</dt><dd>Shields, elytra, maces, tridents, crossbows, wind charges, totems, end crystals, respawn anchors, and netherite armor, swords and axes</dd></div>
+  </dl>
+  <p class="g-fine"><code>/mapkit</code> lists every limit in game.</p>
+</div></section>
+
+<section class="sec" id="commands" aria-labelledby="cmd-h"><div class="wrap">
+  <h2 id="cmd-h">Useful <span class="o">commands</span><span class="dot">.</span></h2>
+  <dl class="g-cmds">
+    <div><dt>/guide</dt><dd>Help menu with everything on this page</dd></div>
+    <div><dt>/f who</dt><dd>Your team, or another one by name</dd></div>
+    <div><dt>/f map</dt><dd>Claims near you</dd></div>
+    <div><dt>/f chat</dt><dd>Talk to your team only</dd></div>
+    <div><dt>/f stuck</dt><dd>Get out of enemy land after 60 seconds</dd></div>
+    <div><dt>/f top</dt><dd>The best teams this map</dd></div>
+    <div><dt>/tl</dt><dd>Send your coordinates to your team</dd></div>
+    <div><dt>/raidable</dt><dd>Every team you can raid right now</dd></div>
+    <div><dt>/f rally</dt><dd>Call your team to where you are</dd></div>
+    <div><dt>/f lockclaim</dt><dd>Keep strangers out of your claim during SOTW</dd></div>
+    <div><dt>/schedule</dt><dd>Event times</dd></div>
+    <div><dt>/lives</dt><dd>Your lives, and reviving a teammate</dd></div>
+    <div><dt>/logout</dt><dd>Leave safely after 30 seconds</dd></div>
+    <div><dt>/voice</dt><dd>Talk to players near you, in <a href="/voice">your browser</a></dd></div>
+  </dl>
+</div></section>
+
+<section class="sec g-end" aria-labelledby="end-h"><div class="wrap"><div class="join-box g-join">
+  <h2 id="end-h">See you <span class="o">there</span><span class="dot">.</span></h2>
+  <p class="g-lead">Add the address in Minecraft Java 1.8 or newer, join, and pick HCF in the Hub.</p>
+  <div class="g-act"><button class="sbtn" type="button" data-copy="play.evadenetwork.com" aria-label="Copy server address play.evadenetwork.com"><span>{{i:copy}}play.evadenetwork.com</span></button><a class="ghost-btn" href="https://discord.gg/KPJ3TwpQdm" rel="noopener">{{i:dc}}<span>Join Discord</span></a><a class="g-text" href="/updates">What changed lately</a></div>
+</div></div></section>
+</main>
