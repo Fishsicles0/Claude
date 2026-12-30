@@ -118,5 +118,5 @@ re: ^import .*\.AttackRange; => ""
 @CosmeticsHeldItemFeatureMixin.java re: drawItemSkin\(mc\.player, stack, => drawItemSkin(mc.player, mc.player.getItemHeldByArm(arm),
 
 # ---- cosmetics engine and server menus (3.9.1)
-@CosmeticFinish.java re: return !net\.evadeclient\.render\.ui\.Glass\.irisPack\(\); => return false; // finishes: 1.21.11 only
-@Doll.java re: s\.(right|left)HandItemStack = [^;]+; => 
+@CosmeticFinish.java re: return !net\.evadeclient\.render\.ui\.Glass\.irisPack\(\); => return false;
+@Doll.java re: s\.(right|left)HandItemStack = [^;]+; => ; // the hands draw from their item states here
