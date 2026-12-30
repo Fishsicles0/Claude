@@ -487,10 +487,10 @@ public final class SettingsPanel extends JPanel {
         if (autoEdit.getSelectedIndex() < 0) autoEdit.setSelectedIndex(0); // a saved preset that was deleted
         autoEdit.addActionListener(e -> { Object v = autoEdit.getSelectedItem(); s.autoEditPreset = v == null || "Off".equals(v) ? "" : v.toString(); s.save(); });
         row("Auto-edit automatic clips", small(autoEdit));
-        check("When I stop playing, make a recap video of the session's automatic clips (3 or more)", s.autoRecap, v -> s.autoRecap = v);
-        check("Make that recap vertical, for Shorts and TikTok", s.autoRecapVertical, v -> s.autoRecapVertical = v);
         note("Puts the preset on every kill, ace and win clip as it's saved (slow-mo, zoom, hitmarkers at the moment), "
                 + "ready to post. The original is kept: Reset in the editor takes it off.");
+        check("When I stop playing, make a recap video of the session's automatic clips (3 or more)", s.autoRecap, v -> s.autoRecap = v);
+        check("Make that recap vertical, for Shorts and TikTok", s.autoRecapVertical, v -> s.autoRecapVertical = v);
         check("When Evade Client's Clips mod is off, auto-clip loud moments like fights and explosions",
                 s.liveHighlights, v -> s.liveHighlights = v);
         JComboBox<String> sens = new JComboBox<>(new String[]{"Low (only big moments)", "Medium", "High (more clips)"});
@@ -688,14 +688,14 @@ public final class SettingsPanel extends JPanel {
             listening = false;
             capturedAt = System.currentTimeMillis();
             if (!Hotkeys.valid(name)) {
-                setText(get.get());
+                setText(shown(get.get()));
                 JOptionPane.showMessageDialog(SettingsPanel.this, "That key can't be used as a global hotkey. Try a function key (F1 to F12) or a letter with Ctrl, Alt or Shift.",
                         "Hotkeys", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             for (HotkeyBox other : hotkeyBoxes) {
                 if (other == this || !java.util.Arrays.equals(Hotkeys.parse(other.get.get()), Hotkeys.parse(name))) continue;
-                setText(get.get());
+                setText(shown(get.get()));
                 JOptionPane.showMessageDialog(SettingsPanel.this, name + " is already the hotkey for \"" + other.action + "\".", "Hotkeys", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }

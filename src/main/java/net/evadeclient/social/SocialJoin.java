@@ -177,7 +177,7 @@ public final class SocialJoin {
             return;
         }
         if (onServer(address)) {
-            Notifications.push("Join", "You're already on " + address, false);
+            Notifications.push("Join", "You're already on " + net.evadeclient.module.misc.StreamerMode.friendServer(address), false);
             return;
         }
         Screen back = mc.screen;

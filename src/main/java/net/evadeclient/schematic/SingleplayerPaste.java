@@ -98,11 +98,11 @@ public final class SingleplayerPaste {
         long n = 0;
         for (short b : p.schematic.blocks) if (wanted(b, pal, includeAir)) n++;
         if (n > MAX_BLOCKS) {
-            done.accept(String.format("That's too many blocks to paste at once (%,d; the most is %,d).", n, MAX_BLOCKS));
+            done.accept(String.format(java.util.Locale.ROOT, "That's too many blocks to paste at once (%,d; the most is %,d).", n, MAX_BLOCKS));
             return false;
         }
         if (n == 0) { done.accept("There's nothing to paste."); return false; }
-        if (n > 1_000_000) done.accept(String.format("Pasting %,d blocks...", n));
+        if (n > 1_000_000) done.accept(String.format(java.util.Locale.ROOT, "Pasting %,d blocks...", n));
         submit(mc, new Job(mc.level.dimension(), snap, includeAir, false, n, done));
         return true;
     }
@@ -182,21 +182,23 @@ public final class SingleplayerPaste {
             EvadeClient.LOG.warn("Schematic paste stopped", e);
             running = null;
             progress = -1;
-            if (!job.undo && job.count > 0) lastPaste = job;
-            job.done.accept("Paste stopped after an error: " + e.getClass().getSimpleName()
-                    + (job.undo || job.count == 0 ? "" : ". Use .schem undo to put back what it changed."));
+            // What is still to be put back stays, so .schem undo can finish it (an undo works from the end of the record).
+            if (job.undo) job.count -= job.cursor;
+            if (job.count > 0) lastPaste = job;
+            job.done.accept((job.undo ? "Undo" : "Paste") + " stopped after an error: " + e.getClass().getSimpleName()
+                    + (job.count == 0 ? "" : job.undo ? ". Use .schem undo to put back the rest." : ". Use .schem undo to put back what it changed."));
             return;
         }
         if (!finished) return;
         running = null;
         progress = -1;
         if (job.undo) {
-            job.done.accept(String.format("Undone: %,d blocks put back.", job.count));
+            job.done.accept(String.format(java.util.Locale.ROOT, "Undone: %,d blocks put back.", job.count));
         } else {
             if (job.count > 0) lastPaste = job;
             // Trim the record to what was used, so a big paste doesn't keep spare room.
             if (job.idx.length - job.count > 4096) { job.idx = Arrays.copyOf(job.idx, job.count); job.ids = Arrays.copyOf(job.ids, job.count); }
-            job.done.accept(String.format("Pasted: %,d blocks changed. Use .schem undo to put them back.", job.changed));
+            job.done.accept(String.format(java.util.Locale.ROOT, "Pasted: %,d blocks changed. Use .schem undo to put them back.", job.changed));
         }
     }
 

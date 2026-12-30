@@ -167,7 +167,7 @@ public final class RecordPanel extends JPanel {
                 boolean wasLive = app.engine.isLive();
                 app.engine.restart();
                 if (wasLive && app.settings.showToast && app.toast != null)
-                    SwingUtilities.invokeLater(() -> app.toast.show("Capture restarted with new settings", "The replay buffer was cleared", false));
+                    SwingUtilities.invokeLater(() -> app.toast.show("Capture restarted with new settings", "Your last moments are still saved", false));
             } catch (Exception ex) { app.notify("Capture restart failed", ex.getMessage(), true); }
         }, "capture-restart").start());
         restartLater.setRepeats(false);
@@ -836,12 +836,18 @@ public final class RecordPanel extends JPanel {
     private void selectDevice(JComboBox<String> box, String id) {
         if (id == null || id.isBlank()) { box.setSelectedIndex(0); return; }
         for (Map.Entry<String, String> e : devices.entrySet()) if (e.getValue().equals(id)) { box.setSelectedItem(e.getKey()); return; }
-        box.setSelectedIndex(0);
+        // Unplugged right now: it stays chosen (picking Default here would forget it at the next change of any setting).
+        String gone = (id.length() > 40 ? "Your device" : id) + NOT_CONNECTED;
+        box.addItem(gone);
+        box.setSelectedItem(gone);
     }
 
-    private String deviceId(JComboBox<String> box) {
+    private static final String NOT_CONNECTED = " (not connected)";
+
+    private String deviceId(JComboBox<String> box, String saved) {
         Object sel = box.getSelectedItem();
         if (sel == null || box.getSelectedIndex() <= 0) return "";
+        if (sel.toString().endsWith(NOT_CONNECTED)) return saved;
         return devices.getOrDefault(sel.toString(), "");
     }
 
@@ -871,14 +877,14 @@ public final class RecordPanel extends JPanel {
             s.captureCursor = cursor.isSelected();
             s.recordSystemAudio = sysAudio.isSelected();
             s.gameAudioSeparate = gameOnly.isSelected();
-            if (devicesLoaded) s.systemAudioDevice = deviceId(sysDevice);
+            if (devicesLoaded) s.systemAudioDevice = deviceId(sysDevice, s.systemAudioDevice);
             s.recordMic = mic.isSelected();
-            if (devicesLoaded) s.micDevice = deviceId(micDevice);
+            if (devicesLoaded) s.micDevice = deviceId(micDevice, s.micDevice);
             s.micVolume = micVol.getValue() / 100.0;
             s.micNoiseRemoval = micClean.isSelected();
             s.keepUp = keepUp.isSelected();
             s.recordVoice = voice.isSelected();
-            if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice);
+            if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice, s.voiceDevice);
             s.save();
             updateEnabled();
             refreshPresets();

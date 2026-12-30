@@ -41,6 +41,8 @@ public final class RenderQueue {
     private static long phaseAt;
     private static int done, failed;
     private static volatile String lastShareUrl;
+    /** Finished videos that still get a share link once Evade Clips has them (the queue may be further on by then). */
+    private static final java.util.Set<Path> TO_SHARE = new java.util.HashSet<>();
     /** Whether new queue entries also get a share link (the browser's "Share links" switch). */
     public static boolean shareNew;
 
@@ -95,6 +97,18 @@ public final class RenderQueue {
         load();
         JOBS.removeIf(j -> j.replay().equals(replay));
         save();
+    }
+
+    /** A queued replay was renamed: its place in the queue follows the file. */
+    static synchronized void moved(Path from, Path to) {
+        load();
+        boolean any = false;
+        for (int i = 0; i < JOBS.size(); i++) {
+            if (!JOBS.get(i).replay().equals(from)) continue;
+            JOBS.set(i, new Job(to, JOBS.get(i).share()));
+            any = true;
+        }
+        if (any) save();
     }
 
     public static synchronized void clear() { load(); JOBS.clear(); save(); }
@@ -160,12 +174,22 @@ public final class RenderQueue {
                 if (now - phaseAt < 2000) return; // let chunks settle
                 currentOut = ReplayRender.start();
                 if (currentOut == null) { failed++; p.close(); phase = Phase.CLOSING; return; }
+                if (current.share()) TO_SHARE.add(currentOut);
                 phase = Phase.RENDERING;
                 phaseAt = now;
             }
             case RENDERING -> {
                 if (ReplayRender.rendering()) return;
-                if (currentOut.equals(ReplayRender.lastResult)) done++; else failed++;
+                boolean ok = currentOut.equals(ReplayRender.lastResult);
+                if (ok) done++; else TO_SHARE.remove(currentOut);
+                if (!ok && ReplayRender.CANCELLED.equals(ReplayRender.lastError)) {
+                    // Esc stops the queue, not only this one; it stays first in line for next time
+                    JOBS.removeIf(j -> j.replay().equals(current.replay()));
+                    JOBS.add(0, current);
+                    save();
+                    running = false;
+                    Notifications.push("Render queue", "Stopped. " + JOBS.size() + " still queued", false);
+                } else if (!ok) failed++;
                 ReplayPlayer p = ReplayPlayer.current();
                 if (p != null) p.close();
                 phase = Phase.CLOSING;
@@ -189,7 +213,7 @@ public final class RenderQueue {
     /** ReplayRender handed a finished video to Evade Clips ({@code id} null when Clips isn't running). Any thread. */
     static void imported(Path file, String id) {
         boolean share;
-        synchronized (RenderQueue.class) { share = current != null && current.share() && file.equals(currentOut); }
+        synchronized (RenderQueue.class) { share = TO_SHARE.remove(file); }
         if (!share) return;
         if (id == null) {
             mc.execute(() -> Notifications.push("Render queue", "Open Evade Clips to get share links for renders", false));

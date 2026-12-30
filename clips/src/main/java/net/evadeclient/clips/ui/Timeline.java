@@ -244,7 +244,7 @@ public final class Timeline extends JComponent {
 
     private int trackW() { return Math.max(1, getWidth() - PAD * 2); }
     private double timeAt(int x) { return offset + (x - PAD) / (double) trackW() * (duration / zoom); }
-    private double xAt(double t) { return PAD + (t - offset) / (duration / zoom) * trackW(); }
+    double xAt(double t) { return PAD + (t - offset) / (duration / zoom) * trackW(); }
     private double clampT(double t) { return Math.max(0, Math.min(duration, t)); }
 
     /** Index of the marker under (x, y) (its flag above the strip, within 6 px), or -1. */
@@ -260,14 +260,19 @@ public final class Timeline extends JComponent {
     }
 
     /** {segment index, 0=start/1=end} of an edge near x, or null. */
-    private int[] edgeAt(int x) {
+    int[] edgeAt(int x) {
         if (edit == null) return null;
+        // The nearest edge. Where two parts meet, the side the pointer is on decides (right of the cut: the right
+        // part's start), so both parts can be trimmed there.
+        int[] best = null;
+        double bestAway = EDGE + 0.5;
         for (int i = 0; i < edit.segments.size(); i++) {
             EditSpec.Segment s = edit.segments.get(i);
-            if (Math.abs(xAt(s.start) - x) <= EDGE) return new int[]{i, 0};
-            if (Math.abs(xAt(s.end) - x) <= EDGE) return new int[]{i, 1};
+            double a = xAt(s.start) - x, b = xAt(s.end) - x;
+            if (Math.abs(a) + (a > 0 ? 0.25 : 0) < bestAway) { bestAway = Math.abs(a) + (a > 0 ? 0.25 : 0); best = new int[]{i, 0}; }
+            if (Math.abs(b) + (b <= 0 ? 0.25 : 0) < bestAway) { bestAway = Math.abs(b) + (b <= 0 ? 0.25 : 0); best = new int[]{i, 1}; }
         }
-        return null;
+        return best;
     }
 
     private void menu(MouseEvent e) {

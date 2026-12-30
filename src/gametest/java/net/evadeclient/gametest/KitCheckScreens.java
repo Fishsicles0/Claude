@@ -44,7 +44,7 @@ final class KitCheckScreens {
             for (float s : scales) for (Role r : roles) { lines.add(new Line(r, s, y)); y += Math.round(20 * s) + 3; }
         }
 
-        /** The menu's CAPS headers that broke up at 854 ("PINNEC", "VISLALS", "OPTICI-S"), in the CAPS role and in the
+        /** The menu's section headers that broke up at 854 ("PINNEC", "VISLALS", "OPTICI-S"), in the CAPS role and in the
          *  Compact CAPS role, under fits 1 and 1.5. */
         static final String CAPS_PROBE = "PINNED VISUALS OPTIONS 118";
 
@@ -66,12 +66,13 @@ final class KitCheckScreens {
                 int g = UiFont.drawG(ctx);
                 m.popMatrix();
                 float pen = 0, base = r.baseline(), cap = r.capHeight(true);
-                for (int i = 0; i < CAPS_PROBE.length(); i++) {
-                    String ch = String.valueOf(CAPS_PROBE.charAt(i));
+                String drawn = UiFont.sectionText(CAPS_PROBE); // section labels are drawn in sentence case, untracked
+                for (int i = 0; i < drawn.length(); i++) {
+                    String ch = String.valueOf(drawn.charAt(i));
                     float adv = UiFont.widthAt(tr, ch, r, g);
                     if (!ch.equals(" "))
                         glyphs.add(new Glyph("CAPS " + r + "@" + s + " '" + ch + "'", lx + pen * s, cy + (base - cap) * s, lx + (pen + adv) * s, cy + base * s));
-                    pen += adv + track;
+                    pen += adv;
                 }
                 cy += Math.round(16 * s);
             }

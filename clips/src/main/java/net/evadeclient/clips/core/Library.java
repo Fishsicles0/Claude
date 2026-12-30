@@ -208,6 +208,13 @@ public final class Library {
                 System.err.println("[clips] couldn't scan the clips folder: " + e.getMessage());
             }
         }
+        // Files that turned out not to be videos (an empty piece left by a crash) aren't read again until they change.
+        Path brokenList = meta.resolve("unreadable");
+        Set<String> broken = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        try { if (Files.exists(brokenList)) broken.addAll(Files.readAllLines(brokenList)); } catch (IOException ignored) {}
+        Set<String> wasBroken = Set.copyOf(broken);
+        Set<String> here = new HashSet<>();
+        fresh.removeIf(p -> { String f = fingerprint(p); here.add(f); return wasBroken.contains(f); });
         if (!fresh.isEmpty()) {
             ExecutorService probes = Executors.newFixedThreadPool(Math.min(3, fresh.size()), r -> {
                 Thread t = new Thread(r, "library-scan");
@@ -218,7 +225,11 @@ public final class Library {
                 List<Future<Probed>> found = new ArrayList<>();
                 for (Path p : fresh) found.add(probes.submit(() -> {
                     try { return new Probed(p, Ffmpeg.probe(p)); }
-                    catch (IOException e) { System.err.println("[clips] skipped " + p.getFileName() + ": " + e.getMessage()); return null; }
+                    catch (IOException e) {
+                        System.err.println("[clips] skipped " + p.getFileName() + ": " + e.getMessage());
+                        if (Ffmpeg.available()) broken.add(fingerprint(p));
+                        return null;
+                    }
                 }));
                 List<Probed> batch = new ArrayList<>();
                 for (Future<Probed> f : found) {
@@ -232,6 +243,10 @@ public final class Library {
                 probes.shutdownNow();
             }
         }
+        broken.retainAll(here);
+        if (!broken.equals(wasBroken)) {
+            try { Files.createDirectories(meta); Files.write(brokenList, new java.util.TreeSet<>(broken)); } catch (IOException ignored) {}
+        }
         synchronized (this) {
             for (Clip c : clips) {
                 try { if (!Files.exists(thumb(c))) queueThumbnails(c); } catch (java.nio.file.InvalidPathException ignored) {}
@@ -241,6 +256,12 @@ public final class Library {
         loaded = true;
         changed();
         upgradeFormat();
+    }
+
+    /** A file's name, size and age: the same until it's changed. */
+    private String fingerprint(Path p) {
+        try { return Files.size(p) + " " + Files.getLastModifiedTime(p).toMillis() + " " + rel(p); }
+        catch (IOException | RuntimeException e) { return "? " + p.getFileName(); }
     }
 
     /** Adds probed files that are still unknown (another scan may have added them meanwhile). */
@@ -409,17 +430,21 @@ public final class Library {
         List<Clip> added = new ArrayList<>();
         for (Path f : files) {
             if (!VIDEO_EXT.contains(ext(f))) continue;
+            Path copied = null;
             try {
                 Path dest = f.startsWith(root()) ? f : unique(folder(Clip.Kind.IMPORT), f.getFileName().toString());
                 if (!dest.equals(f)) {
                     Files.createDirectories(dest.getParent());
+                    if (!move) copied = dest;
                     if (move) Files.move(f, dest); else Files.copy(f, dest);
                 }
                 Clip existing = null;
-                for (Clip c : clips) if (c.file.equals(rel(dest))) existing = c;
+                synchronized (this) { for (Clip c : clips) if (c.file.equals(rel(dest))) existing = c; }
                 added.add(existing != null ? existing : addExisting(dest, Clip.Kind.IMPORT, null, null));
             } catch (IOException e) {
                 System.err.println("[clips] import failed for " + f + ": " + e.getMessage());
+                // not a video after all, or the disk filled up: don't leave the half-made copy behind
+                if (copied != null) try { Files.deleteIfExists(copied); } catch (IOException ignored) {}
             }
         }
         save();
@@ -451,10 +476,6 @@ public final class Library {
     }
 
     /**
-     * Swaps a clip's file for a smaller re-encode (see Exporter.shrink), keeping its title, tags, markers and
-     * edits. Returns bytes saved.
-     */
-    /**
      * Clips the space saver may shrink: replays and recordings older than {@code days}, oldest first, that aren't
      * favourites, shared, already shrunk, or known not to get smaller.
      */
@@ -472,6 +493,10 @@ public final class Library {
         return out;
     }
 
+    /**
+     * Swaps a clip's file for a smaller re-encode (see Exporter.shrink), keeping its title, tags, markers and
+     * edits. Returns bytes saved.
+     */
     public long replaceFile(Clip c, Path smaller) throws IOException {
         Path old = c.path(root());
         long before = c.size;

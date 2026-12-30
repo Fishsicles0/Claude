@@ -79,6 +79,9 @@ public final class ReplayRender {
     private boolean started;
     private int settled;
     private long clockMs, frames;
+    /** Where the clock and the replay stood when rendering began: every frame's time is counted from here. */
+    private long clockStart;
+    private double timeStart;
     private double replayTime;
     private Process ffmpeg;
     private OutputStream pipe;
@@ -90,7 +93,7 @@ public final class ReplayRender {
     private final BlockingQueue<Item> queue = new ArrayBlockingQueue<>(14);
     private Thread writer;
     private volatile Throwable writeError;
-    private int pendingReadbacks;
+    private volatile int pendingReadbacks;
     private boolean finishing;
     private String error;
     private final long startedAt = System.currentTimeMillis();
@@ -186,19 +189,19 @@ public final class ReplayRender {
                     || !mc.levelRenderer.hasRenderedAllSections()) { settled = 0; return real; }
             if (++settled < 20) return real;
             try { begin(); } catch (Exception e) { fail("Couldn't start rendering: " + e.getMessage()); return real; }
-            clockMs = real;
-            replayTime = player.tick();
+            clockMs = clockStart = real;
+            replayTime = timeStart = player.tick();
             return clockMs;
         }
         // the 360° views (and a frame whose picture couldn't be read yet) are all drawn at the same moment
         if (!advanceNext) return clockMs;
         advanceNext = false;
         // each video frame moves the replay on by 1/fps of a second, scaled by the speed keyframes
-        double before = replayTime;
         replayTime = player.project.advance(replayTime, 1.0 / fps);
-        double ticks = replayTime - before;
         ReplayAudio.setTimeScale(player.project.render.slowSound ? player.project.speedAt(replayTime) : 1);
-        clockMs += Math.max(1, Math.round(ticks * 50));
+        // counted from the start, not frame by frame: the clock is whole milliseconds, and rounding 16.67 up to 17
+        // every frame ran a 60 fps video 2% fast (a slow-motion one up to 20%), away from its sound and keyframes
+        clockMs = clockStart + Math.round((replayTime - timeStart) * 50);
         return clockMs;
     }
 
@@ -271,7 +274,7 @@ public final class ReplayRender {
         if (r == null || r.finishing) return;
         if (ReplayPlayer.current() != r.player) { r.fail("Render stopped: the replay was closed"); return; }
         if (!r.started) return;
-        if (Keys.keyDown(InputConstants.KEY_ESCAPE)) { r.fail("Render cancelled"); return; }
+        if (Keys.keyDown(InputConstants.KEY_ESCAPE)) { r.fail(CANCELLED); return; }
         if (r.writeError != null) { r.fail("Encoding failed: " + r.writeError.getMessage()); return; }
         if (r.warmup > 0) {
             // keep turning until every side has been built (up to ~10 s of frames on a slow machine)
@@ -347,11 +350,16 @@ public final class ReplayRender {
                 else if (png) writePng(f, !sphere, out.resolve(String.format(Locale.ROOT, "frame_%06d.png", ++images)));
                 else encodeJcodec(f, !sphere);
             }
-            if (pipe != null) { pipe.close(); ffmpeg.waitFor(); }
+            if (pipe != null) {
+                pipe.close();
+                if (ffmpeg.waitFor() != 0) throw new IOException("ffmpeg stopped early (is the disk full?)");
+            }
             if (depthPipe != null) { depthPipe.close(); depthFfmpeg.waitFor(); }
             if (jcodec != null) jcodec.finish();
         } catch (Throwable t) {
             writeError = t;
+            // keep emptying the queue until the end: the game may be waiting for room in it right now
+            try { while (queue.take() != Item.END) { } } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }
     }
 
@@ -579,7 +587,7 @@ public final class ReplayRender {
         current = null;
         if (audioOn) ReplayAudio.disable();
         if (started && (renderW != origW || renderH != origH)) resize(origW, origH);
-        mc.getWindow().setTitle("Minecraft* " + net.minecraft.SharedConstants.getCurrentVersion().name());
+        mc.updateTitle();
         player.setPlaying(false);
         lastResult = err == null ? out : null;
         lastError = err;
@@ -607,6 +615,8 @@ public final class ReplayRender {
         if (!png) sendToClips(out);
     }
 
+    /** What {@link #lastError} says when the player stopped the render with Esc. */
+    static final String CANCELLED = "Render cancelled";
     public static volatile Path lastResult;
     public static volatile String lastError;
     /** The last render's depth map (a video or a folder of PNGs), or null. */

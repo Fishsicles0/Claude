@@ -389,7 +389,8 @@ public final class Placeholders {
         };
         if (!known) return null;
         if (p == null || w == null) return "-";
-        boolean hidden = p.isReducedDebugInfo();
+        // Streamer Mode: a custom text widget must not give away what the Coordinates widget hides.
+        boolean hidden = p.isReducedDebugInfo() || net.evadeclient.module.misc.StreamerMode.hidesCoordinates();
         switch (name) {
             case "x": return hidden ? "?" : Integer.toString(Mth.floor(p.getX()));
             case "y": return hidden ? "?" : Integer.toString(Mth.floor(p.getY()));

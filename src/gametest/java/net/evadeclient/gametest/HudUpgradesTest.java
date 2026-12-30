@@ -361,16 +361,18 @@ public final class HudUpgradesTest {
         ctx.runOnClient(c -> ((HudEditorScreen) c.screen).align("Left"));
         int[] fa = pos(ctx, FpsHud.class), ca = pos(ctx, CpsHud.class);
         check(fa[0] == ca[0] && fa[0] == Math.min(f0[0], c0[0]), "HUD editor: Align Left lines the picked widgets up");
-        ctx.runOnClient(c -> {
+        String spaced = ctx.computeOnClient(c -> {
             var s = (HudEditorScreen) c.screen;
             s.selection().add(EvadeClient.modules.get(PingHud.class));
+            String before = s.selection().stream().map(e -> e.getName() + " " + e.resolveY(s.height) + "+" + e.scaledHeight()).toList().toString();
             s.distribute(false);
+            return before;
         });
         int[] a = pos(ctx, FpsHud.class), b = pos(ctx, CpsHud.class), p = pos(ctx, PingHud.class);
         int[] heights = ctx.computeOnClient(c -> new int[]{EvadeClient.modules.get(FpsHud.class).scaledHeight(),
                 EvadeClient.modules.get(CpsHud.class).scaledHeight()});
         int gap1 = b[1] - (a[1] + heights[0]), gap2 = p[1] - (b[1] + heights[1]);
-        check(Math.abs(gap1 - gap2) <= 1, "HUD editor: Space Down spaces three widgets evenly (" + gap1 + ", " + gap2 + ")");
+        check(Math.abs(gap1 - gap2) <= 1, "HUD editor: Space Down spaces three widgets evenly (" + gap1 + ", " + gap2 + "; " + a[1] + ", " + b[1] + ", " + p[1] + "; " + spaced + ")");
 
         // Lock: L, then a nudge leaves it; unlock again.
         ctx.runOnClient(c -> { var s = (HudEditorScreen) c.screen; s.selection().clear(); s.selection().add(EvadeClient.modules.get(FpsHud.class)); });

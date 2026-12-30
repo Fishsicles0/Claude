@@ -45,8 +45,8 @@ public final class PasteCodec {
                 int n = inf.inflate(buf);
                 if (n == 0 && (inf.needsInput() || inf.needsDictionary())) throw new IllegalArgumentException("truncated stream");
                 raw.write(buf, 0, n);
-                // RLE pairs are at least 2 bytes each and runs can't exceed the box: a stream far bigger is bad.
-                if (raw.size() > (long) count * 2 + 16) throw new IllegalArgumentException("stream too long");
+                // At worst every block is its own run: 1 byte for the length, up to 3 for the palette number.
+                if (raw.size() > (long) count * 4 + 16) throw new IllegalArgumentException("stream too long");
             }
         } catch (DataFormatException e) {
             throw new IllegalArgumentException("bad stream", e);

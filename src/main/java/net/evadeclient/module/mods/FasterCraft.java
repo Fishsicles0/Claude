@@ -94,8 +94,9 @@ public class FasterCraft extends Module {
 
     /** Each screen tick: follows the container when the recipe book opens or closes, and shows the progress. */
     public static void place(int leftPos, int topPos) {
-        FasterCraft m = active();
+        FasterCraft m = EvadeClient.modules == null ? null : EvadeClient.modules.get(FasterCraft.class);
         if (m == null || m.button == null) return;
+        m.button.visible = m.isEnabled(); // switched off by a key or the server while the screen is open
         m.button.setPosition(leftPos, topPos - 16);
         m.button.setMessage(Component.literal(m.running ? "Stop" : "Craft All"));
     }

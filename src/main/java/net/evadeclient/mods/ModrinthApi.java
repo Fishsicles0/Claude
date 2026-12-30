@@ -40,7 +40,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * All calls block: run them on {@link ModBrowser#EXECUTOR}, never on the render thread.
  */
 public final class ModrinthApi {
-    public static final String GAME_VERSION = "1.21.11";
+    public static final String GAME_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
+            .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("1.21.11");
     public static final String LOADER = "fabric";
     static final String API = "https://api.modrinth.com/v2";
     /** Hosts a request or download may reach. */

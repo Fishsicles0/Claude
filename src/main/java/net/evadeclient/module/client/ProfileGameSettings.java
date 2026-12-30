@@ -94,9 +94,8 @@ public class ProfileGameSettings extends Module {
         wait = 0;
         String k = key();
         if (k.equals(applied)) return;
-        rememberOwn();
+        boolean changed = keepOwn();
         applied = k;
-        boolean changed = false;
         if (setSensitivity.get()) {
             double v = Math.max(0, Math.min(1, sensitivity.get() / 200.0));
             if (Math.abs(mc.options.sensitivity().get() - v) > 1e-4) { mc.options.sensitivity().set(v); changed = true; }
@@ -129,35 +128,79 @@ public class ProfileGameSettings extends Module {
         return true;
     }
 
-    /** The first time a profile changes anything, keep the values it replaces. */
-    private void rememberOwn() {
+    /**
+     * Your own values, kept only for what a profile actually sets, from before it did. One a profile no longer sets
+     * goes back to yours (a profile that only sets sensitivity doesn't leave you with the last one's FOV, and one you
+     * changed yourself is never touched). Returns whether the game's settings changed.
+     */
+    private boolean keepOwn() {
         try {
-            if (Files.exists(ownFile())) return;
-            JsonObject o = new JsonObject();
-            o.addProperty("sensitivity", mc.options.sensitivity().get());
-            o.addProperty("fov", mc.options.fov().get());
-            JsonArray p = new JsonArray();
-            for (String id : selectedPacks()) p.add(id);
-            o.add("packs", p);
-            Files.createDirectories(ownFile().getParent());
-            Files.writeString(ownFile(), o.toString());
+            JsonObject own = readOwn();
+            boolean old = own.size() > 0 && !own.has("each"); // written by an older Evade: holds all three, set or not
+            JsonObject before = own.deepCopy();
+            boolean changed = false;
+            if (!setSensitivity.get()) {
+                if (own.has("sensitivity") && !old) changed |= ownSensitivity(own);
+                own.remove("sensitivity");
+            } else if (!own.has("sensitivity")) own.addProperty("sensitivity", mc.options.sensitivity().get());
+            if (!setFov.get()) {
+                if (own.has("fov") && !old) changed |= ownFov(own);
+                own.remove("fov");
+            } else if (!own.has("fov")) own.addProperty("fov", mc.options.fov().get());
+            if (!setPacks.get()) {
+                if (own.has("packs") && !old) changed |= ownPacks(own);
+                own.remove("packs");
+            } else if (!own.has("packs")) {
+                JsonArray p = new JsonArray();
+                for (String id : selectedPacks()) p.add(id);
+                own.add("packs", p);
+            }
+            own.addProperty("each", true);
+            if (!own.equals(before)) {
+                Files.createDirectories(ownFile().getParent());
+                Files.writeString(ownFile(), own.toString());
+            }
+            return changed;
         } catch (Exception e) {
             EvadeClient.LOG.warn("Profile Game Settings: couldn't keep your own values: {}", e.toString());
+            return false;
         }
     }
 
-    /** Off (or a profile without it): your own values come back. */
+    private static JsonObject readOwn() throws java.io.IOException {
+        if (!Files.exists(ownFile())) return new JsonObject();
+        try {
+            return JsonParser.parseString(Files.readString(ownFile())).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return new JsonObject(); // damaged: start over from what's set now
+        }
+    }
+
+    private boolean ownSensitivity(JsonObject own) {
+        mc.options.sensitivity().set(own.get("sensitivity").getAsDouble());
+        return true;
+    }
+
+    private boolean ownFov(JsonObject own) {
+        mc.options.fov().set(own.get("fov").getAsInt());
+        return true;
+    }
+
+    private boolean ownPacks(JsonObject own) {
+        List<String> p = new ArrayList<>();
+        for (var e : own.getAsJsonArray("packs")) p.add(e.getAsString());
+        return applyPacks(p);
+    }
+
     @Override
     protected void onDisable() {
         applied = "";
         try {
             if (mc.options == null || !Files.exists(ownFile())) return;
-            JsonObject o = JsonParser.parseString(Files.readString(ownFile())).getAsJsonObject();
-            mc.options.sensitivity().set(o.get("sensitivity").getAsDouble());
-            mc.options.fov().set(o.get("fov").getAsInt());
-            List<String> p = new ArrayList<>();
-            for (var e : o.getAsJsonArray("packs")) p.add(e.getAsString());
-            applyPacks(p);
+            JsonObject own = readOwn();
+            if (own.has("sensitivity")) ownSensitivity(own);
+            if (own.has("fov")) ownFov(own);
+            if (own.has("packs")) ownPacks(own);
             mc.options.save();
             Files.deleteIfExists(ownFile());
         } catch (Exception e) {

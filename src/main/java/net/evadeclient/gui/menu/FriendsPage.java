@@ -173,7 +173,7 @@ public final class FriendsPage {
             Button.draw(k, "fadd", cx + fw + 8, top + 40, 0, Button.Size.MD, typed.isBlank() ? Button.Variant.SECONDARY : Button.Variant.PRIMARY,
                     label, chat ? null : "plus", true, this::submit);
         }
-        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
     private void row(Kit k, Row r, int x, int y, int w) {

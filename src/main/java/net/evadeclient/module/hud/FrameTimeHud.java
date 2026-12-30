@@ -109,6 +109,9 @@ public class FrameTimeHud extends HudElementModule {
     private final float[] frozenFrames = new float[(int) bars.getMax()];
     private int frozenCount;
 
+    @Override
+    protected int extraPad() { return 1; }
+
     public FrameTimeHud() {
         super("Frame Time Graph", "Live frame times with average FPS, 1% low and worst frame.", -1, 130);
     }
@@ -180,7 +183,7 @@ public class FrameTimeHud extends HudElementModule {
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int gx = left + (width - gw) / 2;
         int gy = top + (head && !below ? 14 : 4);
-        if (head) ctx.drawString(tr, headerText, left + 4, below ? gy + h + 3 : top + 3, headerColor.get(), true);
+        if (head) net.evadeclient.hud.HudDraw.text(ctx, tr, headerText, left + 4, below ? gy + h + 3 : top + 3, headerColor.get(), true);
         // One draw call per frame (measured ~4x cheaper than drawing a bar per frame).
         if (texture != null) ctx.blit(RenderPipelines.GUI_TEXTURED, TEX_ID, gx, gy, 0, 0, texW, texH, texW, texH);
     }

@@ -27,6 +27,8 @@ Roles (key, weight, pixel size at oversample 1, the vanilla matrix scale the rol
   display displaybold 28 3.1 | headline displaybold 18 2.0
   title semibold 13 1.45 | strong semibold 9 1.0 | body medium 9 1.0  | label medium 8 0.87
   small medium 7 0.78    | tiny medium 6 0.68    | caps semibold 7 0.78 | caps_sm semibold 6 0.65
+  mono_<role>: JetBrains Mono at the same size and baseline, for live numbers
+The display font carries -0.03 em of tracking in its advances (TRACKING).
 No role is rasterised below MIN_DEVICE_PX device pixels (tiny and caps_sm become 7 px at GUI scale 1), and every
 JSON starts with a "space" provider giving the space (and no-break space) an explicit advance of Inter's 0.267 em,
 never under 3 device pixels, so words never run together at small sizes.
@@ -67,7 +69,14 @@ WEIGHTS = {
     "semibold": ("Inter-SemiBold.otf", "inter-semibold.ttf"),
     # Inter Display: the optical size for large text (display and headline roles).
     "display_bold": ("InterDisplay-Bold.otf", "inter-display-bold.ttf"),
+    # JetBrains Mono: live numbers (FPS, CPS, ping, coordinates, versions). Read from MONO_SRC.
+    "mono_medium": ("JetBrainsMono-Medium.ttf", "jetbrains-mono-medium.ttf"),
+    "mono_bold": ("JetBrainsMono-Bold.ttf", "jetbrains-mono-bold.ttf"),
 }
+MONO_SRC = pathlib.Path("/usr/share/fonts/truetype/jetbrains-mono")
+# Letter-spacing baked into a font's advances, in em (Minecraft draws text without tracking). Applied only when the
+# font is built from its source, so a re-run over the finished file never tightens it twice.
+TRACKING = {"display_bold": -0.03}
 
 # Kept code points (inclusive ranges). Latin-1 + Latin Extended-A, Greek, Cyrillic, punctuation (dashes, quotes,
 # bullet, ellipsis, per mille, guillemets), arrows and the trademark sign, plus the euro and minus signs.
@@ -89,6 +98,16 @@ ROLES = [
     ("tiny", "medium", 6, "0.68"),
     ("caps", "semibold", 7, "0.78"),
     ("caps_sm", "semibold", 6, "0.65"),
+    # The same roles for live numbers: same size and baseline, every character one width (Inter's caps and JetBrains
+    # Mono's are both 0.73 em tall, so the two sit together on one line).
+    ("mono_display", "mono_bold", 28, "3.1"),
+    ("mono_headline", "mono_bold", 18, "2.0"),
+    ("mono_title", "mono_bold", 13, "1.45"),
+    ("mono_strong", "mono_bold", 9, "1.0"),
+    ("mono_body", "mono_medium", 9, "1.0"),
+    ("mono_label", "mono_medium", 8, "0.87"),
+    ("mono_small", "mono_medium", 7, "0.78"),
+    ("mono_tiny", "mono_medium", 6, "0.68"),
 ]
 SCALES = range(1, 9)            # GUI scales 1..8 (8K at GUI scale 8); UiFont clamps to this range
 # Quarter steps between whole scales (in quarters: 5 = 1.25 ... 15 = 3.75). Design-unit screens draw at these
@@ -99,6 +118,7 @@ SCALES = range(1, 9)            # GUI scales 1..8 (8K at GUI scale 8); UiFont cl
 QUARTERS = [q for q in range(5, 16) if q % 4]
 MIN_DEVICE_PX = 7               # no role is rasterised below 7 device px (6 px Inter at GUI scale 1 is unreadable)
 SPACE_EM = Fraction(546, 2048)  # Inter's space advance
+MONO_ADVANCE_EM = Fraction(3, 5)  # every JetBrains Mono character, the space included
 MIN_SPACE_DEVICE_PX = 3         # ... but never under 3 device px: at 6-7 px FreeType rounds it to 1-2 and words run
                                 # together ("QuitGame"). Written as an explicit "space" provider ahead of the TTF.
 GLYPH_TOP = 7                   # UploadableGlyph.getYMin() = 7 - ascent: the baseline sits at y + 7 + shift
@@ -168,6 +188,8 @@ def subset_font(font):
     opts.notdef_outline = False     # glyph 0 is never drawn (TrueTypeFont only maps cmap entries)
     opts.hinting = False            # there is no bytecode to keep; the autohinter does the work
     opts.recalc_timestamp = False
+    if "maxp" in font and getattr(font["maxp"], "maxSizeOfInstructions", 0):
+        font["maxp"].maxSizeOfInstructions = 0  # JetBrains Mono ships hinted; with no bytecode FreeType autohints it
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=opts.unicodes)
     sub.subset(font)
@@ -175,7 +197,7 @@ def subset_font(font):
 
 def load_source(weight, src_dir):
     otf_name, ttf_name = WEIGHTS[weight]
-    otf = src_dir / otf_name
+    otf = (MONO_SRC if weight.startswith("mono_") else src_dir) / otf_name
     ttf = FONT_DIR / ttf_name
     if otf.is_file():
         font = TTFont(str(otf), recalcTimestamp=False)
@@ -188,6 +210,12 @@ def load_source(weight, src_dir):
         sys.exit(f"build-ui-fonts: no source for {weight}: neither {otf} nor {ttf} exists")
     if font.sfntVersion == "OTTO":
         otf_to_ttf(font)
+    if otf.is_file() and weight in TRACKING:
+        delta = round(TRACKING[weight] * font["head"].unitsPerEm)
+        hmtx = font["hmtx"]
+        for name, (adv, lsb) in list(hmtx.metrics.items()):
+            if adv > 0:
+                hmtx[name] = (max(1, adv + delta), lsb)
     return font, origin
 
 
@@ -225,11 +253,17 @@ def build_fonts(src_dir):
 
     # Both weights must come from the same Inter build and fall back to minecraft:default for the same
     # characters, otherwise TITLE and BODY text would mix glyph sources differently.
-    versions = {w: f["name"].getDebugName(5) for w, f in built.items()}
+    inter = {w: f for w, f in built.items() if not w.startswith("mono_")}
+    mono = {w: f for w, f in built.items() if w.startswith("mono_")}
+    for w, f in mono.items():
+        cmap, hmtx = f.getBestCmap(), f["hmtx"]
+        advances = {hmtx[cmap[cp]][0] for cp in range(0x20, 0x7F)}
+        assert len(advances) == 1, f"{w}: not monospaced: {advances}"
+    versions = {w: f["name"].getDebugName(5) for w, f in inter.items()}
     assert len(set(versions.values())) == 1, f"weights come from different Inter builds: {versions}"
-    metrics = {w: (f["head"].unitsPerEm, f["hhea"].ascent, f["hhea"].descent) for w, f in built.items()}
+    metrics = {w: (f["head"].unitsPerEm, f["hhea"].ascent, f["hhea"].descent) for w, f in inter.items()}
     assert len(set(metrics.values())) == 1, f"weights have different vertical metrics: {metrics}"
-    covers = {w: set(f.getBestCmap()) for w, f in built.items()}
+    covers = {w: set(f.getBestCmap()) for w, f in inter.items()}
     assert len({frozenset(c) for c in covers.values()}) == 1, "weights cover different code points"
     print(f"both weights: {versions['medium']}, upm {metrics['medium'][0]}")
     for f in built.values():
@@ -263,6 +297,13 @@ def shift_for(scale, g):
     return Fraction(k, g)
 
 
+def space_px(weight, px):
+    """The space's width in device pixels at a {px}-pixel em: a full cell in the monospaced fonts."""
+    if weight.startswith("mono_"):
+        return java_round(MONO_ADVANCE_EM * px)
+    return max(math.ceil(SPACE_EM * px), MIN_SPACE_DEVICE_PX)
+
+
 def build_jsons():
     written = set()
     rows = []
@@ -281,7 +322,7 @@ def build_jsons():
             size_txt, g_txt, q_txt = fmt(size_g), fmt(g), fmt(q)
             px = java_round(f32(f32(float(size_txt)) * f32(float(g_txt))))
             assert px == size_g * g, f"{key}@{g}: FT_Set_Pixel_Sizes gets {px}, expected {size_g * g}"
-            space = Fraction(max(math.ceil(SPACE_EM * size_g * g), MIN_SPACE_DEVICE_PX), g)
+            space = Fraction(space_px(weight, px), g)
             dy = java_round(f32(f32(-f32(float(q_txt)) * f32(float(g_txt))) * 64.0))
             assert dy == -int(q * g) * 64, f"{key}@{g}: 26.6 shift {dy} is not {-int(q * g)} whole pixels"
 
@@ -313,7 +354,7 @@ def build_jsons():
             size_txt, g_txt, q_txt = fmt(size_g), fmt(g), fmt(q)
             got = java_round(f32(f32(float(size_txt)) * f32(float(g_txt))))
             assert got == px, f"{key}@{g}: FT_Set_Pixel_Sizes gets {got}, expected {px}"
-            space = Fraction(max(math.ceil(SPACE_EM * px), MIN_SPACE_DEVICE_PX)) / g
+            space = Fraction(space_px(weight, px)) / g
             dy = java_round(f32(f32(-f32(float(q_txt)) * f32(float(g_txt))) * 64.0))
             assert dy == -int(q * g) * 64, f"{key}@{g}: 26.6 shift {dy} is not {-int(q * g)} whole pixels"
             name = f"ui_{key}_q{quarters}.json"

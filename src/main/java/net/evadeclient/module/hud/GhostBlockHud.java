@@ -36,6 +36,10 @@ public class GhostBlockHud extends TextHudModule {
     public static final int RANGE = 24;
     private ItemStack icon = ItemStack.EMPTY;
 
+    /** Names and free text, not a reading: one plain style. */
+    @Override
+    protected boolean readout() { return false; }
+
     public GhostBlockHud() {
         super("Schematic Block Info", "Shows which block the schematic wants where you look: name, facing and how many you carry.", CENTER, -100);
         setEnabled(true);

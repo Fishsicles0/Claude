@@ -174,7 +174,7 @@ final class BestTest {
         ctx.waitTicks(3);
     }
 
-    /** The mod list's All / On / Off / Pinned filter shows exactly those mods. */
+    /** The mod list's filter shows exactly those mods. */
     private static void listFilters(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
             var menu = new net.evadeclient.gui.EvadeMenu();
@@ -188,7 +188,7 @@ final class BestTest {
                 var on = menu.visibleModules();
                 menu.filter("Off");
                 var off = menu.visibleModules();
-                menu.filter("Pinned");
+                menu.filter("Favourites");
                 var pinned = menu.visibleModules();
                 menu.filter("All");
                 boolean ok = !on.isEmpty() && !off.isEmpty() && on.size() + off.size() == all
@@ -200,7 +200,7 @@ final class BestTest {
                 net.evadeclient.config.MenuState.setPinned(zoom, wasPinned);
             }
         });
-        check(r.startsWith("true"), "Mod list filter: All = On + Off, Pinned shows starred mods only (" + r + ")");
+        check(r.startsWith("true"), "Mod list filter: All = On + Off, Favourites shows starred mods only (" + r + ")");
     }
 
     /** Every status and accent colour drawn as menu text reaches 4.5:1 on n300 in each dark theme (7:1 with High Contrast). */
@@ -211,7 +211,7 @@ final class BestTest {
             boolean hc = cs.highContrast.get();
             StringBuilder bad = new StringBuilder();
             try {
-                for (String t : new String[]{"Modern", "Midnight", "OLED"}) for (boolean h : new boolean[]{false, true}) {
+                for (String t : new String[]{"Modern", "Midnight", "OLED", "Clean Light"}) for (boolean h : new boolean[]{false, true}) {
                     cs.theme.set(t);
                     cs.highContrast.set(h);
                     Tokens.refresh();

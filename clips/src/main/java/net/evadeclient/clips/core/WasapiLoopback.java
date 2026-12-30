@@ -32,7 +32,7 @@ public final class WasapiLoopback implements LoopbackAudio.Source {
     private static final short WAVE_FORMAT_IEEE_FLOAT = 3, WAVE_FORMAT_EXTENSIBLE = (short) 0xFFFE;
 
     // vtable slots (IUnknown: 0 QueryInterface, 1 AddRef, 2 Release)
-    private static final int ENUM_GetDefaultAudioEndpoint = 4, DEVICE_Activate = 3;
+    private static final int ENUM_GetDefaultAudioEndpoint = 4, DEVICE_Activate = 3, DEVICE_GetId = 5;
     private static final int CLIENT_Initialize = 3, CLIENT_GetMixFormat = 8, CLIENT_Start = 10, CLIENT_Stop = 11, CLIENT_GetService = 14;
     private static final int CAPTURE_GetBuffer = 3, CAPTURE_ReleaseBuffer = 4, CAPTURE_GetNextPacketSize = 5;
 
@@ -49,6 +49,10 @@ public final class WasapiLoopback implements LoopbackAudio.Source {
     private int rate, channels, bytesPerSample, blockAlign;
     private boolean isFloat;
     private byte[] scratch = new byte[0];
+    /** The default device this records, and when to check next that it still is the default. */
+    private String deviceId = "";
+    private long checkDeviceAt;
+    private static final long DEVICE_CHECK_NANOS = 2_000_000_000L;
 
     private WasapiLoopback() {}
 
@@ -72,6 +76,8 @@ public final class WasapiLoopback implements LoopbackAudio.Source {
         enumerator = out.getValue();
         check(call(enumerator, ENUM_GetDefaultAudioEndpoint, eRender, eConsole, out), "no speakers or headphones");
         device = out.getValue();
+        deviceId = id(device);
+        checkDeviceAt = System.nanoTime() + DEVICE_CHECK_NANOS;
         check(call(device, DEVICE_Activate, guid(IID_IAudioClient), CLSCTX_ALL, Pointer.NULL, out), "IAudioClient");
         client = out.getValue();
         check(call(client, CLIENT_GetMixFormat, out), "GetMixFormat");
@@ -209,10 +215,36 @@ public final class WasapiLoopback implements LoopbackAudio.Source {
         }
     }
 
+    /** A device's id, or "" if Windows won't say. */
+    private static String id(Pointer device) {
+        PointerByReference out = new PointerByReference();
+        if (call(device, DEVICE_GetId, out) < 0 || out.getValue() == null) return "";
+        try { return out.getValue().getWideString(0); } finally { ole32Void("CoTaskMemFree", out.getValue()); }
+    }
+
+    /**
+     * Whether another device is the default now (headphones plugged in, picked in Windows' sound menu). The old one
+     * still exists then and simply goes quiet, so without asking, the clips would go quiet with it.
+     */
+    private boolean defaultChanged() {
+        if (device == null || deviceId.isEmpty() || System.nanoTime() < checkDeviceAt) return false;
+        checkDeviceAt = System.nanoTime() + DEVICE_CHECK_NANOS;
+        PointerByReference out = new PointerByReference();
+        if (call(enumerator, ENUM_GetDefaultAudioEndpoint, eRender, eConsole, out) < 0) return false;
+        Pointer now = out.getValue();
+        try {
+            String id = id(now);
+            return !id.isEmpty() && !id.equals(deviceId);
+        } finally {
+            call(now, 2);
+        }
+    }
+
     @Override public int rate() { return rate; }
 
     @Override
     public int read(float[] stereo) {
+        if (defaultChanged()) return -1;
         int frames = 0, max = stereo.length / 2;
         IntByReference next = new IntByReference();
         PointerByReference data = new PointerByReference();

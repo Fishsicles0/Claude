@@ -272,8 +272,9 @@ public final class Notifications {
         boolean smooth = !Theme.square;
         float k = crispScale(net.evadeclient.hud.Hud.scale(), Theme.gs());
         int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
-        int maxW = Math.max(120, Math.min(MAX_W, sw - 16));
         boolean menu = mc.screen != null;
+        // In game a toast stays on its own side of the crosshair, however small the window is.
+        int maxW = Math.max(120, Math.min(MAX_W, menu ? sw - 16 : sw / 2 - net.evadeclient.hud.HudFlow.MARGIN - 20));
         // Below a screen's header close button when one is open (Evade screens put it in the top-right corner).
         // The safe lane: in game, the middle of the right edge; on a screen that tells us where its header ends
         // (screenTopInset), below that header; on any other screen, the bottom-right corner (16 px insets), stacking
@@ -319,10 +320,10 @@ public final class Notifications {
                 // Entrance and exit: the card stays solid and slides. In game it glides in from beyond the screen's
                 // right edge and back out; in a menu (inside the window) it moves a short way. Only the first and last
                 // few frames fade, so it never shows as a washed-out, see-through card with ghostly text.
-                int dIn = Motion.duration(260), dOut = Motion.duration(200);
+                int dIn = Motion.duration(Motion.DUR_SLOW), dOut = Motion.duration(Motion.DUR_QUICK);
                 float pin = dIn == 0 ? 1 : Motion.clamp01(age / (float) dIn);
                 float pout = dOut == 0 ? (age < t.life ? 0 : 1) : Motion.clamp01(1 - (t.life - age) / (float) dOut);
-                float in = 1 - (1 - pin) * (1 - pin) * (1 - pin);   // ease-out cubic: fast, then settles
+                float in = Motion.standard(pin);
                 float out = pout * pout * pout;                        // ease-in cubic: leaves quickly
                 float travel = menu ? 16 : w + (sw - laneRight) + 4;
                 float slide = Motion.decorative() ? (1 - in) * travel + out * travel : 0;

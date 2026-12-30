@@ -272,8 +272,9 @@ public final class ReplayOverrides {
         double len = Math.sqrt(dx * dx + dz * dz);
         if (len > 1) { dx /= len; dz /= len; }
         // the game's spectator speed: ~11 blocks/s at the default fly speed (scroll changes it), double when sprinting
-        // sprinting as the game sees it: the key, or Toggle Sprint (which holds sprint without pressing the key)
-        boolean sprint = keys && (o.keySprint.isDown() || mc.player.input.keyPresses.sprint());
+        // sprinting as the game sees it, so it flies as fast as it does at normal speed. Not the sprint input: Toggle
+        // Sprint holds that down whether or not the game lets the camera sprint, which doubled the speed
+        boolean sprint = keys && (o.keySprint.isDown() || mc.player.isSprinting());
         double speed = mc.player.getAbilities().getFlyingSpeed() / 0.05 * 10.9 * (sprint ? 2 : 1);
         Vec3 target = new Vec3(dx * speed, u * speed * 0.7, dz * speed);
         flyVel = flyVel.lerp(target, 1 - Math.exp(-dt * 10));
@@ -348,6 +349,11 @@ public final class ReplayOverrides {
             boolean want = s.noFog || noFogBefore;
             if (noFog.isEnabled() != want) noFog.setEnabled(want);
         }
+    }
+
+    /** Whether a replay's scene has {@code m} switched on for the moment: the player has it off, so it's saved as off. */
+    public static boolean borrowed(net.evadeclient.module.Module m) {
+        return noFogBefore != null && !noFogBefore && m instanceof net.evadeclient.module.visuals.NoFog;
     }
 
     /** Leaving the replay: put the player's own settings back. */

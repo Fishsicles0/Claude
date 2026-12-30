@@ -724,7 +724,11 @@ public class Clips extends Module {
     }
 
     private String serverLabel() {
-        return mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer";
+        var entry = mc.getCurrentServer();
+        if (entry == null) return "Singleplayer";
+        // Clip titles are what people share: with Streamer Mode hiding addresses, use the server's name in your list.
+        if (!StreamerMode.hidesServerAddress()) return entry.ip;
+        return entry.name == null || entry.name.isBlank() || entry.name.strip().equalsIgnoreCase(entry.ip) ? "Multiplayer" : entry.name.strip();
     }
 
     /**
@@ -1445,14 +1449,14 @@ public class Clips extends Module {
         try {
             encode(clip, file, outFps);
             EvadeClient.LOG.info("Clips: wrote {} ({} frames, {}s, {} KB) in {} ms", file.getName(), count,
-                    String.format("%.1f", secs), file.length() / 1024, System.currentTimeMillis() - t0);
+                    String.format(java.util.Locale.ROOT, "%.1f", secs), file.length() / 1024, System.currentTimeMillis() - t0);
             // The cap cut it short (not a recorder that just started): say why, and what gives longer clips.
             boolean cut = bufferFull && secs < wanted - 2;
             mc.execute(() -> {
-                CommandManager.print("§aClip saved§7: " + file.getName() + " (" + String.format("%.0f", secs) + "s"
+                CommandManager.print("§aClip saved§7: " + file.getName() + " (" + String.format(java.util.Locale.ROOT, "%.0f", secs) + "s"
                         + (cut ? ", §ebuffer full: lower Quality/FPS for longer clips§7" : "")
                         + "). §7Built-in clips have no sound. Type §d.clips§7 to open the folder, or run Evade Clips for sound, editing and share links.");
-                Notifications.push("Clip saved", String.format("%.0fs · %d MB · no sound", secs, Math.max(1, file.length() >> 20))
+                Notifications.push("Clip saved", String.format(java.util.Locale.ROOT, "%.0fs · %d MB · no sound", secs, Math.max(1, file.length() >> 20))
                         + (cut ? " · buffer full" : ""), true);
             });
             setStatus("Clip saved", 3000);

@@ -39,7 +39,7 @@ public class ModuleListHud extends HudElementModule {
     /** Top of the list at its default spot when the watermark is off or moved away. */
     private static final int TOP_WITHOUT_WATERMARK = 1;
     /** Space between the text and a row's plain side, and between the text and a side with a bar. */
-    private static final int PAD_TEXT = 3, PAD_BAR = 4;
+    private static final int PAD_TEXT = 5, PAD_BAR = 6;
     /** Seconds a row takes to open and slide in (or slide out and close) at Animation Speed 1. */
     private static final float ANIM_SECONDS = 0.32f;
     /** Share of a row's animation spent opening (or closing) its line; the rest is the slide or fade. */
@@ -176,7 +176,7 @@ public class ModuleListHud extends HudElementModule {
         waveClock += dt * waveSpeed.get();
 
         boolean animate = !preview && animating();
-        int font = smoothFont.get() ? Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Math.round(Theme.deviceScale(ctx)))) : 0;
+        int font = smoothFont.get() ? smoothQuarters(ctx) : 0;
         if (builtTick != EvadeClient.ticks || builtFont != font || net.evadeclient.module.TextHudModule.NO_CACHE) {
             rebuild(tr, font, animate && !stale);
         }
@@ -189,13 +189,13 @@ public class ModuleListHud extends HudElementModule {
         boolean bgOutline = background.get() && Theme.hudStyle.equals("Outline");
         // Obsidian: the tick sits 4 units from the name, with the same 3-unit inset to the plate's edge as the text
         // keeps on the other side (CRITIQUE6: the outer inset was larger than the inner one).
-        int edgePad = Theme.hudStyle.equals("Obsidian") && side.equals("Outer") ? 9
+        int edgePad = Theme.hudStyle.equals("Obsidian") && side.equals("Outer") ? 10
                 : side.equals("Outer") || outlineBar ? PAD_BAR : PAD_TEXT;
         int innerPad = side.equals("Inner") || outlineBar ? PAD_BAR : PAD_TEXT;
         int closing = outlineBar || bgOutline ? 1 : 0;
         // Obsidian plate: the same inset above the first and below the last name as beside them (CRITIQUE5: the
         // names sat on the plate's top and bottom edges).
-        int vpad = Theme.hudStyle.equals("Obsidian") && background.get() ? 3 : 0;
+        int vpad = Theme.hudStyle.equals("Obsidian") && background.get() ? compact.get() ? 2 : 4 : 0;
 
         // Size from the finished layout, so the element doesn't jitter while lines animate.
         boolean showSample = preview && activeCount == 0;
@@ -230,8 +230,7 @@ public class ModuleListHud extends HudElementModule {
         // accent tick after each name instead of red text, and a soft 1 device px shadow. Texture path only (HUD).
         boolean obsidian = Theme.hudStyle.equals("Obsidian");
         if (obsidian && background.get() && count > 0) {
-            Theme.round(ctx, left, top, left + width, top + height, Theme.hudFill(), Theme.R_HUD_OBSIDIAN);
-            net.evadeclient.hud.HudDraw.obsidianRim(ctx, left + Theme.R_HUD_OBSIDIAN, top, left + width - Theme.R_HUD_OBSIDIAN, Theme.hudOpacity);
+            net.evadeclient.hud.HudDraw.panel(ctx, left, top, width, height);
         }
         int fill = obsidian ? 0 : rowFill();
         boolean neutral = obsidian && colorMode.is("Accent Wave");
@@ -292,13 +291,13 @@ public class ModuleListHud extends HudElementModule {
                     mm.pushMatrix();
                     mm.translate(px, px);
                     int sc = Theme.alpha(0xFF000000, 0.35f * a);
-                    ctx.drawString(mc.font, r.nameSeq, tx, ty, sc, false);
-                    if (r.suffix != null) ctx.drawString(mc.font, r.suffixSeq, tx + r.nameW, ty, sc, false);
+                    net.evadeclient.hud.HudDraw.text(ctx, mc.font, r.nameSeq, tx, ty, sc, false);
+                    if (r.suffix != null) net.evadeclient.hud.HudDraw.text(ctx, mc.font, r.suffixSeq, tx + r.nameW, ty, sc, false);
                     mm.popMatrix();
                 }
                 boolean hard = shadow && !obsidian;
-                ctx.drawString(mc.font, r.nameSeq, tx, ty, color, hard);
-                if (r.suffix != null) ctx.drawString(mc.font, r.suffixSeq, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
+                net.evadeclient.hud.HudDraw.text(ctx, mc.font, r.nameSeq, tx, ty, color, hard);
+                if (r.suffix != null) net.evadeclient.hud.HudDraw.text(ctx, mc.font, r.suffixSeq, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
             } finally {
                 if (clip) ctx.disableScissor();
             }
@@ -390,7 +389,7 @@ public class ModuleListHud extends HudElementModule {
     private void rebuild(Font tr, int font, boolean animate) {
         builtTick = EvadeClient.ticks;
         builtFont = font;
-        Style style = font > 0 ? UiFont.style(UiFont.Role.BODY, font) : null;
+        Style style = font > 0 ? UiFont.styleQ(UiFont.Role.BODY, font) : null;
         parseHidden();
 
         for (Row r : rows.values()) r.active = false;
@@ -423,7 +422,7 @@ public class ModuleListHud extends HudElementModule {
     /** Sample lines for the HUD editor while no mod is listed, built with the current settings. */
     private void buildSample(Font tr, int font) {
         sampleTick = builtTick;
-        Style style = font > 0 ? UiFont.style(UiFont.Role.BODY, font) : null;
+        Style style = font > 0 ? UiFont.styleQ(UiFont.Role.BODY, font) : null;
         List<Row> s = new ArrayList<>(SAMPLE.length);
         for (String[] e : SAMPLE) {
             Row r = new Row(null);
@@ -444,7 +443,7 @@ public class ModuleListHud extends HudElementModule {
     }
 
     private void label(Row r, Font tr, Style style, String name, String suffix) {
-        int caseKey = java.util.Objects.hash(textCase.get(), suffixStyle.get());
+        int caseKey = java.util.Objects.hash(textCase.get(), suffixStyle.get(), compact.get());
         if (r.nameSeq != null && java.util.Objects.equals(name, r.builtName) && java.util.Objects.equals(suffix, r.builtSuffix)
                 && style == r.builtStyle && caseKey == r.builtCase) return;
         r.builtName = name;
@@ -479,6 +478,7 @@ public class ModuleListHud extends HudElementModule {
     private String suffixText(String suffix) {
         if (suffix == null || suffix.isBlank()) return null;
         String s = applyCase(suffix.strip());
+        if (compact.get()) return null; // Compact: names only
         return switch (suffixStyle.get()) {
             case "Hidden" -> null;
             case "Brackets" -> " [" + s + "]";

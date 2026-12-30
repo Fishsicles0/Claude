@@ -11,8 +11,8 @@ public class ClientSettings extends Module {
     public final KeySetting menuKey = add(new KeySetting("Menu Key", InputConstants.KEY_RSHIFT)
             .describe("The key that opens the Evade menu."));
     public final net.evadeclient.setting.ModeSetting guiStyle =
-            add(new net.evadeclient.setting.ModeSetting("GUI Style", "List", "List", "Cards", "Compact")
-                    .describe("How mods are laid out in the Evade menu: a list, cards, or a compact list."));
+            add(new net.evadeclient.setting.ModeSetting("GUI Style", "Cards", "Cards", "List", "Compact")
+                    .describe("How mods are laid out in the Evade menu: cards in two columns, a list, or a compact list."));
     public final net.evadeclient.setting.ModeSetting theme =
             add(new net.evadeclient.setting.ModeSetting("Theme", "Modern", net.evadeclient.util.Theme.PRESETS)
                     .describe("The colour preset for the Evade menu and its screens."));
@@ -71,6 +71,17 @@ public class ClientSettings extends Module {
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
     public final BooleanSetting toastSounds = add(new BooleanSetting("Notification Sounds", true)
             .describe("Plays a soft chime when a pop-up needs an answer, like a world invite, party invite or friend request."));
+
+    /** Set once this config has been moved to the two-column cards (see {@link #onConfigLoaded}). */
+    private final net.evadeclient.setting.StringSetting layoutVersion =
+            add((net.evadeclient.setting.StringSetting) new net.evadeclient.setting.StringSetting("Menu Layout", "2", "").hidden());
+
+    /** Configs from before the two-column cards were on the old default, List: they move to Cards once. */
+    @Override
+    public void onConfigLoaded(com.google.gson.JsonObject settings) {
+        if (!settings.has("Menu Layout") && settings.has("GUI Style") && guiStyle.is("List")) guiStyle.set("Cards");
+        layoutVersion.set("2");
+    }
 
     public ClientSettings() {
         super("Client Settings", "Menu key, theme, accent colour, blur, animations.", Category.CLIENT);

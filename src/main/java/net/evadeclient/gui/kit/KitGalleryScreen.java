@@ -285,11 +285,10 @@ public final class KitGalleryScreen extends Screen {
         for (int i = 0; i < 4; i++) {
             int x1 = x + (i % 2) * 148, y1 = y + (i / 2) * 64;
             k.force(cst[i]);
-            Surface.card(k, "card" + i, x1, y1, x1 + 140, y1 + 56, i == 2, true, () -> {});
+            Surface.card(k, "card" + i, x1, y1, x1 + 140, y1 + 56, i == 2, () -> {});
             Icons(k, i == 2 ? "star" : "wardrobe", x1 + 12, y1 + 12, i == 2);
             k.text(cn[i], x1 + 40, y1 + 14, Tokens.N950, Role.STRONG);
             k.text("Card body text", x1 + 40, y1 + 28, Tokens.N700, Role.SMALL);
-            Surface.endCard(k);
         }
         drawn.add("card");
         y += 136;
