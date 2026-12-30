@@ -5976,7 +5976,9 @@ def render_scene(scene, yaw, pitch, size=THUMB, ss=4, yup=False, bloom=0.9, fram
         z = p[0, 2] + (p[1, 2] - p[0, 2]) * s + (p[3, 2] - p[0, 2]) * t
         e = None
         if tex is not None:
-            uv = uvs[0] + (uvs[1] - uvs[0]) * s[..., None] + (uvs[3] - uvs[0]) * t[..., None]
+            # keep off the exact edges: there the sample would land in the next face's texels
+            sc, tc = np.clip(s, 1e-4, 1 - 1e-4), np.clip(t, 1e-4, 1 - 1e-4)
+            uv = uvs[0] + (uvs[1] - uvs[0]) * sc[..., None] + (uvs[3] - uvs[0]) * tc[..., None]
             th_, tw_ = tex.shape[:2]
             px = np.clip((uv[..., 0] * tw_).astype(int), 0, tw_ - 1)
             py = np.clip((uv[..., 1] * th_).astype(int), 0, th_ - 1)
