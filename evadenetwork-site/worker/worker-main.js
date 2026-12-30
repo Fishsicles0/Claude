@@ -32,10 +32,12 @@ async function status(req, ctx){
   const c = caches.default, key = new Request('https://evadenetwork.com/api/status');
   let r = await c.match(key);
   if(!r){
+    // Two sources: one failed lookup must not tell visitors that the server is offline.
     let out = {online:false};
-    try{ const d = await (await fetch('https://api.mcsrvstat.us/3/play.evadenetwork.com', {headers:{'User-Agent':'evadenetwork.com status'}})).json();
-      out = {online:!!d.online, players:{online:d.online&&d.players?d.players.online|0:0, max:d.online&&d.players?d.players.max|0:0}, version:d.version||null}; }catch(e){}
-    r = new Response(JSON.stringify(out), {headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=60'}});
+    const ask = async (u, pick) => { try{ const d = await (await fetch(u, {headers:{'User-Agent':'evadenetwork.com status'}, signal:AbortSignal.timeout(4000)})).json(); if(d && d.online) out = {online:true, players:{online:d.players?d.players.online|0:0, max:d.players?d.players.max|0:0}, version:pick(d)||null}; }catch(e){} };
+    await ask('https://api.mcsrvstat.us/3/play.evadenetwork.com', d=>d.version);
+    if(!out.online) await ask('https://api.mcstatus.io/v2/status/java/play.evadenetwork.com', d=>d.version&&d.version.name_clean);
+    r = new Response(JSON.stringify(out), {headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+(out.online?60:15)}});
     ctx && ctx.waitUntil ? ctx.waitUntil(c.put(key, r.clone())) : await c.put(key, r.clone());
   }
   const h = new Headers(r.headers); h.set('Cache-Control','public, max-age=30'); return new Response(r.body, {headers:h});

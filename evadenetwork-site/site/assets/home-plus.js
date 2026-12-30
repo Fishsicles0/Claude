@@ -91,8 +91,8 @@ $$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const v=b.data
 
 /* ---------- live players in the join band ---------- */
 const live=$('[data-live]');
-if(live)fetch('/api/status').then(r=>r.json()).then(d=>{if(!d||!d.online)return;const n=(d.players&&d.players.online)|0;
-  live.lastChild.textContent=n===1?'1 player online now':n+' players online now';live.hidden=false}).catch(()=>{});
+if(live)fetch('/api/status').then(r=>r.json()).then(d=>{if(!d||!d.online)return;const n=(d.players&&d.players.online)|0;if(n<5)return;
+  live.lastChild.textContent=n+' players online now';live.hidden=false}).catch(()=>{});
 })();
 
 /* ---------- trailer band: teaser reel + running REC timecode while it is on screen ---------- */

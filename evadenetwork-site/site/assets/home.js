@@ -173,7 +173,7 @@ if(S.showAddress&&S.address&&addr){
     catch(e){msg.textContent='Server address: '+S.address}setTimeout(()=>msg.textContent='',3000)});
   addr.append(btn,h('div',{},on),msg);addr.hidden=false;
   if(S.playerCountApi)fetch(S.playerCountApi.replace('{address}',encodeURIComponent(S.address))).then(r=>r.json()).then(d=>{
-    if(d&&d.online&&d.players){on.lastChild.textContent=d.players.online+' online';on.hidden=false}}).catch(()=>{});
+    if(d&&d.online&&d.players&&d.players.online>=5){on.lastChild.textContent=d.players.online+' online';on.hidden=false}}).catch(()=>{});
 }
 
 /* ---------- sparkles switch (remembered on this device) ---------- */

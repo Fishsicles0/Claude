@@ -130,3 +130,17 @@
 .up-body li{margin:9px 0}.up-body li::marker{color:var(--red)}.up-body b{color:#fff}
 .up:target .up-v{color:var(--red2)}
 @media (max-width:759.98px){.up{grid-template-columns:1fr;padding:34px 0}.up-side{position:static;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.up-d{margin:0}}
+
+/* KitPvP: arena pictures, event names, outposts */
+.arenas{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px 20px}
+.arenas img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.arenas h3{margin:12px 0 0;font:italic 900 20px/1.15 var(--f);text-transform:uppercase;color:#fff}
+.arenas li:nth-child(-n+2){grid-column:span 2}
+.arenas li:nth-child(-n+2) h3{font-size:26px}
+@media (max-width:759.98px){.arenas{grid-template-columns:1fr 1fr;gap:22px 12px}.arenas li:nth-child(-n+2){grid-column:auto}.arenas li:nth-child(-n+2) h3{font-size:20px}}
+.g-tags{display:flex;flex-wrap:wrap;gap:10px 14px;margin:24px 0 0;padding-left:4px}
+.g-tags span{padding:10px 14px;border:1px solid var(--line);transform:skewX(-12deg);font-weight:700;font-size:14px;line-height:1;color:#f1dfe1}
+.cls-4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1019.98px){.cls-4{grid-template-columns:1fr 1fr}}
+.c-swift{--a:#7fd3ff}.c-vital{--a:#ff6a77}.c-leap{--a:#8fe388}
+.g-link{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}

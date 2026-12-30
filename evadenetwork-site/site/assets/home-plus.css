@@ -238,4 +238,12 @@ body.lb-open{overflow:hidden}
 .feat img{height:auto}
 @media (min-width:760px){.news{align-items:stretch}.news .side{align-content:stretch;grid-auto-rows:1fr}.news .side .post{padding:26px}}
 .duo .notes{align-content:start}
-@media (min-width:920px) and (max-width:1039.98px){.hdr .nav a[href$="#ladder"]{display:none}}
+@media (min-width:920px) and (max-width:1039.98px){.hdr .nav a[href$="#news"]{display:none}}
+
+/* ---------- Dec 30 audit: the status dot stays hidden with its text; every small link is 44px tall to tap ---------- */
+.addr-on[hidden]{display:none}
+.home .more,.home .vote-l,.home .foot-nav a,.home .chip,.home .link{min-height:44px}
+.home .link{display:inline-flex;align-items:center}
+.note-top h3 a{display:inline-block;padding:11px 0;margin:-11px 0}
+.vote-band p a,.beta-note a{display:inline-block;padding:13px 0;margin:-13px 0}
+@media (max-width:919.98px){.hdr .nav-store{min-height:44px}}
