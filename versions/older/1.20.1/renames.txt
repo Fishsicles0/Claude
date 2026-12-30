@@ -131,3 +131,10 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @TestClientWorldContextImpl.java re: hasRenderedAllSections => hasRenderedAllChunks
 @TestWorldSaveImpl.java re: checkForBackupAndLoad\(saveDirectory\.getFileName\(\)\.toString\(\), \(\) -> \{ => loadLevel(new net.minecraft.client.gui.screens.TitleScreen(), saveDirectory.getFileName().toString()); Runnable never = (() -> {
 @AuditDec30Test.java re: getOrCreatePlayerScore\(bot, o\)\.set\(17\) => getOrCreatePlayerScore(bot.getScoreboardName(), o).setScore(17)
+@ParticleQuatMixin.java re: Quaternionf evade\$rotation\(\) => Quaternionf evade\$rotation(org.joml.Quaternionfc camera)
+@ParticleQuatMixin.java re: return new Quaternionf\(\); => return new Quaternionf(camera);
+@ParticleQuatMixin.java re: \.identity\(\) => .set(camera)
+@MinecraftClientMixin.java re: "doWorldLoad\(L => "doWorldLoad(Ljava/lang/String;L
+@MinecraftClientMixin.java re: deferStartIntegratedServer\( => deferStartIntegratedServer(String id, 
+@MinecraftClientMixin.java re: method = "disconnect\(Lnet/minecraft/client/gui/screens/Screen;\)V" => method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V"
+@ClientConnectionMixin.java re: PacketSendListener;Z\)V => PacketSendListener;)V
