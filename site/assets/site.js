@@ -73,12 +73,23 @@ if (secNav) {
 // menu bar. Pages, Docs sections, FAQ answers, releases and every mod with its settings, from /assets/search.json
 // (written by build-pages.py from the built pages), loaded the first time search opens.
 const searchBtn = one("#searchBtn");
+// ---------- hold the page still behind the phone menu, the search and pop-ups; it comes back to the same place
+let locks = 0, heldAt = 0;
+const lockPage = on => {
+  const h = document.documentElement;
+  if (on) { if (locks++) return; heldAt = scrollY; h.style.setProperty("--at", -heldAt + "px"); h.classList.add("locked"); }
+  else if (locks && !--locks) { h.classList.remove("locked"); h.style.removeProperty("--at"); scrollTo({ top: heldAt, behavior: "instant" }); }
+};
+window.evadeLock = lockPage;
+
 let searchIndex = null, searchDlg = null;
 const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
+    searchDlg.free = () => { if (searchDlg.held) { searchDlg.held = false; lockPage(false); const y = scrollY; requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); } }; // Safari nudges the page as focus goes back
+    searchDlg.addEventListener("close", searchDlg.free);
     // One Escape closes it (a search field would use the first one to clear itself)
     searchDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); searchDlg.close(); } });
     searchDlg.setAttribute("aria-label", "Search evadeclient.com");
@@ -121,9 +132,9 @@ const openSearch = q => {
     input.addEventListener("input", find);
     input.addEventListener("keydown", e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; draw(); } }
-      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); location.href = hits[at].u; }
+      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); searchDlg.free(); location.href = hits[at].u; }
     });
-    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) searchDlg.close(); });
+    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) { searchDlg.held = false; lockPage(false); searchDlg.close(); } });
     searchDlg.addEventListener("close", () => { if (searchBtn && searchBtn.offsetParent) searchBtn.focus(); });
     fetch("/assets/search.json", { cache: "no-cache" }) // revalidated each time (a 304 when unchanged): it follows the pages, not site.js
       .then(r => r.json()).then(d => { searchIndex = d.map(e => ({ ...e, nt: norm(e.t), nx: norm(e.x || ""), nk: norm(e.k || "") })); find(); })
@@ -131,7 +142,7 @@ const openSearch = q => {
     searchDlg.find = find;
   }
   if (navEl && navEl.classList.contains("open") && burger) burger.click();
-  searchDlg.showModal();
+  if (!searchDlg.open) { lockPage(true); searchDlg.held = true; searchDlg.showModal(); }
   const input = one("input", searchDlg);
   if (typeof q === "string") input.value = q;
   input.select();
@@ -180,14 +191,15 @@ const showToast = htmlText => {
 // ---------- nav: border once scrolled, mobile menu
 const navEl = one("nav.top"), burger = one("#burger");
 if (navEl) {
-  const onScroll = () => navEl.classList.toggle("scrolled", scrollY > 8);
+  const onScroll = () => { if (!locks) navEl.classList.toggle("scrolled", scrollY > 8); };
   onScroll();
   addEventListener("scroll", onScroll, { passive: true });
 }
 if (burger) {
-  const close = () => { navEl.classList.remove("open"); document.documentElement.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); burger.setAttribute("aria-label", "Open menu"); };
+  const close = () => { if (!navEl.classList.contains("open")) return; lockPage(false); navEl.classList.remove("open"); document.documentElement.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); burger.setAttribute("aria-label", "Open menu"); };
   burger.addEventListener("click", () => {
     const open = navEl.classList.toggle("open");
+    lockPage(open);
     document.documentElement.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open);
     burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");

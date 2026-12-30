@@ -9,7 +9,7 @@ let at = 0, seen = true, paused = false, busy = false;
 const load = i => {
   if (!pics[i]) {
     const p = document.createElement("picture"), n = `/assets/${names[i - 1]}`;
-    p.innerHTML = `<source media="(max-width: 700px)" srcset="${n}-p.webp"><img alt="" sizes="100vw" srcset="${n}-1280.webp 1280w, ${n}-1920.webp 1920w">`;
+    p.innerHTML = `<source media="(max-width: 760px)" srcset="${n}-phone.webp"><img alt="" sizes="100vw" srcset="${n}-1280.webp 1280w, ${n}-1920.webp 1920w">`;
     bg.append(pics[i] = p);
   }
   return pics[i].querySelector("img").decode();
