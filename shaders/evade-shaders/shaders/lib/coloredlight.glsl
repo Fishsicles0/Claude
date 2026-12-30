@@ -29,11 +29,11 @@ vec4 emitterLight(uint v) {
         case 1: c = vec3(0.22, 0.70, 1.00); level = 10.0 / 15.0; break; // soul fire
         case 2: c = vec3(1.00, 0.12, 0.06); level = 7.0 / 15.0; break;  // redstone
         case 3: c = vec3(1.00, 0.78, 0.42); break;                        // glowstone, lamps
-        case 4: c = vec3(0.72, 0.88, 1.00); break;                        // sea lantern, beacon, end rod
+        case 4: c = vec3(0.72, 0.88, 1.00); break;                        // sea lantern, sea pickle, beacon, end rod
         case 5: c = vec3(0.40, 1.00, 0.45); level = 14.0 / 15.0; break; // copper flame
         case 6: c = vec3(0.68, 0.30, 1.00); level = 10.0 / 15.0; break; // amethyst, crying obsidian, portal
         case 7: c = vec3(1.00, 0.30, 0.08); level = 3.0 / 15.0; break;  // magma
-        case 8: c = vec3(0.35, 1.00, 0.78); level = 7.0 / 15.0; break;  // glow lichen, sea pickle, sculk
+        case 8: c = vec3(0.35, 1.00, 0.78); level = 7.0 / 15.0; break;  // glow lichen, sculk
         case 9: c = vec3(1.00, 0.40, 0.10); break;                        // lava
         default: c = vec3(1.0); level = 0.0;
     }

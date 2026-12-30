@@ -283,6 +283,15 @@ final class EvadeShadersTest {
                             if (best == null || score > best[4]) best = new float[]{x, y, z, (float) yaw, score};
                         }
                     }
+                    if (best != null && up < 0) { // a patch of sea pickles ahead, so their light is in the picture on every version
+                        double r = Math.toRadians(best[3]);
+                        for (int i = 0; i < 6; i++) {
+                            int x = (int) (best[0] - Math.sin(r) * (12 + i * 2)) + i % 3 * 2 - 2, z = (int) (best[2] + Math.cos(r) * (12 + i * 2)) + i % 2 * 3;
+                            BlockPos at = new BlockPos(x, w.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), z);
+                            w.setBlock(at, net.minecraft.world.level.block.Blocks.SEA_PICKLE.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, 4), 2);
+                        }
+                    }
                     return best;
                 });
                 if (view == null) { System.out.println("[shadershots] no " + a[2] + " found"); continue; }
