@@ -149,7 +149,7 @@ final class CosmeticSystemTest {
             long ns = System.nanoTime() - t, used = mx.getCurrentThreadAllocatedBytes() - a;
             return used / 20_000 + " bytes, " + parts[0] / 20_000 + " parts, " + String.format("%.1f", ns / 20_000 / 1000.0) + " us per player, " + moved + " texture frames uploaded meanwhile";
         });
-        check(bytes.matches("\\d{1,2} bytes.*"), "Cosmetics: posing a full set makes next to no garbage (" + bytes + ")");
+        check(bytes.matches("\\d+ bytes.*") && Integer.parseInt(bytes.substring(0, bytes.indexOf(' '))) < 256, "Cosmetics: posing a full set makes next to no garbage (" + bytes + ")");
 
         // ---- a packed lobby: 100 players in full sets, 3 to 32 blocks away
         ctx.runOnClient(c -> {

@@ -86,7 +86,7 @@ def storm_guard6(S):
 
 
 w5_sword("storm_blade", "Storm Blade", "A bolt of lightning held by a thundercloud, crackling and throwing off sparks.",
-         lightning_style, storm_blade6, storm_guard6, ["#3a4460", "#262e46", "#141828"], "#fff8a0", "#b87a12", "#2c3450", frametime=1,
+         lightning_style, storm_blade6, storm_guard6, ["#3a4460", "#262e46", "#141828"], "#fff8a0", "#b87a12", "#2c3450", frametime=3,
          guard_cols=("#a8b8dc", "#5a6a94", "#2a3352"))
 
 

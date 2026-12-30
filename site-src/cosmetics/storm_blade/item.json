@@ -9,7 +9,7 @@
  "description": "A bolt of lightning held by a thundercloud, crackling and throwing off sparks.",
  "animation": {
   "frames": 16,
-  "frametime": 1,
+  "frametime": 3,
   "interpolate": true
  }
 }
