@@ -97,6 +97,7 @@ public final class ServerApi {
             PayloadTypeRegistry.playC2S().register(HelloPayload.ID, HelloPayload.CODEC);
             ApiPrompts.register();
             ApiPaste.register();
+            ApolloWaypoints.register();
             ClientPlayNetworking.registerGlobalReceiver(ApiPayload.ID, (payload, ctx) -> ctx.client().execute(() -> handle(payload.body())));
         } catch (Exception e) {
             EvadeClient.LOG.warn("Server API: couldn't register {} / {}", CHANNEL, HELLO_CHANNEL, e);
