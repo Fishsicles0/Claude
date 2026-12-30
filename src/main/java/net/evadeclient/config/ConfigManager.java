@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Saves module state, keybinds and settings to config/evade/config.json, and to the active profile. */
 public class ConfigManager {
@@ -36,7 +37,7 @@ public class ConfigManager {
      */
     public static final String FORMAT_KEY = "_format";
     /** The layout version this build writes. */
-    public static final int FORMAT = 3;
+    public static final int FORMAT = 4;
     /** HUD positions further than this from an edge are treated as broken and put back at the default spot. */
     static final int MAX_COORD = 10_000;
 
@@ -427,7 +428,68 @@ public class ConfigManager {
             JsonObject cs = c == null ? null : object(c, "settings");
             if (cs != null) cs.addProperty("Hide In Combat", true);
         }
+        if (format < 4) {
+            // 3.9.0: the Scoreboard and Boss Bar mods are on by default, in Evade's new look, and Coordinates has calmer
+            // label colours. Saved configs hold the old defaults for everyone, so whatever was never changed moves once.
+            JsonObject bar = turnOnUntouched(root, EvadeClient.modules.get(net.evadeclient.module.visuals.Scoreboard.class));
+            if (bar != null) {
+                // On already, or set up and switched off: it keeps the look it had, also where a code left that out.
+                if (!bar.has("Vanilla Look")) bar.addProperty("Vanilla Look", true);
+                if (!bar.has("Numbers") && !bar.has("Hide Numbers")) bar.addProperty("Numbers", "Hidden");
+            }
+            turnOnUntouched(root, EvadeClient.modules.get(net.evadeclient.module.visuals.BossBar.class));
+            var coords = EvadeClient.modules.get(net.evadeclient.module.hud.CoordsHud.class);
+            JsonObject ce = coords == null ? null : object(root, coords.getName());
+            JsonObject cc = ce == null ? null : object(ce, "settings");
+            if (cc != null) {
+                dropOldDefault(cc, "Label Color", 0xFFB8B8C0);
+                dropOldDefault(cc, "Extra Line Color", 0xFFFFFFFF);
+            }
+        }
         if (format < FORMAT) root.addProperty(FORMAT_KEY, FORMAT);
+    }
+
+    /** Settings whose default already changed in earlier versions: an old value here says nothing about the player. */
+    private static final Set<String> LOOK_ONLY = Set.of("Vanilla Look", "Numbers", "Background Style", "Smooth Font");
+
+    /**
+     * A mod that used to be off by default and is on by default now: switched on (at its new defaults) in a config
+     * where it was off and none of its settings had been changed.
+     *
+     * @return its saved settings if it was left as it is, else null
+     */
+    private JsonObject turnOnUntouched(JsonObject root, Module m) {
+        JsonObject e = m == null ? null : object(root, m.getName());
+        if (e == null) return null; // not saved at all: the fresh-install state, which is on
+        JsonObject saved = object(e, "settings");
+        if (!bool(e.get("enabled"), false)) {
+            boolean touched = false;
+            if (saved != null) for (Setting<?> s : m.getSettings()) {
+                JsonElement v = saved.get(s.getName());
+                if (v != null && !s.isHidden() && !LOOK_ONLY.contains(s.getName()) && !s.isDefaultJson(v)) touched = true;
+            }
+            if (m instanceof HudElementModule h && e.has("x") && e.has("y")) {
+                int[] def = defaultPosition(h);
+                touched |= coord(e.get("x"), def[0]) != def[0] || coord(e.get("y"), def[1]) != def[1];
+            }
+            if (!touched) {
+                e.addProperty("enabled", true);
+                if (saved != null) for (String name : LOOK_ONLY) saved.remove(name);
+                return null;
+            }
+            e.addProperty("enabled", false); // a share code leaves out what was the default when it was made
+        }
+        if (saved == null) e.add("settings", saved = new JsonObject());
+        return saved;
+    }
+
+    private static void dropOldDefault(JsonObject settings, String name, int old) {
+        JsonElement v = settings.get(name);
+        try {
+            if (v != null && v.getAsInt() == old) settings.remove(name);
+        } catch (RuntimeException ignored) {
+            // not a colour: loading checks it
+        }
     }
 
     /** Modules whose display name changed beyond spacing or case: old saved key -> current name. */
