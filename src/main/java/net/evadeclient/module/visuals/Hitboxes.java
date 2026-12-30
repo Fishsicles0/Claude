@@ -89,6 +89,17 @@ public class Hitboxes extends Module {
         return others.get();
     }
 
+    //#if MC12110
+    //$$ /** One of vanilla's boxes in this module's colours, told apart by the colour vanilla chose; null: don't draw it. */
+    //$$ public net.minecraft.client.renderer.entity.state.HitboxRenderState restyle(net.minecraft.client.renderer.entity.state.HitboxRenderState b) {
+    //$$     boolean box = b.red() == 1f && b.green() == 1f && b.blue() == 1f, eye = b.red() == 1f && b.green() == 0f && b.blue() == 0f;
+    //$$     if (eye && !eyeLine.get()) return null;
+    //$$     if (!box && !eye) return b;
+    //$$     int c = box ? boxColor.get() : eyeColor.get();
+    //$$     return new net.minecraft.client.renderer.entity.state.HitboxRenderState(b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1(),
+    //$$             b.offsetX(), b.offsetY(), b.offsetZ(), (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f);
+    //$$ }
+    //#else
     /**
      * The style for one of vanilla's outlines, given the colour vanilla chose: the main box and the eye line get
      * their colours (a hidden eye line gets a style that draws nothing), every outline gets the line width.
@@ -99,6 +110,7 @@ public class Hitboxes extends Module {
         if (vanillaStroke == VANILLA_EYE) return eyeLine.get() ? GizmoStyle.stroke(eyeColor.get(), width) : new GizmoStyle(0, 0f, 0);
         return GizmoStyle.stroke(vanillaStroke, width);
     }
+    //#endif
 
     /** The colour for vanilla's centre point (white like the box, so it follows Box Color). */
     public int pointColor(int vanilla) {
