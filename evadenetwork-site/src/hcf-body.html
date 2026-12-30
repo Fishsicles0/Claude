@@ -18,9 +18,9 @@
   <p class="g-lead">You start with a 60-minute PvP timer, so nobody can hurt you while you settle in. You can't hurt anyone either. Type <code>/pvp enable</code> to end it early.</p>
   <ol class="g-steps">
     <li><h3>Take your kit</h3><p>Your first trip to HCF gives you stone tools, 32 steak and 16 logs. <code>/starterkit</code> works once every map.</p></li>
-    <li><h3>Make a team</h3><p><code>/f create</code> and a name. Invite friends with <code>/f invite</code>, or use <code>/lff</code> to look for a team.</p></li>
+    <li><h3>Make a team</h3><p><code>/f create</code> and a name. Invite friends with <code>/f invite</code>, or type <code>/f find</code> to see every team with room.</p></li>
     <li><h3>Leave spawn</h3><p>Take one of the four roads past the warzone, the fighting ring round spawn where nobody can build.</p></li>
-    <li><h3>Claim your land</h3><p><code>/f claim</code> gives you a wand. Click two corners, up to 32 by 32 blocks. Green pillars mean you can take it: sneak and left-click the air to claim.</p></li>
+    <li><h3>Claim your land</h3><p><code>/f land</code> points you to the closest free land, and <code>/f claim here</code> claims the square around you. To pick your own shape, <code>/f claim</code> gives you a wand: click two corners, up to 32 by 32 blocks. Green pillars mean you can take it: sneak and left-click the air to claim.</p></li>
     <li><h3>Set your home</h3><p>Stand in your claim and type <code>/f sethome</code>. Your team can come back with <code>/f home</code>.</p></li>
   </ol>
 </div></section>
@@ -50,13 +50,13 @@
   <p class="g-lead" data-tz>These events start by themselves. Times are US Eastern.</p>
   <ul class="ev-rows">
     <li data-event="koth"><div class="ev-n"><h3>KOTH</h3><p>Hold the hill for 2 minutes. The keeps take turns, and the winner gets gapples, diamonds, pearls and one extra prize to pick. Needs 6 players online.</p></div><p class="ev-t"><time data-when>Daily, 2 AM, 8 AM, 2 PM, 8 PM</time><span data-until></span></p></li>
-    <li data-event="stairway"><div class="ev-n"><h3>Stairway to Heaven</h3><p>Climb a 110-block tower and hold the top alone for 60 seconds. Needs 4 players online.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 12:30 AM</time><span data-until></span></p></li>
-    <li data-event="core"><div class="ev-n"><h3>Destroy the Core</h3><p>A core appears at one of the event sites. The team that breaks it the most wins. Needs 4 players online.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 1:30 AM</time><span data-until></span></p></li>
+    <li data-event="stairway"><div class="ev-n"><h3>Stairway to Heaven</h3><p>Climb a 110-block tower and hold the top alone for 60 seconds. One player on the map is enough to start it.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 12:30 AM</time><span data-until></span></p></li>
+    <li data-event="core"><div class="ev-n"><h3>Destroy the Core</h3><p>A core appears at one of the event sites. The team that breaks it the most wins. One player on the map is enough to start it.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 1:30 AM</time><span data-until></span></p></li>
     <li data-event="teams"><div class="ev-n"><h3>Faction Tournament</h3><p>Team against team. Needs 4 teams.</p></div><p class="ev-t"><time data-when>Friday, 9 PM</time><span data-until></span></p></li>
     <li data-event="citadel"><div class="ev-n"><h3>Citadel</h3><p>Hold the walled keep alone for 5 minutes. The winners own its treasury, which refills every day, until the next siege.</p></div><p class="ev-t"><time data-when>Saturday, 6 PM</time><span data-until></span></p></li>
     <li data-event="conquest"><div class="ev-n"><h3>Conquest</h3><p>Four shrines are live at once. Hold them to score, and the first team to 300 points wins. Each death costs your team 10.</p></div><p class="ev-t"><time data-when>Sunday, 6 PM</time><span data-until></span></p></li>
   </ul>
-  <p class="g-fine">A slot is skipped if too few players are online or another event is running. <code>/events</code> opens a menu with every event. Click one and an arrow leads you there.</p>
+  <p class="g-fine">A slot is skipped if too few players are online or another event is running. If nobody could have fought you for it, you win a smaller prize: a Common key and 10 shards, up to 3 a day. <code>/events</code> opens a menu with every event. Click one and an arrow leads you there.</p>
   <h3 class="g-sub">Started by staff</h3>
   <p class="g-lead">These have no set time. Watch the <a href="https://discord.gg/KPJ3TwpQdm" rel="noopener">Discord</a> for when one is coming.</p>
   <dl class="g-defs">
@@ -100,10 +100,11 @@
   <dl class="g-defs">
     <div><dt>The Rift <code>/rift</code></dt><dd>A team dungeon with five halls and a boss, the Rift Warden. You have 12 minutes, you can't lose anything inside, and it pays once a day.</dd></div>
     <div><dt>Map Pass <code>/pass</code></dt><dd>50 tiers of keys, shards, pearls and enchant books. It is free for everyone and starts over each map.</dd></div>
-    <div><dt>Daily missions <code>/missions</code></dt><dd>Three new missions every day. Each pays shards, and finishing all three gives a crate key.</dd></div>
+    <div><dt>Daily missions <code>/missions</code></dt><dd>Four new missions every day. Each pays shards, and any three give a Common key.</dd></div>
     <div><dt>Minigames <code>/games</code></dt><dd>One in the Chamber, Spleef and Survival Games, when staff open one. Your own items are kept safe.</dd></div>
     <div><dt>Build-Off <code>/buildoff</code></dt><dd>Enter your team's base and vote on the others. Visitors walk round a copy, so your base stays secret.</dd></div>
     <div><dt>Hub Hunt <code>/hunt</code></dt><dd>40 small chests are hidden round the Hub. Find them all for the Treasure Hunter title.</dd></div>
+    <div><dt>Hub Dash <code>/dash</code></dt><dd>A timed run past six places in the Hub. The best three times hang on a board.</dd></div>
   </dl>
 </div></section>
 

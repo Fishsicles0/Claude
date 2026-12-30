@@ -2,6 +2,82 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-1-0",
+   "version": "Network 2.1.0",
+   "date": "2026-12-30",
+   "mode": "Network",
+   "title": "Easier to start on HCF, and more to do when it's quiet",
+   "home": [
+    "/f find shows every team with room, and /f land leads you to free land",
+    "HCF events run with fewer players on",
+    "Hub Dash: a timed run round the Hub"
+   ],
+   "groups": [
+    {
+     "name": "New to HCF",
+     "items": [
+      "<b>/f find</b> shows every team with room. Click one to ask if you can join. It works from the Hub and KitPvP too.",
+      "<b>/f land</b> points an arrow at the closest free land. When you get there, <b>/f claim here</b> shows the square around you and asks before it claims.",
+      "First Steps tells you what comes next, with a button. <b>/f</b> shows the few commands you need right now, and <b>/f help all</b> has the rest.",
+      "Your PvP timer warns you 5 minutes and 1 minute before it ends, and your first death explains what happens next."
+     ]
+    },
+    {
+     "name": "When it's quiet",
+     "items": [
+      "Stairway to Heaven and Destroy the Core start with one player on the map. Minigames start with two. KOTH still needs its usual number.",
+      "You get the full prize if someone could have fought you for it. If you had the map to yourself, you get a Common key and 10 shards, up to 3 a day.",
+      "Skydrops, Egg Hunt and the Warzone Boss grow with the number of players, so two of you can finish them.",
+      "Open <b>/events</b> and click <b>Today</b> to see what you can still do today.",
+      "There are four daily missions, and any three give the Common key.",
+      "Care packages also land with fewer than four players on, about every two hours, with Common keys only.",
+      "Nether wart picked in the Nether now counts for the team quest. Ore mined with Silk Touch no longer counts for missions."
+     ]
+    },
+    {
+     "name": "HCF rewards",
+     "items": [
+      "KOTH pays every winner 50 shards (was 25), Conquest 75 (was 50) and the Citadel 100 (was 75).",
+      "The Merchant and the Black Market want 8 blaze rods (was 4) or 4 ender pearls (was 2) for each step of their price, so events pay better than standing at a spawner.",
+      "Emeralds you get from villagers are for trading with villagers. The shops buy the ones you mine.",
+      "Two accounts per connection can claim the free daily key.",
+      "Ability items are off close to every live capture event: the Stairway, the Core, the Payload, the Hot Zone and the Totem too.",
+      "The Black Market could sell you the wrong item if it restocked while you had it open, and a refunded ender pearl could vanish when your inventory was full. Both are fixed."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "Your sidebar shows where you are, like Crystals, Lake or North-West Tower, so your team can call out a fight.",
+      "You can wear one piece of crate armor at a time. A full set was too strong against the free kits. Extra pieces stay in your inventory.",
+      "Staying on top of the King of the Stairs tower for 20 seconds makes you glow until you leave. It doesn't count during the event itself.",
+      "The target of a Bounty Hunt no longer keeps glowing after staff stop it."
+     ]
+    },
+    {
+     "name": "Hub",
+     "items": [
+      "The Hub Dash is a timed run past six places and back to the square. Click the sign beside where you arrive, or type <b>/dash</b>. A gold trail shows the way.",
+      "The best three times hang on a board, and <b>/dash top</b> shows ten. Double jump and flying are off during a run."
+     ]
+    },
+    {
+     "name": "On the Evade client",
+     "items": [
+      "Kits, classes, shops, crates, events and warps open as real screens instead of chests. Prices, cooldowns and odds are the same for everyone.",
+      "See a full kit on your own character before you take it, and the exact chance of every crate prize.",
+      "Prefer the chests? Turn off <b>Server Menus</b> in the client's settings."
+     ]
+    },
+    {
+     "name": "On the website",
+     "items": [
+      "<a href=\"/leaderboards\">Leaderboards</a>, and a page for every player and HCF team. <b>/webstats off</b> in game takes your name off."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-0-7-3",
    "version": "Network 2.0.7.3",
    "date": "2026-12-30",

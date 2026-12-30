@@ -107,7 +107,7 @@ function teamPage(d, t) {
   return top(esc(t.n), `HCF team. Updated ${ago(d.at)}.`) +
     `<section class="sec s-sec" aria-labelledby="tm-h"><div class="wrap"><h2 id="tm-h">This <span class="o">team</span></h2><dl class="s-stats">${stat('Points', fmt(t.p), placeIn(d, 'team-points', t.n))}${stat('Kills', fmt(t.k), placeIn(d, 'team-kills', t.n))}${stat('Events won', fmt(t.w), placeIn(d, 'team-wins', t.n))}</dl></div></section>` +
     `<section class="sec s-sec" aria-labelledby="mb-h"><div class="wrap"><h2 id="mb-h">Members</h2><ul class="s-mem">${ms.map(([n, r]) => `<li>${head(n, 40)}<div>${d.byName.has(n.toLowerCase()) ? `<a href="${link('players', n)}">${esc(n)}</a>` : `<b>${esc(n)}</b>`}<span>${role[r]}</span></div></li>`).join('')}</ul>${t.x ? `<p class="g-fine">${t.x} more, not shown.</p>` : ''}<p class="g-fine"><a class="g-link" href="/leaderboards#hcf-teams">All team leaderboards</a></p></div></section>` +
-    joinBox('Play for a team<span class="dot">.</span>', 'Join, pick HCF in the Hub and type <code>/lff</code>. Team leaders online see that you are looking.');
+    joinBox('Play for a team<span class="dot">.</span>', 'Join, pick HCF in the Hub and type <code>/f find</code>. It shows every team with room, and you can ask to join with one click.');
 }
 
 async function statsPost(req, env) {

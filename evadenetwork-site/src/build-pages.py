@@ -143,7 +143,7 @@ page('/events', 'Event Times: KOTH, Citadel and KitPvP Cups | Evade Network',
      src('events', EVENTS='\n'.join(map(evrow, SCHED))), ['guide.css','players.css'], ['schedule.js','players.js'], [crumbs('Events','/events')], preload=pre('/media/photos/events-1-citadel'))
 
 # Shell for /leaderboards, /player and /team: worker/stats.js fills the {{...}} parts with the live numbers.
-page('/_stats', '{{TITLE}}', '{{DESC}}', '<main id="content">{{BODY}}</main>', ['guide.css','players.css'], [], [], image='og-leaderboards.jpg', url='{{URL}}')
+page('/_stats', '{{TITLE}}', '{{DESC}}', '<main id="content">{{BODY}}</main>', ['guide.css','players.css'], [], [], image='og-leaderboards-2.jpg', url='{{URL}}')
 
 # ---------- /updates ----------
 def release(r):
