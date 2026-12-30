@@ -96,3 +96,8 @@ re: net\.minecraft\.world\.entity\.animal\.cow\. => net.minecraft.world.entity.a
 @CosmeticsTest.java re: c\.getTextureManager\(\)\.getTexture\(id\)\.getTexture\(\) => net.evadeclient.older.gpu.GpuTexture.of(c.getTextureManager().getTexture(id))
 re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older.Worlds.screenshot($2, img -> {
 @AllContentTest.java re: updateForTopItem\(state, stack, where, c\.level => updateForTopItem(state, stack, where, false, c.level
+
+# ---- this version draws into whatever framebuffer is bound, at the viewport last set
+@HudCache.java re: ^(\s*)redirect = target; => $1redirect = target; target.bindWrite(true);
+@HudCache.java re: ^(\s*)redirect = before; => $1redirect = before; Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+@RenderScale.java re: ^(\s*)lastW = sw; => $1scaled.bindWrite(true); lastW = sw;
