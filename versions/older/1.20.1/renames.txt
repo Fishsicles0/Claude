@@ -143,7 +143,7 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 # ---- server menus and damage numbers of 3.9.1
 @ReplayPlayer.java re: c\.payload\(\)\.id\(\)\.equals => c.getIdentifier().equals
 @ItemData.java re: template\.create\(e\.getAmplifier\(\)\) => new AttributeModifier(template.getId(), template.getName(), e.getEffect().getAttributeModifierValue(e.getAmplifier(), template), template.getOperation())
-@ServerUiLive.java,OldServerLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
+@ServerUiLive.java,OldServerLive.java,ApolloWaypointsTest.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
 @CosmeticSystemTest.java re: (b\.lerpTo\(.*), 3\); => $1, 3, false);
 @CosmeticSystemTest.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)
 @CosmeticSystemTest.java re: @Override public void renderBackground\(net\.minecraft\.client\.gui\.GuiGraphics g, int mx, int my, float dt\) => @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g)

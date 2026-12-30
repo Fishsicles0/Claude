@@ -51,6 +51,9 @@ def modJson = ["version": project.version, "minecraft_dep": "~26.3", "java_versi
 processResources {
     inputs.properties modJson
     filesMatching("fabric.mod.json") { expand modJson }
+    // a hook only this version needs
+    inputs.property("extraHooks", "ReadBufferMixin")
+    filesMatching("evade.mixins.json") { filter { it.replace('"FontPagesMixin"', '"FontPagesMixin", "ReadBufferMixin"') } }
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 25; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '5000'] }

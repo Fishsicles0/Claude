@@ -1,5 +1,6 @@
 package net.evadeclient.older.net;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.PlayChannelHandler;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -28,11 +29,24 @@ public final class ClientPlayNetworking {
     }
 
     public static <T extends CustomPacketPayload> boolean registerGlobalReceiver(CustomPacketPayload.Type<T> type, PlayPayloadHandler<T> handler) {
+        return net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(type.id(), reader(type, handler));
+    }
+
+    /** Only for the current connection. */
+    public static <T extends CustomPacketPayload> boolean registerReceiver(CustomPacketPayload.Type<T> type, PlayPayloadHandler<T> handler) {
+        return net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerReceiver(type.id(), reader(type, handler));
+    }
+
+    public static boolean unregisterReceiver(ResourceLocation channel) {
+        return net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.unregisterReceiver(channel) != null;
+    }
+
+    private static <T extends CustomPacketPayload> PlayChannelHandler reader(CustomPacketPayload.Type<T> type, PlayPayloadHandler<T> handler) {
         StreamCodec<FriendlyByteBuf, T> codec = PayloadTypeRegistry.playS2C().codec(type.id());
         // read here: the buffer is gone once this returns
-        return net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(type.id(), (client, listener, buf, sender) -> {
+        return (client, listener, buf, sender) -> {
             T payload = codec.decode(buf);
             client.execute(() -> handler.receive(payload, new Context(client, client.player)));
-        });
+        };
     }
 }

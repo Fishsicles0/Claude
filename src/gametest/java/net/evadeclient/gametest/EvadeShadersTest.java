@@ -56,7 +56,7 @@ final class EvadeShadersTest {
         String other = System.getProperty("evade.shadershots.pack", ""); // an older copy of the pack, for before/after shots
         if (!other.isEmpty()) return Path.of(other);
         Path p = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        for (int i = 0; i < 10 && p != null; i++, p = p.getParent()) {
+        for (; p != null; p = p.getParent()) {
             Path c = p.resolve("shaders/evade-shaders");
             if (Files.isDirectory(c.resolve("shaders"))) return c;
         }
@@ -142,10 +142,13 @@ final class EvadeShadersTest {
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         Path src = packSource();
-        if (!ctx.computeOnClient(c -> ShaderSwitch.irisLoaded()) || src == null) {
-            EvadeClient.LOG.info("[gametest] SKIP: Evade Shaders check (Iris or the pack source not available)");
+        if (!ctx.computeOnClient(c -> ShaderSwitch.irisLoaded())) {
+            EvadeClient.LOG.info("[gametest] SKIP: Evade Shaders check (Iris is not loaded)");
             return;
         }
+        // Not a skip: a run that never found the pack must not end green.
+        check(src != null, "The Evade Shaders source is found from the run folder (or set -Devade.shadershots.pack)");
+        if (src == null) return;
         String before = ctx.computeOnClient(c -> ShaderSwitch.enabled() ? ShaderSwitch.selectedPack().orElse(null) : null);
         try {
             installPack(ctx, src);
@@ -179,7 +182,7 @@ final class EvadeShadersTest {
         try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(c -> {
             c.setSeed("evadeshaders");
             c.setAllowCommands(true);
-            c.setGenerateStructures(false);
+            c.setGenerateStructures(Boolean.getBoolean("evade.shadershots.places"));
         }).create()) {
             Files.createDirectories(out);
             installPack(ctx, src);
@@ -218,6 +221,84 @@ final class EvadeShadersTest {
                 int y = w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
                 return new BlockPos(c.getX(), y, c.getZ());
             });
+        }
+
+        /** -Devade.shadershots.places=true: untouched land instead of the built scene. Finds each biome, a clear spot in it
+         *  and the direction with the widest view. .only names the places to film. */
+        List<Scene> places(List<String> only) {
+            String ow = "minecraft:overworld", ne = "minecraft:the_nether";
+            // name, dimension, biome, time, weather, blocks above the ground (below the surface when negative), pitch
+            Object[][] all = {
+                    {"desert", ow, "desert", "3000", "clear", 2, 6}, {"desertdusk", ow, "desert", "12700", "clear", 2, 2},
+                    {"snow", ow, "snowy_plains", "2500", "clear", 3, 6}, {"snowfall", ow, "snowy_taiga", "6000", "rain", 3, 4},
+                    {"beach", ow, "beach", "11600", "clear", 2, 6}, {"ocean", ow, "ocean", "4000", "clear", 5, 8},
+                    {"underwater", ow, "warm_ocean", "5000", "clear", -5, 12}, {"underwaternight", ow, "warm_ocean", "18000", "clear", -5, 12},
+                    {"jungle", ow, "jungle", "5000", "clear", 2, 0}, {"forest", ow, "forest", "1000", "clear", 2, 0},
+                    {"cherry", ow, "cherry_grove", "4000", "clear", 4, 4}, {"badlands", ow, "badlands", "11800", "clear", 6, 6},
+                    {"peaks", ow, "jagged_peaks", "2000", "clear", 4, 14}, {"swamp", ow, "swamp", "23200", "clear", 2, 4},
+                    {"savannanight", ow, "savanna", "16000", "clear", 3, 0},
+                    {"wastes", ne, "nether_wastes", "6000", "clear", 3, 6}, {"crimson", ne, "crimson_forest", "6000", "clear", 3, 4},
+                    {"warped", ne, "warped_forest", "6000", "clear", 3, 4}, {"soulsand", ne, "soul_sand_valley", "6000", "clear", 3, 4},
+                    {"basalt", ne, "basalt_deltas", "6000", "clear", 4, 4}};
+            cmd("gamerule doDaylightCycle false");
+            cmd("gamerule doWeatherCycle false");
+            cmd("gamerule doMobSpawning false");
+            cmd("gamemode spectator @p");
+            List<Scene> scenes = new ArrayList<>();
+            for (Object[] a : all) {
+                if (!only.isEmpty() && !only.contains((String) a[0])) continue;
+                boolean nether = a[1].equals(ne);
+                int up = (Integer) a[5];
+                float[] view = sp.getServer().computeOnServer(server -> {
+                    var w = server.getLevel(nether ? net.minecraft.world.level.Level.NETHER : net.minecraft.world.level.Level.OVERWORLD);
+                    var found = w.findClosestBiome3d(b -> b.unwrapKey().map(k -> k.identifier().getPath().equals(a[2])).orElse(false),
+                            new BlockPos(0, 64, 0), 6000, 32, 64);
+                    if (found == null) return null;
+                    int cx = found.getFirst().getX(), cz = found.getFirst().getZ();
+                    float[] best = null;
+                    for (int gx = -2; gx <= 2; gx++) for (int gz = -2; gz <= 2; gz++) {
+                        int x = cx + gx * 14, z = cz + gz * 14, y;
+                        w.getChunk(x >> 4, z >> 4);
+                        if (nether) {
+                            y = -1;
+                            for (int t = 33; t < 100 && y < 0; t++) {
+                                boolean open = !w.getBlockState(new BlockPos(x, t, z)).isAir();
+                                for (int k = 1; k <= up + 5 && open; k++) open = w.getBlockState(new BlockPos(x, t + k, z)).isAir();
+                                if (open) y = t + up;
+                            }
+                            if (y < 0) continue;
+                        } else {
+                            y = w.getHeight(up < 0 ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + up;
+                        }
+                        for (int dir = 0; dir < 16; dir++) {
+                            double yaw = dir * 22.5, dx = -Math.sin(Math.toRadians(yaw)), dz = Math.cos(Math.toRadians(yaw));
+                            int far = 0;
+                            while (far < 64) {
+                                var st = w.getBlockState(BlockPos.containing(x + 0.5 + dx * far, y + 1.6, z + 0.5 + dz * far));
+                                if (!(st.isAir() || up < 0 && st.getFluidState().isSource())) break;
+                                far += 2;
+                            }
+                            // 30 to 45 blocks makes the best picture: something to look at, not just the far fog.
+                            float score = far > 45 ? 38 - (far - 45) * 0.3f : far;
+                            if (best == null || score > best[4]) best = new float[]{x, y, z, (float) yaw, score};
+                        }
+                    }
+                    if (best != null && up < 0) { // a patch of sea pickles ahead, so their light is in the picture on every version
+                        double r = Math.toRadians(best[3]);
+                        for (int i = 0; i < 6; i++) {
+                            int x = (int) (best[0] - Math.sin(r) * (12 + i * 2)) + i % 3 * 2 - 2, z = (int) (best[2] + Math.cos(r) * (12 + i * 2)) + i % 2 * 3;
+                            BlockPos at = new BlockPos(x, w.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), z);
+                            w.setBlock(at, net.minecraft.world.level.block.Blocks.SEA_PICKLE.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, 4), 2);
+                        }
+                    }
+                    return best;
+                });
+                if (view == null) { System.out.println("[shadershots] no " + a[2] + " found"); continue; }
+                System.out.println("[shadershots] " + a[0] + " at " + (int) view[0] + " " + (int) view[1] + " " + (int) view[2] + " facing " + view[3]);
+                scenes.add(new Scene((String) a[0], (String) a[1], new BlockPos((int) view[0], (int) view[1], (int) view[2]), view[3], (Integer) a[6], (String) a[3], (String) a[4]));
+            }
+            return scenes;
         }
 
         List<Scene> build() {
@@ -420,8 +501,8 @@ final class EvadeShadersTest {
                 c.options.renderDistance().set(Integer.getInteger("evade.shadershots.distance", 6));
                 c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED); // or it drops to 10 FPS after a while
             });
-            List<Scene> scenes = build();
             String only = System.getProperty("evade.shadershots.only", "");
+            List<Scene> scenes = Boolean.getBoolean("evade.shadershots.places") ? places(only.isEmpty() ? List.of() : List.of(only.split(","))) : build();
             List<Scene> chosen = only.isEmpty() ? scenes : scenes.stream().filter(s -> List.of(only.split(",")).contains(s.name())).toList();
             String profilesWanted = System.getProperty("evade.shadershots.profiles", "OFF,POTATO,LOW,MEDIUM,HIGH,ULTRA");
             Map<String, Properties> profiles = profiles(src);

@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.9.2", "30 Dec 2026", "Evade 3.9.2: Evade Shaders 3.1 and small fixes.", List.of(
+                    "Evade Shaders 3.1: clear water when you swim, moving lava and a warm glow at sunset",
+                    "With the shaders, Nether fog now hides far lava and fires as much as the plain game does",
+                    "Server Waypoints: the Waypoints mod shows more of the waypoints servers send. There's a switch in its settings",
+                    "Streamer Mode's tag no longer covers the logo, and Damage Tint fades evenly into the corners")),
             new Release("v3.9.1", "30 Dec 2026", "Evade 3.9.1: Evade Network's menus as Evade screens, a Wardrobe studio and Evade Shaders 3.0.", List.of(
                     "Server Menus: kits, shops, crates and events on Evade Network open as Evade screens. Prefer chests? Turn it off",
                     "Wardrobe studio: poses, light, close-ups and materials like metal, glass and holographic",

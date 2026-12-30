@@ -200,7 +200,7 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @DamageNumbers.java re: effect\.getEffect\(\)\.createModifiers\(effect\.getAmplifier\(\), => ItemData.modifiers(effect).forEach(
 @DamageNumbers.java re: attribute\.is\(Attributes\.ATTACK_DAMAGE\) => attribute == Attributes.ATTACK_DAMAGE
 @DamageNumbers.java re: damage\.addOrUpdateTransientModifier\(modifier\); => { damage.removeModifier(modifier.getId()); damage.addTransientModifier(modifier); }
-@ServerUiLive.java,OldServerLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\)), false\) => c.disconnect($1)
+@ServerUiLive.java,OldServerLive.java,ApolloWaypointsTest.java re: c\.disconnect\((new [\w.]*TitleScreen\(\)), false\) => c.disconnect($1)
 @OldServerLive.java re: DataComponents\.get\(s, DataComponents\.ATTRIBUTE_MODIFIERS\) => s.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
 @OldServerLive.java re: s\.getEnchantments\(\) => s.getEnchantmentTags()
 @OldServerLive.java re: getMainHandItem\(\)\.getComponents\(\) => getMainHandItem().getTag()

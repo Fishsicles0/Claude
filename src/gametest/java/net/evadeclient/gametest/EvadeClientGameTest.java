@@ -82,6 +82,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (System.getProperty("evade.serveruilive") != null) { ServerUiLive.run(ctx, System.getProperty("evade.serveruilive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server menus on a real EvadeHCF server
+        if (System.getProperty("evade.apollolive") != null) { ApolloWaypointsTest.live(ctx, System.getProperty("evade.apollolive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // waypoints from a real Apollo server
         if (System.getProperty("evade.oldserver") != null) { OldServerLive.run(ctx, System.getProperty("evade.oldserver")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // the PvP mods on a real 1.8 or 1.12 server
         if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
         if (Boolean.getBoolean("evade.replaytest")) {
@@ -258,6 +259,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("testRenderScale")) testRenderScale(ctx, sp);
             if (want("testFullbrightOnScreen")) testFullbrightOnScreen(ctx, sp);
             if (want("testServerApi")) testServerApi(ctx, sp);
+            if (want("ApolloWaypointsTest")) ApolloWaypointsTest.run(ctx);
             if (want("SocialTest")) SocialTest.run(ctx, sp);
             if (want("GuiKitTest")) GuiKitTest.run(ctx, sp);
             if (want("SchematicsTest")) SchematicsTest.run(ctx, sp);

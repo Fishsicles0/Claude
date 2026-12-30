@@ -116,6 +116,9 @@ vec3 ambientLightColor() {
     vec3 nightAmb = vec3(0.62, 0.78, 1.15) * NIGHT_LIGHT;
     float dusk = 1.0 - abs(sunDirWorld().y * 2.5);
     vec3 amb = mix(nightAmb, mix(dayAmb, duskAmb, saturate(dusk) * 0.6), day);
+    // Around sunset and sunrise the whole glowing sky lights the ground, long after the sun itself is down.
+    float glow = (sunDirWorld().y + 0.03) / 0.14;
+    amb += vec3(0.88, 0.52, 0.62) * exp(-glow * glow);
     return mix(amb, vec3(0.7, 0.74, 0.8), rainStrength * 0.8);
 }
 
