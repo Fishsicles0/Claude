@@ -157,6 +157,10 @@ public final class LauncherView extends JPanel {
     net.evadeclient.clips.ui.App clips;
     /** The Clips pages, shown inside the Clips section (null until the window exists). */
     javax.swing.JComponent clipsHost;
+    /** Clips is still starting (the window opens first, Clips joins it a moment later). */
+    boolean clipsStarting;
+    /** Opens once the window has been painted for the first time. */
+    final java.util.concurrent.CountDownLatch painted = new java.util.concurrent.CountDownLatch(1);
     /** Which Clips page is open ("library", "record", "editor", "settings"). */
     String clipsPage = "library";
     /** Why Clips isn't available (shown on its page), or null. */
@@ -998,6 +1002,7 @@ public final class LauncherView extends JPanel {
         tools.paintDrag(g);
         if (takeover) paintSelfUpdate(g);
         g.dispose();
+        if (painted.getCount() > 0 && !snapshotting) { painted.countDown(); StartTrace.mark("first painting done"); }
     }
 
     /** The toast and the rail's labels go over everything, the embedded Clips pages included. */
@@ -1227,6 +1232,7 @@ public final class LauncherView extends JPanel {
         String text;
         Color dot;
         if (clipsBlocked) { text = "Clips needs attention"; dot = AMBER; }
+        else if (clipsStarting) { text = "Clips is starting"; dot = FAINT; }
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
         else {
             var st = clips.status;
@@ -2321,7 +2327,7 @@ public final class LauncherView extends JPanel {
             icon(g, "clip", box.x + box.width / 2, box.y + box.height / 2 - 52, 26, DIM);
             g.setFont(interBold.deriveFont(17f));
             g.setColor(TEXT);
-            center(g, clipsBlocked ? "Clips will open here" : clips == null ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
+            center(g, clipsBlocked ? "Clips will open here" : clips == null && !clipsStarting ? "Evade Clips isn't running" : "Opening Evade Clips…", box.x, box.y + box.height / 2 - 6, box.width, 24);
             g.setFont(inter.deriveFont(13f));
             g.setColor(DIM);
             int ly = box.y + box.height / 2 + 34;

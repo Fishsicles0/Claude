@@ -61,7 +61,9 @@ final class LauncherApp implements LauncherView.Actions {
     /** Started by a desktop shortcut (--play): close again once the Minecraft Launcher has the instance. */
     boolean closeAfterQuickPlay;
 
-    LauncherApp(App clips, String clipsNote, boolean blocked) {
+    /** {@code clipsLater}: Clips is still starting and arrives through {@link #clipsStarted}. */
+    LauncherApp(App clips, String clipsNote, boolean blocked, boolean clipsLater) {
+        view.clipsStarting = clipsLater;
         view.clipsNote = clipsNote;
         view.clipsBlocked = blocked;
         view.actions = this;
@@ -78,6 +80,27 @@ final class LauncherApp implements LauncherView.Actions {
         if (clips != null) attach(clips);
     }
 
+    /** Clips finished starting after the window opened (null: it couldn't start). */
+    void clipsStarted(App app) {
+        view.clipsStarting = false;
+        if (app == null) {
+            view.clipsNote = "Evade Clips couldn't start. Restart the launcher to try again.";
+            view.repaint();
+            return;
+        }
+        attach(app);
+        app.toast = new net.evadeclient.clips.ui.Toast();
+        app.showWindow = this::showWindow;
+        installTray();
+        if (view.page == LauncherView.Page.CLIPS) pageShown(LauncherView.Page.CLIPS);
+        view.repaint();
+    }
+
+    /** Waits (at most {@code ms}) until the window has been painted once, so start-up work doesn't slow it down. */
+    void awaitFirstPaint(long ms) {
+        try { view.painted.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
     /** Wires the built-in Clips into the launcher (at start, or once the old separate app was closed). */
     private void attach(App app) {
         clips = app;
@@ -85,7 +108,14 @@ final class LauncherApp implements LauncherView.Actions {
         app.onNotice((title, body, error) -> SwingUtilities.invokeLater(() -> view.notice(title, body, error)));
         app.screenshotSources = () -> ContentPage.screenshotSources(view);
         app.engine.onStatus(st -> SwingUtilities.invokeLater(view::repaint));
-        if (frame != null) addClipsPages();
+        clips.window = frame;
+        clips.openEditor = c -> SwingUtilities.invokeLater(() -> {
+            addClipsPages();
+            if (c == null) { clipsPages.editor.close(); clipsPage("library"); return; }
+            showClips();
+            clipsPages.editor.open(c);
+            clipsPage("editor");
+        });
     }
 
     /**
@@ -155,7 +185,6 @@ final class LauncherApp implements LauncherView.Actions {
     void showClips() {
         showWindow();
         view.showPage(LauncherView.Page.CLIPS);
-        pageShown(LauncherView.Page.CLIPS);
     }
 
     private void createFrame() {
@@ -178,7 +207,7 @@ final class LauncherApp implements LauncherView.Actions {
         }
         view.setOpaque(!perPixel);
         view.roundCorners = perPixel;
-        if (clips != null) addClipsPages();
+        if (clips != null) clips.window = frame;
         // Ctrl+1 … 6 switch pages and Alt+1 … 4 open Clips' pages (ViewExtras.installKeys).
         view.setUiScale(screenScale());
         frame.pack();
@@ -210,6 +239,7 @@ final class LauncherApp implements LauncherView.Actions {
         }
     }
 
+    /** Builds Clips' pages the first time they're needed (they take a moment, so opening the launcher doesn't wait for them). */
     private void addClipsPages() {
         if (clipsPages != null || clips == null) return;
         clipsPages = new ClipsPages(clips);
@@ -218,13 +248,6 @@ final class LauncherApp implements LauncherView.Actions {
         clipsPages.onPageChanged(p -> { view.clipsPage = p; view.repaint(); });
         view.clipsHost = clipsPages;
         view.add(clipsPages);
-        clips.window = frame;
-        clips.openEditor = c -> SwingUtilities.invokeLater(() -> {
-            if (c == null) { clipsPages.editor.close(); clipsPage("library"); return; }
-            showClips();
-            clipsPages.editor.open(c);
-            clipsPage("editor");
-        });
     }
 
     private static boolean perPixelTranslucency() {
@@ -1215,6 +1238,7 @@ final class LauncherApp implements LauncherView.Actions {
     // ------------------------------------------------------------------ clips
 
     @Override public void clipsPage(String id) {
+        addClipsPages();
         if (clipsPages == null) return;
         clipsPages.show(id);
         view.clipsPage = clipsPages.page();
@@ -1224,6 +1248,7 @@ final class LauncherApp implements LauncherView.Actions {
     @Override public void pageShown(LauncherView.Page p) {
         if (p == LauncherView.Page.GAME) game.pageShown();
         if (p != LauncherView.Page.CLIPS || clips == null || frame == null) return;
+        addClipsPages();
         if (clipsPages != null) SwingUtilities.invokeLater(() -> { if (clipsPages.isShowing()) clipsPages.focusLibrary(); });
         // Windows without ffmpeg: offer it once (Clips can't record or edit without it).
         if (InstallerCore.WINDOWS && !ffmpegOffered && !clips.ffmpegDownloading && !net.evadeclient.clips.core.Ffmpeg.available()) {
