@@ -180,6 +180,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 return;
             }
             if (Boolean.getBoolean("evade.schemonly")) { SchematicsTest.run(ctx, sp); return; } // only Schematics (with shots)
+            if (!Boolean.getBoolean("evade.secondhalf")) { // -Devade.secondhalf=true: only from the cosmetics on
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
             testCore(ctx, sp);
@@ -229,6 +230,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             PvpPackTest.run(ctx, sp);
             PerfV25Test.run(ctx, sp);
             ReliabilityV25Test.run(ctx, sp);
+            }
             CosmeticsTest.run(ctx, sp);
             CosmeticsFreeTest.run(ctx, sp);
             CosmeticsQualityTest.run(ctx, sp);

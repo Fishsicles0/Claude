@@ -979,11 +979,23 @@ public class Schematics extends Module {
                 store = Files.isRegularFile(f) ? JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
             } catch (IOException | RuntimeException e) {
                 store = new JsonObject();
+                keepDamagedStore(e);
             }
             if (!store.has("last") || !store.get("last").isJsonObject()) store.add("last", new JsonObject());
             if (!store.has("placements") || !store.get("placements").isJsonObject()) store.add("placements", new JsonObject());
         }
         return store;
+    }
+
+    /** A placements file that can't be read is about to be replaced: keep a copy beside it. */
+    private static void keepDamagedStore(Exception why) {
+        Path f = storeFile();
+        EvadeClient.LOG.warn("Couldn't read the schematic placements; keeping a copy as {}.corrupt", f.getFileName(), why);
+        try {
+            Files.copy(f, f.resolveSibling(f.getFileName() + ".corrupt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            EvadeClient.LOG.warn("Couldn't keep a copy of it", e);
+        }
     }
 
     private void rememberPlacement() {

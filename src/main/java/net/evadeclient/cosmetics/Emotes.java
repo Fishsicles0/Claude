@@ -194,7 +194,9 @@ public final class Emotes {
 
     /** The emote to show on a preview model (the Wardrobe), looping from {@code since}. */
     public static Playing preview(CosmeticItem item, double since) {
-        if (item == null || item.emote() == null) return null;
+        if (item == null) return null;
+        CosmeticAssets.request(item); // an emote's moves come with its files
+        if (item.emote() == null) return null;
         Animation a = item.emote();
         return new Playing(item, a.loop ? a : loopOf(a), since);
     }

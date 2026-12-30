@@ -75,7 +75,10 @@ public final class CosmeticsTest {
             m.hideInCombat.set(false);
             m.particles.set(100.0);
             Combat.reset();
+            CosmeticAssets.keepAllForTest(true);
+            long t0 = System.nanoTime(), m0 = CosmeticAssets.memory();
             CosmeticAssets.preloadBundled();
+            EvadeClient.LOG.info("[gametest] Cosmetics: loading the whole starter set took {} ms and {} MB", (System.nanoTime() - t0) / 1_000_000, (CosmeticAssets.memory() - m0) >> 20);
         });
 
         // ---- files: the starter set matches its catalog, and a file that doesn't match is refused
@@ -90,6 +93,7 @@ public final class CosmeticsTest {
             return b.toString();
         });
         check(loadErrors.isEmpty(), "Cosmetics: every starter item loads (models, textures, thumbnails) " + loadErrors);
+        ctx.runOnClient(c -> CosmeticAssets.keepAllForTest(false));
         // ---- special (animated) items: at least the regular items' 8 texels per unit (capes 16), 16+ frames, glow layer
         String hd = ctx.computeOnClient(c -> {
             StringBuilder b = new StringBuilder();
@@ -157,6 +161,9 @@ public final class CosmeticsTest {
                 .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id).toList());
         for (String id : ids) {
             Slot slot = ctx.computeOnClient(c -> CosmeticsCatalog.get(id).slot);
+            // items unused for a while leave memory past the limit: have this one back before it is worn
+            ctx.runOnClient(c -> CosmeticAssets.request(CosmeticsCatalog.get(id)));
+            ctx.waitFor(c -> CosmeticAssets.state(CosmeticsCatalog.get(id)) != CosmeticAssets.State.LOADING, 400);
             ctx.runOnClient(c -> {
                 Wardrobe.resetForTest();
                 dropTestGrants();                            // an exclusive item's grant lasts for its own turn only
@@ -781,6 +788,7 @@ public final class CosmeticsTest {
                 merged.addProperty("version", "site-test");
                 merged.add("items", keep);
                 CosmeticsCatalog.ignoreRemoteForTest = false; CosmeticsCatalog.mergeRemote(merged); CosmeticsCatalog.ignoreRemoteForTest = true;
+                CosmeticAssets.keepAllForTest(true); // every item at once, to check them together
                 for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.bundled) CosmeticAssets.request(i);
                 return "ok " + n;
             } catch (Exception e) {
@@ -838,6 +846,23 @@ public final class CosmeticsTest {
         });
         EvadeClient.LOG.info("[gametest] Cosmetics blend cost per texture update: {}", blendCost);
         check(!blendCost.contains("SLOW") && !blendCost.contains("missing"), "Cosmetics: animated textures update cheaply (" + blendCost + ")");
+        testMemoryLimit(ctx);
+    }
+
+    /** Looking through the whole catalogue must not fill the memory: past the limit unused items go, and come back. */
+    private static void testMemoryLimit(ClientGameTestContext ctx) {
+        long before = ctx.computeOnClient(c -> { long m = CosmeticAssets.memory(); CosmeticAssets.keepAllForTest(false); return m; });
+        ctx.waitFor(c -> CosmeticAssets.memory() <= CosmeticAssets.budget(), 400);
+        long after = ctx.computeOnClient(c -> CosmeticAssets.memory());
+        check(before > CosmeticAssets.budget() && after > 0, "Cosmetics: unused items leave memory past the limit (" + (before >> 20) + " MB, then " + (after >> 20) + " MB)");
+        String gone = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream()
+                .filter(i -> !i.bundled && !i.id.startsWith("cached_") && !i.id.startsWith("tampered_") && i.hasModel() && i.files.containsKey("model.json") && CosmeticAssets.state(i) == null).map(i -> i.id).findFirst().orElse(""));
+        check(!gone.isEmpty(), "Cosmetics: some items were let go (" + gone + ")");
+        ctx.runOnClient(c -> CosmeticAssets.request(CosmeticsCatalog.get(gone)));
+        ctx.waitFor(c -> CosmeticAssets.state(CosmeticsCatalog.get(gone)) != CosmeticAssets.State.LOADING, 400);
+        check(ctx.computeOnClient(c -> CosmeticAssets.model(CosmeticsCatalog.get(gone)) != null && CosmeticAssets.thumb(CosmeticsCatalog.get(gone)) != null
+                && c.getTextureManager().getTexture(CosmeticAssets.thumb(CosmeticsCatalog.get(gone))) instanceof net.minecraft.client.renderer.texture.DynamicTexture),
+                "Cosmetics: an item that was let go comes back when looked at again (" + gone + ")");
     }
 
     /** Takes back the ownership the per-item loop gave itself for an exclusive item (nothing else is ever owned there). */

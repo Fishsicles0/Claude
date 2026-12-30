@@ -81,7 +81,6 @@ public final class WardrobeScreen extends Screen {
 
     @Override
     protected void init() {
-        CosmeticAssets.preloadBundled();
         Wardrobe.refresh(false);
         if (CosmeticsCatalog.remoteVersion() == null) CosmeticsEngine.refreshCatalog();
     }

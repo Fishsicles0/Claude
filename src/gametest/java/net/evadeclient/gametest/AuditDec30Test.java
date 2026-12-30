@@ -155,7 +155,7 @@ final class AuditDec30Test {
                 fps.setEnabled(false);
                 Object idle = phase.get(null);
                 @SuppressWarnings("unchecked") var planned = (List<Object>) plan.get(null);
-                planned.add(fps);
+                planned.add(0, fps); // ahead of what an earlier check left there
                 int at = step.getInt(null);
                 step.setInt(null, 1);
                 phase.set(null, phase.getType().getEnumConstants()[1]);
@@ -262,6 +262,8 @@ final class AuditDec30Test {
         boolean on = ctx.computeOnClient(c -> hud.isEnabled());
         check(!ctx.computeOnClient(c -> EvadeClient.config.defaultEnabled(hud)), "Target HUD: off until you turn it on");
         sp.getServer().runCommand("tp @a 8.5 -60 8.5 0 0");
+        ctx.waitFor(c -> c.player.distanceToSqr(8.5, -60, 8.5) < 1, 100); // an earlier test may have left you far away
+        sp.getClientWorld().waitForChunksRender();
         sp.getServer().runCommand("fill 6 -60 9 11 -57 13 minecraft:air");
         sp.getClientWorld().waitForChunksRender();
         ctx.runOnClient(c -> {

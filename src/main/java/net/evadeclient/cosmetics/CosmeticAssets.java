@@ -8,6 +8,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -45,9 +46,32 @@ public final class CosmeticAssets {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
             .followRedirects(HttpClient.Redirect.NEVER).build();
 
-    private record Loaded(State state, CosmeticModel model, Identifier thumb, String error, int thumbFrames) {
-        Loaded(State state, CosmeticModel model, Identifier thumb, String error) { this(state, model, thumb, error, 1); }
+    private static final class Loaded {
+        final State state;
+        final CosmeticModel model;
+        final Identifier thumb;
+        final String error;
+        final int thumbFrames;
+        /** Memory its pictures take, main and graphics memory together. */
+        final long bytes;
+        /** When something last asked for it (Util.getMillis). */
+        long used = Util.getMillis();
+
+        Loaded(State state, CosmeticModel model, Identifier thumb, String error, int thumbFrames, long bytes) {
+            this.state = state; this.model = model; this.thumb = thumb; this.error = error; this.thumbFrames = thumbFrames; this.bytes = bytes;
+        }
+
+        Loaded(State state, CosmeticModel model, Identifier thumb, String error) { this(state, model, thumb, error, 1, 0); }
     }
+
+    /**
+     * What items may keep in memory. The whole catalogue unpacks to several gigabytes, so items nobody has
+     * looked at for a moment are let go past this (they come back from the jar or the cache folder when needed again).
+     */
+    static final long BUDGET = 384L << 20;
+    private static final long UNUSED_MS = 3_000;
+    private static long budget = BUDGET;
+    private static int trimIn;
 
     private static final Map<String, Loaded> LOADED = new ConcurrentHashMap<>();
     /** The item instance whose item.json data each loaded id was read into (the catalog can replace instances). */
@@ -100,6 +124,7 @@ public final class CosmeticAssets {
     private static Loaded load(CosmeticItem item) {
         Loaded l = LOADED.get(item.id);
         if (l != null) {
+            l.used = Util.getMillis();
             // The catalog may have replaced this item with a new instance (start-up merge, reload) for the same files:
             // give it the item.json data the first one was given, or its effects, emote and physics would be missing.
             CosmeticItem src = SOURCE.get(item.id);
@@ -131,6 +156,46 @@ public final class CosmeticAssets {
         }
         return LOADED.get(item.id);
     }
+
+    /** Every client tick, between frames: past the budget, lets go of the items unused the longest. */
+    public static void tick() {
+        if (++trimIn < 10) return;
+        trimIn = 0;
+        long total = memory();
+        if (total <= budget) return;
+        long now = Util.getMillis();
+        List<Map.Entry<String, Loaded>> idle = new java.util.ArrayList<>();
+        for (var e : LOADED.entrySet()) {
+            Loaded l = e.getValue();
+            if (l.bytes > 0 && now - l.used > UNUSED_MS) idle.add(e);
+        }
+        idle.sort(java.util.Comparator.comparingLong(e -> e.getValue().used));
+        var textures = Minecraft.getInstance().getTextureManager();
+        for (var e : idle) {
+            if (total <= budget) return;
+            Loaded l = e.getValue();
+            LOADED.remove(e.getKey());
+            SOURCE.remove(e.getKey());
+            if (l.thumb != null) textures.release(l.thumb);
+            if (l.model != null) {
+                if (l.model.tex != null) textures.release(l.model.tex.id);
+                if (l.model.glow != null) textures.release(l.model.glow.id);
+            }
+            total -= l.bytes;
+        }
+    }
+
+    /** What the items in memory take now, in bytes. */
+    public static long memory() {
+        long total = 0;
+        for (Loaded l : LOADED.values()) total += l.bytes;
+        return total;
+    }
+
+    public static long budget() { return budget; }
+
+    /** Test hook: keep every item loaded (to check them all at once), or go back to the normal limit. */
+    public static void keepAllForTest(boolean keep) { budget = keep ? Long.MAX_VALUE : BUDGET; }
 
     private static void fail(CosmeticItem item, Throwable e) {
         EvadeClient.LOG.warn("Cosmetics: couldn't load {}: {}", item.id, e.toString());
@@ -169,16 +234,19 @@ public final class CosmeticAssets {
         }
         Identifier thumb = null;
         int thumbFrames = 1;
+        long bytes = 0;
         String thumbFile = THUMBS.stream().filter(files::containsKey).findFirst().orElse(null);
         if (thumbFile != null) {
             thumb = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/thumb");
             // smooth (linear) sampling: a thumbnail is an antialiased render drawn at any card size, so nearest
             // sampling made it blocky when scaled up and jagged when scaled down
             int[] wh = register(thumb, files.get(thumbFile), "Evade cosmetic thumbnail " + item.id, 16384, true);
+            bytes = 4L * wh[0] * wh[1];
             // an animated item's thumbnail may be a strip of the same number of square frames
             if (item.animation != null && item.animation.frames() > 1 && wh[1] == wh[0] * item.animation.frames()) thumbFrames = item.animation.frames();
         }
-        LOADED.put(item.id, new Loaded(State.READY, model, thumb, null, thumbFrames));
+        if (model != null) bytes += model.tex.bytes() + (model.glow != null ? model.glow.bytes() : 0);
+        LOADED.put(item.id, new Loaded(State.READY, model, thumb, null, thumbFrames, bytes));
     }
 
     private static int[] register(Identifier id, byte[] png, String name) throws IOException {
@@ -193,6 +261,7 @@ public final class CosmeticAssets {
             { sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }
         } : new DynamicTexture(() -> name, img);
         Minecraft.getInstance().getTextureManager().register(id, tex);
+        tex.setPixels(null); // uploaded and never changed: the graphics card's copy is all that is needed
         return wh;
     }
 
@@ -279,7 +348,7 @@ public final class CosmeticAssets {
     /** Test hook: forget what was loaded (textures stay registered). */
     public static void resetForTest(String id) { LOADED.remove(id); SOURCE.remove(id); }
 
-    /** Loads every bundled item now (Wardrobe preview, tests). Render thread. */
+    /** Loads every bundled item now (tests: the game itself loads each one when it is first shown). Render thread. */
     public static void preloadBundled() {
         for (CosmeticItem item : CosmeticsCatalog.all()) if (item.bundled) request(item);
     }
