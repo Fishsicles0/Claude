@@ -29,7 +29,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,8 +66,11 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     private long lastLagWarn;
     private final Map<UUID, Long> helpopCooldown = new HashMap<>();
     private final Map<UUID, Long> reportCooldown = new HashMap<>();
+    private final Map<UUID, Long> appealCooldown = new HashMap<>();
     private SlashCommands slash;
     Tickets tickets;
+    Reports reports; // 1.8.0: buttons on #reports
+    Warnings warnings;
     Giveaways giveaways;
     Changelog changelog;
     Community community;
@@ -86,6 +88,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         mergeDefaults();
         Bukkit.getPluginManager().registerEvents(this, this);
         tickets = new Tickets(this);
+        reports = new Reports(this);
+        warnings = new Warnings(this);
         giveaways = new Giveaways(this);
         changelog = new Changelog(this);
         community = new Community(this);
@@ -125,7 +129,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
-        DiscordUtil.getJda().addEventListener(tickets, giveaways, community, lfg);
+        DiscordUtil.getJda().addEventListener(tickets, reports, giveaways, community, lfg);
         tickets.ensurePanel();
         changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
@@ -151,7 +155,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         }
         try {
             community.every5();
-            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways, community, lfg);
+            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, reports, giveaways, community, lfg);
             DiscordSRV.api.removeSlashCommandProvider(slash);
             DiscordSRV.api.unsubscribe(this);
             DiscordSRV.api.unsubscribe(linking);
@@ -236,10 +240,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (tc != null) tc.sendMessageEmbeds(e.setTimestamp(Instant.now()).build()).queue(null, err -> { });
     }
 
-    private void toReports(String content, MessageEmbed embed) {
-        TextChannel tc = channel("reports");
-        if (tc == null) return;
-        tc.sendMessage(content).setEmbeds(embed).allowedMentions(EnumSet.of(Message.MentionType.ROLE)).queue(null, err -> { });
+    /** What /punish did, written by EvadeHCF. */
+    java.io.File punishFile() {
+        return new java.io.File(Bukkit.getWorldContainer(), "plugins/EvadeHCF/punish-history.yml");
     }
 
     private String pingRole() {
@@ -414,6 +417,10 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (!ready || !getConfig().getBoolean("reports.forward-report-command", true)) return;
         String[] a = e.getMessage().trim().split("\\s+", 3);
         String cmd = a[0].toLowerCase(Locale.ROOT);
+        if (cmd.equals("/appeal") || cmd.equals("/evadehcf:appeal")) {
+            appeal(e.getPlayer(), e.getMessage().trim());
+            return;
+        }
         if (!cmd.equals("/report") && !cmd.equals("/evadehcf:report")) return;
         if (a.length < 3 || a[1].equalsIgnoreCase(e.getPlayer().getName())) return;
         Player p = e.getPlayer();
@@ -423,7 +430,18 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Player target = Bukkit.getPlayerExact(a[1]);
         EmbedBuilder em = base(p, ORANGE, "🚨 Report: " + a[1]).setDescription(md(a[2]));
         em.addField("Reported", md(a[1]) + (target != null ? " (online, " + realm(target.getWorld()) + " · " + where(target.getLocation()) + ")" : " (offline)"), false);
-        toReports(pingRole(), em.build());
+        reports.post(pingRole(), em.build(), p.getUniqueId());
+    }
+
+    /** 1.8.0: /appeal only told staff who were online. Same limits as EvadeHCF: three words, one every 10 minutes. */
+    private void appeal(Player p, String line) {
+        String[] a = line.split("\\s+", 2);
+        if (a.length < 2 || a[1].split("\\s+").length < 3) return;
+        long now = System.currentTimeMillis();
+        if (now - appealCooldown.getOrDefault(p.getUniqueId(), 0L) < 600_000) return;
+        appealCooldown.put(p.getUniqueId(), now);
+        reports.post(pingRole(), base(p, BLUE, "⚖️ Appeal").setDescription(md(a[1]))
+                .setFooter("If you gave the punishment, let someone else read this.").build(), p.getUniqueId());
     }
 
     private EmbedBuilder base(Player p, int color, String title) {
@@ -465,7 +483,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                 s.sendMessage(Component.text("EvadeDiscord config reloaded.", NamedTextColor.GREEN));
             }
             case "test" -> {
-                for (String k : List.of("status", "alerts", "reports", "milestones", "create-ticket", "ticket-transcripts")) {
+                for (String k : List.of("status", "alerts", "reports", "milestones", "create-ticket", "ticket-transcripts", "private-transcripts", "mod-log")) {
                     TextChannel tc = channel(k);
                     s.sendMessage(Component.text(k + ": " + (tc == null ? "NOT FOUND (check channels." + k + ")" : "#" + tc.getName()),
                             tc == null ? NamedTextColor.RED : NamedTextColor.GREEN));
@@ -553,8 +571,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                 staffOnline++;
             }
         }
-        if (ready) toReports(pingRole(), base(p, GOLD, "🙋 HelpOp").setDescription(md(msg))
-                .addField("Staff online in game", String.valueOf(staffOnline), true).build());
+        if (ready) reports.post(pingRole(), base(p, GOLD, "🙋 HelpOp").setDescription(md(msg))
+                .addField("Staff online in game", String.valueOf(staffOnline), true).build(), p.getUniqueId());
         p.sendMessage(Component.text("Sent to staff" + (ready ? " (in game and on Discord)" : "") + ". Thanks!", NamedTextColor.GREEN));
         return true;
     }

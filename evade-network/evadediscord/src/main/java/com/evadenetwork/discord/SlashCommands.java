@@ -53,13 +53,13 @@ final class SlashCommands implements SlashCommandProvider {
                 new PluginSlashCommand(plugin, new CommandData("leaderboard", "Top players and teams on Evade Network")
                         .addOptions(new OptionData(OptionType.STRING, "board", "Which one (default: everything together)", false).addChoice("Everything together", "all")
                                 .addChoice("HCF", "hcf").addChoice("Kit PvP", "kitpvp").addChoice("Duels", "duels")), guild),
-                new PluginSlashCommand(plugin, new CommandData("poll", "Staff: post a poll in #polls")
+                new PluginSlashCommand(plugin, new StaffCommand("poll", "Staff: post a poll in #polls")
                         .addOption(OptionType.STRING, "question", "The question", true)
                         .addOption(OptionType.STRING, "options", "2 to 5 answers separated by ; (e.g. Yes; No; Maybe)", true)
                         .addOption(OptionType.STRING, "duration", "How long, e.g. 1d (default 1d)", false), guild),
-                new PluginSlashCommand(plugin, new CommandData("recap", "Staff: post this week's recap in #showcase now"), guild),
+                new PluginSlashCommand(plugin, new StaffCommand("recap", "Staff: post this week's recap in #showcase now"), guild),
                 new PluginSlashCommand(plugin, new CommandData("ticket", "Open a private ticket with staff"), guild),
-                new PluginSlashCommand(plugin, new CommandData("giveaway", "Staff: run giveaways in #giveaways").addSubcommands(
+                new PluginSlashCommand(plugin, new StaffCommand("giveaway", "Staff: run giveaways in #giveaways").addSubcommands(
                         new SubcommandData("start", "Start a giveaway")
                                 .addOption(OptionType.STRING, "prize", "What they win (keep it cosmetic: never pay-to-win)", true)
                                 .addOption(OptionType.STRING, "duration", "How long, e.g. 30m, 2h, 1d12h", true)
@@ -68,17 +68,22 @@ final class SlashCommands implements SlashCommandProvider {
                         new SubcommandData("end", "End a giveaway now and draw").addOption(OptionType.STRING, "id", "The giveaway's message id", true),
                         new SubcommandData("reroll", "Draw new winners for an ended giveaway").addOption(OptionType.STRING, "id", "The giveaway's message id", true),
                         new SubcommandData("list", "Running giveaways")), guild),
-                new PluginSlashCommand(plugin, new CommandData("changelog", "Staff: post an entry in #changelog")
+                new PluginSlashCommand(plugin, new StaffCommand("changelog", "Staff: post an entry in #changelog")
                         .addOption(OptionType.STRING, "changes", "What changed. Use ; for a new line", true)
                         .addOption(OptionType.STRING, "title", "Title, e.g. HCF spawn (default: Evade Network)", false), guild),
                 new PluginSlashCommand(plugin, new CommandData("close", "Close this ticket (saves a transcript)"), guild),
-                new PluginSlashCommand(plugin, new CommandData("ticket-add", "Staff: add someone to this ticket")
+                new PluginSlashCommand(plugin, new StaffCommand("ticket-add", "Staff: add someone to this ticket")
                         .addOption(OptionType.USER, "member", "Who to add", true), guild),
-                new PluginSlashCommand(plugin, new CommandData("ticket-remove", "Staff: remove someone from this ticket")
+                new PluginSlashCommand(plugin, new StaffCommand("ticket-remove", "Staff: remove someone from this ticket")
                         .addOption(OptionType.USER, "member", "Who to remove", true), guild),
-                new PluginSlashCommand(plugin, new CommandData("say", "Staff: say something in game chat")
+                new PluginSlashCommand(plugin, new StaffCommand("warn", "Staff: warn a member (saved, and sent to them)")
+                        .addOption(OptionType.USER, "member", "Who to warn", true)
+                        .addOption(OptionType.STRING, "reason", "What they did. They read this", true), guild),
+                new PluginSlashCommand(plugin, new StaffCommand("warnings", "Staff: a member's warnings and in-game punishments")
+                        .addOption(OptionType.USER, "member", "Who", true), guild),
+                new PluginSlashCommand(plugin, new StaffCommand("say", "Staff: say something in game chat")
                         .addOption(OptionType.STRING, "message", "What to say", true), guild),
-                new PluginSlashCommand(plugin, new CommandData("whitelist", "Staff: manage the server whitelist")
+                new PluginSlashCommand(plugin, new StaffCommand("whitelist", "Staff: manage the server whitelist")
                         .addSubcommands(new SubcommandData("add", "Add a player").addOption(OptionType.STRING, "name", "Minecraft name", true),
                                 new SubcommandData("remove", "Remove a player").addOption(OptionType.STRING, "name", "Minecraft name", true),
                                 new SubcommandData("list", "Who's on the whitelist")), guild));
@@ -138,7 +143,7 @@ final class SlashCommands implements SlashCommandProvider {
             var uuid = p.getUniqueId();
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 String discordId = DiscordSRV.getPlugin().getAccountLinkManager().getDiscordId(uuid);
-                if (discordId != null) em.addField("Discord", "<@" + discordId + ">", true);
+                if (discordId != null && plugin.getConfig().getBoolean("player-command.show-discord", false)) em.addField("Discord", "<@" + discordId + ">", true);
                 e.getHook().sendMessageEmbeds(em.build()).queue();
             });
         });
@@ -290,6 +295,31 @@ final class SlashCommands implements SlashCommandProvider {
     }
 
     // ------------------------------------------------------------------ staff
+
+    @SlashCommand(path = "warn")
+    public void warn(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        Member m = e.getOption("member") == null ? null : e.getOption("member").getAsMember();
+        String why = opt(e, "reason").trim();
+        if (m == null || why.isEmpty() || why.length() > 500) {
+            e.reply("Pick someone who is in this Discord, and give a reason of up to 500 characters.").setEphemeral(true).queue();
+            return;
+        }
+        e.deferReply(true).queue(h -> Bukkit.getScheduler().runTaskAsynchronously(plugin,
+                () -> plugin.warnings.warn(m, e.getUser(), why, line -> h.sendMessage(line).queue())));
+    }
+
+    @SlashCommand(path = "warnings")
+    public void warnings(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        Member m = e.getOption("member") == null ? null : e.getOption("member").getAsMember();
+        if (m == null) {
+            e.reply("Pick someone who is in this Discord.").setEphemeral(true).queue();
+            return;
+        }
+        e.deferReply(true).queue(h -> Bukkit.getScheduler().runTaskAsynchronously(plugin,
+                () -> h.sendMessage(plugin.warnings.list(m)).queue()));
+    }
 
     @SlashCommand(path = "say")
     public void say(SlashCommandEvent e) {

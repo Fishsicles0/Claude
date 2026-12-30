@@ -1,5 +1,12 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.8.0 | Better tickets and reports
+- New ticket choice: **Report a staff member**. Only Admins and the Owner can read it. The same goes for staff applications now.
+- **/appeal** in game now reaches staff on Discord too, even when none of them are online.
+- After a **/report**, **/helpop** or **/appeal**, you get a message in game when a staff member picks it up.
+- Screenshots you put in a ticket are kept with its transcript, so your proof doesn't get lost.
+- **/player** no longer shows a player's Discord account.
+
 ## 1.7.0 | The game's events, live on Discord
 - **#events** now shows what's on, what's coming up in your own time zone, and who won last. It keeps itself up to date.
 - Big events (KOTH, Citadel, Conquest, tournaments and the Practice Cup) get their own post, which turns into the result. Winners also go in **#showcase**.

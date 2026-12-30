@@ -60,7 +60,10 @@ final class Tickets extends ListenerAdapter {
     static final String PANEL_MARKER = "evadediscord:ticket-panel";
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
 
-    record Type(String key, String label, String emoji, String description, String questions) {
+    record Type(String key, String label, String emoji, String description, String questions, boolean adminsOnly) {
+        Type(String key, String label, String emoji, String description, String questions) {
+            this(key, label, emoji, description, questions, false);
+        }
     }
 
     static final List<Type> TYPES = List.of(
@@ -69,6 +72,10 @@ final class Tickets extends ListenerAdapter {
             new Type("report", "Report a player", "🚨", "Cheating, griefing rules, harassment",
                     "**Your IGN:**\n**Who you're reporting:**\n**What they did, and when:**\n**Proof:** screenshot or clip (needed)\n\n"
                             + "Happening right now? Also use `/report <player> <reason>` in game."),
+            // 1.8.0: only Admins and the Owner can open these two, and their transcripts go to private-transcripts.
+            new Type("staff", "Report a staff member", "🕵️", "Only Admins and the Owner can read this",
+                    "**Who it's about:**\n**What happened, and when:**\n**Proof:** screenshot or clip if you have one\n\n"
+                            + "Other staff can't see this channel.", true),
             new Type("appeal", "Appeal a punishment", "⚖️", "Think a ban or mute was wrong?",
                     "**Your IGN:**\n**Ban or mute, and the reason shown:**\n**Why it should be lifted:**\n\n"
                             + "A staff member who wasn't involved reads every appeal."),
@@ -76,7 +83,8 @@ final class Tickets extends ListenerAdapter {
                     "**Your IGN:**\n**Realm:**\n**What happened:**\n**How to make it happen again:**\n\n"
                             + "Exploits go here, not in public. Using one instead of reporting it breaks the rules."),
             new Type("apply", "Staff application", "📝", "Want to help run Evade Network?",
-                    "**IGN:**\n**Age:**\n**Timezone and hours a week you can help:**\n**Staff experience:**\n**Why you:**"),
+                    "**IGN:**\n**Age:**\n**Timezone and hours a week you can help:**\n**Staff experience:**\n**Why you:**\n\n"
+                            + "Only Admins and the Owner can read this.", true),
             new Type("other", "Other", "💬", "Anything else",
                     "Tell us what you need and a staff member will be with you soon."));
 
@@ -84,6 +92,7 @@ final class Tickets extends ListenerAdapter {
     private final File dataFile;
     private final YamlConfiguration data;
     private final Map<String, Long> cooldown = new HashMap<>();
+    private final java.util.Set<String> closing = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     Tickets(EvadeDiscord plugin) {
         this.plugin = plugin;
@@ -228,8 +237,12 @@ final class Tickets extends ListenerAdapter {
                         EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_WRITE, Permission.MESSAGE_HISTORY,
                                 Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_ATTACH_FILES, Permission.MANAGE_CHANNEL,
                                 Permission.MANAGE_PERMISSIONS), Collections.emptySet());
+        List<String> admins = plugin.getConfig().getStringList("roles.admins");
         for (String rid : plugin.getConfig().getStringList("roles.staff")) {
-            if (g.getRoleById(rid) != null) act = act.addRolePermissionOverride(Long.parseLong(rid), member, Collections.emptySet());
+            if (g.getRoleById(rid) == null) continue;
+            // An Admin who also has the Staff role still gets in: a role that allows wins over one that denies.
+            if (t.adminsOnly() && !admins.contains(rid)) act = act.addRolePermissionOverride(Long.parseLong(rid), Collections.emptySet(), EnumSet.of(Permission.VIEW_CHANNEL));
+            else act = act.addRolePermissionOverride(Long.parseLong(rid), member, Collections.emptySet());
         }
         act.reason("Ticket #" + no + " for " + user.getAsTag()).queue(tc -> {
             reply.accept("Your ticket is open: " + tc.getAsMention());
@@ -254,13 +267,23 @@ final class Tickets extends ListenerAdapter {
             } else {
                 em.addField("Minecraft account", "not linked (#link-your-account)", true);
             }
+            if (t.key().equals("appeal") && uuid != null) {
+                List<String> past = PunishHistory.lines(plugin.punishFile(), uuid, 5);
+                if (!past.isEmpty()) em.addField("Latest punishments", String.join("\n", past), false);
+            }
             if (fromGame != null) em.addField("Sent from in game", fromGame, false);
-            String ping = plugin.getConfig().getString("roles.ping", "");
-            tc.sendMessage(user.getAsMention() + (ping.isEmpty() ? "" : " <@&" + ping + ">")).setEmbeds(em.build())
+            String ping = ping(t);
+            tc.sendMessage(user.getAsMention() + (ping.isEmpty() ? "" : " " + ping)).setEmbeds(em.build())
                     .setActionRow(Button.primary("ticket:claim", "Claim").withEmoji(Emoji.fromUnicode("✋")),
                             Button.danger("ticket:close", "Close").withEmoji(Emoji.fromUnicode("🔒")))
                     .allowedMentions(EnumSet.of(Message.MentionType.USER, Message.MentionType.ROLE)).queue(null, err -> { });
         });
+    }
+
+    /** Who hears about a ticket: @Staff, or @Admin for the ones staff can't see. */
+    private String ping(Type t) {
+        String role = plugin.getConfig().getString(t.adminsOnly() ? "roles.ping-admins" : "roles.ping", "");
+        return role.isEmpty() ? "" : "<@&" + role + ">";
     }
 
     // ------------------------------------------------------------------ buttons
@@ -314,8 +337,18 @@ final class Tickets extends ListenerAdapter {
         return n.length() > 60 ? n.substring(0, 60) : n;
     }
 
-    /** Saves a transcript to #ticket-transcripts and the owner's DMs, then deletes the channel. */
+    private void keep(TextChannel tc, String why) {
+        closing.remove(tc.getId());
+        plugin.getLogger().warning("Ticket " + tc.getName() + " left open: " + why);
+        tc.sendMessage("Couldn't save the transcript (" + why + "), so this ticket stays open. Try **Close** again in a minute.").queue(null, x -> { });
+    }
+
+    /**
+     * Saves a transcript and the ticket's screenshots, sends the owner a copy, then deletes the channel. 1.8.0: the channel is only
+     * deleted once the transcript is really saved, and pictures are uploaded again, because Discord's links die with the channel.
+     */
     void close(TextChannel tc, User closer, InteractionHook hook) {
+        if (!closing.add(tc.getId())) return;   // pressed twice
         Map<String, String> st = state(tc);
         tc.sendMessage("🔒 Closed by " + closer.getAsMention() + ". Saving the transcript…").queue(null, err -> { });
         tc.getIterableHistory().takeAsync(2000).thenAccept(msgs -> {
@@ -346,16 +379,75 @@ final class Tickets extends ListenerAdapter {
                     .addField("Messages", String.valueOf(list.size()), true)
                     .setTimestamp(Instant.now());
             if (opened > 0) sum.addField("Open for", EvadeDiscord.duration(System.currentTimeMillis() - opened * 1000), true);
-            TextChannel log = plugin.channel("ticket-transcripts");
-            if (log != null) log.sendFile(file, fname).setEmbeds(sum.build()).queue(null, err -> { });
-            DiscordUtil.getJda().retrieveUserById(st.get("owner")).queue(u -> u.openPrivateChannel()
-                    .flatMap(pc -> pc.sendMessage("Your Evade Network ticket #" + st.get("no") + " was closed. Here's a copy.").addFile(file, fname))
-                    .queue(null, err -> { }), err -> { });
-            tc.delete().reason("Ticket closed by " + closer.getAsTag()).queueAfter(5, TimeUnit.SECONDS, null, err -> { });
+            List<Message.Attachment> files = new ArrayList<>();
+            for (Message m : list) files.addAll(m.getAttachments());
+            TextChannel log = plugin.channel(t.adminsOnly() ? "private-transcripts" : "ticket-transcripts");
+            if (log == null) {
+                keep(tc, "the transcript channel isn't set up");
+                return;
+            }
+            log.sendFile(file, fname).setEmbeds(sum.build()).queue(saved -> Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                saveFiles(log, st.get("no"), files);
+                finish(tc, closer, st, file, fname);
+            }), err -> keep(tc, String.valueOf(err.getMessage())));
         }).exceptionally(err -> {
-            tc.sendMessage("Couldn't save the transcript: " + err.getMessage() + ". The channel is left open.").queue(null, x -> { });
+            keep(tc, String.valueOf(err.getMessage()));
             return null;
         });
+    }
+
+    /** The files that fit in one upload, up to 10 at a time. What's too big for the bot to upload is left out. */
+    static List<List<Integer>> batches(List<Integer> sizes, long limit) {
+        List<List<Integer>> out = new ArrayList<>();
+        List<Integer> now = new ArrayList<>();
+        long sum = 0;
+        for (int i = 0; i < sizes.size(); i++) {
+            if (sizes.get(i) > limit) continue;
+            if (!now.isEmpty() && (sum + sizes.get(i) > limit || now.size() == 10)) {
+                out.add(now);
+                now = new ArrayList<>();
+                sum = 0;
+            }
+            now.add(i);
+            sum += sizes.get(i);
+        }
+        if (!now.isEmpty()) out.add(now);
+        return out;
+    }
+
+    /** Copies a ticket's screenshots and clips next to its transcript. Runs off the main thread, one upload at a time. */
+    private void saveFiles(TextChannel log, String no, List<Message.Attachment> files) {
+        if (files.isEmpty()) return;
+        long limit = Math.min(log.getGuild().getMaxFileSize(), log.getJDA().getSelfUser().getAllowedFileSize()) - 100_000;
+        List<String> lost = new ArrayList<>();
+        for (Message.Attachment a : files) {
+            if (a.getSize() > limit) lost.add(EvadeDiscord.md(a.getFileName()) + " (" + a.getSize() / 1_048_576 + " MB, too big)");
+        }
+        for (List<Integer> batch : batches(files.stream().map(Message.Attachment::getSize).toList(), limit)) {
+            try {
+                var msg = log.sendMessage("Files from ticket #" + no);
+                for (int i : batch) {
+                    try (var in = files.get(i).retrieveInputStream().get(60, TimeUnit.SECONDS)) {
+                        msg = msg.addFile(in.readAllBytes(), files.get(i).getFileName());
+                    }
+                }
+                msg.submit().get(120, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                plugin.getLogger().warning("Couldn't copy files from ticket #" + no + ": " + e);
+                for (int i : batch) lost.add(EvadeDiscord.md(files.get(i).getFileName()));
+            }
+        }
+        if (!lost.isEmpty()) {
+            String names = String.join(", ", lost);
+            log.sendMessage("Not kept from ticket #" + no + ": " + (names.length() > 1800 ? names.substring(0, 1800) + "…" : names)).queue(null, err -> { });
+        }
+    }
+
+    private void finish(TextChannel tc, User closer, Map<String, String> st, byte[] file, String fname) {
+        DiscordUtil.getJda().retrieveUserById(st.get("owner")).queue(u -> u.openPrivateChannel()
+                .flatMap(pc -> pc.sendMessage("Your Evade Network ticket #" + st.get("no") + " was closed. Here's a copy.").addFile(file, fname))
+                .queue(null, err -> { }), err -> { });
+        tc.delete().reason("Ticket closed by " + closer.getAsTag()).queueAfter(5, TimeUnit.SECONDS, null, err -> closing.remove(tc.getId()));
     }
 
     private static long parseLong(String s) {
@@ -428,8 +520,8 @@ final class Tickets extends ListenerAdapter {
             var c = plugin.getConfig();
             TicketReminders.Rules rules = new TicketReminders.Rules(c.getDouble("tickets.reminders.staff-hours", 6),
                     c.getDouble("tickets.reminders.member-hours", 72), c.getDouble("tickets.reminders.close-hours", 0));
-            String claimed = st.getOrDefault("claimed", "-"), role = c.getString("roles.ping", "");
-            String staff = !"-".equals(claimed) ? "<@" + claimed + ">" : role.isEmpty() ? "" : "<@&" + role + ">";
+            String claimed = st.getOrDefault("claimed", "-");
+            String staff = !"-".equals(claimed) ? "<@" + claimed + ">" : ping(type(st.get("type")));
             switch (TicketReminders.next(System.currentTimeMillis(), tc.getTimeCreated().toInstant().toEpochMilli(),
                     ownerHere, log, rules)) {
                 case REMIND_STAFF -> say(tc, STAFF_REMINDER + ". " + staff);
