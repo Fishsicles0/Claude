@@ -2,15 +2,17 @@
 
 ## EvadeAC 3.4.1
 
-Two mistakes that could blame fair players, and a real proof for a faked ping. No settings to change; everything stays alert only.
+Fixes for false alerts on fair players, a real proof for a faked ping, and exact movement checks for almost every older version. No settings to change; everything stays alert only.
 
 ### Fixed
 - **False "Ping Spoof" when a player's ping changes.** A line that became several hundred ms faster or slower and stayed that way could give alerts for up to half a minute, because the check compared with a slow average. It now compares only pings that were on their way at the same moment.
 - **False "Gravity" note when changing worlds on a slow line.** The last steps in the old world were checked against the blocks of the new one.
-- Lighter on the server: the review cases are written to disk without stopping the game for it, and the slowest single lookup in EvadeAC's tick is now instant.
+- **False "Motion" on versions before 1.21.2.** After a pause in the internet line, ViaVersion passes the sneak key on later than the moves that belong to it. And a sneaking player who gets pushed or slides off an edge moves a little differently for one tick. Both are allowed for now.
+- Lighter on the server when many pings stay unanswered (bad lines). On good lines the load is the same as in 3.4.0. The review cases are now written to disk without stopping the game for it.
 
 ### New
 - **Proof of a faked ping.** The game answers a ping and a teleport in the order they came, and no internet line can turn that around. EvadeAC sends a ping right before each teleport. Whoever answers the teleport first twice in 10 minutes is holding back their ping answers. Only for players on the server's own Minecraft version. 3.4.0 caught our test of this only by luck.
+- **Movement prediction for 1.9 to 1.11, 1.14, 1.15 and 1.17 to 1.18.1.** Checked with real 1.9.4, 1.10.2, 1.11, 1.14.4, 1.15.2 and 1.17.1 games. Only 1.7 and 1.13 are left on the older, looser checks. `checks.motion.all-versions: true` judges those two as well.
 
 ## EvadeAC 3.4.0
 
