@@ -54,15 +54,20 @@ public final class LoopbackAudio {
 
     /**
      * One ffmpeg reading the stream, with its own writer thread and a queue of at most {@link #CLIENT_QUEUE} chunks
-     * (about two seconds). A reader that falls further behind is dropped. Before, every reader was written to in
-     * turn on the one sound thread, so a single ffmpeg that stopped reading (a stuck or ending capture) froze the
-     * sound for every other capture too, and a recorder waiting on that sound piled up video frames in memory.
+     * (about two seconds), so one that stops reading never holds up the others. What a reader misses while its queue
+     * is full comes to it as silence of the same length, so its sound stays in step with its picture; hanging up on
+     * it instead ended the sound and then the whole capture. Only one that takes nothing at all for
+     * {@link #GONE_MS} is let go.
      */
     private final class Client {
         final Socket socket;
         final OutputStream out;
-        final java.util.concurrent.ArrayBlockingQueue<byte[]> queue = new java.util.concurrent.ArrayBlockingQueue<>(CLIENT_QUEUE);
+        final java.util.concurrent.ArrayBlockingQueue<Chunk> queue = new java.util.concurrent.ArrayBlockingQueue<>(CLIENT_QUEUE);
         volatile boolean open = true;
+        /** When it last took something. */
+        volatile long tookAt = System.nanoTime();
+        /** Frames it missed since its queue filled up (pump thread only). */
+        long missed;
 
         Client(Socket socket) throws IOException {
             this.socket = socket;
@@ -72,14 +77,28 @@ public final class LoopbackAudio {
             t.start();
         }
 
-        void offer(byte[] chunk) { if (open && !queue.offer(chunk)) close("fell more than two seconds behind"); }
+        void offer(byte[] chunk) {
+            if (!open) return;
+            if (queue.offer(new Chunk(missed, chunk))) {
+                if (missed > 0) System.err.println("[clips] a sound reader was stuck; " + missed * 1000 / Math.max(1, rate) + " ms of its sound is silent");
+                missed = 0;
+                return;
+            }
+            missed += chunk.length / 8;
+            if (System.nanoTime() - tookAt > GONE_MS * 1_000_000L) close("took nothing for " + GONE_MS / 1000 + " seconds");
+        }
 
         private void run() {
             try {
                 while (open) {
-                    byte[] b = queue.poll(500, TimeUnit.MILLISECONDS);
-                    if (b == null) continue;
-                    out.write(b);
+                    Chunk c = queue.poll(500, TimeUnit.MILLISECONDS);
+                    if (c == null) { tookAt = System.nanoTime(); continue; }
+                    for (long left = c.silentFrames * 8; left > 0; left -= SILENCE.length) {
+                        out.write(SILENCE, 0, (int) Math.min(left, SILENCE.length));
+                        tookAt = System.nanoTime();
+                    }
+                    out.write(c.sound);
+                    tookAt = System.nanoTime();
                     if (queue.isEmpty()) out.flush();
                 }
             } catch (IOException | InterruptedException e) {
@@ -103,11 +122,18 @@ public final class LoopbackAudio {
 
     /** Chunks a reader may have waiting: the pump sends one about every 10 ms, so this is about two seconds. */
     static final int CLIENT_QUEUE = 200;
+    static final int GONE_MS = 30_000;
+    private static final byte[] SILENCE = new byte[1 << 14];
+    /** Sound for a reader, after {@code silentFrames} frames it missed. */
+    private record Chunk(long silentFrames, byte[] sound) {}
     private volatile boolean running = true;
     private volatile int rate;
     private volatile String error;
     /** Frames sent since the stream started, and when that was (for the real-time pacing). */
-    private long sent, startNanos;
+    private volatile long sent;
+    private long startNanos;
+    /** Silence sent since the device last delivered: what a late delivery overlaps with. */
+    private long filled;
 
     private LoopbackAudio(Supplier<Source> factory) throws IOException {
         this.factory = factory;
@@ -216,21 +242,21 @@ public final class LoopbackAudio {
 
     private void pump(CountDownLatch opened) {
         Source src = null;
+        Resampler resampler = null;
         float[] buf = new float[MAX_FRAMES * 2];
+        long retryAt = 0, retryMs = 0;
         try {
             while (running) {
-                if (src == null) {
+                if (src == null && System.nanoTime() >= retryAt) {
                     try {
                         src = factory.get();
                         if (rate == 0) {
                             rate = src.rate();
                             startNanos = System.nanoTime();
-                        } else if (src.rate() != rate) {
-                            // a different device with another rate: keep the stream's rate (ffmpeg is told it once)
-                            System.err.println("[clips] speakers changed to " + src.rate() + " Hz; recording silence until capture restarts");
-                            src.close();
-                            src = null;
                         }
+                        // ffmpeg is told the stream's rate once, so a device with another rate is converted to it
+                        resampler = src.rate() == rate ? null : new Resampler(src.rate(), rate);
+                        if (resampler != null) System.err.println("[clips] speakers changed to " + src.rate() + " Hz; converting to " + rate + " Hz");
                     } catch (RuntimeException e) {
                         error = e.getMessage();
                         if (rate == 0) return; // the first open failed: start() reports it
@@ -239,19 +265,32 @@ public final class LoopbackAudio {
                     }
                 }
                 int n = 0;
+                float[] sound = buf;
                 if (src != null) {
                     try {
                         n = src.read(buf);
                     } catch (Exception e) {
                         n = -1;
                     }
-                    if (n < 0) { // device unplugged or switched: reopen the default one shortly
-                        src.close();
-                        src = null;
-                        n = 0;
+                    if (n > 0) {
+                        retryMs = 0;
+                        if (resampler != null) {
+                            sound = resampler.convert(buf, n);
+                            n = sound.length / 2;
+                        }
                     }
                 }
-                pace(buf, n);
+                if (n < 0) { // unplugged, or another device became the default: open that one
+                    src.close();
+                    src = null;
+                    n = 0;
+                }
+                if (src == null && System.nanoTime() >= retryAt) {
+                    // At once the first time, then at longer and longer intervals while there's nothing to open.
+                    retryAt = System.nanoTime() + retryMs * 1_000_000L;
+                    retryMs = Math.min(2000, retryMs == 0 ? 250 : retryMs * 2);
+                }
+                pace(sound, n);
                 Thread.sleep(10);
             }
         } catch (InterruptedException ignored) {
@@ -261,24 +300,39 @@ public final class LoopbackAudio {
         }
     }
 
-    /** Sends {@code n} frames, keeping the stream at real time: silence for gaps, nothing past 250 ms ahead. */
+    /**
+     * Sends {@code n} frames, keeping the stream at real time: silence for gaps, and when a delivery comes late, only
+     * what silence hasn't already stood in for. (Sending all of it left the sound trailing the picture from then on.)
+     */
     void pace(float[] buf, int n) {
         long expected = (System.nanoTime() - startNanos) * rate / 1_000_000_000L;
-        if (n > 0 && sent + n > expected + rate / 4) n = (int) Math.max(0, expected + rate / 4 - sent);
-        if (n > 0) send(buf, n);
+        if (expected - sent > 10L * rate) {
+            // The PC slept. Captures start over after that, so carry on from here instead of sending hours of silence.
+            startNanos += (expected - sent) * 1_000_000_000L / rate;
+            expected = sent;
+        }
+        int from = 0;
+        if (n > 0) {
+            long ahead = sent + n - expected;
+            from = (int) Math.max(0, Math.min(n, Math.min(filled, ahead)));
+            // Nothing past 100 ms ahead (a device whose clock runs fast).
+            n = (int) Math.max(from, Math.min(n, from + expected + rate / 10 - sent));
+            filled = 0;
+        }
+        if (n > from) send(buf, from, n - from);
         long behind = expected - sent;
         if (behind > rate / 20) { // more than 50 ms with nothing played: fill with silence
-            long fill = Math.min(behind, MAX_FRAMES);
-            java.util.Arrays.fill(buf, 0, (int) fill * 2, 0f);
-            send(buf, (int) fill);
+            int fill = (int) Math.min(behind, MAX_FRAMES);
+            send(new float[fill * 2], 0, fill);
+            filled += fill;
         }
     }
 
-    private void send(float[] buf, int frames) {
+    private void send(float[] buf, int from, int frames) {
         sent += frames;
         if (clients.isEmpty()) return;
         ByteBuffer b = ByteBuffer.allocate(frames * 8).order(ByteOrder.LITTLE_ENDIAN);
-        b.asFloatBuffer().put(buf, 0, frames * 2);
+        b.asFloatBuffer().put(buf, from * 2, frames * 2);
         byte[] bytes = b.array();
         for (Client c : clients) c.offer(bytes);
     }
