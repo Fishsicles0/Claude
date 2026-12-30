@@ -279,7 +279,7 @@ public final class GuiDraw {
         pose.scale(16f, 16f, -16f);
         pose.translate(0f, 0.25f, 0f);
         flag.resetPose(); // a banner in the world leaves it waving
-        flag.y = -32f;
+        flag.y = -44f; // the picture starts at the top of its space
         Lighting.setupForFlatItems();
         BannerRenderer.renderPatterns(pose, ((GuiBuffersAccessor) ctx).evade$buffers(), 0xF000F0, OverlayTexture.NO_OVERLAY, flag,
                 ModelBakery.BANNER_BASE, true, base, patterns);

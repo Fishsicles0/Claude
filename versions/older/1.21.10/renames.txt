@@ -133,3 +133,4 @@ re: gamerule tnt_explodes => gamerule tntExplodes
 
 # ---- spears came with 1.21.11
 @CosmeticsTest.java re: , \{"iron_spear", "spear"\} => ""
+@SettingLayout.java re: Low-End PC Mode, Sharper Distant Textures, => Low-End PC Mode,

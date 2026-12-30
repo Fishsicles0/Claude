@@ -57,6 +57,7 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 # ---- colours are four floats here
 @TeaserFigure.java,WardrobePreview.java re: OverlayTexture\.NO_OVERLAY\);$ => OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
 @CosmeticDraw.java re: \bpart\.render\(m, (.*), OverlayTexture\.NO_OVERLAY, color\); => net.evadeclient.older.Tint.part(part, m, $1, OverlayTexture.NO_OVERLAY, color);
+@PartQueue.java re: e\.part\.render\(e\.pose, (.*), OverlayTexture\.NO_OVERLAY, e\.color\); => Tint.part(e.part, e.pose, $1, OverlayTexture.NO_OVERLAY, e.color);
 @CosmeticModel.java re: int light, int overlay, int color\) \{$ => int light, int overlay, float red, float green, float blue, float alpha) {
 @CosmeticModel.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), color, => vc.vertex(p.x(), p.y(), p.z(), red, green, blue, alpha,
 @SkinLayers3D.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), 0xFFFFFFFF, => vc.vertex(p.x(), p.y(), p.z(), 1f, 1f, 1f, 1f,

@@ -171,3 +171,5 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 
 # ---- the camera's turn is taken back before the game's particle pass ends here: drawn after it, the glow was nowhere near its place
 @SoftParticleMixin.java re: @At\("TAIL"\) => @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V")
+@PartQueue.java re: e\.pose\.mulPose\(m\.last\(\)\.pose\(\)\); => e.pose.last().pose().set(m.last().pose()); e.pose.last().normal().set(m.last().normal());
+@EvadeClientGameTest.java re: "Wind Charge: => "Fire Charge:
