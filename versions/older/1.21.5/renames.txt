@@ -116,6 +116,7 @@ re: \b(ctx|g)\.draw(Centered)?String\( => net.evadeclient.older.GuiDraw.text$2($
 @ReplaySoundSystemMixin.java re: \)Lnet/minecraft/client/sounds/SoundEngine\$PlayResult; => )V
 re: "(GuiRendererGlassMixin|GlassGuiDrawAccessor|GameRendererFogAccessor|DrawContextStateAccessor|GlyphMatrixMixin)", => ""
 "GlassGameRendererAccessor" -> "GuiBuffersAccessor"
+"MenuBlurScreenMixin", -> "MenuBlurScreenMixin", "FramebufferCacheMixin",
 "SignTextDistanceMixin", -> "SignTextDistanceMixin", "RenderStateDataMixin", "GuiFrameEndMixin", "TotemSizeMixin",
 
 # ---- game tests

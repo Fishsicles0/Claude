@@ -1430,7 +1430,8 @@ public class ModBrowserScreen extends Screen {
             // Rounded corners: a ring in the surface colour masks the square texture to r = 17% of its size.
             if (iconMask != 0 && net.evadeclient.gui.kit.Paint.gpu()) {
                 float r = Math.max(4, size * 0.17f);
-                net.evadeclient.render.ui.UiShape.shape(x - 4, y - 4, x + size + 4, y + size + 4).radius(r + 4).borderGui(iconMask | 0xFF000000, 4.5f).draw(ctx);
+                int p = (int) Math.ceil(r * 0.42f) + 1; // wide enough to reach the square's own corners
+                net.evadeclient.render.ui.UiShape.shape(x - p, y - p, x + size + p, y + size + p).radius(r + p).borderGui(iconMask | 0xFF000000, p + 0.5f).draw(ctx);
                 net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + size, y + size, r, Theme.alpha(Tokens.LINE, 0.08f), 1);
             }
             return;
