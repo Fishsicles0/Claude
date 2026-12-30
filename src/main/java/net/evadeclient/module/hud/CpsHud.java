@@ -39,7 +39,7 @@ public class CpsHud extends TextHudModule {
     private final float[] historyLeft = new float[HISTORY], historyRight = new float[HISTORY];
     private int historyPos;
     private float sessionLeft, sessionRight;
-    private ClientLevel lastWorld;
+    private final net.evadeclient.util.Held<ClientLevel> lastWorld = new net.evadeclient.util.Held<>();
 
     public CpsHud() {
         super("CPS", "Clicks per second.", 4, 20);
@@ -49,14 +49,14 @@ public class CpsHud extends TextHudModule {
     @Override
     protected void onEnable() {
         resetPeaks();
-        lastWorld = mc.level;
+        lastWorld.set(mc.level);
     }
 
     @Override
     public void onTick() {
-        if (mc.level != lastWorld) {
+        if (mc.level != lastWorld.get()) {
             resetPeaks();
-            lastWorld = mc.level;
+            lastWorld.set(mc.level);
         }
         double w = windowMs();
         float l = ClickTracker.cps(true, w), r = ClickTracker.cps(false, w);

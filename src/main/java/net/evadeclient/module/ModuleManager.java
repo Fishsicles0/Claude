@@ -282,9 +282,12 @@ public class ModuleManager {
         if (world == lastWorld) return;
         if (world == null) {
             for (Module m : modules) {
-                if (!undoesOnLeave(m)) continue;
-                try { m.suspendHooks(); } catch (Exception | LinkageError e) { crashed(m, e, null); }
+                try {
+                    if (undoesOnLeave(m)) m.suspendHooks();
+                    m.onWorldLeft();
+                } catch (Exception | LinkageError e) { crashed(m, e, null); }
             }
+            net.evadeclient.util.WorldMemory.left();
         } else {
             for (Module m : modules) {
                 try { m.applyPendingEnable(); } catch (Exception | LinkageError e) { crashed(m, e, null); }

@@ -153,7 +153,7 @@ public class ArmorHud extends HudElementModule {
     /** Items already warned about ("slot|item id"); re-armed once seen above Warn Below % + 5. */
     private final Set<String> warned = new HashSet<>();
     /** The player {@link #warned} belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private LocalPlayer alertPlayer;
+    private final net.evadeclient.util.Held<LocalPlayer> alertPlayer = new net.evadeclient.util.Held<>();
 
     /** An item slot on the panel: what's in it, its label (or null), the label's colour and its count text. */
     private record SlotView(EquipmentSlot slot, ItemStack stack, @Nullable String label, int color,
@@ -184,7 +184,7 @@ public class ArmorHud extends HudElementModule {
     @Override
     protected void onDisable() {
         warned.clear();
-        alertPlayer = null;
+        alertPlayer.set(null);
     }
 
     // ---- low durability alerts ------------------------------------------------------------------------------
@@ -193,8 +193,8 @@ public class ArmorHud extends HudElementModule {
     public void onTick() {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) return;
-        if (p != alertPlayer) {
-            alertPlayer = p;
+        if (p != alertPlayer.get()) {
+            alertPlayer.set(p);
             warned.clear();
         }
         float threshold = warnBelow.getFloat();

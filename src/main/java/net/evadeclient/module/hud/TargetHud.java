@@ -68,6 +68,9 @@ public class TargetHud extends HudElementModule {
     protected void onDisable() { target = null; }
 
     @Override
+    protected void onWorldLeft() { target = null; }
+
+    @Override
     public void onAttack(Entity e) {
         if (e instanceof AbstractClientPlayer p) fight(p);
     }

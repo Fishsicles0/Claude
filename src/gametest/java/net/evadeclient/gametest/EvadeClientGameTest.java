@@ -85,6 +85,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         } // ./gradlew runClientGameTest -PreplayTest
+        if (Boolean.getBoolean("evade.stabilityonly")) { StabilityTest.run(ctx); StabilityTest.finish(ctx); return; } // long sessions: rejoining, dimensions, reloads
         if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         // Screenshots show what a player sees: the example add-ons stay out of Add widget there.

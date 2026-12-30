@@ -75,7 +75,7 @@ public class BlockOutline extends Module {
 
     /** The outline box Smooth Movement shows, in world coordinates (null: jump straight to the target). */
     private AABB animBox;
-    private ClientLevel animWorld;
+    private final net.evadeclient.util.Held<ClientLevel> animWorld = new net.evadeclient.util.Held<>();
     private long lastDraw;
 
     public BlockOutline() { super("Block Outline", "Custom block selection outline.", Category.MODS); }
@@ -85,7 +85,7 @@ public class BlockOutline extends Module {
 
     private void resetAnimation() {
         animBox = null;
-        animWorld = null;
+        animWorld.set(null);
         lastDraw = 0;
     }
 
@@ -93,7 +93,7 @@ public class BlockOutline extends Module {
     public void onTick() {
         // Looking away from blocks (or a new world) drops the glide, so the next block starts where it is.
         boolean targeting = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK;
-        if (!targeting || mc.level != animWorld) animBox = null;
+        if (!targeting || mc.level != animWorld.get()) animBox = null;
     }
 
     /**
@@ -171,8 +171,8 @@ public class BlockOutline extends Module {
         boolean gap = lastDraw == 0 || now - lastDraw > GAP_NANOS;
         float dt = gap ? 0f : Math.min(0.1f, (now - lastDraw) / 1_000_000_000f);
         lastDraw = now;
-        if (!smooth.get() || animBox == null || gap || mc.level != animWorld) {
-            animWorld = mc.level;
+        if (!smooth.get() || animBox == null || gap || mc.level != animWorld.get()) {
+            animWorld.set(mc.level);
             animBox = target;
             return target;
         }
