@@ -136,4 +136,46 @@ re: \b(fb|scaled|outline|old|target)\.resize\((\w+), (\w+)\) => $1.resize($2, $3
 @GameRendererMixin.java re: target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget\(\)Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1\) => target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0)
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)", => ""
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)"$ => ""
-"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin",
+"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin", "NauseaOverlayMixin",
+@EntityRenderManagerMixin.java,EntityHitboxDebugRendererMixin.java re: Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;\)V => Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
+@EntityRenderManagerMixin.java re: value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;displayFireAnimation:Z" => value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;displayFireAnimation()Z"
+@EntityHitboxDebugRendererMixin.java re: ShapeRenderer;renderLineBox => LevelRenderer;renderLineBox
+@EntityHitboxDebugRendererMixin.java re: ShapeRenderer;renderVector => entity/EntityRenderDispatcher;renderVector
+@InGameHudMixin.java re: target = "Lnet/minecraft/util/ARGB;white\(F\)I"\) => target = "Lnet/minecraft/client/gui/GuiGraphics;setColor(FFFF)V", ordinal = 0)
+@InGameHudMixin.java re: ^(\s*)index = 0\) => $1index = 3)
+@InGameHudMixin.java re: "renderConfusionOverlay" => "renderPortalOverlay"
+@InGameOverlayRendererMixin.java re: \(PoseStack matrices, MultiBufferSource consumers, CallbackInfo => (net.minecraft.client.Minecraft client, PoseStack matrices, CallbackInfo
+@InGameOverlayRendererMixin.java re: PoseStack matrices, MultiBufferSource consumers, => PoseStack matrices,
+@TooltipKitMixin.java re: ClientTooltipPositioner positioner, ResourceLocation texture, CallbackInfo => ClientTooltipPositioner positioner, CallbackInfo
+@ReplayEntityRendererMixin.java re: Entity;D\)Z", at => Entity;)Z", at
+@ReplayEntityRendererMixin.java re: Entity entity, double squaredDistance, => Entity entity,
+@NametagsMixin.java re: LivingEntity;D\)Z => LivingEntity;)Z
+@NametagsMixin.java re: LivingEntity entity, double distanceSq, => LivingEntity entity,
+@PressableWidgetKitMixin.java re: blitSprite\(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIIII\)V => blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V
+@PressableWidgetKitMixin.java re: java\.util\.function\.Function<ResourceLocation, net\.minecraft\.client\.renderer\.RenderType> pipeline, => ""
+@PressableWidgetKitMixin.java re: int h, int color, => int h,
+@PressableWidgetKitMixin.java re: original\.call\(context, pipeline, sprite, x, y, w, h, color\) => original.call(context, sprite, x, y, w, h)
+@ReplayClientMixin.java re: updateDisplay\(Lcom/mojang/blaze3d/TracyFrameCapture;\)V => updateDisplay()V
+@SystemToastMixin.java re: Font textRenderer, long startTime, CallbackInfo ci\) => net.minecraft.client.gui.components.toasts.ToastComponent toasts, long startTime, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.client.gui.components.toasts.Toast.Visibility> cir)
+@SystemToastMixin.java re: if \(evade\$routed\) ci\.cancel\(\); => if (evade\$routed) cir.setReturnValue(net.minecraft.client.gui.components.toasts.Toast.Visibility.HIDE);
+@ReplaySkyMixin.java re: "addSkyPass" => "renderSky"
+@ReplaySkyMixin.java re: "addCloudsPass" => "renderClouds"
+@SplashOverlayMixin.java re: blit\(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIFFIIIIIII\)V => blit(Lnet/minecraft/resources/ResourceLocation;IIIIFFIIII)V
+@SplashOverlayMixin.java re: java\.util\.function\.Function<ResourceLocation, net\.minecraft\.client\.renderer\.RenderType> pipeline, ResourceLocation id, int x, int y, float u, float v, => ResourceLocation id, int x, int y,
+@SplashOverlayMixin.java re: int w, int h, int rw, int rh, int tw, int th, int color, => int w, int h, float u, float v, int rw, int rh, int tw, int th,
+@SplashOverlayMixin.java re: EvadeSplash\.drawScene\(ctx, this, \(color >>> 24\) / 255f, => float alpha = com.mojang.blaze3d.systems.RenderSystem.getShaderColor()[3]; ctx.setColor(1f, 1f, 1f, 1f); EvadeSplash.drawScene(ctx, this, alpha,
+@RenderScaleWorldRendererAccessor.java re: "entityOutlineTarget" => "entityTarget"
+@RenderScaleGameRendererMixin.java re: target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget\(\)Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1\) => target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0)
+@RenderScaleGameRendererMixin.java re: if \(RenderScale\.inScaledPass\(\)\) RenderScale\.endWorld\(minecraft\); => if (RenderScale.inScaledPass()) { RenderScale.endWorld(minecraft); minecraft.getMainRenderTarget().bindWrite(true); }
+@ReplayGameRendererMixin.java re: renderLevel\(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;\)V => renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V
+@ReplayGameRendererMixin.java re: getFov\(Lnet/minecraft/client/Camera;FZ\)F => getFov(Lnet/minecraft/client/Camera;FZ)D
+@ReplayGameRendererMixin.java re: CallbackInfoReturnable<Float> => CallbackInfoReturnable<Double>
+@ReplayGameRendererMixin.java re: cir\.setReturnValue\(fov\) => cir.setReturnValue((double) fov)
+@GameRendererMixin.java re: getFieldOfViewModifier\(ZF\)F => getFieldOfViewModifier()F
+@GameRendererMixin.java re: AbstractClientPlayer player, boolean firstPerson, float effectScale, Operation<Float> => AbstractClientPlayer player, Operation<Float>
+@GameRendererMixin.java re: m\.multiplier\(player, firstPerson, effectScale\) : original\.call\(player, firstPerson, effectScale\) => m.multiplier(player, net.minecraft.client.Minecraft.getInstance().options.getCameraType().isFirstPerson(), net.minecraft.client.Minecraft.getInstance().options.fovEffectScale().get().floatValue()) : original.call(player)
+@GameRendererMixin.java re: private float evade\$zoom\(float fov, @Local\(argsOnly = true\) boolean changingFov\) \{ => private double evade\$zoom(double full, @Local(argsOnly = true) boolean changingFov) { float fov = (float) full;
+@GameRendererMixin.java re: getProjectionMatrix\(F\)Lorg/joml/Matrix4f;"\) => getProjectionMatrix(D)Lorg/joml/Matrix4f;", ordinal = 0)
+@GameRendererMixin.java re: private float evade\$captureFov\(float fov\) => private double evade\$captureFov(double fov)
+@GameRendererMixin.java re: Projection\.fov = fov; => Projection.fov = (float) fov;
+@GameRendererMixin.java re: LevelRenderer;tickParticles\( => LevelRenderer;tickRain(
