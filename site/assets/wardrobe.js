@@ -81,7 +81,7 @@ grid.addEventListener("error", e => { const t = e.target, i = t.tagName === "IMG
 // ---------------------------------------------------------------- things to wear
 async function load() {
   for (const u of P.CATALOG_URLS) {
-    try { const r = await fetch(u); if (!r.ok) continue; const d = await r.json(); items = (d.items || d).filter(i => !i.exclusive).map(P.normItem).filter(Boolean); if (items.length) break; } catch (e) { /* next */ }
+    try { const r = await fetch(u); if (!r.ok) continue; const d = await r.json(); items = (d.items || d).filter(i => !i.exclusive && !i.partner).map(P.normItem).filter(Boolean); if (items.length) break; } catch (e) { /* next */ }
   }
   byId = new Map(items.map(i => [i.id, i])); look = look.filter(id => byId.has(id)); draw();
 }
@@ -96,7 +96,7 @@ function draw() {
 }
 function tell() {
   const on = look.map(id => byId.get(id)).filter(Boolean);
-  worn.innerHTML = on.length ? on.map(i => `<button type="button" data-off="${esc(i.id)}" aria-label="Take off ${esc(i.name)}">${esc(i.name)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join("") + `<b class="mono">$0.00</b>` : "<span>Nothing on yet. Pick something below.</span>";
+  worn.innerHTML = on.length ? on.map(i => `<button type="button" data-off="${esc(i.id)}" aria-label="Take off ${esc(i.name)}">${esc(i.name)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join("") + `<b class="mono">Free</b>` : "<span>Nothing on yet. Pick something below.</span>";
   all("[data-id]", grid).forEach(b => b.setAttribute("aria-pressed", look.includes(b.dataset.id)));
 }
 function slide() { const b = one('[aria-selected="true"]', tabs), i = one(".wd-ind"); if (b && i) { i.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`; } }

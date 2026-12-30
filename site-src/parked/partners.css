@@ -1,0 +1,105 @@
+/* from home.css */
+.co .co-make { grid-column: span 7; display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 28px; align-items: center; } .co-make p { color: var(--muted); line-height: 1.6; } .co-make .link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.co-cape { aspect-ratio: 10 / 16; border-radius: 6px; overflow: hidden; box-shadow: 0 24px 50px -16px #000; } .co-cape i { display: block; height: 100%; background: url(partner-cloak-still.webp) 0 0 / 100% auto; image-rendering: pixelated; }
+#community .net { margin-top: 16px; }
+/* from shop.css */
+/* Partner band: the Evade Network Cloak, Evade Network's partner cape (lossless, pixels doubled so phones scale it down, never up; flat, since a 3D tilt
+   resamples and blurs it), the poster side of its real in-game texture, played in the same frame order
+   and speed as in game (site/assets/partner-evade-network-cloak.webp is a strip of its 12 frames; 6.6 s loop) */
+.partner-cape { position: relative; width: 200px; aspect-ratio: 10 / 16; border-radius: 6px 6px 10px 10px; overflow: hidden;
+  background: #000 url(partner-evade-network-cloak.webp) 0 0 / 100% 1200% no-repeat; image-rendering: auto;
+  border: 1px solid rgba(255, 59, 76, .45);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .95), 0 0 90px -16px rgba(225, 29, 46, .6);
+  animation: cloak 6.6s step-end infinite; }
+.partner-art { flex-direction: column; gap: 16px; }
+.partner-art figcaption { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.partner-art figcaption b { display: block; margin-top: 4px; font: 700 15px var(--body); letter-spacing: 0; text-transform: none; color: var(--text); }
+@keyframes cloak { 0.000%{background-position-y:0.0000%} 1.527%{background-position-y:9.0909%} 3.053%{background-position-y:18.1818%} 4.580%{background-position-y:27.2727%} 6.107%{background-position-y:36.3636%} 7.634%{background-position-y:45.4545%} 9.160%{background-position-y:54.5455%} 10.687%{background-position-y:63.6364%} 12.214%{background-position-y:72.7273%} 13.740%{background-position-y:81.8182%} 15.267%{background-position-y:0.0000%} 16.794%{background-position-y:9.0909%} 18.321%{background-position-y:18.1818%} 19.847%{background-position-y:27.2727%} 21.374%{background-position-y:36.3636%} 22.901%{background-position-y:45.4545%} 24.427%{background-position-y:54.5455%} 25.954%{background-position-y:63.6364%} 27.481%{background-position-y:72.7273%} 29.008%{background-position-y:81.8182%} 30.534%{background-position-y:0.0000%} 32.061%{background-position-y:9.0909%} 33.588%{background-position-y:18.1818%} 35.115%{background-position-y:27.2727%} 36.641%{background-position-y:36.3636%} 38.168%{background-position-y:45.4545%} 39.695%{background-position-y:54.5455%} 41.221%{background-position-y:63.6364%} 42.748%{background-position-y:72.7273%} 44.275%{background-position-y:81.8182%} 45.802%{background-position-y:90.9091%} 48.092%{background-position-y:0.0000%} 49.618%{background-position-y:90.9091%} 52.672%{background-position-y:100.0000%} 57.252%{background-position-y:18.1818%} 58.779%{background-position-y:27.2727%} 60.305%{background-position-y:36.3636%} 61.832%{background-position-y:45.4545%} 63.359%{background-position-y:54.5455%} 64.885%{background-position-y:63.6364%} 66.412%{background-position-y:72.7273%} 67.939%{background-position-y:81.8182%} 69.466%{background-position-y:0.0000%} 70.992%{background-position-y:9.0909%} 72.519%{background-position-y:18.1818%} 74.046%{background-position-y:27.2727%} 75.573%{background-position-y:36.3636%} 77.099%{background-position-y:45.4545%} 78.626%{background-position-y:54.5455%} 80.153%{background-position-y:63.6364%} 81.679%{background-position-y:72.7273%} 83.206%{background-position-y:81.8182%} 84.733%{background-position-y:0.0000%} 86.260%{background-position-y:9.0909%} 87.786%{background-position-y:18.1818%} 89.313%{background-position-y:27.2727%} 90.840%{background-position-y:36.3636%} 92.366%{background-position-y:45.4545%} 93.893%{background-position-y:54.5455%} 95.420%{background-position-y:63.6364%} 96.947%{background-position-y:72.7273%} 98.473%{background-position-y:81.8182%} }
+@media (max-width: 760px) { .partner-cape { width: 180px; } }
+@media (prefers-reduced-motion: reduce) { .partner-cape { animation: none; } }
+.partner-points li::before { background: var(--red-2); }
+.partner-band { content-visibility: auto; contain-intrinsic-size: auto 560px; }  /* the cape strip loads when you get there */
+/* Partner servers: one card per partner (icon, name, modes, IP with Copy, site link) */
+.partner-list { display: grid; gap: 12px; margin-top: 24px; }
+.partner-srv { display: grid; grid-template-columns: 56px 1fr; gap: 12px 14px; align-items: center; padding: 14px; border-radius: 4px;
+  border: 1px solid rgba(225, 29, 46, .35); background: linear-gradient(180deg, rgba(225, 29, 46, .1), rgba(10, 10, 12, .6)); max-width: 560px; }
+.partner-srv img { width: 56px; height: 56px; border-radius: 4px; }
+.partner-srv-txt { display: grid; gap: 2px; min-width: 0; }
+.partner-srv-k { font: 600 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--red-2); }
+.partner-srv-txt b { color: var(--text); font-size: 17px; }
+.partner-srv-txt span:last-child { color: var(--muted); font-size: 13.5px; }
+.partner-srv-ip { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 4px;
+  background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .08); }
+.partner-srv-ip code { flex: 1; min-width: 0; font: 600 15px var(--mono); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-srv-ip .net-cpy { height: 36px; padding: 0 16px; }
+.partner-srv-link { grid-column: 1 / -1; justify-self: start; font-size: 14px; font-weight: 600; color: var(--red-2); text-decoration: none; }
+.partner-srv-link:hover { text-decoration: underline; }
+@media (max-width: 480px) { .partner-srv { padding: 12px; } .partner-srv-ip { padding-left: 10px; gap: 8px; } .partner-srv-ip code { font-size: 13px; letter-spacing: -.01em; } .partner-srv-ip .net-cpy { padding: 0 12px; } }
+/* from site.css */
+/* ---------- Evade Network showcase (home + Servers) ---------- */
+.net { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--stroke); margin: 24px 0 8px;
+  box-shadow: var(--shadow); background: var(--bg); content-visibility: auto; contain-intrinsic-size: auto 720px; }
+.net-bg, .net-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.net-bg img { object-position: 60% 50%; transform: scale(1.04); transition: transform 1.6s var(--ease); }
+.net:hover .net-bg img { transform: scale(1.0); }
+.net::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(11, 7, 8, .94) 0%, rgba(11, 7, 8, .78) 34%, rgba(11, 7, 8, .15) 62%, rgba(11, 7, 8, 0) 80%),
+              linear-gradient(0deg, rgba(11, 7, 8, .96) 0%, rgba(11, 7, 8, .4) 26%, transparent 46%); }
+.net-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 28px 40px; padding: clamp(28px, 5vw, 64px); min-height: 640px; align-content: space-between; }
+.net-copy { max-width: 560px; }
+.net-copy .eyebrow { color: #fff; }
+@keyframes netpulse { 70% { box-shadow: 0 0 0 9px rgba(46, 224, 109, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 224, 109, 0); } }
+.net h2 { font-size: clamp(40px, 6vw, 76px); line-height: .98; margin: 0 0 18px; }
+.net-lead { color: #d4d4dc; font-size: clamp(16px, 1.5vw, 18.5px); text-wrap: pretty; }
+.net-ip { display: inline-flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 8px 8px 16px; border-radius: 4px;
+  background: rgba(19, 12, 14, .72); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); max-width: 100%; }
+.net-ip-k { font-size: 13px; color: var(--faint); }
+.net-ip code { font: 600 clamp(15px, 1.6vw, 19px) var(--mono); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+button.net-cpy { height: 44px; padding: 0 18px; border-radius: 4px; border: 0; font-family: inherit; font-weight: 600; font-size: 14px; color: #fff; cursor: pointer;
+  background: var(--elev-3); border: 1px solid var(--stroke-2); transition: transform .2s var(--ease), filter .2s; }
+button.net-cpy:hover { filter: brightness(1.1); } button.net-cpy:active { transform: scale(.96); }
+button.net-cpy.copied { background: var(--elev-2); }
+.net-ver { margin-top: 12px; color: #b4b4be; font-size: 13.5px; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); } .net-ver b { color: #e6e6ec; font-weight: 600; }
+.net-entry { align-self: start; justify-self: end; display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; width: min(420px, 100%);
+  padding: 12px 16px 12px 12px; border-radius: 4px; background: rgba(8, 8, 10, .74); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow); }
+.net-entry img { width: 64px; height: 64px; border-radius: 4px; image-rendering: auto; }
+.net-entry b { display: block; color: #fff; font-size: 16px; }
+.net-entry span { display: block; color: var(--muted); font: 500 13px var(--mono); margin-top: 3px; }
+.net-entry span i { font-style: normal; white-space: nowrap; }
+.net-entry small { display: block; color: var(--faint); font: 500 12px var(--mono); margin-top: 2px; }
+.net-bars { width: 20px; height: 16px; fill: #2ee06d; align-self: start; margin-top: 4px; }
+.net-feats { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.net-feats li { padding: 16px 18px; border-radius: 4px; background: rgba(19, 12, 14, .66); border: 1px solid rgba(255, 255, 255, .09); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.net-feats b { display: block; font: 700 18px var(--display); letter-spacing: -.02em; color: #fff; margin-bottom: 4px; }
+.net-feats span { color: #b9b9c4; font-size: 13.5px; line-height: 1.45; }
+.net-feats .mono { color: #fff; font-size: 12.5px; white-space: nowrap; }
+.net-page { margin-top: 8px; margin-bottom: 40px; }
+@media (max-width: 1040px) {
+  .net-feats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 700px) {
+  .net-in { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 26px 20px 20px; gap: 22px; }
+  .net-bg { inset: 340px 0 auto; height: 470px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 84%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 84%, transparent); }
+  .net-bg img { object-position: 58% 50%; }
+  .net::before { background: linear-gradient(180deg, rgba(11, 7, 8, .55) 0%, rgba(11, 7, 8, .25) 30%, transparent 50%); }
+  .net-entry { justify-self: stretch; transform: none; margin-top: 210px; grid-template-columns: 48px 1fr auto; gap: 12px; padding-left: 14px; padding-right: 14px; }
+  .net-entry img { width: 48px; height: 48px; }
+  .net-entry span { font-size: 11px; }
+  .net-ip { display: flex; }
+  .net-feats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .net-feats li { padding: 13px 14px; }
+  .net-feats b { font-size: 16px; }
+  .net-feats span { font-size: 12.5px; line-height: 1.4; display: block; }
+}
+@media (max-width: 420px) {
+  .net-ip { gap: 8px; padding-left: 14px; }
+  .net-ip-k { display: none; }
+  .net-ip code { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .net-ip code { font-size: 11.5px; }
+  button.net-cpy { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .net-bg img { transition: none; transform: none; } }
