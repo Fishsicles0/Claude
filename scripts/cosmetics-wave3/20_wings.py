@@ -432,11 +432,6 @@ def shadow_glow(a, along, side, ph, cov):
     return np.where((np.abs(smoke - 0.62) < 0.025) & (along > 0.3), 0.9, 0.0)
 
 
-w3_wings("shadow_wings", "Shadow Wings",
-         "Smoky black feathers trailing violet wisps that curl off them and drift away as you move.",
-         {"line": "#000000", "cols": shadow_cols, "glow": shadow_glow, "hi": "#3a2e58",
-          "arm": ["#5a4a80", "#2e2444", "#12121c"], "arm_glow": 0.0, "chain": (["#b8a8ff", "#4a4060", "#1a1624", "#08060c"], "#000000", None)},
-         (["#5a4a80", "#2e2444", "#12121c"], "#000000"), gem=w3_gem("#d0a8ff", "#2e1060", "#a85aff"))
 
 
 # ---- Hologram Wings: see-through cyan light-feathers drawn by a projector: scanlines roll down, edges flicker
@@ -452,11 +447,6 @@ def holo_cols(a, along, side, ph, cov):
     return bands(v, HOLO_COLS, 0.3)
 
 
-w3_wings("hologram_wings", "Hologram Wings",
-         "See-through cyan wings drawn in light by a projector, scanlines rolling down them and the edges flickering.",
-         {"line": "#b0fcff", "cols": holo_cols, "glow": lambda a, al, s, ph, c: 0.45 + 0.3 * al, "alpha": 0.62,
-          "arm": ["#ffffff", "#4ae0f0", "#126a8a"], "arm_glow": 0.7},
-         (["#ffffff", "#4ae0f0", "#126a8a"], "#0a3a5a"), gem=w3_gem("#ffffff", "#1aa8c8", "#b0fcff", 4), frametime=1.2)
 
 
 # ---- Tidal Wings: feathers of seawater, deep blue at the shoulder, waves of white foam rolling out to the tips
@@ -473,12 +463,6 @@ def tidal_cols(a, along, side, ph, cov):
     return col
 
 
-w3_wings("tidal_wings", "Tidal Wings",
-         "Feathers of seawater, deep blue at your shoulders, with waves of white foam rolling out to the tips.",
-         {"line": "#021428", "cols": tidal_cols,
-          "glow": lambda a, al, s, ph, c: np.where(np.sin(al * 10 - ph * math.tau * 2 - a * 2) > 0.72, 0.6, 0.1),
-          "shaft": "#9ae8f8", "arm": ["#9ae8f8", "#1a84b4", "#083a62"], "chain": (["#ffffff", "#e8f4f8", "#a8c8d8", "#5a7a8a"], "#083a62", None)},
-         (["#9ae8f8", "#1a84b4", "#083a62"], "#021428"), gem=w3_gem("#e8fcff", "#0e5a8a", "#9ae8f8"))
 
 
 # ---- Thunderbird Wings: storm-blue feathers; lightning forks along the shafts, a different strike every frame
@@ -503,11 +487,6 @@ def thunderbird_glow(a, along, side, ph, cov):
     return np.where(bolt, 1.0, 0.05)
 
 
-w3_wings("thunderbird_wings", "Thunderbird Wings",
-         "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
-         {"line": "#050a18", "cols": thunderbird_cols, "glow": thunderbird_glow, "hi": "#8ab4ec",
-          "arm": ["#fff8a0", "#4a80c8", "#14244e"], "arm_glow": 0.2, "chain": (["#e8f0ff", "#8a9ab8", "#3a4660", "#141a28"], "#050a18", None)},
-         (["#fff8a0", "#4a80c8", "#14244e"], "#050a18"), gem=w3_gem("#fffbd0", "#2a58a0", "#fff8a0", 4), frametime=1.2)
 
 
 # ---- Candy Wings: pink and white stripes swirling round every feather like a sugar twist, sprinkles on the coverts
@@ -525,8 +504,3 @@ def candy_cols(a, along, side, ph, cov):
     return col
 
 
-w3_wings("candy_wings", "Candy Wings",
-         "Sugar-twist wings: pink and white stripes swirl round every feather, with sprinkles on top.",
-         {"line": "#a02a5a", "cols": candy_cols, "glow": lambda a, al, s, ph, c: np.full_like(al, 0.12),
-          "hi": "#fff0f6", "arm": ["#ffffff", "#ffb0d0", "#ff5a9a"]},
-         (["#ffffff", "#ffb0d0", "#ff5a9a"], "#a02a5a"), gem=w3_gem("#ffffff", "#ff5a9a", "#ffb0d0"))

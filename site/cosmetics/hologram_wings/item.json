@@ -6,10 +6,10 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "See-through cyan wings drawn in light by a projector, scanlines rolling down them and the edges flickering.",
+ "description": "Low-poly wings projected in blue light: glowing wireframe, flickering facets and a scan line rolling through.",
  "animation": {
   "frames": 8,
-  "frametime": 2.4,
+  "frametime": 3.6,
   "interpolate": true
  }
 }
