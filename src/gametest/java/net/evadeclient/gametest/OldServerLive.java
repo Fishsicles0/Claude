@@ -43,6 +43,9 @@ final class OldServerLive {
         for (Entity e : c.level.entitiesForRendering()) if (type.isInstance(e) && e.isAlive()) return type.cast(e);
         return null;
     }
+    private static void set(Module m, String name, String value) {
+        ((ModeSetting) m.getSettings().stream().filter(x -> x.getName().equals(name)).findFirst().orElseThrow()).set(value);
+    }
     private static void log(String s) { EvadeClient.LOG.info("[gametest] INFO {}", s); }
     private static void shot(String n) { ctx.runOnClient(c -> c.gui.getChat().clearMessages(false)); ctx.waitTicks(1); ctx.takeScreenshot("old" + (v8 ? "18" : "112") + "-" + n); }
 
@@ -64,6 +67,7 @@ final class OldServerLive {
         cmd("kill @e[type=!Player]");
         cmd("gamerule doMobSpawning false");
         cmd("clear Player0");
+        cmd("effect Player0 clear");
         cmd("give Player0 diamond_sword 1 0 {ench:[{id:16,lvl:5}]}");
         cmd("gamemode 0");
         ctx.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
@@ -94,6 +98,36 @@ final class OldServerLive {
         for (int i = 0; i < 3; i++) { ctx.waitTicks(11); ctx.runOnClient(c -> c.gameMode.attack(c.player, find(c, IronGolem.class))); }
         ctx.waitTicks(5);
         check(ctx.computeOnClient(c -> mod(ComboHud.class).combo()) == 4, "Combo Counter keeps up with a real combo (" + ctx.computeOnClient(c -> mod(ComboHud.class).combo()) + ")");
+        if (v8) {
+            String rows = ctx.computeOnClient(c -> { c.gameMode.attack(c.player, find(c, IronGolem.class)); return mod(CooldownHud.class).rowsForTest().toString(); });
+            check(!rows.contains("Charge"), "Cooldowns has no attack charge where swings need none (" + rows + ")");
+            log("off hand " + ctx.computeOnClient(c -> c.player.getOffhandItem() + " sword " + c.player.getMainHandItem().getComponents()));
+            boolean anim = ctx.computeOnClient(c -> { var o = mod(net.evadeclient.module.visuals.OldAnimations.class); boolean b = o.isEnabled(); o.setEnabled(true); return b; });
+            ctx.getInput().holdKey(o -> o.keyUse);
+            ctx.waitTicks(10);
+            log("blocking " + ctx.computeOnClient(c -> c.player.isUsingItem() + " " + c.player.getUseItem()));
+            shot("block");
+            ctx.getInput().releaseKey(o -> o.keyUse);
+            ctx.runOnClient(c -> mod(net.evadeclient.module.visuals.OldAnimations.class).setEnabled(anim));
+            ctx.waitTicks(5);
+        }
+        // A fall is not a hit from somebody; the zombie's below is.
+        ctx.runOnClient(c -> {
+            set(mod(ComboHud.class), "Reset When Hurt", "Entity Damage");
+            ((net.evadeclient.setting.NumberSetting) mod(ComboHud.class).getSettings().stream().filter(x -> x.getName().equals("Reset After")).findFirst().orElseThrow()).set(10.0);
+            c.gameMode.attack(c.player, find(c, IronGolem.class));
+        });
+        ctx.waitTicks(12);
+        int fallCombo = ctx.computeOnClient(c -> mod(ComboHud.class).combo());
+        cmd("tp Player0 8.5 10 8.5 0 8");
+        ctx.waitFor(c -> c.player.hurtTime > 0, 100);
+        ctx.waitTicks(4);
+        check(fallCombo > 0 && ctx.computeOnClient(c -> mod(ComboHud.class).combo()) == fallCombo, "Combo Counter: Entity Damage keeps the combo after a fall (" + fallCombo + ")");
+        // A fresh golem: the first one has taken all it can.
+        cmd("kill @e[type=!Player]");
+        cmd("summon " + (v8 ? "VillagerGolem" : "villager_golem") + " 8.5 4 10.8 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        ctx.waitFor(c -> find(c, IronGolem.class) != null, 100);
+        ctx.waitTicks(20);
         // Potions, pearls, armour.
         cmd("effect Player0 1 60 1");
         cmd("effect Player0 5 60 1");
@@ -116,6 +150,11 @@ final class OldServerLive {
         cmd("tp Player0 8.5 4 8.5 0 8");
         cmd("kill @e[type=!Player]"); // the golem would fight it
         cmd("summon " + (v8 ? "Zombie" : "zombie") + " 10.5 4 8.7 {Silent:1b,Tags:[\"z\"]}");
+        ctx.waitFor(c -> find(c, Zombie.class) != null, 60);
+        ctx.waitTicks(4);
+        ctx.runOnClient(c -> c.gameMode.attack(c.player, find(c, Zombie.class)));
+        ctx.waitTicks(4);
+        int before2 = ctx.computeOnClient(c -> mod(ComboHud.class).combo());
         ctx.waitFor(c -> c.player.hurtTime > 0, 200);
         float real = ctx.computeOnClient(c -> {
             Zombie z = find(c, Zombie.class);
@@ -126,7 +165,7 @@ final class OldServerLive {
         shot("hurt");
         log("direction " + dir + " zombie " + ctx.computeOnClient(c -> { Zombie z = find(c, Zombie.class); return z == null ? "gone" : z.position() + " me " + c.player.position(); }));
         check(!Float.isNaN(dir) && Math.abs(net.minecraft.util.Mth.wrapDegrees(dir - real)) < 20, "Hit Direction points at the zombie (" + dir + ", really " + real + ")");
-        check(ctx.computeOnClient(c -> mod(ComboHud.class).combo()) == 0, "Being hit ends the combo");
+        check(before2 > 0 && ctx.computeOnClient(c -> mod(ComboHud.class).combo()) == 0, "Combo Counter: Entity Damage ends the combo when somebody hits you (" + before2 + ", then " + ctx.computeOnClient(c -> mod(ComboHud.class).combo()) + ")");
         ctx.waitTicks(12);
         check(ctx.computeOnClient(c -> mod(JumpTimingHud.class).textForTest().get(0)).equals("No jump"), "Jump Timing judges the hit (" + ctx.computeOnClient(c -> mod(JumpTimingHud.class).textForTest()) + ")");
         cmd("kill @e[type=!Player]");

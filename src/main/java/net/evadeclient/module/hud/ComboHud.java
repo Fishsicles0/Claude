@@ -67,6 +67,7 @@ public class ComboHud extends TextHudModule {
     private final BooleanSetting timerBar = add(new BooleanSetting("Timer Bar", false)
             .describe("A thin bar along the bottom that runs down until the combo expires."));
 
+    private final net.evadeclient.util.NamelessHit nameless = new net.evadeclient.util.NamelessHit();
     private int combo, best;
     /** When the last hit counted (wall clock), the entity it landed on, and the client tick it was counted in. */
     private long lastHit;
@@ -130,7 +131,13 @@ public class ComboHud extends TextHudModule {
     /** Damage events, after vanilla applied them: hits you landed (Registered Hits), and hits you took. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof ClientboundDamageEventPacket p) || !isEnabled() || mc.player == null || mc.level == null) return;
+        if (!isEnabled() || mc.player == null || mc.level == null) return;
+        // Servers before 1.19.4 don't say that somebody hit you: the knockback does.
+        if (nameless.read(packet) != null && resetWhenHurt.is("Entity Damage")) {
+            endCombo();
+            pendingId = -1;
+        }
+        if (!(packet instanceof ClientboundDamageEventPacket p)) return;
         int self = mc.player.getId();
         if (p.entityId() == self) {
             if (hurtEnds(p.sourceCauseId(), self)) {

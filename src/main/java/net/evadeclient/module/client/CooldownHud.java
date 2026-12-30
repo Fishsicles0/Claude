@@ -60,6 +60,9 @@ public class CooldownHud extends HudElementModule {
     private static final Identifier ENDER_PEARL = Identifier.withDefaultNamespace("ender_pearl"), WIND_CHARGE = Identifier.withDefaultNamespace("wind_charge");
 
     /** The registered instance, for the hotbar hook (one per client). */
+    /** Attack charges this short (in ticks) are no charge at all: 1.8 combat. Even a hoe takes 5. */
+    private static final float NO_CHARGE_TICKS = 2f;
+
     private static CooldownHud instance;
 
     private final ModeSetting style = add(new ModeSetting("Style", "Rows", "Rows", "Compact", "Icons")
@@ -132,6 +135,9 @@ public class CooldownHud extends HudElementModule {
     private final Map<Identifier, Long> justReady = new HashMap<>();
     /** Each cooldown active last tick and its full length in ticks, to spot the ones that just finished. */
     private Map<Identifier, Integer> lastTotals = Map.of();
+    /** The server's own cooldowns running at the last tick, and those that ended a moment ago (with when). */
+    private List<ApiCooldowns.ServerCooldown> lastServer = List.of();
+    private final Map<ApiCooldowns.ServerCooldown, Long> serverReady = new java.util.LinkedHashMap<>();
     /** The player the state here belongs to; a new one (respawn, dimension change, new server) starts clean. */
     private final net.evadeclient.util.Held<LocalPlayer> lastPlayer = new net.evadeclient.util.Held<>();
     private final Map<Identifier, ItemStack> iconCache = new LinkedHashMap<>();
@@ -177,6 +183,8 @@ public class CooldownHud extends HudElementModule {
 
     private void forget() {
         lastTotals = Map.of();
+        lastServer = List.of();
+        serverReady.clear();
         justReady.clear();
         lastPlayer.set(null);
         iconCache.clear();
@@ -195,6 +203,8 @@ public class CooldownHud extends HudElementModule {
             // A new player entity: cooldowns that vanished went with the old one, they didn't finish.
             lastPlayer.set(p);
             lastTotals = totals(active);
+            lastServer = ApiCooldowns.active();
+            serverReady.clear();
             justReady.clear();
             iconCache.clear();
             maxSeen.clear();
@@ -211,11 +221,21 @@ public class CooldownHud extends HudElementModule {
             justReady.put(id, now);
             sound |= alertsFor(p, id);
         }
+        List<ApiCooldowns.ServerCooldown> server = ApiCooldowns.active();
+        for (ApiCooldowns.ServerCooldown cd : lastServer) {
+            // Ended by itself; one the server took away early (or started again) isn't ready.
+            if (server.contains(cd) || cd.end() > now || cd.totalTicks() < minTicks) continue;
+            serverReady.put(cd, now);
+            sound |= alertsFor(p, cd.icon());
+        }
+        serverReady.keySet().removeIf(r -> server.stream().anyMatch(cd -> cd.id().equals(r.id())));
+        lastServer = server;
         if (sound) playReadySound();
         justReady.keySet().removeAll(active.keySet()); // used again already: the new cooldown replaces READY
         lastTotals = totals(active);
         long flashMs = Math.round(readyFlashTime.get() * 1000);
         justReady.values().removeIf(t -> now - t > flashMs);
+        serverReady.values().removeIf(t -> now - t > flashMs);
         trackEffects(p);
     }
 
@@ -234,6 +254,15 @@ public class CooldownHud extends HudElementModule {
                 yield (!main.isEmpty() && id.equals(mgr.getCooldownGroup(main))) || (!off.isEmpty() && id.equals(mgr.getCooldownGroup(off)));
             }
             case "Pearls & Wind Charges" -> id.equals(ENDER_PEARL) || id.equals(WIND_CHARGE);
+            default -> true;
+        };
+    }
+
+    /** The same for a cooldown of the server's own, by the item it shows. */
+    private boolean alertsFor(LocalPlayer p, ItemStack icon) {
+        return switch (alertFor.get()) {
+            case "Held Item" -> p.getMainHandItem().is(icon.getItem()) || p.getOffhandItem().is(icon.getItem());
+            case "Pearls & Wind Charges" -> icon.is(Items.ENDER_PEARL) || icon.is(Items.WIND_CHARGE);
             default -> true;
         };
     }
@@ -304,13 +333,16 @@ public class CooldownHud extends HudElementModule {
                 ItemStack icon = iconFor(ready.get(i));
                 rows.add(new Row(icon, null, icon.getHoverName().getString(), 0, 1, READY_COLOR, i, false));
             }
+            int rank = 5_000;
+            for (ApiCooldowns.ServerCooldown cd : serverReady.keySet()) rows.add(new Row(cd.icon(), null, cd.name(), 0, 1, READY_COLOR, rank++, false));
         }
 
         if (weapon.get()) {
             ItemStack held = p.getMainHandItem();
             float progress = p.getAttackStrengthScale(0f);
-            if (Targets.isWeapon(held) && progress < 1f) {
-                float perTick = p.getCurrentItemAttackStrengthDelay();
+            float perTick = p.getCurrentItemAttackStrengthDelay();
+            // With 1.8 combat a swing is ready again at once: a row there would only flicker with every click.
+            if (Targets.isWeapon(held) && progress < 1f && perTick > NO_CHARGE_TICKS) {
                 int total = Math.max(1, Math.round(perTick));
                 int remaining = Math.max(1, Math.round((1f - progress) * perTick));
                 rows.add(new Row(held, null, "Charge", remaining, total, 0xFFFFFFFF, 10_000, false));

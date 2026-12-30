@@ -3,6 +3,7 @@ package net.evadeclient.gametest;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.module.Module;
+import net.evadeclient.module.client.CooldownHud;
 import net.evadeclient.module.hud.ComboHud;
 import net.evadeclient.module.hud.JumpTimingHud;
 import net.evadeclient.module.hud.ReachHud;
@@ -61,6 +62,8 @@ final class PvpModsTest {
         hits(ctx, sp);
         oldServers(ctx);
         taken(ctx, sp);
+        serverCooldowns(ctx);
+        rules(ctx, sp);
         jumps(ctx, sp);
         shots(ctx, sp);
         sp.getServer().runCommand("kill @e[type=!player]");
@@ -193,6 +196,52 @@ final class PvpModsTest {
         ctx.waitTicks(10);
     }
 
+    /** A cooldown of the server's own says READY when it ends, but not when the server takes it away. */
+    private static void serverCooldowns(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            mod(CooldownHud.class).setEnabled(true);
+            net.evadeclient.api.ServerApi.handle("{\"type\":\"cooldown.set\",\"id\":\"dash\",\"name\":\"Dash\",\"icon\":\"minecraft:feather\",\"seconds\":1.2}");
+            net.evadeclient.api.ServerApi.handle("{\"type\":\"cooldown.set\",\"id\":\"leap\",\"name\":\"Leap\",\"icon\":\"minecraft:slime_ball\",\"seconds\":60}");
+        });
+        ctx.waitTicks(5);
+        String running = ctx.computeOnClient(c -> mod(CooldownHud.class).rowsForTest().toString());
+        ctx.runOnClient(c -> net.evadeclient.api.ServerApi.handle("{\"type\":\"cooldown.clear\",\"id\":\"leap\"}"));
+        String after = "";
+        for (int i = 0; i < 60 && !after.contains("Dash: READY"); i++) { ctx.waitTicks(1); after = ctx.computeOnClient(c -> mod(CooldownHud.class).rowsForTest().toString()); }
+        ctx.takeScreenshot("pvp-cooldown-ready");
+        check(running.contains("Dash: ") && running.contains("Leap: ") && after.contains("Dash: READY") && !after.contains("Leap"),
+                "Cooldowns: a server's own cooldown says READY when it ends, one it takes away doesn't (" + running + ", then " + after + ")");
+    }
+
+    /** Servers with 1.8 combat: no attack charge row, and 1.8's damage; Combat Rules can say it by hand. */
+    private static void rules(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("item replace entity @a weapon.mainhand with diamond_sword[enchantments={sharpness:5}]");
+        ctx.waitTicks(30);
+        String now = chargeAndDamage(ctx);
+        sp.getServer().runCommand("attribute @p attack_speed base set 40");
+        ctx.waitTicks(30);
+        String old = chargeAndDamage(ctx);
+        ctx.runOnClient(c -> ((ModeSetting) setting(mod(DamageNumbers.class), "Combat Rules")).set("1.9 And Newer"));
+        String forced = chargeAndDamage(ctx);
+        ctx.runOnClient(c -> ((ModeSetting) setting(mod(DamageNumbers.class), "Combat Rules")).set("Auto"));
+        sp.getServer().runCommand("attribute @p attack_speed base set 4");
+        ctx.waitTicks(30);
+        check(now.equals("true 10.0") && old.equals("false 14.25") && forced.equals("false 10.0"),
+                "1.8 combat: no attack charge row, and the damage follows Combat Rules (" + now + ", " + old + ", " + forced + ")");
+    }
+
+    /** Swings at the golem: whether Cooldowns shows a charge, and the damage Damage Numbers expects. */
+    private static String chargeAndDamage(ClientGameTestContext ctx) {
+        ctx.waitTicks(25);
+        boolean charge = ctx.computeOnClient(c -> {
+            HitConfirm.clear();
+            c.gameMode.attack(c.player, golem(c));
+            return mod(CooldownHud.class).rowsForTest().toString().contains("Charge");
+        });
+        ctx.waitTicks(5);
+        return charge + " " + ctx.computeOnClient(c -> { var r = HitConfirm.recent(3000); return r.isEmpty() ? -1f : r.getLast().damage(); });
+    }
+
     private static void hurt(Minecraft c, JumpTimingHud hud) {
         var type = c.level.damageSources().playerAttack(c.player).typeHolder();
         hud.onServerPacket(new ClientboundDamageEventPacket(c.player.getId(), type, 999_999, 999_999, Optional.empty()));
@@ -257,7 +306,7 @@ final class PvpModsTest {
         });
         ctx.waitTicks(2);
         ctx.takeScreenshot("pvp-crit-marker-and-hud");
-        for (var type : java.util.List.of(HitSound.class, HitDirection.class, JumpTimingHud.class)) {
+        for (var type : java.util.List.of(HitSound.class, HitDirection.class, JumpTimingHud.class, DamageNumbers.class)) {
             ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(type)));
             ctx.waitTicks(12);
             ctx.takeScreenshot("pvp-menu-" + type.getSimpleName());
