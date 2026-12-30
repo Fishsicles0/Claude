@@ -7,7 +7,7 @@ import {Display, Rise, Slam} from '../ui/Type';
 
 /** Wide (1920 x 1080) or vertical (1080 x 1920): the same edit, laid out for each. */
 const useTall = () => { const {width, height} = useVideoConfig(); return height > width; };
-const Shot: React.FC<{name: string; scale?: number; x?: number; y?: number; start?: number}> = ({name, start = 0, ...p}) => {
+const Shot: React.FC<{name: string; scale?: number; x?: number; y?: number; start?: number; speed?: number}> = ({name, start = 0, ...p}) => {
   const tall = useTall();
   return <Take src={`${tall ? 'net_v' : 'net'}/${name}.mp4`} w={tall ? 1080 : 1920} h={tall ? 1920 : 1080} start={start} {...p} />;
 };
@@ -137,7 +137,7 @@ const Wall: React.FC = () => {
   return (
     <AbsoluteFill style={{background: brand.color.bg, overflow: 'hidden'}}>
       <div style={{position: 'absolute', width: W, height: H, transformOrigin: tall ? '0 50%' : '50% 0', transform: `scale(${zoom})`}}>
-        {ARENAS.map((a, i) => <div key={a} style={{position: 'absolute', overflow: 'hidden', left: (i % cols) * (w + g), top: Math.floor(i / cols) * (h + g), width: w, height: h}}><Shot name={a} scale={s} x={(w - vw) / 2} y={(h - vh) / 2} /></div>)}
+        {ARENAS.map((a, i) => <div key={a} style={{position: 'absolute', overflow: 'hidden', left: (i % cols) * (w + g), top: Math.floor(i / cols) * (h + g), width: w, height: h}}><Shot name={a} speed={0.5} scale={s} x={(w - vw) / 2} y={(h - vh) / 2} /></div>)}
       </div>
       <AbsoluteFill style={{background: `rgba(9,9,11,${.62 * Math.min(1, k)})`, alignItems: 'center', justifyContent: 'center'}}>
         <Display size={tall ? 210 : 300} weight={860} style={{textAlign: 'center'}}><Slam at={beat(2)} from={1.2}>Ten arenas.</Slam></Display>

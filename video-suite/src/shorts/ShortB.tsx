@@ -4,7 +4,7 @@ import {brand} from '../brandConfig';
 import {beat, clamp, mix, useSpring} from '../lib/motion';
 import hudTrack from '../tracks/hud4k.json';
 import menuTrack from '../tracks/menu4k.json';
-import {Captions, Cuts, EndCard, Pointer, SAFE, Take, Track} from '../ui/Short';
+import {Captions, Cuts, EndCard, Pointer, Push, SAFE, Take, Track} from '../ui/Short';
 
 /** One switch, as big as the screen allows. */
 const Giant: React.FC = () => {
@@ -82,9 +82,9 @@ export const ShortB: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
     <Cuts at={[0, 4, 10, 18, 26, 34, SHORT_B]}>
       {[
-        <Giant key="g" />,
-        <Pan key="m" src="menu4k.mp4" track={menuTrack} start={47} stops={[[0, 1560, 700, 1.15], [9, 1560, 700, 1.15], [27, 3360, 700, 1.15], [120, 3360, 760, 1.15], [152, 2900, 980, 0.62]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
-        <Pan key="h" src="hud4k.mp4" track={hudTrack} start={6} stops={[[0, 3300, 1500, 1], [26, 3300, 1500, 1], [89, 2500, 1000, 1]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
+        <Push key="g"><Giant /></Push>,
+        <Pan key="m" src="menu4k.mp4" track={menuTrack} start={47} stops={[[0, 1560, 830, 1.15], [9, 1560, 830, 1.15], [27, 3360, 830, 1.15], [120, 3360, 880, 1.15], [152, 2900, 1260, 0.62]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
+        <Pan key="h" src="hud4k.mp4" track={hudTrack} start={6} stops={[[0, 3300, 1500, 1], [26, 3300, 1500, 1], [89, 2500, 1000, 1], [215, 2500, 1000, 1.07]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
         <Keys key="k" />, <Fight key="f" />, <EndCard key="e" />,
       ]}
     </Cuts>

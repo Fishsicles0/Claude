@@ -8,10 +8,10 @@ import {Display, Rise, Slam, Wordmark} from './Type';
 export const SAFE = {top: 170, right: 150, bottom: 430, left: 72};
 
 /** Real footage, drawn at its own size so it's never stretched. `rate` holds each frame as long as that frame rate would. */
-export const Take: React.FC<{src: string; w?: number; h?: number; x?: number; y?: number; scale?: number; rate?: number; start?: number; style?: React.CSSProperties}> = ({src, w = 1920, h = 1080, x = 0, y = 0, scale = 1, rate, start = 0, style}) => {
+export const Take: React.FC<{src: string; w?: number; h?: number; x?: number; y?: number; scale?: number; rate?: number; speed?: number; start?: number; style?: React.CSSProperties}> = ({src, w = 1920, h = 1080, x = 0, y = 0, scale = 1, rate, speed = 1, start = 0, style}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const at = start + (rate ? Math.floor(Math.floor((frame / fps) * rate + 1e-6) * (fps / rate)) : frame);
+  const at = start + (rate ? Math.floor(Math.floor((frame / fps) * rate + 1e-6) * (fps / rate)) : Math.floor(frame * speed));
   return (
     <Freeze frame={at}>
       <OffthreadVideo muted src={staticFile(`footage/${src}`)} style={{position: 'absolute', left: x, top: y, width: w * scale, height: h * scale, maxWidth: 'none', ...style}} />
@@ -76,3 +76,6 @@ export const Cuts: React.FC<{at: number[]; children: React.ReactNode[]}> = ({at,
 };
 import {Sequence} from 'remotion';
 const At: React.FC<{from: number; len: number; children: React.ReactNode}> = ({from, len, children}) => <Sequence from={from} durationInFrames={len}>{children}</Sequence>;
+
+/** A slow push in, so a card with nothing but words never stands still. */
+export const Push: React.FC<{by?: number; children: React.ReactNode}> = ({by = 0.00018, children}) => <AbsoluteFill style={{transform: `scale(${1 + useCurrentFrame() * by})`}}>{children}</AbsoluteFill>;

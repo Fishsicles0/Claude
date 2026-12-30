@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
 import {brand} from '../brandConfig';
 import {beat, clamp, mix, useSpring} from '../lib/motion';
-import {Captions, Cuts, EndCard, SAFE, Take, Track} from '../ui/Short';
+import {Captions, Cuts, EndCard, Push, SAFE, Take, Track} from '../ui/Short';
 import {Display, Slam} from '../ui/Type';
 
 const M = brand.metrics;
@@ -61,7 +61,7 @@ export const SHORT_A = 44;
 export const ShortA: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
     <Cuts at={[0, 17, 23, 33, 37, SHORT_A]}>
-      {[<Split key="a" />, <Times key="b" />, <Real key="c" />, <Cost key="d" />, <EndCard key="e" />]}
+      {[<Split key="a" />, <Push key="b"><Times /></Push>, <Real key="c" />, <Push key="d"><Cost /></Push>, <EndCard key="e" />]}
     </Cuts>
     <Track name="short_a" />
   </AbsoluteFill>

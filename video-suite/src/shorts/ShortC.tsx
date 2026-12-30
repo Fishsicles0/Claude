@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
 import {brand} from '../brandConfig';
 import {beat, clamp, mix, useSpring} from '../lib/motion';
-import {Captions, Cuts, EndCard, SAFE, Take, Track} from '../ui/Short';
+import {Captions, Cuts, EndCard, Push, SAFE, Take, Track} from '../ui/Short';
 import {Display, Slam} from '../ui/Type';
 
 /** A shop tag that drops in with a price, gets struck out and flips to "Free". */
@@ -73,7 +73,7 @@ export const ShortC: React.FC = () => (
         <Look key="2" src="v_dragon.mp4" name="Imperial Dragon Cape" price="Paid?" flip={1.5} />,
         <Look key="3" src="v_glass.mp4" name="Stained Glass Wings" price="Paid?" flip={1.5} />,
         <Look key="4" src="v_moth.mp4" name="Luna Moth Wings" price="Paid?" flip={1.5} />,
-        <Sum key="s" />, <Nope key="n" />, <EndCard key="e" />,
+        <Push key="s"><Sum /></Push>, <Push key="n"><Nope /></Push>, <EndCard key="e" />,
       ]}
     </Cuts>
     <Track name="short_c" />
