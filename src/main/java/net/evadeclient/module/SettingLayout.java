@@ -247,7 +247,7 @@ public final class SettingLayout {
                 Voice: Record Voice Chat, Record My Voice<Record Voice Chat
                 """);
         mod("Title Screen", """
-                Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version
+                Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version, Evade Pause Menu
                 Background: Background, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
                 Accessibility: Reduce Motion
                 """);

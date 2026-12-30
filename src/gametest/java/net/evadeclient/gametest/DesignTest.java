@@ -98,9 +98,38 @@ final class DesignTest {
             shot(ctx, "pause-" + s[0] + "x" + s[1]);
         }
         size(ctx, 1920, 1080, 2);
-        ctx.setScreen(() -> new net.evadeclient.gui.ServerBrowserScreen(null));
-        ctx.waitTicks(10);
+        ctx.runOnClient(c -> {
+            var l = new net.minecraft.client.multiplayer.ServerList(c);
+            l.load();
+            String[] names = {"Sky Islands", "Practice", "Evade Network", "Survival with friends", "Creative plots"};
+            int[] port = {4, 3, 1, 2, 5};
+            for (int i = 0; i < names.length; i++)
+                l.add(new net.minecraft.client.multiplayer.ServerData(names[i], "127.0.0.1:" + port[i], net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
+            l.save();
+            c.setScreen(new net.evadeclient.gui.ServerBrowserScreen(null));
+        });
+        ctx.waitTicks(20);
+        ctx.runOnClient(c -> ((net.evadeclient.gui.ServerBrowserScreen) c.screen).answerForTest());
+        ctx.waitTicks(3);
         shot(ctx, "servers");
+        List<String> order = ctx.computeOnClient(c -> ((net.evadeclient.gui.ServerBrowserScreen) c.screen).shownForTest());
+        check(order.size() >= 5 && order.subList(0, 3).equals(List.of("127.0.0.1:1", "127.0.0.1:2", "127.0.0.1:3")),
+                "Servers: the ones you joined last come first (" + order + ")");
+        ctx.runOnClient(c -> { cs().theme.set("Clean Light"); cs().applyTheme(); });
+        ctx.waitTicks(3);
+        shot(ctx, "servers-light");
+        ctx.runOnClient(c -> {
+            cs().theme.set("Modern");
+            cs().applyTheme();
+            var l = new net.minecraft.client.multiplayer.ServerList(c);
+            l.load();
+            for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).ip.startsWith("127.0.0.1:")) l.remove(l.get(i));
+            l.save();
+            var m = EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class);
+            m.lastServer.reset();
+            m.recentServers.reset();
+            m.serverStatus.reset();
+        });
         ctx.setScreen(() -> null);
     }
 

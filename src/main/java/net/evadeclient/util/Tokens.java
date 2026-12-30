@@ -148,6 +148,12 @@ public final class Tokens {
 
     // ------------------------------------------------------------------ refresh
 
+    /**
+     * True while a screen drawn straight over the world or the panorama is open (main menu, pause menu). Those stay dark
+     * in Clean Light too: near-black text has nothing light to sit on there.
+     */
+    public static boolean scene;
+
     private static String appliedPreset;
     private static int appliedRed, appliedBg, appliedCard, appliedText;
     private static boolean appliedHc, appliedRt, applied;
@@ -157,6 +163,8 @@ public final class Tokens {
         var cs = net.evadeclient.EvadeClient.modules == null ? null
                 : net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
         String preset = cs == null ? "Modern" : cs.theme.get();
+        boolean darkened = scene && "Clean Light".equals(preset);
+        if (darkened) preset = "Modern";
         if (cs != null) {
             reduceTransparency = cs.reduceTransparency.get();
             highContrast = cs.highContrast.get();
@@ -184,14 +192,14 @@ public final class Tokens {
         light = "Clean Light".equals(preset);
         LINE = light ? 0xFF06070A : WHITE;
         // Theme Studio colours: the window, card and text the user picked replace their stops.
-        if ((Theme.CARD | 0xFF000000) != n[5] && !"Classic".equals(preset)) {
+        if (!darkened && (Theme.CARD | 0xFF000000) != n[5] && !"Classic".equals(preset)) {
             int card = Theme.CARD | 0xFF000000;
             n[5] = card;
             n[6] = Theme.lerpColor(card, WHITE, 0.04f);
             n[7] = Theme.lerpColor(card, WHITE, 0.07f);
             n[8] = Theme.lerpColor(card, WHITE, 0.10f);
         }
-        if ((Theme.TEXT | 0xFF000000) != n[15]) n[15] = Theme.TEXT | 0xFF000000;
+        if (!darkened && (Theme.TEXT | 0xFF000000) != n[15]) n[15] = Theme.TEXT | 0xFF000000;
         N0 = n[0]; N25 = n[1]; N50 = n[2]; N100 = n[3]; N150 = n[4]; N200 = n[5]; N250 = n[6]; N300 = n[7];
         N350 = n[8]; N400 = n[9]; N500 = n[10]; N600 = n[11]; N700 = n[12]; N800 = n[13]; N900 = n[14]; N950 = n[15];
 

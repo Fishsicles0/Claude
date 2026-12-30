@@ -100,17 +100,6 @@ public final class TitleArt {
     }
 
     /**
-     * Text colour on a card: as given, except in Classic, where cards are vanilla's light chrome ({@code #C6C6C6}):
-     * the primary text token becomes {@code #202020} and every quieter one {@code #404040} (at least 5.9:1).
-     */
-    public static int ink(int color) {
-        if (!classic()) return color;
-        int a = color & 0xFF000000;
-        if (color == net.evadeclient.util.Tokens.N950 || color == net.evadeclient.util.Tokens.N900) return a | 0x202020;
-        return a | 0x404040;
-    }
-
-    /**
      * Text colour straight on the backdrop (version, footer links): as given, except in Classic, whose
      * text tokens are dark (for its light chrome): there, vanilla's light greys ({@code #E0E0E0} / {@code #A8A8A8}).
      */
@@ -170,6 +159,29 @@ public final class TitleArt {
         try { m.translate(0, y - iy); text(ctx, s, x, iy, color, r); } finally { m.popMatrix(); }
     }
 
+    /** A number (ping, players, version) in JetBrains Mono, centred like {@link #textMid}. */
+    public static void monoMid(GuiGraphics ctx, String s, int x, float centreY, int color, Role r) {
+        if (s == null || s.isEmpty()) return;
+        if (!smooth()) { textMid(ctx, s, x, centreY, color, r); return; }
+        int c = Theme.fa(color);
+        if (c >>> 24 == 0) return;
+        float y = Theme.snap(ctx, centreY + r.capHeight(true) / 2f - r.baseline());
+        int iy = (int) Math.floor(y);
+        var m = ctx.pose();
+        m.pushMatrix();
+        try {
+            m.translate(0, y - iy);
+            ctx.drawString(Minecraft.getInstance().font, UiFont.laidOut(s, UiFont.mono(r, fontG())), x, iy, c, false);
+        } finally {
+            m.popMatrix();
+        }
+    }
+
+    public static int monoWidth(String s, Role r) {
+        if (s == null || s.isEmpty()) return 0;
+        return smooth() ? Minecraft.getInstance().font.width(UiFont.laidOut(s, UiFont.mono(r, fontG()))) : width(s, r);
+    }
+
     public static int width(String s, Role r) {
         if (s == null || s.isEmpty()) return 0;
         var tr = Minecraft.getInstance().font;
@@ -182,49 +194,6 @@ public final class TitleArt {
     }
 
     public static int capsWidth(String s, Role r) { return s == null || s.isEmpty() ? 0 : width(UiFont.sectionText(s), r); }
-
-    /** The logo's tagline, the one line set in spaced capitals: each letter at its advance plus {@code tracking}, snapped to a device pixel. */
-    public static void tagline(GuiGraphics ctx, String s, int x, int y, int color, Role r, float tracking) {
-        if (s == null || s.isEmpty()) return;
-        var tr = Minecraft.getInstance().font;
-        if (!smooth()) { UiFont.draw(ctx, tr, s.toUpperCase(java.util.Locale.ROOT), x, y, color, r, false); return; }
-        int c = Theme.fa(color);
-        if (c >>> 24 == 0) return;
-        String up = s.toUpperCase(java.util.Locale.ROOT);
-        var m = ctx.pose();
-        float pen = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            Component ch = styled(new String(Character.toChars(cp)), r);
-            if (!Character.isWhitespace(cp)) {
-                m.pushMatrix();
-                try {
-                    m.translate(Theme.snap(ctx, x + pen), y);
-                    ctx.drawString(tr, ch, 0, 0, c, false);
-                } finally {
-                    m.popMatrix();
-                }
-            }
-            pen += tr.getSplitter().stringWidth(ch) + tracking;
-        }
-    }
-
-    public static int taglineWidth(String s, Role r, float tracking) {
-        if (s == null || s.isEmpty()) return 0;
-        var tr = Minecraft.getInstance().font;
-        if (!smooth()) return UiFont.width(tr, s.toUpperCase(java.util.Locale.ROOT), r, false);
-        String up = s.toUpperCase(java.util.Locale.ROOT);
-        float pen = 0;
-        int n = 0;
-        for (int i = 0; i < up.length(); ) {
-            int cp = up.codePointAt(i);
-            i += Character.charCount(cp);
-            pen += tr.getSplitter().stringWidth(styled(new String(Character.toChars(cp)), r));
-            n++;
-        }
-        return Math.round(pen + tracking * Math.max(0, n - 1));
-    }
 
     /** {@code s} cut to {@code max} GUI pixels in role {@code r}, with an ellipsis when it had to be cut. */
     public static String ellipsize(String s, int max, Role r) {
