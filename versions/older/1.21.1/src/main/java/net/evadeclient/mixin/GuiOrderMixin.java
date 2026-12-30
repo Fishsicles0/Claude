@@ -11,4 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiOrderMixin {
     @Inject(method = {"innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V"}, at = @At("HEAD"))
     private void evade$inOrder(CallbackInfo ci) { ((GuiGraphics) (Object) this).flush(); }
+
+    /** What waits still belongs to the old clip area (a newer game draws it before the area changes). */
+    @Inject(method = "applyScissor", at = @At("HEAD"))
+    private void evade$beforeClip(CallbackInfo ci) { ((GuiGraphics) (Object) this).flush(); }
 }

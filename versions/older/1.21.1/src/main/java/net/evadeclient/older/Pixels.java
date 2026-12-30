@@ -1,6 +1,10 @@
 package net.evadeclient.older;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import org.lwjgl.system.MemoryUtil;
 
 /** Pixels as ARGB; this version's NativeImage keeps red and blue the other way round. */
 public final class Pixels {
@@ -21,4 +25,16 @@ public final class Pixels {
 
     /** White as see-through as {@code alpha} (0 to 1) says. */
     public static int white(float alpha) { return Math.round(alpha * 255) << 24 | 0xFFFFFF; }
+
+    /** A picture file. This version's own reader copies the file onto a 64 KB stack first, which a bigger picture doesn't fit on. */
+    public static NativeImage read(byte[] file) throws IOException {
+        ByteBuffer b = MemoryUtil.memAlloc(file.length);
+        try {
+            return NativeImage.read(b.put(file).flip());
+        } finally {
+            MemoryUtil.memFree(b);
+        }
+    }
+
+    public static NativeImage read(InputStream in) throws IOException { return NativeImage.read(in); }
 }

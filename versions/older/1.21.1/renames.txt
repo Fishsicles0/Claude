@@ -203,3 +203,6 @@ re: ^import net\.minecraft\.network\.protocol\.game\.ServerboundPickItemFromBloc
 @EmoteExtrasTest.java re: model\.root\(\) => net.evadeclient.older.DrawnMob.ROOT
 @CosmeticsTest.java re: c\.getEntityRenderDispatcher\(\)\.getRenderer\(c\.player\)\.createRenderState\(c\.player, 1f\) => net.evadeclient.older.state.States.create(c.player, 1f)
 @FasterCraftTest.java re: \(\(net\.minecraft\.world\.inventory\.AbstractCraftingMenu\) c\.player\.containerMenu\)\.getResultSlot\(\) => c.player.containerMenu.getSlot(0)
+
+# ---- pictures over 64 KB: the game reads them on its small stack
+re: \b(?:com\.mojang\.blaze3d\.platform\.)?NativeImage\.read\( => net.evadeclient.older.Pixels.read(
