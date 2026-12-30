@@ -37,7 +37,7 @@ rels.slice(3).forEach(a => {
 });
 const fold = a => one(":scope > details", a);
 const openHash = () => { const a = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (a && fold(a)) { fold(a).open = true; a.scrollIntoView({ behavior: "instant" }); } };
-const data = rels.map(a => ({ a, head: (one("h2", a).textContent + " " + (one(".rel-sum", a) || a).textContent).toLowerCase(), items: all("li", a).map(li => ({ li, t: li.dataset.t, text: one(".li-t", li).textContent.toLowerCase() })) }));
+const data = rels.map(a => ({ a, head: (one("h2", a).textContent + " " + (one(".rel-sum", a) || a).textContent).toLowerCase(), items: all("li", a).map(li => ({ li, t: one(".tag", li).dataset.t, text: one(".li-t", li).textContent.toLowerCase() })) }));
 let tag = "", was = false;
 function run() {
   const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean), active = !!(words.length || tag);

@@ -1204,7 +1204,8 @@ def log_page(text: str) -> str:
 
     def tag(m):
         t = m.group(1) if m.group(1) in LOG_TAGS else "improved"
-        return f'<li data-t="{t}"><span class="tag">{LOG_TAGS[t]}</span> <span class="li-t">{m.group(2)}</span></li>'
+        # a bare <li>: the hourly Discord sync (discord-server/site_content.py) reads these pages and matches exactly that
+        return f'<li><span class="tag" data-t="{t}">{LOG_TAGS[t]}</span> <span class="li-t">{m.group(2)}</span></li>'
     head, sep, log = text.partition('<div class="log"')
     log = re.sub(r'<li(?: data-t="(\w+)")?>(.*?)</li>', tag, log, flags=re.S)
     opts = "".join(f'<option value="{html.escape(i)}">{html.escape(plain(t))}</option>' for i, t in rel)
