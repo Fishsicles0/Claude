@@ -43,7 +43,7 @@ final class DirectLaunch {
             JAVA = "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json",
             ASSETS = "https://resources.download.minecraft.net/", LIBRARIES = "https://libraries.minecraft.net/";
     private static final List<String> HOSTS = List.of("piston-meta.mojang.com", "piston-data.mojang.com", "launchermeta.mojang.com", "launcher.mojang.com",
-            "libraries.minecraft.net", "resources.download.minecraft.net", "maven.fabricmc.net");
+            "libraries.minecraft.net", "resources.download.minecraft.net", "maven.fabricmc.net", "maven.legacyfabric.net", "repo.legacyfabric.net");
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NEVER).build();
     private final Path mc, runtimes;
@@ -87,11 +87,21 @@ final class DirectLaunch {
             JsonObject jv = v.has("javaVersion") ? v.getAsJsonObject("javaVersion") : null;
             java = java(jv != null ? InstallerCore.str(jv, "component") : "jre-legacy", need).toString();
         }
+        // Mojang's logging setup: on old versions it is what closes the Log4Shell hole, so never start without it.
+        String logging = null;
+        JsonObject log = v.has("logging") && v.getAsJsonObject("logging").has("client") ? v.getAsJsonObject("logging").getAsJsonObject("client") : null;
+        if (log != null) {
+            JsonObject f = log.getAsJsonObject("file");
+            Path conf = inside(assets.resolve("log_configs"), InstallerCore.str(f, "id"));
+            fetch(listed(f, conf));
+            logging = fill(InstallerCore.str(log, "argument"), Map.of("path", conf.toString()));
+        }
         fetchAll(need, "Downloading Minecraft", 0.05, 0.95);
         for (Path x : executables) x.toFile().setExecutable(true);
 
         Path natives = runtimes.resolve("natives").resolve(versionId);
         Files.createDirectories(natives);
+        for (Path jar : nativeJars) extract(jar, natives);
         Files.createDirectories(gameDir);
         JsonObject res = profile.has("resolution") && profile.get("resolution").isJsonObject() ? profile.getAsJsonObject("resolution") : null;
         Map<String, String> vars = new HashMap<>();
@@ -124,6 +134,7 @@ final class DirectLaunch {
         cmd.add(java);
         String own = InstallerCore.str(profile, "javaArgs");
         for (String a : InstallerCore.withGuardFlag(own == null ? "" : own).split(" ")) if (!a.isBlank()) cmd.add(a);
+        if (logging != null) cmd.add(logging);
         JsonObject args = v.getAsJsonObject("arguments");
         if (args != null) {
             arguments(args.getAsJsonArray("jvm"), vars, features, cmd);
@@ -186,6 +197,16 @@ final class DirectLaunch {
 
     private void library(JsonObject l, Path libs, Map<String, Path> classpath, List<Need> need) throws IOException, InterruptedException {
         if (!allowed(l.getAsJsonArray("rules"), Map.of())) return;
+        if (l.has("natives")) { // Minecraft 1.18 and older: the system's own files come in a jar to unpack
+            String kind = InstallerCore.str(l.getAsJsonObject("natives"), osName());
+            JsonObject all = l.getAsJsonObject("downloads").getAsJsonObject("classifiers");
+            JsonObject mine = kind == null || all == null ? null : all.getAsJsonObject(kind.replace("${arch}", osArch().equals("x86") ? "32" : "64"));
+            if (mine != null) {
+                Path jar = inside(libs, InstallerCore.str(mine, "path"));
+                need.add(listed(mine, jar));
+                nativeJars.add(jar);
+            }
+        }
         String[] n = InstallerCore.str(l, "name").split(":");
         String key = n[0] + ":" + n[1] + (n.length > 3 ? ":" + n[3] : "");
         if (classpath.containsKey(key)) return; // a newer build is already on the list
@@ -203,6 +224,20 @@ final class DirectLaunch {
         }
         classpath.put(key, f.path());
         need.add(f);
+    }
+
+    private final List<Path> nativeJars = new ArrayList<>();
+
+    /** The library files in {@code jar} (never its META-INF or a folder), flat into {@code to}. One already there is kept: a running game may hold it. */
+    static void extract(Path jar, Path to) throws IOException {
+        try (var z = new java.util.zip.ZipFile(jar.toFile())) {
+            for (var en : java.util.Collections.list(z.entries())) {
+                if (en.isDirectory() || en.getName().contains("/")) continue;
+                Path f = inside(to, en.getName());
+                if (Files.isRegularFile(f) && Files.size(f) == en.getSize()) continue;
+                try (InputStream in = z.getInputStream(en)) { Files.copy(in, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            }
+        }
     }
 
     /** Mojang's allow/disallow rules for this PC: the last one that applies decides. */
@@ -334,7 +369,7 @@ final class DirectLaunch {
         try {
             for (int go = 1; ; go++) {
                 try {
-                    HttpResponse<InputStream> r = http.send(request(n.url()), HttpResponse.BodyHandlers.ofInputStream());
+                    HttpResponse<InputStream> r = get(n.url(), HttpResponse.BodyHandlers.ofInputStream());
                     try (InputStream in = InstallerCore.stallGuard(r.body(), InstallerCore.STALL_MS); var out = Files.newOutputStream(tmp)) {
                         if (r.statusCode() != 200) throw new IOException("HTTP " + r.statusCode());
                         byte[] b = new byte[64 * 1024];
@@ -352,6 +387,17 @@ final class DirectLaunch {
         }
     }
 
+    /** Follows a redirect (Legacy Fabric's files have moved) only to another allowed host, over https. */
+    private <T> HttpResponse<T> get(String url, HttpResponse.BodyHandler<T> as) throws IOException, InterruptedException {
+        for (int hop = 0; ; hop++) {
+            HttpResponse<T> r = http.send(request(url), as);
+            String to = r.statusCode() / 100 == 3 ? r.headers().firstValue("location").orElse(null) : null;
+            if (to == null || hop == 3) return r;
+            if (r.body() instanceof InputStream in) in.close();
+            url = URI.create(url).resolve(to).toString();
+        }
+    }
+
     private static HttpRequest request(String url) throws IOException {
         URI u = URI.create(url);
         if (!"https".equals(u.getScheme()) || !HOSTS.contains(u.getHost())) throw new IOException("Won't download from " + u.getHost() + " (not an allowed host)");
@@ -359,7 +405,7 @@ final class DirectLaunch {
     }
 
     private String text(String url) throws IOException, InterruptedException {
-        HttpResponse<String> r = http.send(request(url), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = get(url, HttpResponse.BodyHandlers.ofString());
         if (r.statusCode() != 200) throw new IOException("HTTP " + r.statusCode() + " from " + URI.create(url).getHost());
         return r.body();
     }

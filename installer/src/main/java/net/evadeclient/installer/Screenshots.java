@@ -170,6 +170,8 @@ final class Screenshots {
         v.hovered = "ver:" + GameVersions.LATEST.id();
         save(v, out, "10w-versions-latest");
         v.hovered = null;
+        v.versions.focus = GameVersions.LEGACY.id();
+        save(v, out, "10x-versions-1.8.9");
         v.versions.focus = null;
 
         // ---- instances
@@ -178,6 +180,7 @@ final class Screenshots {
         pvp.dirty = true;
         save(v, out, "10-instances");
         pvp.dirty = false;
+        { String was = pvp.mc; pvp.mc = GameVersions.LEGACY.id(); save(v, out, "10y-instances-1.8.9"); pvp.mc = was; }
         v.openModalForShots("create", "Survival");
         save(v, out, "11-instances-new");
         v.closeOverlays();

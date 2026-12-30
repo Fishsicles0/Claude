@@ -2321,6 +2321,10 @@ public final class LauncherView extends JPanel {
                 {"inst-lights", "Dynamic lights", "Held torches light up the area"}};
         boolean packs = release == null || !release.packFeatures().isEmpty(), lights = release == null || release.dynamicLights() != null;
         boolean[] val = {i.perf, i.shaders, i.voice, i.packs, i.lights}, av = {perf, sh, voice, packs, lights};
+        if (!i.full()) {
+            rows = new String[0][];
+            rowLabel(g, ix, ry, rh, "Mods", "Evade is the only mod Minecraft " + i.mc + " needs: its FPS and PvP features are built in", false, iw);
+        }
         // Rows tighten on small windows so the buttons below stay clear (the last row is Optional extras).
         int oh = Math.max(40, Math.min(rh - 8, (y + h - 28 - 40 - 10 - ry) / (rows.length + 1)));
         for (int k = 0; k < rows.length; k++) {
@@ -2331,7 +2335,7 @@ public final class LauncherView extends JPanel {
             if (k == 1 && av[k]) tools.shaderPacks.paintRowButton(g, i, ix, ry, oh, iw); // the Shader packs chooser
             ry += oh;
         }
-        tools.paintExtrasRow(g, i, ix, ry, oh, iw);
+        if (i.full()) tools.paintExtrasRow(g, i, ix, ry, oh, iw);
 
         int by = y + h - 28 - 40, bw = (iw - 4 * 10) / 5;
         ghostButton(g, "inst-copy", ix, by, bw, 40, "Copy settings", false, "copy");
@@ -2707,6 +2711,7 @@ public final class LauncherView extends JPanel {
                 {"Evade Client", mark, in != null ? in.evadeVersion() : "—", release != null ? release.evadeVersion() : "…"},
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
+        if (sel != null && !sel.full()) rows = java.util.Arrays.copyOf(rows, 2); // no Fabric API on 1.8.9
         // Sodium too (the mod players ask about most): the build in this instance and the one Evade was tested with.
         Object[] sodium = sodiumRow(sel);
         if (sodium != null) {

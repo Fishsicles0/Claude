@@ -146,9 +146,9 @@ final class VersionsPage {
         Launcher.Instance inst = instanceFor(ver);
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Evade", r != null ? r.evadeVersion() : "Latest build"});
-        rows.add(new String[]{"Mod loader", r != null ? "Fabric " + r.loaderVersion() : "Fabric"});
+        rows.add(new String[]{"Mod loader", r != null ? (ver.full() ? "Fabric " : "Legacy Fabric ") + r.loaderVersion() : ver.full() ? "Fabric" : "Legacy Fabric"});
         rows.add(new String[]{"Java", ver.java() + ", comes with Minecraft"});
-        rows.add(new String[]{"FPS mods", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium and more"});
+        if (ver.full()) rows.add(new String[]{"FPS mods", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium and more"});
         rows.add(new String[]{"Instance", inst != null ? inst.name : "Makes a new one called Evade " + ver.id()});
         int buttonTop = y + h - 24 - 56;
         for (String[] row : rows) {
