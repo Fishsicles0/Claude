@@ -1039,3 +1039,4 @@ nav.top.scrolled, nav.top.open { background: rgba(11, 7, 8, .94); }
 .foot-cols .foot-h { font: italic 900 15px var(--display); letter-spacing: 0; color: var(--text); }
 @media (max-width: 760px) { .foot { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 .ln { white-space: nowrap; } .faq-group h2 { font: italic 900 24px var(--display); letter-spacing: -.02em; }
+@media (max-width: 1000px), (pointer: coarse) { nav[aria-label="Shop legal"] a { display: inline-flex; align-items: center; min-height: 44px; } }

@@ -88,4 +88,4 @@ main > .try { margin-top: clamp(40px, 5vw, 72px); } main > section { margin-top:
   .hero-bg::after { background: radial-gradient(80% 42% at 50% 32%, rgba(11, 7, 8, .62), transparent), linear-gradient(180deg, rgba(11, 7, 8, .55), rgba(11, 7, 8, .3) 24%, rgba(11, 7, 8, .36) 72%, var(--bg)); }
 }
 @media (min-width: 1001px) { .grid12 .g-mods .wall { max-height: 400px; } }
-@media (prefers-reduced-motion: reduce) { .hero-bg img { animation: none; } }
+@media (max-width: 760px), (prefers-reduced-motion: reduce) { .hero-bg img { animation: none; } }

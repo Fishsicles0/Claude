@@ -1343,7 +1343,9 @@ def write_search_index(mods: list) -> None:
             continue
         doc = f.read_text()
         main = doc.split('<main id="main">', 1)[-1].split("</main>", 1)[0]
-        page_title = "Home" if f.stem == "index" else text(re.search(r"<title>(.*?)</title>", doc).group(1)).replace(" · Evade Client", "")
+        # Short names here: the <title> is written for search engines and is too long beside a result.
+        page_title = {"index": "Home", "shop": "Cosmetics", "faq": "FAQ", "press": "Press kit", "privacy": "Privacy policy",
+                      "clips": "Evade Clips"}.get(f.stem, f.stem.capitalize())
         url = "/" if f.stem == "index" else "/" + f.stem
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
         lead = re.search(r"<h1[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>", main, re.S)

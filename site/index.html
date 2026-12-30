@@ -30,10 +30,10 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=8c15485082">
+<link rel="stylesheet" href="/assets/site.css?v=f5d977723a">
 <link rel="stylesheet" href="/assets/sim.css?v=05b7a65bef">
 <link rel="stylesheet" href="/assets/bench.css?v=f79041ac87">
-<link rel="stylesheet" href="/assets/home.css?v=2fbb5d7ad2">
+<link rel="stylesheet" href="/assets/home.css?v=c87d4ef2ba">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="home">
@@ -102,7 +102,7 @@
       <source media="(max-width: 760px)" srcset="/assets/sim-world-phone.avif" type="image/avif">
       <source media="(max-width: 760px)" srcset="/assets/sim-world-phone.webp" type="image/webp">
       <source srcset="/assets/sim-world-1280.avif 1280w, /assets/sim-world.avif 1920w" sizes="min(100vw, 1240px)" type="image/avif">
-      <img src="/assets/sim-world.webp" alt="" width="1920" height="1200" decoding="async">
+      <img src="/assets/sim-world.webp" alt="" width="1920" height="1200" loading="lazy" decoding="async" srcset="/assets/sim-world-half.webp 960w, /assets/sim-world.webp 1920w" sizes="auto, 100vw">
     </picture>
     <i class="sim-tint" aria-hidden="true"></i>
     <div class="sim-marks" id="simMarks" aria-hidden="true"></div>
@@ -316,6 +316,6 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=3d39986adf" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=83b6345567" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

@@ -79,6 +79,8 @@ const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
+    // One Escape closes it (a search field would use the first one to clear itself)
+    searchDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); searchDlg.close(); } });
     searchDlg.setAttribute("aria-label", "Search evadeclient.com");
     searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
