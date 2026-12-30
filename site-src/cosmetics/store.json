@@ -67,6 +67,7 @@
     "lava_flow_cape",
     "ember_mantle",
     "flame_crown",
+    "cinder_bandana",
     "ember_horns",
     "ember_fox",
     "ember_sprite",
@@ -111,6 +112,9 @@
     "frost_crown",
     "floating_crystal",
     "crystal_tiara",
+    "snow_globe_hat",
+    "snowy_owl",
+    "scarf_penguin",
     "frost_star",
     "frost_sigil",
     "frost_steps",
@@ -156,6 +160,7 @@
     "neon_shades",
     "cyber_goggles",
     "glitch_visor",
+    "grinner_bandana",
     "led_face_mask",
     "neon_keytar",
     "twin_plasma_blades",
@@ -242,6 +247,7 @@
    "items": [
     "blossom_samurai",
     "origami_sakura_wings",
+    "sword_saint_wings",
     "fae_wings",
     "sakura_storm_cape",
     "blossom_drift",
@@ -251,6 +257,7 @@
     "oni_mask",
     "spirit_headband",
     "shadow_samurai_helm",
+    "moonphase_headband",
     "spirit_lantern",
     "blossom_circle",
     "sakura_ribbon",
@@ -284,6 +291,9 @@
     "riptide_cape",
     "tidal_weave",
     "moonlit_sea_cape",
+    "koi_fin_wings",
+    "koi_pond",
+    "corsair_bandana",
     "aquarium_pack",
     "turtle_shell",
     "sea_turtle",
@@ -347,6 +357,7 @@
     "radiant_wings",
     "seraph_wings",
     "rose_gold_wings",
+    "stained_glass_wings",
     "royal_ermine_cape",
     "winged_crest_cape",
     "sovereign_crown",
@@ -362,7 +373,8 @@
     "golden_vortex",
     "royal_rings",
     "heavens_pillar",
-    "holy_avenger"
+    "holy_avenger",
+    "rose_rapier"
    ]
   },
   {
@@ -422,6 +434,109 @@
     "heartbeat_blade",
     "candy_cane_blade",
     "heart_toss"
+   ]
+  },
+  {
+   "id": "alchemist",
+   "name": "Alchemist",
+   "tagline": "Bubbling brews, plague masks and soulfire from the back room of the apothecary.",
+   "accent": "#8dff5a",
+   "backdrop": [
+    "#1c2a14",
+    "#0b0f0a"
+   ],
+   "hero": [
+    "plague_doctor",
+    "potion_rack",
+    "soulfire_skull",
+    "witch_hat",
+    "arcane_tome"
+   ],
+   "items": [
+    "plague_doctor",
+    "soulfire_skull",
+    "potion_rack",
+    "arcane_tome",
+    "witch_hat",
+    "starry_wizard_hat",
+    "stained_glass_wings",
+    "ram_horns",
+    "soul_wisp",
+    "toxic_puddle",
+    "acid_rain",
+    "soul_fountain",
+    "soul_release",
+    "void_reaver",
+    "venom_blade",
+    "spellcast"
+   ]
+  },
+  {
+   "id": "critters",
+   "name": "Critters",
+   "tagline": "Everything small, round and feathered, and a cat that refuses to walk.",
+   "accent": "#ffb35c",
+   "backdrop": [
+    "#3a230f",
+    "#140d08"
+   ],
+   "hero": [
+    "capybara",
+    "cat_carrier",
+    "rubber_duck_hat",
+    "scarf_penguin",
+    "snowy_owl"
+   ],
+   "items": [
+    "capybara",
+    "scarf_penguin",
+    "snowy_owl",
+    "ginger_cat",
+    "ember_fox",
+    "wolf_pup",
+    "panda_cub",
+    "honey_bee",
+    "axolotl_pal",
+    "cat_carrier",
+    "rubber_duck_hat",
+    "cat_ears",
+    "luna_moth_wings",
+    "azure_butterfly_wings",
+    "koi_fin_wings",
+    "koi_pond",
+    "pet_the_cat"
+   ]
+  },
+  {
+   "id": "campout",
+   "name": "Campout",
+   "tagline": "A fire going, leaves coming down and something on the grill.",
+   "accent": "#ff8a3a",
+   "backdrop": [
+    "#3d1a0a",
+    "#150b07"
+   ],
+   "hero": [
+    "campfire_hat",
+    "maple_whirl",
+    "chefs_cleaver",
+    "acoustic_guitar",
+    "take_a_seat"
+   ],
+   "items": [
+    "campfire_hat",
+    "maple_whirl",
+    "chefs_cleaver",
+    "acoustic_guitar",
+    "lantern_pack",
+    "toadstool_cap",
+    "ember_sprite",
+    "honey_bee",
+    "firefly_forest_cape",
+    "ember_trail",
+    "firework_pop",
+    "take_a_seat",
+    "push_ups"
    ]
   }
  ],
@@ -534,11 +649,11 @@
     "cyber_katana"
    ],
    "art": {
-    "hero.jpg": "7cf6428720b8",
-    "card.jpg": "b149d268ec20",
-    "hero.webp": "a87979473dc0",
-    "hero-800.webp": "917a300875a6",
-    "card.webp": "1cd892859ed3"
+    "hero.jpg": "3dd607cfb734",
+    "card.jpg": "21d61d5619f4",
+    "hero.webp": "43ef646bbc21",
+    "hero-800.webp": "d1daf26acdfd",
+    "card.webp": "880811c9925c"
    }
   },
   {
@@ -602,11 +717,11 @@
     "tidecaller"
    ],
    "art": {
-    "hero.jpg": "9c8a028c7f5d",
-    "card.jpg": "0713a0a55b39",
-    "hero.webp": "b7026e11985d",
-    "hero-800.webp": "a042ed0ba1b7",
-    "card.webp": "efd63868948e"
+    "hero.jpg": "92eab73ac947",
+    "card.jpg": "b191004a7c94",
+    "hero.webp": "ec1e874e8880",
+    "hero-800.webp": "7ebd695d6798",
+    "card.webp": "2a3dc43b32d5"
    }
   },
   {
@@ -646,11 +761,11 @@
     "holy_avenger"
    ],
    "art": {
-    "hero.jpg": "7dd56a28437c",
-    "card.jpg": "368ce4ff9969",
-    "hero.webp": "d54739ecc336",
-    "hero-800.webp": "45de8ae14dc0",
-    "card.webp": "311d9096353b"
+    "hero.jpg": "cbc9358d1bbf",
+    "card.jpg": "a98d012f95a9",
+    "hero.webp": "487a99ca1957",
+    "hero-800.webp": "86e72245a525",
+    "card.webp": "3b95ea238ad9"
    }
   },
   {
@@ -690,11 +805,99 @@
     "heartbeat_blade"
    ],
    "art": {
-    "hero.jpg": "6ab3a0fdbd32",
-    "card.jpg": "54d86b0ab80a",
-    "hero.webp": "8f109fa7df5c",
-    "hero-800.webp": "a38b23729f8e",
-    "card.webp": "92bfe7a4660d"
+    "hero.jpg": "bae3e80de5dc",
+    "card.jpg": "a1f04569bffa",
+    "hero.webp": "9a87d48b8c86",
+    "hero-800.webp": "4f8c8a047782",
+    "card.webp": "3133037086bb"
+   }
+  },
+  {
+   "id": "alchemist_set",
+   "name": "Alchemist Bundle",
+   "collection": "alchemist",
+   "description": "A plague doctor's mask, a rack of bubbling potions, stained glass wings and acid underfoot.",
+   "items": [
+    "plague_doctor",
+    "witch_hat",
+    "potion_rack",
+    "stained_glass_wings",
+    "soul_wisp",
+    "toxic_puddle",
+    "acid_rain",
+    "venom_blade"
+   ],
+   "art": {
+    "hero.jpg": "667648c39d6f",
+    "card.jpg": "37ac5c1f2ad4",
+    "hero.webp": "7f823425f757",
+    "hero-800.webp": "6eb6a77eacd7",
+    "card.webp": "fef26afac7e9"
+   }
+  },
+  {
+   "id": "critters_set",
+   "name": "Critters Bundle",
+   "collection": "critters",
+   "description": "A duck on your head, a cat on your back, a capybara on your shoulder and koi round your feet.",
+   "items": [
+    "rubber_duck_hat",
+    "cat_carrier",
+    "capybara",
+    "koi_pond",
+    "pet_the_cat"
+   ],
+   "art": {
+    "hero.jpg": "c94711c7053b",
+    "card.jpg": "793a01f82bab",
+    "hero.webp": "efc7071d4817",
+    "hero-800.webp": "0750659fce51",
+    "card.webp": "723ce38b2e29"
+   }
+  },
+  {
+   "id": "campout_set",
+   "name": "Campout Bundle",
+   "collection": "campout",
+   "description": "A campfire on your head, autumn leaves at your feet, a guitar and a cleaver that winks.",
+   "items": [
+    "campfire_hat",
+    "acoustic_guitar",
+    "ember_sprite",
+    "maple_whirl",
+    "ember_trail",
+    "firework_pop",
+    "chefs_cleaver",
+    "take_a_seat"
+   ],
+   "art": {
+    "hero.jpg": "b9b6a525179d",
+    "card.jpg": "4a99ff1169a0",
+    "hero.webp": "4caf46afcfc4",
+    "hero-800.webp": "40b8a79716d6",
+    "card.webp": "83afc33cd76a"
+   }
+  },
+  {
+   "id": "sword_saint_set",
+   "name": "Sword Saint Bundle",
+   "collection": "sakura",
+   "description": "Blossom Samurai armour under a fan of floating blades, with a neon katana in hand.",
+   "items": [
+    "blossom_samurai",
+    "sword_saint_wings",
+    "oni_mask",
+    "blossom_circle",
+    "sakura_ribbon",
+    "rose_burst",
+    "cyber_katana"
+   ],
+   "art": {
+    "hero.jpg": "4619a93f287d",
+    "card.jpg": "6e429787fb7e",
+    "hero.webp": "943d0a70d728",
+    "hero-800.webp": "ef72b91eea0a",
+    "card.webp": "f93ce33beb68"
    }
   }
  ],
@@ -711,7 +914,7 @@
    "name": "Wings",
    "description": "Animated wings that flap as you move",
    "icon": "seraph_wings",
-   "count": 31
+   "count": 34
   },
   {
    "slot": "CAPE",
@@ -725,35 +928,35 @@
    "name": "Headwear",
    "description": "Crowns, halos, hats and headsets",
    "icon": "flame_crown",
-   "count": 33
+   "count": 39
   },
   {
    "slot": "MASK",
    "name": "Masks",
    "description": "Visors, shades and masks",
    "icon": "neon_shades",
-   "count": 16
+   "count": 20
   },
   {
    "slot": "BACK",
    "name": "Back",
    "description": "Packs, blades and gear on your back",
    "icon": "neon_keytar",
-   "count": 19
+   "count": 21
   },
   {
    "slot": "PET",
    "name": "Pets",
    "description": "A companion that follows you around",
    "icon": "ember_fox",
-   "count": 21
+   "count": 24
   },
   {
    "slot": "AURA",
    "name": "Auras",
    "description": "Effects that circle your character",
    "icon": "galaxy_swirl",
-   "count": 21
+   "count": 23
   },
   {
    "slot": "TRAIL",
@@ -767,7 +970,7 @@
    "name": "Emotes",
    "description": "Dances and moves for your character",
    "icon": "backflip",
-   "count": 39
+   "count": 42
   },
   {
    "slot": "KILL_EFFECT",
@@ -788,33 +991,33 @@
    "name": "Item skins",
    "description": "New looks for your sword and tools",
    "icon": "galaxy_blade",
-   "count": 23
+   "count": 25
   }
  ],
  "newest": [
-  "evade_redline_rise",
-  "evade_redline_strike",
-  "evade_redline_trail",
-  "evade_redline_blade",
-  "evade_redline_aura",
-  "evade_redline_mask",
-  "evade_redline_cap",
-  "evade_redline_wings",
-  "evade_redline_armour",
-  "dragon_knight",
-  "biohazard",
-  "sun_paladin",
-  "tempest_lord",
-  "abyss_diver",
-  "blossom_samurai",
-  "star_knight",
-  "neon_runner",
-  "frost_warden",
-  "magma_titan",
-  "moonwalk",
-  "raise_the_roof",
-  "peace_sign",
-  "big_stretch",
-  "conductor"
+  "moonphase_headband",
+  "corsair_bandana",
+  "cinder_bandana",
+  "grinner_bandana",
+  "push_ups",
+  "take_a_seat",
+  "cartwheel",
+  "chefs_cleaver",
+  "rose_rapier",
+  "maple_whirl",
+  "koi_pond",
+  "scarf_penguin",
+  "snowy_owl",
+  "capybara",
+  "potion_rack",
+  "cat_carrier",
+  "soulfire_skull",
+  "plague_doctor",
+  "snow_globe_hat",
+  "campfire_hat",
+  "ram_horns",
+  "rubber_duck_hat",
+  "tidecaller",
+  "holy_avenger"
  ]
 }

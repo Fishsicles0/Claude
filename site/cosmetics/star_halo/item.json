@@ -6,10 +6,10 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "A ring of little gold stars turning slowly over your head, each one twinkling in turn.",
+ "description": "Six gold stars ride a ring of light over your head, flaring one after another as it turns.",
  "animation": {
   "frames": 16,
-  "frametime": 1.5,
+  "frametime": 2,
   "interpolate": true
  }
 }

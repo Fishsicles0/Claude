@@ -1,0 +1,15 @@
+{
+ "id": "capybara",
+ "name": "Capybara",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A completely unbothered capybara on your shoulder with an orange balanced on its head.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

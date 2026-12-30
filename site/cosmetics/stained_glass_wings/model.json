@@ -1,0 +1,209 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  46,
+  38
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "wing_r",
+   "attach": "body",
+   "pivot": [
+    -1.5,
+    3.0,
+    4.6
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -22.5,
+      -13.0,
+      4.6
+     ],
+     "size": [
+      22,
+      19,
+      0
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "anim": {
+    "type": "wing",
+    "side": 1,
+    "base": 24,
+    "amp": 11,
+    "speed": 1.2
+   }
+  },
+  {
+   "name": "low_r",
+   "attach": "body",
+   "pivot": [
+    -2.5,
+    5.0,
+    4.6
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -18.5,
+      3.0,
+      4.3
+     ],
+     "size": [
+      18,
+      19,
+      0
+     ],
+     "uv": [
+      0,
+      19
+     ]
+    }
+   ],
+   "parent": "wing_r",
+   "anim": {
+    "type": "wing_tip",
+    "side": 1,
+    "base": 3,
+    "amp": 6,
+    "speed": 1.2
+   }
+  },
+  {
+   "name": "wing_l",
+   "attach": "body",
+   "pivot": [
+    1.5,
+    3.0,
+    4.6
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.5,
+      -13.0,
+      4.6
+     ],
+     "size": [
+      22,
+      19,
+      0
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "anim": {
+    "type": "wing",
+    "side": -1,
+    "base": 24,
+    "amp": 11,
+    "speed": 1.2
+   }
+  },
+  {
+   "name": "low_l",
+   "attach": "body",
+   "pivot": [
+    2.5,
+    5.0,
+    4.6
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.5,
+      3.0,
+      4.3
+     ],
+     "size": [
+      18,
+      19,
+      0
+     ],
+     "uv": [
+      0,
+      19
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "wing_l",
+   "anim": {
+    "type": "wing_tip",
+    "side": -1,
+    "base": 3,
+    "amp": 6,
+    "speed": 1.2
+   }
+  },
+  {
+   "name": "thorax",
+   "attach": "body",
+   "pivot": [
+    0,
+    3,
+    2.5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -1.0,
+      0.0,
+      2.0
+     ],
+     "size": [
+      2,
+      8,
+      3
+     ],
+     "uv": [
+      36,
+      19
+     ]
+    }
+   ]
+  }
+ ],
+ "scale": 0.75,
+ "scaleOrigin": [
+  0.0,
+  2.0,
+  2.5
+ ]
+}

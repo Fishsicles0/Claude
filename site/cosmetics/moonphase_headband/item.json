@@ -1,0 +1,15 @@
+{
+ "id": "moonphase_headband",
+ "name": "Moonphase Headband",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A midnight-blue headband with a steel plate, the moon on it waxing to full and waning again.",
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": true
+ }
+}

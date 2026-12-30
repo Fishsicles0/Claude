@@ -1,0 +1,15 @@
+{
+ "id": "snow_globe_hat",
+ "name": "Snow Globe",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A snow globe on your head: a lit-up little pine under the glass and snow that never settles.",
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": true
+ }
+}

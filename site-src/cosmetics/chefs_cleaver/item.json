@@ -1,0 +1,15 @@
+{
+ "id": "chefs_cleaver",
+ "name": "Chef's Cleaver",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A slab of kitchen steel with a cheeky face stamped in it that winks at you.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

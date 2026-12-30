@@ -1,0 +1,15 @@
+{
+ "id": "ram_horns",
+ "name": "Ram Horns",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Heavy horns curling back round your ears, banded in gold, embers smouldering in the runes along them.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}
