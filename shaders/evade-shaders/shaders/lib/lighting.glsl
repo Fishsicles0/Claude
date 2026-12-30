@@ -69,7 +69,7 @@ vec3 surfaceLight(LightInputs li) {
         vec3 skyOnly = max(skyL - floorL, 0.0);
         light += skyOnly; // Nether/End: exactly as bright as vanilla
         // The game lights the End in sickly green; a paler light lets end stone show its own colour.
-        if (!hasCeiling) light = mix(light, luma(light) * vec3(1.00, 0.99, 1.10), 0.6);
+        if (!hasCeiling) light = mix(light, luma(light) * vec3(1.07, 0.96, 1.10), 0.85);
         ambientPart += luma(skyOnly);
     }
     lightAmbientShare = saturate(ambientPart / max(luma(light), 1e-4));
