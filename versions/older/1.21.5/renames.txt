@@ -1,0 +1,118 @@
+# Minecraft 1.21.8 -> 1.21.5 (tag MC1215): what changed between them, on top of 1.21.8's rules
+
+# ---- the GUI is drawn straight away, with a 3D matrix and render types (net.evadeclient.older.GuiPose, GuiDraw)
+re: (?<![\w.])((?:\w+\.)?(?:ctx|g|h|hctx|t|context|graphics))\.pose\(\) => net.evadeclient.older.GuiPose.of($1)
+net.minecraft.client.gui.render.TextureSetup -> net.evadeclient.older.TextureSetup
+net.minecraft.client.gui.render.state.GuiElementRenderState -> net.evadeclient.older.GuiElementRenderState
+re: \b(\w+)\.guiRenderState\.submitGuiElement\((.*)\); => net.evadeclient.older.GuiDraw.submit($1, $2);
+re: \b(\w+)\.scissorStack\.peek\(\) => net.evadeclient.older.GuiDraw.scissor($1)
+re: \b(\w+)\.addVertexWith2DPose\( => net.evadeclient.older.GuiDraw.vertex($1, 
+re: \b(\w+)\.nextStratum\(\); => net.evadeclient.older.GuiDraw.nextStratum($1);
+re: \.(blit|blitSprite)\((?:net\.minecraft\.client\.renderer\.)?(RenderPipelines\.\w+|GUI), => .$1(net.evadeclient.older.GuiDraw.textured($2),
+re: \.(fill|hLine|vLine|fillGradient)\((RenderPipelines\.\w+), => .$1(net.evadeclient.older.GuiDraw.flat($2),
+re: \b(ctx|g|context)\.renderItem\((?!.*Decorations) => net.evadeclient.older.GuiDraw.item($1, 
+
+# ---- Fabric's HUD registry and render state data
+net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry -> net.evadeclient.older.HudElementRegistry
+net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements -> net.evadeclient.older.VanillaHudElements
+net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState -> net.evadeclient.older.FabricRenderState
+net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey -> net.evadeclient.older.RenderStateDataKey
+
+# ---- textures have no views, buffers have kinds
+re: ^import com\.mojang\.blaze3d\.textures\.GpuTextureView; => import com.mojang.blaze3d.textures.GpuTexture;
+GpuTextureView -> GpuTexture
+re: \.getColorTextureView\(\) => .getColorTexture()
+re: \.getDepthTextureView\(\) => .getDepthTexture()
+re: \.getTextureView\(\) => .getTexture()
+re: \bdevice\.createTextureView\((.*?)\); => $1;
+re: createTexture\((.*), usage, (com\.mojang\.blaze3d\.textures\.TextureFormat\.RGBA8), (.*), 1, 1\) => createTexture($1, $2, $3, 1)
+re: int usage = GpuTexture\.USAGE_RENDER_ATTACHMENT.* => ""
+re: createBuffer\((.*?), GpuBuffer\.USAGE_MAP_READ \| GpuBuffer\.USAGE_COPY_DST, => createBuffer($1, com.mojang.blaze3d.buffers.BufferType.PIXEL_PACK, com.mojang.blaze3d.buffers.BufferUsage.STREAM_READ,
+re: createBuffer\((.*?), 9, => createBuffer($1, com.mojang.blaze3d.buffers.BufferType.PIXEL_PACK, com.mojang.blaze3d.buffers.BufferUsage.STREAM_READ,
+re: GpuBuffer\.MappedView view = (.*)\.mapBuffer\((\w+), true, false\) => GpuBuffer.ReadView view = $1.readBuffer($2)
+
+# ---- small ones
+re: getMainCamera\(\)\.position\(\) => getMainCamera().getPosition()
+re: \b(view|camera|cam)\.position\(\) => $1.getPosition()
+re: getCurrentVersion\(\)\.name\(\) => getCurrentVersion().getName()
+re: getCurrentVersion\(\)\.protocolVersion\(\) => getCurrentVersion().getProtocolVersion()
+re: ((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.getGuiScale\(\) => (int) $1.getGuiScale()
+@ChatCoordinates.java re: net\.evadeclient\.older\.GuiPose\.of\(h\) => h.pose()
+@TexUpload.java re: writeToTexture\(tex, img, 0, 0, => writeToTexture(tex, img, 0,
+re: \.disconnect\((?:net\.minecraft\.network\.chat\.)?Component\.literal\("(?:Joining a friend|Evade closed the game)"\)\) => .disconnect()
+re: if \(sp\) mc\.disconnectWithSavingScreen\(\); else mc\.disconnectWithProgressScreen\(\); => net.evadeclient.older.Worlds.close(mc, sp);
+re: mc\.disconnectWithProgressScreen\(\) => mc.disconnect()
+re: \bGui\.getMobEffectSprite\( => net.minecraft.client.Minecraft.getInstance().getMobEffectTextures().get(
+re: getFinalSoundSourceVolume\( => getSoundSourceVolume(
+re: pauseAllExcept\(\) => pause()
+re: Screenshot\.takeScreenshot\(fb, factor, => Screenshot.takeScreenshot(fb,
+re: effect\.addToFrame\(graph, fb\.width, fb\.height, targets\) => effect.addToFrame(graph, fb.width, fb.height, targets, null)
+re: BlendFunction\.TRANSLUCENT_PREMULTIPLIED_ALPHA => net.evadeclient.older.GuiDraw.PREMULTIPLIED_ALPHA
+RenderPipelines.GUI_INVERT -> net.evadeclient.older.GuiDraw.INVERT
+re: \b(\w+)\.blurBeforeThisStratum\(\) => net.evadeclient.older.GuiDraw.blur($1)
+re: \b(\w+)\.submitEntityRenderState\( => net.evadeclient.older.GuiDraw.entity($1, 
+re: \b(\w+)\.submitBannerPatternRenderState\( => net.evadeclient.older.GuiDraw.banner($1, 
+re: \b(\w+)\.submitMapRenderState\( => net.evadeclient.older.GuiDraw.map($1, 
+
+# ---- pictures in the GUI (the player in the Wardrobe and on the title screen)
+net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState -> net.evadeclient.older.PictureInPictureRenderState
+net.minecraft.client.gui.render.pip.PictureInPictureRenderer -> net.evadeclient.older.PictureInPictureRenderer
+net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry -> net.evadeclient.older.SpecialGuiElementRegistry
+re: \(\(DrawContextStateAccessor\) ctx\)\.evade\$state\(\)\.submitPicturesInPictureState\(new State\( => PictureInPictureRenderer.submit(ctx, new State(
+re: mc\.gameRenderer\.getLighting\(\)\.setupFor\(Lighting\.Entry\.PLAYER_SKIN\) => Lighting.setupForEntityInInventory()
+re: ^import .*\.DrawContextStateAccessor; => ""
+@TitleScene.java re: mc\.gameRenderer\.getPanorama\(\) => net.evadeclient.older.Panorama.get()
+@TitleScene.java re: r\.render\(ctx, w, h, rotate\) => r.render(ctx, w, h, 1f, 0f)
+@TitleScene.java re: a\.evade\$cubeMap\(\)\.render\((.*)\); => { ctx.flush(); a.evade\$cubeMap().render($1, 1f); }
+
+# ---- fog, clouds, sounds, screens and tooltips
+net.minecraft.client.renderer.fog.FogData -> net.evadeclient.older.FogData
+@NoFog.java re: sub != FogType\.ATMOSPHERIC && => ""
+@NoFog.java,ReplayRender.java re: mc\.options\.cloudRange\(\)\.get\(\) => mc.options.getEffectiveRenderDistance()
+@Performance.java re: Options::simulationDistance\), => Options::simulationDistance));
+@Performance.java re: Map\.entry\("cloudRenderDistance", Options::cloudRange\)\); => ""
+@Performance.java re: if \(o\.cloudRange\(\).* => ""
+@SoundSystemMixin.java re: \)Lnet/minecraft/client/sounds/SoundEngine\$PlayResult; => )V
+@SoundSystemMixin.java re: evade\$skipMuted\(SoundInstance sound, CallbackInfoReturnable<SoundEngine\.PlayResult> cir\) => evade\$skipMuted(SoundInstance sound, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci)
+@SoundSystemMixin.java re: cir\.setReturnValue\(SoundEngine\.PlayResult\.NOT_STARTED\) => ci.cancel()
+@SpyglassOverlayMixin.java re: ARGB\.color\(a, 0\) => Math.round(a * 255) << 24
+@BlockEntityRenderManagerMixin.java re: shouldRenderOffScreen\(\) => shouldRenderOffScreen(be)
+@InventoryBlur.java re: ^import .*BookSignScreen; => ""
+@InventoryBlur.java re: \|\| s instanceof BookSignScreen => ""
+@ReplayPlayer.java re: ^import .*ClientboundShowDialogPacket; => ""
+@ReplayPlayer.java re: \|\| p instanceof ClientboundShowDialogPacket => ""
+@ItemPhysics.java re: state\.item\.getModelBoundingBox\(\) => net.evadeclient.older.Items.box(state.item)
+@ContainerPreviewComponent.java,BookPreviewComponent.java,FoodPreviewComponent.java re: implements ClientTooltipComponent => implements net.evadeclient.older.TextTooltip
+@ContainerPreviewComponent.java re: int cols = data\.columns\(\); => renderText(ctx, textRenderer, x, y); int cols = data.columns();
+
+# ---- shaders: plain uniforms instead of blocks
+@UiShape.java re: \.withUniform\("DynamicTransforms", UniformType\.UNIFORM_BUFFER\) => .withUniform("ModelViewMat", UniformType.MATRIX4X4).withUniform("ColorModulator", UniformType.VEC4)
+@UiShape.java re: \.withUniform\("Projection", UniformType\.UNIFORM_BUFFER\) => .withUniform("ProjMat", UniformType.MATRIX4X4)
+@ui_shape.vsh,ui_shape.fsh re: ^layout\(std140\) uniform \w+ \{ => ""
+@ui_shape.vsh,ui_shape.fsh re: ^\s+(vec3 ModelOffset|mat4 TextureMat); => ""
+@ui_shape.vsh,ui_shape.fsh re: ^\s+(mat4 ModelViewMat|vec4 ColorModulator|mat4 ProjMat); => uniform $1;
+@ui_shape.vsh,ui_shape.fsh re: ^\}; => ""
+
+# ---- text: a see-through colour draws nothing (this version would draw it solid)
+re: \b(ctx|g)\.draw(Centered)?String\( => net.evadeclient.older.GuiDraw.text$2($1, 
+
+# ---- mixins of this version
+@ScreenshotRecorderMixin.java re: RenderTarget;ILjava => RenderTarget;Ljava
+@NametagsShadowMixin.java re: DisplayMode;II\)V => DisplayMode;II)I
+@PressableWidgetKitMixin.java,SplashOverlayMixin.java re: Lcom/mojang/blaze3d/pipeline/RenderPipeline; => Ljava/util/function/Function;
+@PressableWidgetKitMixin.java,SplashOverlayMixin.java re: \bRenderPipeline pipeline\b => java.util.function.Function<ResourceLocation, net.minecraft.client.renderer.RenderType> pipeline
+@ChatHudV25Mixin.java re: Lorg/joml/Matrix3x2fStack;pushMatrix\(\)Lorg/joml/Matrix3x2fStack; => Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V
+@ChatHudV25Mixin.java re: Double;floatValue\(\)F => Double;doubleValue()D
+@ChatHudV25Mixin.java re: private float evade\$background\(float original\) => private double evade\$background(double original)
+@ChatHudV25Mixin.java re: backgroundOpacity\(original\) => backgroundOpacity((float) original)
+@BossBarHudMixin.java re: Component;III\)V => Component;III)I
+@GameRendererMixin.java,RenderScaleGameRendererMixin.java re: target = "Lnet/minecraft/client/renderer/(?:fog/)?FogRenderer;endFrame\(\)V"(?:, shift = At\.Shift\.AFTER)? => target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget()Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1
+@RenderScaleGameRendererMixin.java re: @Mixin\(GameRenderer\.class\) => @Mixin(value = GameRenderer.class, priority = 1100)
+@GameRendererMixin.java re: Lnet/minecraft/client/renderer/PerspectiveProjectionMatrixBuffer;getBuffer\(Lorg/joml/Matrix4f;\)Lcom/mojang/blaze3d/buffers/GpuBufferSlice; => Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/ProjectionType;)V
+@ReplayGameRendererMixin.java re: Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z\)V => Camera;Lnet/minecraft/client/renderer/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V
+@NickHiderDrawContextMixin.java re: IIIZ\)V => IIIZ)I
+@NickHiderTextRendererMixin.java re: prepareText\(Ljava/lang/String;FFIZI\)Lnet/minecraft/client/gui/Font\$PreparedText; => drawInBatch(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font\$DisplayMode;II)I
+@ReplaySoundSystemMixin.java re: \)Lnet/minecraft/client/sounds/SoundEngine\$PlayResult; => )V
+re: "(GuiRendererGlassMixin|GlassGuiDrawAccessor|GameRendererFogAccessor|DrawContextStateAccessor|GlyphMatrixMixin)", => ""
+"GlassGameRendererAccessor" -> "GuiBuffersAccessor"
+"SignTextDistanceMixin", -> "SignTextDistanceMixin", "RenderStateDataMixin", "GuiFrameEndMixin", "TotemSizeMixin",
