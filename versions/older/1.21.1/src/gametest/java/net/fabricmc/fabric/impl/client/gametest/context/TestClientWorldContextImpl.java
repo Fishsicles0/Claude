@@ -55,6 +55,11 @@ public class TestClientWorldContextImpl implements TestClientWorldContext {
 
 		for (int dz = -viewDistance; dz <= viewDistance; dz++) {
 			for (int dx = -viewDistance; dx <= viewDistance; dx++) {
+				// This version's server never sends the corners of the square.
+				if (!net.minecraft.server.level.ChunkTrackingView.isWithinDistance(0, 0, viewDistance, dx, dz, true)) {
+					continue;
+				}
+
 				if (world.getChunk(centerChunkX + dx, centerChunkZ + dz, ChunkStatus.FULL, false) == null) {
 					return false;
 				}

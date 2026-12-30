@@ -45,7 +45,7 @@ public abstract class LightmapTextureManagerMixin {
         return light == own ? v : 1f - (1f - v) * (1f - light) / (1f - own);
     }
 
-    @ModifyVariable(method = "updateLightTexture(F)V", at = @At("STORE"), ordinal = 7)
+    @ModifyVariable(method = "updateLightTexture(F)V", at = @At("STORE"), index = 8)
     private float evade$nightVision(float v) {
         return Guard.getFloat(Fullbright.class, "night vision", () -> Fullbright.nightVision(v), v);
     }
