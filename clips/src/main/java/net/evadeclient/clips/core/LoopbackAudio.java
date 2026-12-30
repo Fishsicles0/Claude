@@ -266,6 +266,7 @@ public final class LoopbackAudio {
                 }
                 int n = 0;
                 float[] sound = buf;
+                long before = System.nanoTime();
                 if (src != null) {
                     try {
                         n = src.read(buf);
@@ -290,7 +291,7 @@ public final class LoopbackAudio {
                     retryAt = System.nanoTime() + retryMs * 1_000_000L;
                     retryMs = Math.min(2000, retryMs == 0 ? 250 : retryMs * 2);
                 }
-                pace(sound, n);
+                pace(sound, n, before);
                 Thread.sleep(10);
             }
         } catch (InterruptedException ignored) {
@@ -303,14 +304,17 @@ public final class LoopbackAudio {
     /**
      * Sends {@code n} frames, keeping the stream at real time: silence for gaps, and when a delivery comes late, only
      * what silence hasn't already stood in for. (Sending all of it left the sound trailing the picture from then on.)
+     * Only what was missing by {@code before}, when the device was asked, is a gap: sound that played since then (a busy
+     * PC can hold this thread up in between) is still waiting in the device, and silence would take its place.
      */
-    void pace(float[] buf, int n) {
+    void pace(float[] buf, int n, long before) {
         long expected = (System.nanoTime() - startNanos) * rate / 1_000_000_000L;
         if (expected - sent > 10L * rate) {
             // The PC slept. Captures start over after that, so carry on from here instead of sending hours of silence.
             startNanos += (expected - sent) * 1_000_000_000L / rate;
             expected = sent;
         }
+        long due = Math.min(expected, (before - startNanos) * rate / 1_000_000_000L);
         int from = 0;
         if (n > 0) {
             long ahead = sent + n - expected;
@@ -320,7 +324,7 @@ public final class LoopbackAudio {
             filled = 0;
         }
         if (n > from) send(buf, from, n - from);
-        long behind = expected - sent;
+        long behind = due - sent;
         if (behind > rate / 20) { // more than 50 ms with nothing played: fill with silence
             int fill = (int) Math.min(behind, MAX_FRAMES);
             send(new float[fill * 2], 0, fill);

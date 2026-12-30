@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The speaker sound stream when things go wrong: another device, a reader that stalls, a device that's gone. */
 class LoopbackAudioTest {
     /** A speaker device playing a 1 kHz tone; {@code dieAfter} seconds in, it goes away. */
-    private static final class Tone implements LoopbackAudio.Source {
+    private static class Tone implements LoopbackAudio.Source {
         final int rate;
         final double dieAfter;
         final long t0 = System.nanoTime();
@@ -102,6 +102,34 @@ class LoopbackAudioTest {
             assertTrue(tries.get() >= 3 && tries.get() <= 8, "tried now and then, not every 10 ms: " + tries.get());
             assertEquals(2.1, l.sentFrames() / 48_000.0, 0.2, "silence meanwhile, in real time");
         } finally { l.stop(); }
+    }
+
+    /** A busy PC holds the sound thread up for a moment, before or just after it read from the device. */
+    @Test void aHeldUpPumpKeepsTheSoundThatWaited() throws Exception {
+        for (boolean after : new boolean[]{false, true}) {
+            Tone tone = new Tone(48_000, 99) {
+                boolean held;
+                @Override public int read(float[] st) {
+                    boolean hold = !held && System.nanoTime() - t0 > 500_000_000L;
+                    held |= hold;
+                    if (hold && !after) hold();
+                    int n = super.read(st);
+                    if (hold && after) hold();
+                    return n;
+                }
+                private void hold() {
+                    try { Thread.sleep(450); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }
+            };
+            LoopbackAudio l = LoopbackAudio.start(() -> tone);
+            try (Socket s = new Socket(InetAddress.getLoopbackAddress(), l.stream().port())) {
+                s.setSoTimeout(5000);
+                float[] f = left(s.getInputStream(), 48_000 * 3 / 2);
+                String when = after ? "held up after the read" : "held up before the read";
+                assertEquals(0.3535, loudness(f, 9_600, 72_000), 0.01, when + ": no silence where the device had sound");
+                assertEquals(1300, risingEdges(f, 9_600, 72_000), 5, when);
+            } finally { l.stop(); }
+        }
     }
 
     @Test void aLateDeliveryDoesNotPushTheSoundBehindThePicture() throws Exception {
