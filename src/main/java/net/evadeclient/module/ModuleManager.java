@@ -84,6 +84,8 @@ public class ModuleManager {
         register(new net.evadeclient.module.mods.FasterCraft());
         register(new BreakGuard());
         register(new Crosshair());
+        register(new net.evadeclient.module.mods.HitSound());
+        register(new net.evadeclient.module.mods.HitDirection());
         register(new NoHurtCam());
         register(new BlockOutline());
         register(new TimeChanger());
@@ -130,6 +132,7 @@ public class ModuleManager {
         register(new ServerHud());
         register(new ReachHud());
         register(new ComboHud());
+        register(new net.evadeclient.module.hud.JumpTimingHud());
         register(new SpeedHud());
         register(new MemoryHud());
         register(new InventoryHud());
@@ -320,6 +323,11 @@ public class ModuleManager {
 
     public void onAttack(Entity target) {
         net.evadeclient.util.Combat.hit();
+        try {
+            net.evadeclient.module.visuals.DamageNumbers.swing(target); // for every mod that shows confirmed hits
+        } catch (Exception | LinkageError e) {
+            net.evadeclient.EvadeClient.LOG.debug("Couldn't work out a swing", e);
+        }
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
             try {

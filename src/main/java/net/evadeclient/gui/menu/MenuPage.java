@@ -18,8 +18,8 @@ public enum MenuPage {
     /** The PvP tab: the mods people fight with, whatever category they live in (they keep their own tab too),
      *  in the order they are shown. */
     private static final List<Class<? extends Module>> FIGHTING = List.of(ToggleSprint.class, KeystrokesHud.class, CpsHud.class,
-            ReachHud.class, ComboHud.class, TargetHud.class, ArmorHud.class, PotionHud.class, CooldownHud.class, TotemCounterHud.class,
-            ItemCounterHud.class, PingHud.class, FpsHud.class, Crosshair.class, Hitboxes.class, HitColor.class, DamageNumbers.class,
+            ReachHud.class, ComboHud.class, JumpTimingHud.class, TargetHud.class, ArmorHud.class, PotionHud.class, CooldownHud.class, TotemCounterHud.class,
+            ItemCounterHud.class, PingHud.class, FpsHud.class, Crosshair.class, HitSound.class, HitDirection.class, Hitboxes.class, HitColor.class, DamageNumbers.class,
             OldAnimations.class, NoHurtCam.class, DamageTint.class, TntTimer.class, ShinyPots.class, Particles.class,
             FovChanger.class, InventoryBlur.class, BreakGuard.class);
 

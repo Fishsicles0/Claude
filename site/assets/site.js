@@ -44,6 +44,31 @@ scrollers();
 let scrollersT = 0;
 addEventListener("resize", () => { clearTimeout(scrollersT); scrollersT = setTimeout(scrollers, 200); }, { passive: true });
 
+// ---------- Docs and Privacy on phones: each section folds under its heading. A link to a section, and the browser's
+// own "find in page", open it. Wider screens keep the plain page.
+const foldPage = matchMedia("(max-width: 760px)").matches && one("[data-page=docs] .faq-layout > .doc, [data-page=privacy] .faq-layout > .doc");
+if (foldPage) {
+  foldPage.classList.add("folds");
+  const set = (sec, on) => { const b = one(".fold-btn", sec), f = one(".fold", sec); b.setAttribute("aria-expanded", on); if (on) f.removeAttribute("hidden"); else f.setAttribute("hidden", "until-found"); };
+  all(".doc-sec", foldPage).forEach((sec, i) => {
+    const h = one("h2", sec); if (!h) return;
+    const f = document.createElement("div"), b = document.createElement("button");
+    f.className = "fold"; f.id = "fold-" + (sec.id || i);
+    while (h.nextSibling) f.append(h.nextSibling);
+    b.type = "button"; b.className = "fold-btn"; b.setAttribute("aria-controls", f.id); b.append(...h.childNodes);
+    h.append(b); sec.append(f); set(sec, false);
+    b.addEventListener("click", () => set(sec, b.getAttribute("aria-expanded") !== "true"));
+    f.addEventListener("beforematch", () => set(sec, true));
+  });
+  const openHash = hash => {
+    const t = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))), sec = t && t.closest(".folds .doc-sec");
+    if (sec && one(".fold", sec)) { set(sec, true); requestAnimationFrame(() => t.scrollIntoView()); }
+  };
+  addEventListener("hashchange", () => openHash(location.hash));
+  document.addEventListener("click", e => { const a = e.target.closest("a[href*='#']"); if (a && a.pathname === location.pathname) openHash(a.hash); });
+  openHash(location.hash);
+}
+
 // ---------- section lists (Docs, FAQ, Privacy, Servers): the section you're reading is lit, and on phones its chip
 // scrolls into view in the row
 const secNav = one(".faq-nav");
@@ -180,12 +205,12 @@ if (document.documentElement.scrollHeight > innerHeight * 4) {
 // ---------- toast (download started, link copied...)
 const toast = one("#toast"), toastText = one("#toastText");
 let toastTimer;
-const showToast = htmlText => {
+const showToast = (htmlText, ms = 5000) => {
   if (!toast) return;
   toastText.innerHTML = htmlText;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 5000);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
 };
 
 // ---------- nav: border once scrolled, mobile menu
@@ -232,7 +257,8 @@ addEventListener("hashchange", openHash);
 const grid = one("#grid");
 if (grid) {
   const q = one("#q"), empty = one("#empty"), more = one("#more");
-  let filter = "all";
+  let filter = "all", open = false;
+  const allMods = one("#allMods");
   // "better tooltips", "BetterTooltips" and "better-tooltips" all find BetterTooltips.
   const flat = s => s.toLowerCase().replace(/[\s_.\-]+/g, "");
   const inTab = m => filter === "all" || m.dataset.c === filter || (filter === "new" && m.dataset.new === "1");
@@ -246,12 +272,14 @@ if (grid) {
       if (ok) shown++;
       else if (hit && term) elsewhere++;
     });
+    grid.classList.toggle("short", !open && !term && filter === "all"); // phones start with the first 20 (site.css)
     empty.classList.toggle("show", shown === 0);
     if (more) {
       more.hidden = !elsewhere;
       if (elsewhere) more.innerHTML = `<span>${elsewhere} more ${elsewhere === 1 ? "match" : "matches"} in other tabs.</span><button type="button" id="moreAll">Search all mods</button>`;
     }
   };
+  if (allMods) allMods.addEventListener("click", () => { open = true; apply(); const next = all(".mod", grid)[20]; if (next) { next.tabIndex = next.tabIndex < 0 ? -1 : next.tabIndex; next.focus({ preventScroll: true }); } });
   const select = f => {
     filter = f;
     all(".tab").forEach(x => { const on = x.dataset.f === f; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
@@ -469,10 +497,11 @@ if (os === "mac" || os === "linux") {
 // ---------- download toast
 all("a[download]").forEach(a => a.addEventListener("click", () => {
   const href = a.getAttribute("href");
+  if (a.classList.contains("os-btn") && one("#after")) return; // /download shows its own "what's next" box (hub.js)
   showToast(/evade-client/.test(href)
     ? "Mod downloaded. Put it in your <b>mods</b> folder with Fabric API."
     : /Clips/.test(href) ? "Download started. Open it to start <b>Evade Clips</b>."
-    : "Download started. Open it and click <b>Install</b>.");
+    : 'Download started. Open it and click <b>Install</b>. <a href="/guides/install-help">Won\'t open?</a>', 12000);
 }));
 
 })();

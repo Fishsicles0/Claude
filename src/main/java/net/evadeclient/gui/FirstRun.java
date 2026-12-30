@@ -19,6 +19,7 @@ import net.evadeclient.module.visuals.OldAnimations;
 import net.evadeclient.module.visuals.ShinyPots;
 import net.evadeclient.module.visuals.Waypoints;
 import net.evadeclient.util.Benchmark;
+import net.evadeclient.util.Lang;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -43,7 +44,7 @@ public final class FirstRun {
     private static final List<Class<? extends Module>> INFO_WIDGETS = List.of(FpsHud.class, CpsHud.class,
             KeystrokesHud.class, PingHud.class, ArmorHud.class, PotionHud.class, CoordsHud.class, CompassHud.class,
             MinimapHud.class, SaturationHud.class, BedWarsHud.class, ClockHud.class, ServerHud.class, ComboHud.class,
-            SpeedHud.class, MemoryHud.class, ReachHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class, CooldownHud.class);
+            SpeedHud.class, MemoryHud.class, ReachHud.class, JumpTimingHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class, CooldownHud.class);
 
     public static final List<Style> STYLES = List.of(
             new Style("PvP", "Keystrokes, CPS, FPS and ping, armour and potions, Toggle Sprint, a clean crosshair and hit colour.",
@@ -177,6 +178,26 @@ public final class FirstRun {
         return "laptop";
     }
 
+    // ------------------------------------------------------------------ the menu key hint
+
+    /** The key that opens the menu, as the player set it. */
+    public static String menuKey() {
+        var cs = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+        return net.evadeclient.setting.KeySetting.keyName(cs == null ? com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT : cs.menuKey.get());
+    }
+
+    /**
+     * Skipping the setup used to leave a new player with nothing that says how to open Evade: tells them once, if
+     * they have never opened the menu. Returns whether it did.
+     */
+    public static boolean menuHint() {
+        if (MenuState.menuOpened() || MenuState.hintSeen("menuKey")) return false;
+        MenuState.markHintSeen("menuKey");
+        Notifications.push(Lang.fmt("Press {0} for the Evade menu", menuKey()), "Mods, HUD, cosmetics and settings are all in there.",
+                Notifications.Level.INFO, 10_000);
+        return true;
+    }
+
     // ------------------------------------------------------------------ Tune for my PC
 
     private static Benchmark.Result before;
@@ -214,6 +235,7 @@ public final class FirstRun {
     private static void tickTune(Minecraft mc) {
         if (mc.player == null || mc.level == null) { joinedTicks = 0; return; }
         joinedTicks++;
+        if (joinedTicks == 100 && !inGameTest()) menuHint();
         // A tune picked outside a world starts a few seconds into the next one, once nothing is open.
         if (!tuning && MenuState.tunePending() && joinedTicks > 100 && mc.screen == null && !Benchmark.running()) {
             Notifications.push("Tune for my PC", "Measuring your FPS for 10 seconds…", true);

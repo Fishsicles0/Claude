@@ -208,9 +208,6 @@ def bright_idea():
     return [Bone("bulb", "head", (0, -13, 0), (0, 0, 12), cubes, anim={"type": "bob", "amp": 0.6, "speed": 0.7})]
 
 
-w3_head_item("bright_idea", "Bright Idea", "HAT",
-             "A light bulb floats over your head and flickers into life, again and again. You've had a thought.",
-             bright_idea(), view=dict(HEAD_VIEW, pitch=10))
 
 
 # ---- Propeller Cap: a beanie in rainbow panels whose colours roll round, a propeller spinning on top
@@ -546,9 +543,6 @@ def oni_mask():
                                        Cube((2, -11, -4.6), (1, 1, 1), gold)])]
 
 
-w3_head_item("oni_mask", "Oni Mask", "MASK",
-             "A red demon mask with gold horns and fangs, its eyes burning brighter and dimmer like coals.",
-             oni_mask(), view=dict(HEAD_VIEW, yaw=18))
 
 
 # ---- Jack-o'-Lantern: a carved pumpkin head, candlelight flickering behind its grin

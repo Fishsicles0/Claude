@@ -222,6 +222,27 @@ public final class MenuState {
         save();
     }
 
+    /** Whether the player has ever looked at the Evade menu's mod list. */
+    public static boolean menuOpened() {
+        load();
+        return knownLoaded;
+    }
+
+    /** The menu was opened: from now on every mod it has is a known one ({@link #isNew}). */
+    public static void markMenuOpened() {
+        load();
+        if (!knownLoaded && EvadeClient.modules != null) isNew(EvadeClient.modules.all().iterator().next());
+    }
+
+    /** Test hook: as if the menu was never opened and its hint never shown; run the result to put it back. */
+    public static Runnable neverOpenedForTest() {
+        load();
+        boolean was = knownLoaded, hint = hintsSeen.contains("menuKey");
+        knownLoaded = false;
+        hintsSeen.remove("menuKey");
+        return () -> { knownLoaded = was; if (hint) hintsSeen.add("menuKey"); else hintsSeen.remove("menuKey"); save(); };
+    }
+
     // ------------------------------------------------------------------ one-time hints
 
     /** Whether the one-time hint {@code id} has been shown on this PC. */

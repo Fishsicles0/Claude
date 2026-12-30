@@ -121,6 +121,12 @@ re: ^import .*\.AttackRange; => ""
 @CosmeticFinish.java re: return !net\.evadeclient\.render\.ui\.Glass\.irisPack\(\); => return false;
 @Doll.java re: s\.(right|left)HandItemStack = [^;]+; => ; // the hands draw from their item states here
 
+# ---- F3 and its shortcuts are fixed keys here, not controls in the list
+@Keybinds.java re: mc == null \|\| mc\.options == null \? Keys\.NONE : gameCode\(mc\.options\.keyDebugModifier\) => Keys.NONE
+@Keybinds.java re: if \(kb == o\.keyDebugOverlay \|\| kb == o\.keyDebugModifier\) return false; => // no debug controls in the list
+@Keybinds.java re: for \(KeyMapping d : o\.debugKeys\) if \(d == kb\) return true; => // (only another mod's, by its name)
+@Keybinds.java re: && x\.getCategory\(\) == KeyMapping\.Category\.DEBUG .* return false; => && needsF3(x) && needsF3(y) && x.isDefault() && y.isDefault()) return false;
+
 # ---- game rules in commands had other names before 1.21.11
 re: gamerule advance_time => gamerule doDaylightCycle
 re: gamerule advance_weather => gamerule doWeatherCycle

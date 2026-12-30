@@ -23,6 +23,8 @@ const setOf = (mod, name, def) => (S.vals[mod] && name in S.vals[mod] ? S.vals[m
 const isOn = n => !!S.on.get(n);
 
 // ---------------------------------------------------------------- mods
+// The PvP tab: the mods people fight with, whatever group they live in (gui/menu/MenuPage.java).
+const PVP = ["Toggle Sprint", "Keystrokes", "CPS", "Reach Display", "Combo Counter", "Target HUD", "Armor HUD", "Potion Effects", "Cooldowns", "Totem Counter", "Item Counter", "Ping", "FPS", "Crosshair", "Hitboxes", "Hit Colour", "Damage Numbers", "1.7 Animations", "No Hurt Cam", "Damage Tint", "TNT Timer", "Shiny Pots", "Particles", "FOV Changer", "Inventory Blur", "Break Guard"];
 const mark = (text, term) => {
   const i = term ? text.toLowerCase().indexOf(term) : -1;
   return i < 0 ? esc(text) : esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + term.length)) + "</mark>" + esc(text.slice(i + term.length));
@@ -33,7 +35,7 @@ function drawMods(animate) {
   const term = q.value.trim().toLowerCase(), flat = term.replace(/[\s_.-]+/g, "");
   let list = S.mods.map(m => {
     if (S.show === "on" && !isOn(m.name) || S.show === "off" && isOn(m.name) || S.show === "fav" && !S.fav.has(m.name) || S.show === "recent" && !S.recent.includes(m.name)) return null;
-    if (!term) return S.cat === "all" || m.slug === S.cat ? { m, r: 0 } : null;
+    if (!term) return S.cat === "all" || (S.cat === "pvp" ? PVP.includes(m.name) : m.slug === S.cat) ? { m, r: 0 } : null;
     // a search looks through every group: names first, then descriptions, then the settings inside each mod
     const n = m.name.toLowerCase();
     if (n.replace(/[\s_.-]+/g, "").includes(flat)) return { m, r: n.startsWith(term) ? 0 : 1 };
@@ -41,6 +43,7 @@ function drawMods(animate) {
     if (hit) return { m, r: 3, hit };
     return m.desc.toLowerCase().includes(term) ? { m, r: 2 } : null;
   }).filter(Boolean);
+  if (!term && S.cat === "pvp" && S.show !== "recent") list.sort((a, b) => PVP.indexOf(a.m.name) - PVP.indexOf(b.m.name));
   if (S.show === "recent") list.sort((a, b) => S.recent.indexOf(a.m.name) - S.recent.indexOf(b.m.name));
   else if (term) list.sort((a, b) => a.r - b.r);
   all("[data-cat]").forEach(b => b.setAttribute("aria-pressed", String(!term && b.dataset.cat === S.cat)));
@@ -55,7 +58,7 @@ function toggle(name, want) {
   S.on.set(name, on); touched(name); syncHud(); syncWorld();
   return on;
 }
-const DRAWN = new Set(["FPS", "CPS", "Keystrokes", "Coordinates", "Armor HUD", "Cooldowns", "Potion Effects", "Module List", "Clock", "Direction HUD", "Server Address", "Stopwatch", "Crosshair", "Fullbright", "Color Grading", "Menu Blur", "Zoom", "Waypoints", "Day Counter", "Watermark"]);
+const DRAWN = new Set(["FPS", "CPS", "Keystrokes", "Coordinates", "Armor HUD", "Cooldowns", "Potion Effects", "Module List", "Clock", "Direction HUD", "Server Address", "Target HUD", "Stopwatch", "Crosshair", "Fullbright", "Color Grading", "Menu Blur", "Zoom", "Waypoints", "Day Counter", "Watermark"]);
 
 // ---------------------------------------------------------------- a mod's settings
 const full = () => S.full || (S.full = fetch(root.dataset.mods || "/assets/mods.json").then(r => r.json()).then(d => new Map(d.map(m => [m.name, m.settings]))).catch(() => { S.full = null; return null; }));
@@ -109,7 +112,7 @@ body.addEventListener("click", e => {
   else if (t.dataset.preset) preset(t.dataset.preset);
   else if (t.id === "copyCode") copyCode(t);
   else if (t.dataset.wp) { const on = !S.wp.has(t.dataset.wp); on ? S.wp.add(t.dataset.wp) : S.wp.delete(t.dataset.wp); t.setAttribute("aria-checked", on); syncWorld(); }
-  else if (t.dataset.acc) { root.style.setProperty("--acc", t.dataset.acc); all("[data-acc]", body).forEach(b => b.setAttribute("aria-checked", b === t)); }
+  else if ("acc" in t.dataset) { root.style.setProperty("--acc", t.dataset.acc); ink(); all("[data-acc]", body).forEach(b => b.setAttribute("aria-checked", b === t)); }
   else if (t.dataset.themeSet) theme(t.dataset.themeSet);
   else if (t.id === "blurSw") { t.setAttribute("aria-checked", toggle("Menu Blur")); }
 });
@@ -120,12 +123,12 @@ const COS = [["dragonhide_cape", "Dragonhide Cape", "Cape"], ["aurora_wings", "A
 const thumb = id => `/cosmetics/${id}/thumb-hd.png`;
 const SPOTS = [["Home", "#3ddc84", 23, 34, "128, 71, -342"], ["Nether portal", "#b06cff", 60, 30, "96, 64, -210"], ["Diamond cave", "#3bc9ff", 82, 40, "311, -54, -402"]];
 const SPOTS_P = { "Home": [62, 26], "Nether portal": [30, 37], "Diamond cave": [80, 41] }; // clear of the HUD on a phone
-const THEMES = [["obsidian", "Obsidian Dark"], ["light", "Clean Light"], ["midnight", "Midnight"], ["oled", "OLED"]];
-const ACCS = [["Red", "#e11d2e"], ["Blue", "#2f7bff"], ["Purple", "#8b5cf6"], ["Pink", "#ec4899"], ["Orange", "#f97316"], ["Gold", "#eab308"], ["Green", "#22c55e"], ["Cyan", "#06b6d4"]];
+const THEMES = all(".sim-themes button").map(b => [b.dataset.themeSet, b.title, b.getAttribute("style")]); // the list is in site-src/sim.html
+const ACCS = [["Theme", ""], ["Red", "#e11d2e"], ["Blue", "#2f7bff"], ["Purple", "#8b5cf6"], ["Pink", "#ec4899"], ["Orange", "#f97316"], ["Gold", "#eab308"], ["Green", "#22c55e"], ["Cyan", "#06b6d4"]];
 const PRESETS = { pvp: ["PvP", "Sprint, cooldowns, armour and hit info", ["Toggle Sprint", "Keystrokes", "CPS", "FPS", "Ping", "Cooldowns", "Armor HUD", "Totem Counter", "Combo Counter", "Reach Display", "Crosshair", "No Hurt Cam", "Potion Effects"]],
   build: ["Building", "Clear view, materials and placement helpers", ["Schematics", "Schematic Materials", "Placement Lock", "Light Overlay", "Fullbright", "Coordinates", "Direction HUD", "Item Counter", "World Map", "Waypoints", "FPS"]],
   clean: ["Recording", "Nothing on screen, softer colours", ["Color Grading", "Clips", "Replay", "Streamer Mode"]] };
-const PIECES = ["FPS", "CPS", "Keystrokes", "Coordinates", "Armor HUD", "Cooldowns", "Potion Effects", "Module List", "Clock", "Direction HUD", "Server Address"];
+const PIECES = ["FPS", "CPS", "Keystrokes", "Coordinates", "Armor HUD", "Cooldowns", "Potion Effects", "Module List", "Clock", "Direction HUD", "Server Address", "Target HUD"];
 function go(view, focus) {
   if (view === "hud") return edit(true);
   S.view = view; S.mod = null;
@@ -139,14 +142,14 @@ function go(view, focus) {
   } else if (view === "profiles") {
     paint(`<h3 class="pg-h">Loadout Profiles</h3><p class="pg-p">Pick one to switch the whole setup, then change anything you like.</p>
       <div class="pf">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-preset="${k}"><span><b>${p[0]}</b><small>${p[1]}</small></span><em>${p[2].length} mods</em></button>`).join("")}</div>
-      <h3 class="pg-h">Take this setup into the game</h3><p class="pg-p">The mods and settings you changed here, as one code. In Evade, open Profiles, choose Import and paste it.</p><div class="code-row"><code id="codeOut">Making your code</code><button class="sim-btn" type="button" id="copyCode">Copy code</button></div>`, "Loadout Profiles");
+      <h3 class="pg-h">Take this setup into the game</h3><p class="pg-p">The mods and settings you changed here, as one code. In Evade, open Loadout Profiles, choose Import and paste it.</p><div class="code-row"><code id="codeOut">Making your code</code><button class="sim-btn" type="button" id="copyCode">Copy code</button></div>`, "Loadout Profiles");
     makeCode().then(c => { const o = one("#codeOut"); if (o) o.textContent = c || "This browser can't make codes"; });
   } else if (view === "waypoints") {
     paint(`<h3 class="pg-h">Waypoints</h3><p class="pg-p">Saved for each server. Switch one on to see its beam behind the menu.</p>${SPOTS.map(s => `<button class="set-row" type="button" role="switch" aria-checked="${S.wp.has(s[0])}" data-wp="${s[0]}"><span><b>${s[0]}</b><small>${s[4]}</small></span><i class="sw"></i></button>`).join("")}`, "Waypoints");
   } else {
-    const cur = root.dataset.theme, acc = getComputedStyle(root).getPropertyValue("--acc").trim().toLowerCase();
-    paint(`<h3 class="pg-h">Theme</h3><div class="chips" role="radiogroup" aria-label="Theme" style="margin-top:10px">${THEMES.map(t => `<button type="button" role="radio" aria-checked="${t[0] === cur}" data-theme-set="${t[0]}">${t[1]}</button>`).join("")}</div>
-      <h3 class="pg-h">Accent</h3><div class="accs" role="radiogroup" aria-label="Accent">${ACCS.map(a => `<button type="button" role="radio" aria-checked="${a[1] === acc}" aria-label="${a[0]}" data-acc="${a[1]}" style="--c:${a[1]}"><i></i></button>`).join("")}</div>
+    const cur = root.dataset.theme, acc = root.style.getPropertyValue("--acc");
+    paint(`<h3 class="pg-h">Theme</h3><div class="chips" role="radiogroup" aria-label="Theme" style="margin-top:10px">${THEMES.map(t => `<button type="button" role="radio" aria-checked="${t[0] === cur}" class="th" data-theme-set="${t[0]}" style="${t[2]}"><i></i>${t[1]}</button>`).join("")}</div>
+      <h3 class="pg-h">Accent</h3><div class="accs" role="radiogroup" aria-label="Accent">${ACCS.map(a => `<button type="button" role="radio" aria-checked="${a[1] === acc}" aria-label="${a[0] === "Theme" ? "The theme's own colour" : a[0]}" data-acc="${a[1]}" style="--c:${a[1] || "var(--own)"}"><i></i></button>`).join("")}</div>
       <button class="set-row" type="button" role="switch" id="blurSw" aria-checked="${isOn("Menu Blur")}"><span><b>Blur the game behind the menu</b><small>Off is faster</small></span><i class="sw"></i></button>`, TITLES.settings);
   }
 }
@@ -155,8 +158,16 @@ function slide() {
   if (b && b.offsetParent) i.style.transform = phone.matches ? `translateX(${b.offsetLeft}px)` : `translateY(${b.offsetTop}px)`;
 }
 function theme(t) {
-  root.dataset.theme = t;
-  all("[data-theme-set]").forEach(b => { const on = b.dataset.themeSet === t; b.setAttribute("aria-checked", on); if (b.closest(".sim-themes")) b.tabIndex = on || (!["obsidian", "light"].includes(t) && b.dataset.themeSet === "obsidian") ? 0 : -1; });
+  root.dataset.theme = t; ink();
+  one("#simTheme").textContent = (THEMES.find(x => x[0] === t) || THEMES[0])[1];
+  all("[data-theme-set]").forEach(b => { const on = b.dataset.themeSet === t; b.setAttribute("aria-checked", on); if (b.closest(".sim-themes")) b.tabIndex = on ? 0 : -1; });
+}
+// Dark text and a dark switch knob on a bright accent, as in the client.
+function ink() {
+  const c = getComputedStyle(root), h = (root.style.getPropertyValue("--acc") || c.getPropertyValue("--own")).trim();
+  const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  const l = .2126 * r + .7152 * g + .0722 * b;
+  root.style.setProperty("--ink", l > .3 ? "#141418" : "#fff"); root.style.setProperty("--knob", l > .45 ? "#141418" : "#fff");
 }
 function wear(b) {
   const id = b.dataset.wear, c = COS.find(x => x[0] === id), on = !S.look.includes(id);
@@ -189,15 +200,15 @@ async function makeCode() {
 }
 async function copyCode(b) {
   const c = await makeCode();
-  try { await navigator.clipboard.writeText(c); say("Code copied. Paste it in Evade under Profiles, Import"); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy code"; }, 1600); }
+  try { await navigator.clipboard.writeText(c); say("Code copied. Paste it in Evade under Loadout Profiles, Import"); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy code"; }, 1600); }
   catch (e) { const r = document.createRange(); r.selectNodeContents(one("#codeOut")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say("Press Ctrl+C to copy the selected code"); }
 }
 window.evadeSim = { code: makeCode };
 
 // ---------------------------------------------------------------- the HUD
-const START = { "FPS": [0, 0], "CPS": [.105, 0], "Coordinates": [0, .075], "Keystrokes": [0, .99], "Armor HUD": [1, .99], "Cooldowns": [1, .72], "Potion Effects": [0, .32], "Module List": [1, .13], "Clock": [1, 0], "Direction HUD": [.5, 0], "Server Address": [.5, .99] };
+const START = { "FPS": [0, 0], "CPS": [.105, 0], "Coordinates": [0, .075], "Keystrokes": [0, .99], "Armor HUD": [1, .99], "Cooldowns": [1, .72], "Potion Effects": [0, .32], "Module List": [1, .13], "Clock": [1, 0], "Direction HUD": [.5, 0], "Server Address": [.5, .99], "Target HUD": [.5, .72] };
 // Phones: one tidy column on the left, one on the right, for the 560 px tall stage in sim.css.
-const START_P = { "FPS": [0, 0], "CPS": [.28, 0], "Coordinates": [0, .08], "Keystrokes": [0, 1], "Armor HUD": [1, 1], "Cooldowns": [1, .742], "Potion Effects": [0, .25], "Module List": [1, .1], "Clock": [1, 0], "Direction HUD": [.5, .62], "Server Address": [0, .68] };
+const START_P = { "FPS": [0, 0], "CPS": [.28, 0], "Coordinates": [0, .08], "Keystrokes": [0, 1], "Armor HUD": [1, 1], "Cooldowns": [1, .742], "Potion Effects": [0, .25], "Module List": [1, .1], "Clock": [1, 0], "Direction HUD": [.5, .62], "Server Address": [0, .68], "Target HUD": [.5, .57] };
 const baseScale = n => phone.matches && n === "Keystrokes" ? .72 : 1;
 const live = { fps: 0, low: 0, ms: 0, l: [], r: [], x: 128.5, z: -342.5, yaw: 180, keys: new Set(), cool: [["Ender Pearl", 15, 0], ["Golden Apple", 15, 6]] };
 const DRAW = {
@@ -211,6 +222,7 @@ const DRAW = {
   "Keystrokes": () => `<div class="ks"><i class="w" data-k="KeyW">W</i><i data-k="KeyA" style="grid-column:1/span 2">A</i><i data-k="KeyS">S</i><i data-k="KeyD">D</i><i class="m" data-k="M0"><span>LMB<br><small data-f="lc">0</small></span></i><i class="m" data-k="M2"><span>RMB<br><small data-f="rc">0</small></span></i><i class="s" data-k="Space"></i></div>`,
   "Armor HUD": () => `<div class="ar">${[["Helmet", 88], ["Chestplate", 64], ["Leggings", 91], ["Boots", 73]].map(a => `<div><span>${a[0]}</span><span>${a[1]}%</span><u style="--p:${a[1]}%"></u></div>`).join("")}</div>`,
   "Cooldowns": () => `<div class="cd">${live.cool.map((c, i) => `<div><span>${c[0]}</span><span data-f="c${i}"></span><u data-f="b${i}"></u></div>`).join("")}</div>`,
+  "Target HUD": () => `<div class="tg"><i></i><b>Rival</b><em data-f="tgd">2.4 m</em><span><u class="a0"></u><u class="a1"></u><u></u><u></u></span></div>`,
   "Module List": () => `<div class="ml" data-f="list"></div>`,
 };
 const PLAIN = new Set(["Keystrokes", "Module List"]);
@@ -340,7 +352,7 @@ one("#simSide").addEventListener("keydown", e => {
   const l = all("[data-view]"), i = l.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (i < 0 || !d) return; e.preventDefault(); const n = l[(i + d + l.length) % l.length]; if (n.dataset.view === "hud") { n.tabIndex = 0; n.focus({ preventScroll: true }); } else go(n.dataset.view, true);
 });
-all(".sim-themes button").forEach((b, i, l) => { b.addEventListener("click", () => theme(b.dataset.themeSet)); b.addEventListener("keydown", e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const n = l[1 - i]; theme(n.dataset.themeSet); n.focus(); } }); });
+all(".sim-themes button").forEach((b, i, l) => { b.addEventListener("click", () => theme(b.dataset.themeSet)); b.addEventListener("keydown", e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const n = l[(i + (/Right|Down/.test(e.key) ? 1 : -1) + l.length) % l.length]; theme(n.dataset.themeSet); n.focus({ preventScroll: true }); } }); });
 one("#simCats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { S.cat = b.dataset.cat; q.value = ""; drawMods(true); if (S.recentCat !== b) b.scrollIntoView({ block: "nearest", inline: "nearest" }); } });
 one("#simShow").addEventListener("change", e => { S.show = e.target.value; drawMods(true); });
 q.addEventListener("input", () => { if (S.view !== "mods") { const v = q.value; go("mods"); q.value = v; } S.mod = null; drawMods(); });

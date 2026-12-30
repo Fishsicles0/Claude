@@ -64,6 +64,9 @@ public final class ModuleIcons {
         put("hub:cube", "Block Outline");
         put("hub:shield", "Break Guard", "Protection");
         put("controls", "Crosshair");
+        put("hub:speaker", "Hit Sound");
+        put("hub:compass", "Hit Direction");
+        put("hub:stopwatch", "Jump Timing");
         put("hub:fov", "FOV Changer");
         put("visuals", "Freelook", "Look Info");
         put("hub:gauge", "Performance", "Server TPS", "Speed");

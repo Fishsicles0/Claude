@@ -104,7 +104,7 @@ public final class Glass {
     private static boolean irisInUse;
 
     /** Whether an Iris shader pack is in use (checked once a second, by reflection). */
-    static boolean irisPack() {
+    public static boolean irisPack() {
         if (irisLoaded == null) irisLoaded = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
         if (!irisLoaded) return false;
         long now = System.nanoTime();

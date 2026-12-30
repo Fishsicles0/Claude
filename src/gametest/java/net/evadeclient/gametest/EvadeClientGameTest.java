@@ -81,6 +81,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
+        if (System.getProperty("evade.serveruilive") != null) { ServerUiLive.run(ctx, System.getProperty("evade.serveruilive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server menus on a real EvadeHCF server
+        if (System.getProperty("evade.oldserver") != null) { OldServerLive.run(ctx, System.getProperty("evade.oldserver")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // the PvP mods on a real 1.8 or 1.12 server
         if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
         if (Boolean.getBoolean("evade.replaytest")) {
             ReplayTest.run(ctx);
@@ -118,6 +120,17 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 AuditTest.run(ctx, sp);
             }
             // The runner wants vanilla's title screen at the end; Evade's own one replaces it.
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
+        if (Boolean.getBoolean("evade.newplayeronly")) { // a new player's first ten minutes only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                NewPlayerTest.run(ctx, sp);
+            }
             disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
@@ -206,6 +219,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             if (Boolean.getBoolean("evade.cosmeticsmemory")) { CosmeticsTest.memoryOnly(ctx); return; } // the cosmetics memory limit
+            if (Boolean.getBoolean("evade.emotesonly")) { EmoteExtrasTest.run(ctx, sp); return; } // only the emotes checks
             if (Boolean.getBoolean("evade.cosmeticsonly")) { // only the cosmetics checks (with shots)
                 CosmeticsTest.run(ctx, sp);
                 CosmeticsFreeTest.run(ctx, sp);
@@ -266,6 +280,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("MapsTest")) MapsTest.run(ctx, sp);
             if (want("AddonAndShotsTest")) AddonAndShotsTest.run(ctx, sp);
             if (want("SocialV25Test")) SocialV25Test.run(ctx, sp);
+            if (want("ServerUiTest")) ServerUiTest.run(ctx);
             if (want("SkinLibraryTest")) SkinLibraryTest.run(ctx, sp);
             if (want("CloudSyncTest")) CloudSyncTest.run(ctx);
             if (want("profileGameSettings")) CloudSyncTest.profileGameSettings(ctx);
@@ -280,16 +295,21 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("CosmeticsTest")) CosmeticsTest.run(ctx, sp);
             if (want("CosmeticsFreeTest")) CosmeticsFreeTest.run(ctx, sp);
             if (want("CosmeticsQualityTest")) CosmeticsQualityTest.run(ctx, sp);
-            if (want("CapeOrientationTest")) CapeOrientationTest.run(ctx, sp);
+            if (want("CapeOrientationTest")) {
+                CapeOrientationTest.run(ctx, sp);
+                ctx.runOnClient(c -> net.evadeclient.cosmetics.CosmeticsApi.transport = net.evadeclient.cosmetics.CosmeticsApi.NETWORK); // not its stand-in server, which says you wear nothing
+            }
             if (want("PetsTest")) PetsTest.run(ctx, sp);
             if (want("EmoteExtrasTest")) EmoteExtrasTest.run(ctx, sp);
             if (want("TextHotkeysTest")) TextHotkeysTest.run(ctx, sp);
             if (want("SettingsFixesTest")) SettingsFixesTest.run(ctx, sp);
             if (want("PcFixesTest")) PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
+            if (want("NewPlayerTest")) NewPlayerTest.run(ctx, sp); // a new player's first ten minutes
             if (want("AuditTest")) AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
             if (want("PolishTest")) PolishTest.run(ctx, sp); // the small-details polish pass
             if (want("BestTest")) BestTest.run(ctx, sp); // the "best client in every category" rounds
             if (want("AuditDec30Test")) AuditDec30Test.run(ctx, sp); // loadout codes and the Dec 30 audit's fixes
+            if (want("PvpModsTest")) PvpModsTest.run(ctx, sp); // hit sound, hit direction, jump timing and confirmed hits
             if (want("FuzzTest")) FuzzTest.run(ctx, sp); // nonsense settings and a monkey on every screen
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             if (want("testPhase1")) testPhase1(ctx, sp);
@@ -1346,7 +1366,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         // Cloud test machines are slower (4 cores, shared): 4.5 ms is allowed there; everywhere else the bar stays 4 ms.
         // Those bars were set for 46 elements; each widget added since (3.6: Mount, Pickup Feed, Hotbar Keys, Height
         // Limit, Now Playing) gets the same per-element share, so the bar is per widget, not a cap on how many exist.
-        double hudLimit = ("true".equals(System.getenv("CLAUDE_CODE_REMOTE")) ? 4500 : 4000) * Math.max(1.0, all / 46.0);
+        // GitHub's machines differ by 40% from run to run (the same build took 3.7 to 5.3 ms there): 5.5 ms.
+        double hudLimit = ("true".equals(System.getenv("GITHUB_ACTIONS")) ? 5500 : "true".equals(System.getenv("CLAUDE_CODE_REMOTE")) ? 4500 : 4000) * Math.max(1.0, all / 46.0);
         check(us > 0 && us < hudLimit, String.format(Locale.ROOT, "Evade's HUD stays light with all %d elements on (%.0f us per frame, limit %.0f)", all, us, hudLimit));
         check(readouts.isEmpty(), "Text HUD readouts (" + readouts + ")");
 
@@ -3123,6 +3144,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     /** ArmorHUD durability text, elytra time, ammo and held totals; Cooldowns formats, sort and old-config migration. */
     private void testArmorAndCooldowns(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
+        server.runCommand("gamemode survival @a"); // a suite before this one may end in creative, which hides the ammo count
         server.runCommand("clear @a");
         server.runCommand("effect clear @a");
         server.runCommand("item replace entity @a armor.head with netherite_helmet[damage=400]"); // 7 of 407 left

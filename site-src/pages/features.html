@@ -4,7 +4,7 @@ nav: features
 ---
 <header class="page-hero wrap">
   <h1 class="rv d1">Every mod in Evade.</h1>
-  <p class="rv d2">{{TOTAL}} quality-of-life mods across {{CATS}} categories and {{SETTINGS}} settings. All server-safe: HUD, zoom, freelook, waypoints and visual tweaks, nothing that breaks server rules. Open any mod to see its settings.</p>
+  <p class="rv d2">{{TOTAL}} quality-of-life mods across {{CATS}} categories and {{SETTINGS}} settings. A HUD, zoom, freelook, waypoints and visual tweaks, with no aim help, extra reach or x-ray. Open any mod to see its settings.</p>
 </header>
 
 <section class="wrap page-body">
@@ -28,6 +28,7 @@ nav: features
   </div>
   <p class="more" id="more" role="status" hidden></p>
   <div class="grid" id="grid" aria-live="polite" data-src="/assets/mods.json?v={{MODS_KEY}}">{{MOD_GRID}}</div>
+  <button class="btn btn-ghost all-mods" id="allMods" type="button">Show all {{TOTAL}} mods</button>
   <p class="empty" id="empty">No mods match that search.</p>
 
   <div class="card help rv">

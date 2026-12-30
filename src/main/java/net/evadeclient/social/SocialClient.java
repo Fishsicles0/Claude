@@ -97,6 +97,9 @@ public final class SocialClient {
     public static Link link() { return link; }
     /** One line for the Friends page: "Connected", "Signing in…", "Off", ... */
     public static String status() { return status; }
+    /** The live socket is up (not the slower polling). */
+    public static boolean connected() { return link == Link.LIVE; }
+
     public static boolean ready() { return link == Link.LIVE || link == Link.POLLING || link == Link.LOOPBACK; }
 
     // ------------------------------------------------------------------ connection
@@ -473,6 +476,8 @@ public final class SocialClient {
                 if (p != null) p.complete(o);
             }
             case "hello", "state" -> {
+                // a new connection starts with an empty watch list
+                if (type.equals("hello")) net.minecraft.client.Minecraft.getInstance().execute(net.evadeclient.cosmetics.CosmeticSync::forget);
                 if (o.has("state") && o.get("state").isJsonObject()) setState(SocialState.parse(o.getAsJsonObject("state")));
             }
             case "friend.status" -> {
@@ -524,6 +529,7 @@ public final class SocialClient {
             case "party.msg" -> SocialChat.receive(true, o);
             case "party.summon" -> SocialJoin.summoned(o);
             case "world.invite" -> OpenToFriends.received(o);
+            case "cos.worn", "cos.emote" -> net.evadeclient.cosmetics.CosmeticSync.receive(type, o);
             default -> { /* newer server: ignore what we don't know */ }
         }
     }

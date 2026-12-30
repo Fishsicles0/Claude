@@ -27,7 +27,7 @@ void voxelize(vec3 playerPos, int id) {
     uint v = 0u;
     if (isEmitterId(id)) v = uint(2 + id - EMITTER_FIRST);
     else if (id == LAVA_ID) v = LAVA_VOXEL;
-    else if (id <= 0) v = VOX_SOLID; // blocks with no id of their own: stone, dirt, wood... (plants, glass and water pass light)
+    else if (id <= 0 || id == METAL_ID || id == POLISHED_ID) v = VOX_SOLID; // blocks with no id of their own: stone, dirt, wood... (plants, glass and water pass light)
     if (v == 0u) return;
     ivec3 vox = voxelOf(playerPos + at_midBlock.xyz / 64.0);
     if (inVolume(vox)) imageStore(voxelImg, vox, uvec4(v, 0u, 0u, 0u));

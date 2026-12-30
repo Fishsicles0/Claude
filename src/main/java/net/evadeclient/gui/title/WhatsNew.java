@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.9.1", "30 Dec 2026", "Evade 3.9.1: Evade Network's menus as Evade screens, a Wardrobe studio and Evade Shaders 3.0.", List.of(
+                    "Server Menus: kits, shops, crates and events on Evade Network open as Evade screens. Prefer chests? Turn it off",
+                    "Wardrobe studio: poses, light, close-ups and materials like metal, glass and holographic",
+                    "Your cape's art shows on your elytra. Turn off Cape On Elytra for the plain one",
+                    "Evade Shaders 3.0: a new sky, 3D clouds, new water and puddles",
+                    "New PvP mods, off by default: Hit Sound, Hit Direction and Jump Timing")),
             new Release("v3.9.0", "30 Dec 2026", "Evade 3.9: new menus and HUD, one code for your whole setup, and Minecraft 26.4.1 and 1.8.9.", List.of(
                     "A new Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list, dark or light",
                     "One loadout code carries your HUD, mod settings and outfit",

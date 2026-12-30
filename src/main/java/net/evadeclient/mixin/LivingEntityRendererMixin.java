@@ -56,6 +56,8 @@ public abstract class LivingEntityRendererMixin {
                                  net.minecraft.client.renderer.entity.state.EntityRenderState state, float yRot, float xRot,
                                  com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (net.evadeclient.util.FarDetail.skip(layer, state)) return;
+        if (layer instanceof net.minecraft.client.renderer.entity.layers.WingsLayer
+                && net.evadeclient.cosmetics.CosmeticsEngine.drawsElytra(state)) return;   // the wings carry your cape's art
         original.call(layer, pose, collector, light, state, yRot, xRot);
     }
 }

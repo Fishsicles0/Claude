@@ -17,10 +17,10 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3, 1.21.11, 1.21.10, 1.21.8 and 1.21.5">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=93348a85fc">
-<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
+<meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.4.1, 26.3, 1.21.11, 1.21.10, 1.21.8 and 1.21.5">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=29685ee6b4">
+<link rel="stylesheet" href="/assets/site.css?v=3f1dc2a902">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="discord">
@@ -45,7 +45,7 @@
       <a href="/changelog">Changelog</a>
     </div>
     <div class="nav-right">
-      <a href="/changelog" class="nav-ver" title="What's new in v3.8.10">v3.8.10</a>
+      <a href="/changelog" class="nav-ver" title="What's new in v3.9.1">v3.9.1</a>
       <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
@@ -58,6 +58,7 @@
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
+    <a href="/guides">Guides</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
@@ -79,27 +80,35 @@
 </header>
 
 <section class="wrap page-body">
-  <div class="doc">
-    <div class="doc-sec rv now" id="join">
-      <h2>How to join</h2>
+  <div class="dc-grid">
+    <div class="card dc rv now" id="inside">
+      <h2>What's inside</h2>
       <ul>
-        <li>Click <b>Join the Evade Client Discord</b> above. The only official invite is the one on this page, at <span class="mono">evadeclient.com/discord</span>. If an invite anywhere else says it's for Evade Client, open this page instead.</li>
-        <li>When you join, Discord first shows a short verification step. Finish it to see the rest of the server.</li>
-        <li>The server is new and small, so answers can take a while. For problems with the game, the <a href="/faq">FAQ</a> and the <a href="/docs">docs</a> are often quicker.</li>
+        <li><b>Help:</b> post in Support when an install, a crash or a setting has you stuck.</li>
+        <li><b>Bug reports and suggestions:</b> each has its own forum, and we read all of it.</li>
+        <li><b>New versions</b> are announced there first.</li>
+        <li>The server is new and small, so answers can take a while. The <a href="/faq">FAQ</a> and <a href="/guides/install-help">install help</a> are often quicker.</li>
       </ul>
     </div>
-
-    <div class="doc-sec rv" id="safe">
+    <div class="card dc rv d1" id="join">
+      <h2>How to join</h2>
+      <ul>
+        <li>Press <b>Join the Evade Client Discord</b> above.</li>
+        <li>Discord first shows a short verification step. Finish it to see the rest of the server.</li>
+        <li>The only official invite is the one on this page, <span class="mono">evadeclient.com/discord</span>. If you find another one, use this page instead.</li>
+      </ul>
+    </div>
+    <div class="card dc rv" id="safe">
       <h2>Stay safe</h2>
       <ul>
         <li>Nobody from Evade will ever ask for your password, your Microsoft login or a code from your e-mail, in Discord or anywhere else.</li>
         <li>Download Evade Client only from <a href="/download">evadeclient.com/download</a>, never from a file someone sends you in a message.</li>
       </ul>
     </div>
-
-    <div class="doc-sec rv" id="email">
+    <div class="card dc rv d1" id="email">
       <h2>Rather not use Discord?</h2>
-      <p>You don't need Discord for anything. Email the Evade Team at <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> for privacy requests, problems with a server, or anything else. What the Discord Status mod shows on your own Discord profile is explained in the <a href="/privacy#discord">privacy policy</a>.</p>
+      <p>You don't need it for anything. Email the Evade Team at <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> instead.</p>
+      <p>What the Discord Status mod shows on your own profile is explained in the <a href="/privacy#discord">privacy policy</a>.</p>
     </div>
   </div>
 </section>
@@ -114,15 +123,15 @@
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
-      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
       <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
-      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.9.1 &middot; Minecraft 26.4.1, 26.3, 1.21.11, 1.21.10, 1.21.8 and 1.21.5 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=730660a8e1" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=1e99b28781" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

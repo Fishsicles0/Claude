@@ -104,6 +104,7 @@
     "InteractionManagerAccessor",
     "ClientWorldParticlesMixin",
     "LivingEntityOwnPotionParticlesMixin",
+    "LivingEntityJumpMixin",
     "ConnectScreenMixin",
     "DisconnectedScreenAccessor",
     "KeyBindingAccessor",
@@ -182,6 +183,7 @@
     "GuiRendererGlassMixin",
     "GlassGuiDrawAccessor",
     "GlassGameRendererAccessor",
+    "MenuScreensServerUiMixin",
     "FontPagesMixin"
   ],
   "injectors": {
