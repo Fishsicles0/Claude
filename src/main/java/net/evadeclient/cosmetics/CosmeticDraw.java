@@ -53,6 +53,9 @@ public final class CosmeticDraw {
     }
     //#endif
 
+    /** How solid glass is when the game's own see-through material draws it. */
+    private static final int PLAIN_GLASS = 0x99;
+
     /** Head wear scale about the head's centre: 4.5 px planes land at 4.68, clear of the skin's hat layer. */
     private static final float HEAD_WEAR = 1.04f;
 
@@ -131,6 +134,7 @@ public final class CosmeticDraw {
             boolean translucent = b.translucent() || a < 255 || cm.tex.partialAlpha;
             // a finish replaces the material of solid parts; glass, glowing and fading parts keep their own
             RenderType made = translucent ? null : CosmeticLayers.of(finish, cm.texture);
+            if (made != null && CosmeticLayers.plainGlass(finish)) color = color & 0xFFFFFF | PLAIN_GLASS << 24;
             sink.part(b.part(), m, made != null ? made : layer(cm, b, translucent), b.emissive ? LightTexture.FULL_BRIGHT : light, color, false);
             if (glow) {
                 // emissive.png: added on top at full brightness (additive, so black = no glow); fades with the bone

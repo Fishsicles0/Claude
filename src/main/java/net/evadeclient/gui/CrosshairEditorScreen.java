@@ -47,6 +47,10 @@ public class CrosshairEditorScreen extends Screen {
     private int lastX, lastY;
     private String strokeBefore;
 
+    /** GUI px per design px, and the text atlas for it ({@link PanelFit}, as every panel). */
+    private float vs = 1f;
+    private int fontG;
+
     // layout, worked out in init()
     private int wx, wy, ww, wh, cell, gx, gy, colX, colY, tb, ts, ph;
     private final List<Button> buttons = new ArrayList<>();
@@ -87,6 +91,10 @@ public class CrosshairEditorScreen extends Screen {
     protected void init() {
         ClientSettings s = settings();
         if (s != null) s.applyTheme();
+        PanelFit fit = PanelFit.of(minecraft);
+        vs = (float) fit.vs();
+        fontG = fit.fontG();
+        int width = Math.round(this.width / vs), height = Math.round(this.height / vs); // design px
         int availW = width - 16, availH = height - 16;
         int bodyMax = availH - TITLE_H - BODY_GAP - FOOT_H;
         // Presets at two pixels per cell when there's room, else at actual size; on a very short screen the
@@ -170,9 +178,16 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
-        super.render(ctx, mouseX, mouseY, delta);
+    public void render(GuiGraphics ctx, int guiX, int guiY, float delta) {
+        super.render(ctx, guiX, guiY, delta);
+        int mouseX = (int) Math.floor(guiX / vs), mouseY = (int) Math.floor(guiY / vs);
         boolean sm = smooth();
+        var mm = ctx.pose();
+        mm.pushMatrix();
+        mm.scale(vs, vs);
+        UiFont.designG = fontG;
+        kit.boundsW = Math.round(width / vs);
+        kit.boundsH = Math.round(height / vs);
         kit.begin(ctx, mouseX, mouseY);
         float base = Theme.fade;
         Theme.fade = base * fade();
@@ -199,6 +214,8 @@ public class CrosshairEditorScreen extends Screen {
             kit.end();
         } finally {
             Theme.fade = base;
+            UiFont.designG = 0;
+            mm.popMatrix();
         }
     }
 
@@ -349,7 +366,7 @@ public class CrosshairEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        double mx = click.x(), my = click.y();
+        double mx = click.x() / vs, my = click.y() / vs;
         int button = click.button();
         int[] c = cellAt(mx, my);
         if (c != null && (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)) {
@@ -387,7 +404,7 @@ public class CrosshairEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         if (strokeButton < 0) return super.mouseDragged(click, dx, dy);
-        int x = (int) Math.floor((click.x() - gx) / cell), y = (int) Math.floor((click.y() - gy) / cell);
+        int x = (int) Math.floor((click.x() / vs - gx) / cell), y = (int) Math.floor((click.y() / vs - gy) / cell);
         // Every cell on the way from the last one, so a quick drag leaves no gaps (cells off the grid are skipped).
         int x0 = lastX, y0 = lastY, ddx = Math.abs(x - x0), ddy = -Math.abs(y - y0);
         int sx = x0 < x ? 1 : -1, sy = y0 < y ? 1 : -1, err = ddx + ddy;

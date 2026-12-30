@@ -294,13 +294,18 @@ public final class WorldMapScreen extends Screen {
         float ty = UiFont.centredY(Role.TITLE, 15, smooth);
         text(ctx, "World Map", 38, Math.round(ty), Tokens.N950, Role.TITLE);
         String dim = Waypoints.dimensionName(minecraft.level.dimension().identifier().toString());
-        text(ctx, dim + " · explored ground only", 38 + UiFont.width(font, "World Map", Role.TITLE, smooth) + 10,
-                Math.round(UiFont.centredY(Role.SMALL, 15.5f, smooth)), Tokens.N800, Role.SMALL);
         int x = iconButton(ctx, "close", width - 8, 5, mx, my, b -> onClose());
         x = button(ctx, "Waypoints", x - 6, 6, mx, my, false, b -> minecraft.setScreen(new WaypointManagerScreen(this)));
         if (!ceiling) {
             x = button(ctx, followPlayer ? "Following" : "Follow", x - 6, 6, mx, my, followPlayer, b -> followPlayer = !followPlayer);
-            button(ctx, "Centre", x - 6, 6, mx, my, false, b -> { followPlayer = false; centre(); });
+            x = button(ctx, "Centre", x - 6, 6, mx, my, false, b -> { followPlayer = false; centre(); });
+        }
+        // The dimension, and what the map shows, as far as the buttons leave room for them.
+        int sx = 38 + UiFont.width(font, "World Map", Role.TITLE, smooth) + 10;
+        for (String sub : new String[]{dim + " · explored ground only", dim}) {
+            if (sx + UiFont.width(font, sub, Role.SMALL, smooth) > x - 8) continue;
+            text(ctx, sub, sx, Math.round(UiFont.centredY(Role.SMALL, 15.5f, smooth)), Tokens.N800, Role.SMALL);
+            break;
         }
     }
 
@@ -308,16 +313,18 @@ public final class WorldMapScreen extends Screen {
     private void drawInfo(GuiGraphics ctx, int mx, int my) {
         List<String> lines = cursorInfo(mx, my);
         lastInfo = lines;
-        int y = height - 10 - 11 * lines.size();
         int w = 0;
-        for (String s : lines) w = Math.max(w, UiFont.width(font, s, Role.LABEL, smooth));
+        for (String s : lines) w = Math.max(w, UiFont.tabularWidth(font, s, Role.LABEL, smooth));
+        String hint = "Drag to move · Scroll to zoom · Click: add waypoint · Right-click a waypoint: edit";
+        int hw = UiFont.width(font, hint, Role.SMALL, smooth);
+        // On a narrow window the box stands above the controls instead of beside them.
+        int up = 6 + w + 14 > width - hw - 24 ? 16 : 0;
+        int y = height - 10 - 11 * lines.size() - up;
         if (!lines.isEmpty()) {
-            net.evadeclient.gui.kit.Paint.surface(ctx, 6, y - 6, 6 + w + 14, height - 6, Tokens.R_MD,
+            net.evadeclient.gui.kit.Paint.surface(ctx, 6, y - 6, 6 + w + 14, height - 6 - up, Tokens.R_MD,
                     Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.9f)), 0, Float.NaN);
             for (String s : lines) { net.evadeclient.util.UiFont.drawTabular(ctx, font, s, 13, y, Tokens.N950, Role.LABEL, smooth); y += 11; }
         }
-        String hint = "Drag to move · Scroll to zoom · Click: add waypoint · Right-click a waypoint: edit";
-        int hw = UiFont.width(font, hint, Role.SMALL, smooth);
         net.evadeclient.gui.kit.Paint.pill(ctx, width - hw - 18, height - 18, width - 6, height - 4, Theme.alpha(Tokens.N0, 0.55f));
         text(ctx, hint, width - hw - 12, Math.round(UiFont.centredY(Role.SMALL, height - 11, smooth)), Tokens.N800, Role.SMALL);
     }

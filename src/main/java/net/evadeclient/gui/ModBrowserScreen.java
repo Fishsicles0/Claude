@@ -534,7 +534,7 @@ public class ModBrowserScreen extends Screen {
         var win = minecraft.getWindow();
         double gs = Math.max(1, win.getGuiScale());
         double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
-        double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
+        double k = Math.min(gs, PanelFit.step(fit));
         vs = (float) (k / gs);
         menuPx = k;
     }

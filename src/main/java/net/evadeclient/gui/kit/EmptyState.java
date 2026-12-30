@@ -21,7 +21,15 @@ public final class EmptyState {
         k.text(title, cx - k.width(title, Role.TITLE) / 2, ty, Tokens.N900, Role.TITLE);
         ty += 20;
         if (line != null) {
-            for (String l : k.wrap(line, Role.SMALL, 260, 2)) {
+            // Two lines of much the same length, never one word alone on the second.
+            var lines = k.wrap(line, Role.SMALL, 260, 2);
+            int whole = k.width(line, Role.SMALL);
+            if (lines.size() == 2 && whole < 500)
+                for (int w = whole / 2 + 4; w < 260; w += 8) {
+                    var even = k.wrap(line, Role.SMALL, w, 3);
+                    if (even.size() <= 2) { lines = even; break; }
+                }
+            for (String l : lines) {
                 k.text(l, cx - k.width(l, Role.SMALL) / 2, ty, Tokens.N700, Role.SMALL);
                 ty += 10;
             }
