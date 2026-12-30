@@ -124,7 +124,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public static void openPageForTest(MenuPage p) { page = p; selected = null; }
 
     /** Test hook: back to the All mods page (what a fresh menu shows). */
-    public static void openAllForTest() { page = MenuPage.ALL; selected = null; }
+    public static void openAllForTest() { page = MenuPage.ALL; selected = null; sortAz = false; }
 
     /** Test hook: the kit id with keyboard focus, or null. */
     public String focusedForTest() { return kit.focused(); }

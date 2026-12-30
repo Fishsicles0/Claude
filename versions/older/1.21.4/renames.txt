@@ -24,7 +24,7 @@ re: \b(\w+)\.getPointer\(\) => ((net.evadeclient.mixin.NativeImageAccessor) (Obj
 re: addToFrame\((.*), targets, null\) => addToFrame($1, targets)
 @ReplayRender.java re: if \(!\(t instanceof com\.mojang\.blaze3d\.opengl\.GlTexture gt\)\).* => var gt = t;
 com.mojang.blaze3d.opengl.GlStateManager -> com.mojang.blaze3d.platform.GlStateManager
-"TextureModesAccessor", -> ""
+re: "TextureModesAccessor", => ""
 "FramebufferCacheMixin", -> "NativeImageAccessor", "ShaderReloadMixin", "ItemLayersAccessor", "ItemLayerModelAccessor",
 
 # ---- saved data: a missing entry reads as empty, there are no "or" getters
@@ -74,7 +74,6 @@ re: \.moveOrInterpolateTo\(new Vec3\(x, y, z\), yaw, pitch\) => .lerpTo(x, y, z,
 @GhostModels.java re: for \(var part : model\.collectParts\(RandomSource\.create\(42L\)\)\) \{ => for (var part : List.of(model)) {
 @GhostModels.java re: part\.getQuads\((DIRS\[i\]|null)\) => part.getQuads(state, $1, RandomSource.create(42L))
 re: ^import net\.minecraft\.core\.ClientAsset; => ""
-@Clips.java re: Screenshot\.takeScreenshot\(fb, img -> \{ => net.evadeclient.older.Worlds.screenshot(fb, img -> {
 @FpsHud.java re: switch \(limiter\.getThrottleReason\(\)\) => switch (net.evadeclient.older.Worlds.throttle(mc))
 @Fullbright.java re: mc\.player\.getEffectBlendFactor\(MobEffects\.DARKNESS, tickProgress\) => net.evadeclient.older.Items.blend(mc.player, MobEffects.DARKNESS, tickProgress)
 re: \.getLongOr\(("[^"]*"), 0L\) => .getLong($1)
@@ -87,3 +86,13 @@ re: \.getLongOr\(("[^"]*"), 0L\) => .getLong($1)
 @ItemEntityRendererMixin.java re: RandomSource rng, AABB box, => RandomSource rng,
 @ItemEntityRendererMixin.java re: stackState, rng, box\) => stackState, rng)
 @ItemEntityRendererMixin.java re: matrices\.popPose\(\); => AABB box = net.evadeclient.older.Items.box(state.item); matrices.popPose();
+
+# ---- tests
+re: ^\s*"PassLogMixin",$ => ""
+@PassLog.java re: t\.getLabel\(\) \+ " " \+ => ""
+@NewModsTest.java re: new DynamicTexture\(\(\) -> "evade-test-" \+ name, img\) => new DynamicTexture(img)
+@EvadeClientGameTest.java re: new net\.evadeclient\.older\.HitboxRenderState\(0, 0, 0, 1, 1, 1, => new net.evadeclient.older.HitboxRenderState(0, 0, 0, 1, 1, 1, 0f, 0f, 0f,
+re: net\.minecraft\.world\.entity\.animal\.cow\. => net.minecraft.world.entity.animal.
+@CosmeticsTest.java re: c\.getTextureManager\(\)\.getTexture\(id\)\.getTexture\(\) => net.evadeclient.older.gpu.GpuTexture.of(c.getTextureManager().getTexture(id))
+re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older.Worlds.screenshot($2, img -> {
+@AllContentTest.java re: updateForTopItem\(state, stack, where, c\.level => updateForTopItem(state, stack, where, false, c.level
