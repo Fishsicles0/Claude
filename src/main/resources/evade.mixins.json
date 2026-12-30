@@ -143,6 +143,7 @@
     "MinecraftClientTitleScreenMixin",
     "RotatingCubeMapAccessor",
     "PackScreenAccessor",
+    "TooltipMessageAccessor",
     "WidgetTooltipAccessor",
     "PackListWidgetAccessor",
     "PackListWidgetMixin",

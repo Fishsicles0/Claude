@@ -27,7 +27,7 @@ public final class Theme {
     public static int ON_ACCENT = 0xFFFFFFFF;
     public static int TEXT = 0xFFF4F4F6;
     /** Text on HUD widgets: light in every theme, because their backing is dark in every theme. */
-    public static int HUD_TEXT = 0xFFF4F5F7;
+    public static int HUD_TEXT = 0xFFFAFAFA;
     public static int TEXT_DIM = 0xFF9B9BA6;
     public static int TEXT_FAINT = 0xFF5E5E69;
     public static int HUD_BG = 0x900A0A0C;
@@ -52,10 +52,27 @@ public final class Theme {
     /** Corner radii in GUI pixels: chips and small badges, regular controls and cards, the menu window, HUD panels. */
     public static final int R_XS = 2, R = 3, R_WIN = 5, R_HUD = 3;
 
-    public static final String[] PRESETS = {"Modern", "Clean Light", "Midnight", "OLED", "Classic"};
+    public static final String[] PRESETS = {"Modern", "Graphite", "Slate", "Midnight", "Crimson", "Ember", "Forest", "Mono", "OLED",
+            "Clean Light", "Frost", "Blush", "Classic"};
     public static final String[] ACCENTS = {"Red", "Blue", "Purple", "Pink", "Orange", "Gold", "Green", "Cyan"};
     private static final int[] ACCENT_RGB = {0xE11D2E, 0x2F7BFF, 0x8B5CF6, 0xEC4899, 0xF97316, 0xEAB308, 0x22C55E, 0x06B6D4};
+    /** Accent Color's default: the colour that belongs to the theme. */
+    public static final String OWN = "Theme";
     private static String applied = "";
+
+    /** The accent a theme comes with (Evade red unless it has its own). */
+    public static int ownAccent(String preset) {
+        return 0xFF000000 | switch (preset) {
+            case "Graphite" -> 0x3B82F6;
+            case "Slate" -> 0xE3B341;
+            case "Ember" -> 0xF0802B;
+            case "Forest" -> 0x3FBF7A;
+            case "Mono" -> 0xF4F4F5;
+            case "Frost" -> 0x2563EB;
+            case "Blush" -> 0xC7355F;
+            default -> ACCENT_RGB[0];
+        };
+    }
 
     /** Forget the applied preset so the next {@link #apply} recomputes every colour (Theme Studio overrides). */
     public static void invalidate() { applied = ""; }
@@ -66,7 +83,7 @@ public final class Theme {
         if (key.equals(applied)) return;
         applied = key;
         int i = java.util.Arrays.asList(ACCENTS).indexOf(accent);
-        RED = 0xFF000000 | ACCENT_RGB[Math.max(0, i)];
+        RED = OWN.equals(accent) ? ownAccent(preset) : 0xFF000000 | ACCENT_RGB[Math.max(0, i)];
         // Accent text and icons on dark: the ramp's 400 stop (red FF5566, 5.7:1 on cards; the old FF4051 was 4.4:1).
         RED_BRIGHT = (RED & 0xFFFFFF) == 0xE11D2E ? Tokens.RED_RAMP[4] : Tokens.ramp(RED)[4];
         RED_DARK = lerpColor(RED, 0xFF000000, 0.46f);
@@ -76,12 +93,12 @@ public final class Theme {
         switch (preset) {
             case "Midnight" -> surfaces(0xF20A0D16, 0xFF0C1020, 0xFF131A2A, 0xFF1A2236, 0xFF26304A, 0xFF0E1322, 0xFF161D2E, 0xFF20293F);
             case "OLED" -> surfaces(0xFA000000, 0xFF000000, 0xFF0B0B0B, 0xFF151515, 0xFF222222, 0xFF050505, 0xFF101010, 0xFF1C1C1C);
-            case "Clean Light" -> {
-                int[] n = Tokens.LIGHT;
+            case "Clean Light", "Frost", "Blush" -> {
+                int[] n = Tokens.neutrals(preset);
                 surfaces(n[3], n[2], n[5], n[6], n[9], n[4], n[6], n[8]);
                 TEXT = n[15]; TEXT_DIM = n[13]; TEXT_FAINT = n[11]; TEXT_SOFT = n[13]; TEXT_HEADER = n[12];
                 RED_BRIGHT = RED;
-                HUD_BG = 0x9006070A; // the HUD sits over the game: it stays dark
+                HUD_BG = 0x9009090B; // the HUD sits over the game: it stays dark
             }
             case "Classic" -> {
                 // A faithful vanilla skin: #C6C6C6 container chrome with dark text, #8B8B8B slots, every border a
@@ -94,14 +111,14 @@ public final class Theme {
                 square = true;
             }
             default -> {
-                // Modern is the "Obsidian" neutral ramp (Tokens): the same depth as before, tinted slightly cool.
-                int[] n = Tokens.OBSIDIAN;
+                // Every other dark theme is its neutral ramp (Modern is "Obsidian").
+                int[] n = Tokens.neutrals(preset);
                 surfaces(0xF2000000 | (n[2] & 0xFFFFFF), n[3], n[5], n[6], n[8], n[4], lerpColor(n[5], n[6], 0.5f), lerpColor(n[7], n[8], 0.5f));
-                TEXT = n[15]; TEXT_DIM = lerpColor(n[12], n[13], 0.25f); TEXT_FAINT = n[11];
+                TEXT = n[15]; TEXT_DIM = n[12]; TEXT_FAINT = n[11];
                 TEXT_SOFT = lerpColor(n[12], n[13], 0.6f); TEXT_HEADER = lerpColor(n[11], n[12], 0.4f);
             }
         }
-        HUD_TEXT = square || relLum(TEXT) < 0.4f ? 0xFFF4F5F7 : TEXT;
+        HUD_TEXT = square || relLum(TEXT) < 0.4f ? 0xFFFAFAFA : TEXT;
     }
 
     private static void surfaces(int bg, int sidebar, int card, int cardHover, int border, int input, int control, int controlHover) {
@@ -446,7 +463,7 @@ public final class Theme {
             case "Solid" -> alpha(CARD | 0xFF000000, 0.94f * hudOpacity);
             case "Glass" -> alpha(lerpColor(HUD_BG | 0xFF000000, 0xFFFFFFFF, 0.1f), 0.5f * hudOpacity);
             case "Outline" -> 0;
-            // Obsidian HUD: a fixed obsidian plate (#06070A), so it stays obsidian over a bright sky
+            // Obsidian HUD: a fixed obsidian plate (#09090B), so it stays obsidian over a bright sky
             // instead of turning slate blue; with Adaptive Background it thins out where the world behind it is dark.
             case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], (hudLight < 0f ? 0.90f : hudPlateAlpha(hudLight)) * hudOpacity);
             default -> alpha(HUD_BG, hudOpacity);

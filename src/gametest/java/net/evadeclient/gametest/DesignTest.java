@@ -59,8 +59,78 @@ final class DesignTest {
         if (part("wardrobe")) wardrobe(ctx);
         size(ctx, 1920, 1080, 2);
         if (part("screens")) screens(ctx);
+        if (part("knob")) knob(ctx);
+        if (part("accent")) accent(ctx);
+        if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+    }
+
+    /** A switch's knob a moment before it settles: its two halves almost on one spot must still make a round knob. */
+    private static void knob(ClientGameTestContext ctx) {
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Knob")) {
+            @Override
+            public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float delta) {
+                g.fill(0, 0, width, height, 0xFF101114);
+                float[] apart = {0f, 0.2f, 1f, 6f, 24f};
+                for (int i = 0; i < apart.length; i++)
+                    net.evadeclient.render.ui.UiShape.shape(40 + i * 120, 60, 100 + i * 120, 120).radius(30).fill(0xFFFFFFFF).morph(apart[i], 0, 48).draw(g);
+            }
+        });
+        ctx.waitTicks(5);
+        java.nio.file.Path shot = ctx.takeScreenshot("design-knob");
+        String corners;
+        try {
+            var img = javax.imageio.ImageIO.read(shot.toFile());
+            StringBuilder b = new StringBuilder();
+            // GUI scale 2: the top left corner of each knob's square, 4 px in, is outside a circle of radius 60.
+            for (int i = 0; i < 3; i++) b.append((img.getRGB(2 * (40 + i * 120) + 6, 126) >> 8 & 255) < 60 ? "round " : "square ");
+            corners = b.toString().strip();
+        } catch (java.io.IOException e) {
+            corners = e.toString();
+        }
+        check(corners.equals("round round round"), "Switches: the knob stays round while it settles (" + corners + ")");
+        ctx.setScreen(() -> null);
+    }
+
+    /** Every theme on the mods page and the pause menu, and the picker with all of them open. */
+    private static void themes(ClientGameTestContext ctx) {
+        for (String t : net.evadeclient.util.Theme.PRESETS) {
+            ctx.runOnClient(c -> { cs().accent.reset(); cs().theme.set(t); cs().applyTheme(); EvadeMenu.openAllForTest(); });
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(20);
+            shot(ctx, "theme-" + t.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
+            boolean own = ctx.computeOnClient(c -> net.evadeclient.util.Theme.RED == net.evadeclient.util.Theme.ownAccent(t)
+                    && (t.equals("Classic") || net.evadeclient.util.Tokens.contrast(net.evadeclient.util.Tokens.N950, net.evadeclient.util.Tokens.N200) >= 7 && net.evadeclient.util.Tokens.contrast(net.evadeclient.util.Tokens.ON_ACCENT, net.evadeclient.util.Tokens.A600) >= 3));
+            check(own, "Themes: " + t + " brings its own accent and reads clearly");
+        }
+        ctx.runOnClient(c -> { cs().theme.set("Slate"); cs().applyTheme(); });
+        ctx.setScreen(() -> EvadeMenu.open(cs()));
+        ctx.waitTicks(10);
+        shot(ctx, "theme-settings");
+        click(ctx, "c:" + cs().getName() + "/Theme");
+        ctx.waitTicks(10);
+        shot(ctx, "theme-picker");
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().accent.reset(); cs().applyTheme(); });
+    }
+
+    /** The same two screens in Evade red and in the brief's blue, for choosing between them. */
+    private static void accent(ClientGameTestContext ctx) {
+        for (String a : new String[]{"red", "blue"}) {
+            ctx.runOnClient(c -> {
+                cs().customAccent.set(0xFF3B82F6);
+                cs().accent.set(a.equals("red") ? "Red" : "Custom");
+                cs().applyTheme();
+                EvadeMenu.openAllForTest();
+            });
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(20);
+            shot(ctx, "accent-" + a + "-menu");
+            ctx.setScreen(net.evadeclient.gui.EvadeTitleScreen::new);
+            ctx.waitTicks(60);
+            shot(ctx, "accent-" + a + "-title");
+        }
+        ctx.runOnClient(c -> { cs().customAccent.reset(); cs().accent.reset(); cs().applyTheme(); });
     }
 
     /** The main menu, the pause menu and the server list, with three servers that answer (no network involved). */
@@ -77,6 +147,10 @@ final class DesignTest {
         answer(ctx);
         ctx.waitTicks(60);
         shot(ctx, "title");
+        ctx.setScreen(() -> new net.evadeclient.gui.AccountScreen(null, () -> net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.client.Minecraft.getInstance().getUser().getProfileId())));
+        ctx.waitTicks(20);
+        shot(ctx, "account");
+        ctx.setScreen(net.evadeclient.gui.EvadeTitleScreen::new);
         for (int[] s : new int[][]{{1280, 720, 2}, {1366, 768, 3}, {2560, 1440, 2}, {3840, 2160, 4}, {854, 480, 1}, {900, 1400, 2}}) {
             size(ctx, s[0], s[1], s[2]);
             answer(ctx);
@@ -90,7 +164,20 @@ final class DesignTest {
         ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
         ctx.waitTicks(20);
         shot(ctx, "pause-light");
-        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); });
+        ctx.runOnClient(c -> { cs().theme.set("Modern"); cs().applyTheme(); net.evadeclient.gui.PauseMenu.remoteForTest = true; });
+        // On a server there's one more button, and resting on it shows Evade's own tooltip.
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        int[] at = ctx.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen).stream()
+                .filter(b -> b.getMessage().getString().equals("Switch Server")).findFirst().map(b -> new int[]{b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2}).orElse(null));
+        check(at != null, "Pause menu: Switch Server is there on a server");
+        if (at != null) ctx.getInput().setCursorPos(at[0] * 2, at[1] * 2);
+        ctx.waitTicks(30);
+        shot(ctx, "pause-server");
+        ctx.runOnClient(c -> net.evadeclient.gui.PauseMenu.remoteForTest = false);
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        check(ctx.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(c.screen).stream().noneMatch(b -> b.getMessage().getString().equals("Switch Server"))),
+                "Pause menu: no Switch Server in your own world");
+        ctx.getInput().setCursorPos(1900, 20);
         for (int[] s : new int[][]{{1920, 1080, 2}, {1280, 720, 3}, {854, 480, 2}, {3840, 2160, 6}}) {
             size(ctx, s[0], s[1], s[2]);
             ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
@@ -221,7 +308,7 @@ final class DesignTest {
     }
 
     static double[] centre(ClientGameTestContext ctx, String id) {
-        return ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest(id));
+        return ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m ? m.controlCentreForTest(id) : null); // menu closed: a failed check, not a crash
     }
 
     /** Click a control where it was really drawn. */
@@ -321,6 +408,33 @@ final class DesignTest {
             ctx.runOnClient(c -> ((EvadeMenu) c.screen).performanceTab(false));
             click(ctx, "nav:Profiles");
             shot(ctx, "menu-profiles");
+            // Ready-made profiles: made once with their mods, then switched to; the profile you had is unchanged.
+            String mine = ctx.computeOnClient(c -> EvadeClient.profiles.active());
+            var starters = net.evadeclient.gui.FirstRun.STARTERS;
+            var perfType = net.evadeclient.module.mods.Performance.class;
+            String mode = ctx.computeOnClient(c -> EvadeClient.modules.get(perfType).fpsMode.get());
+            try {
+                for (var st : starters) {
+                    boolean ok = ctx.computeOnClient(c -> net.evadeclient.gui.FirstRun.use(st) && EvadeClient.profiles.active().equals(st.profile())
+                            && st.style().mods().stream().allMatch(m -> EvadeClient.modules.get(m).isEnabled())
+                            && (st.fpsMode().isEmpty() || EvadeClient.modules.get(perfType).fpsMode.is(st.fpsMode())));
+                    check(ok, "Profiles: one click sets up " + st.label());
+                    ctx.runOnClient(c -> EvadeClient.profiles.switchTo(mine));
+                    check(ctx.computeOnClient(c -> EvadeClient.profiles.active().equals(mine) && EvadeClient.modules.get(perfType).fpsMode.is(mode)), "Profiles: going back from " + st.label() + " brings yours back");
+                }
+                ctx.waitTicks(6);
+                shot(ctx, "menu-profiles-made");
+            } finally {
+                ctx.runOnClient(c -> { EvadeClient.profiles.switchTo(mine); for (var st : starters) EvadeClient.profiles.delete(st.profile()); });
+            }
+            ctx.runOnClient(c -> EvadeMenu.openAllForTest());
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(4);
+            int everything = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
+            click(ctx, "nav:PvP");
+            int fighting = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
+            check(fighting >= 20 && fighting < everything / 2, "Menu: the PvP tab lists the mods people fight with (" + fighting + " of " + everything + ")");
+            shot(ctx, "menu-pvp");
 
             for (String style : new String[]{"List", "Compact"}) {
                 ctx.runOnClient(c -> { EvadeMenu.openAllForTest(); cs().guiStyle.set(style); });
@@ -452,6 +566,22 @@ final class DesignTest {
             ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
             ctx.waitTicks(30);
             shot(ctx, "editor");
+            // Live data instead of samples: widgets with nothing to show keep a plate to grab; then both looks, undone in one step.
+            ctx.runOnClient(c -> net.evadeclient.gui.HudEditorScreen.sampleData(false));
+            ctx.waitTicks(10);
+            shot(ctx, "editor-live");
+            ctx.runOnClient(c -> net.evadeclient.gui.HudEditorScreen.sampleData(true));
+            String looks = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
+            for (boolean cards : new boolean[]{false, true}) {
+                ctx.runOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).applyLook(cards));
+                ctx.waitTicks(10);
+                check(ctx.computeOnClient(c -> EvadeClient.modules.hudElements().stream().allMatch(e -> e.locked.get() || e.background.get() == cards && (!cards || e.backgroundStyle.is("Glass")))),
+                        "HUD editor: " + (cards ? "glass cards" : "text only") + " reaches every widget");
+                ctx.runOnClient(c -> c.getToastManager().clear());
+                shot(ctx, "editor-" + (cards ? "cards" : "text"));
+                ctx.runOnClient(c -> ((net.evadeclient.gui.HudEditorScreen) c.screen).undo());
+                check(ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot()).equals(looks), "HUD editor: one undo brings every widget's look back");
+            }
             // Mid-drag, caught by the centre line; then beside Armor HUD's edge.
             var type = net.evadeclient.module.hud.KeystrokesHud.class;
             int[] b = box(ctx, type);
@@ -531,6 +661,16 @@ final class DesignTest {
             check(sky > 0.4f, "HUD: a noon sky reads as bright (" + sky + ")");
             int bright = ctx.computeOnClient(c -> fps.lightStep());
             shot(ctx, "hud-sky");
+            // A key and a click on their way down: the ripple spreads, then fades.
+            server.runCommand("fill -20 119 -20 20 119 20 barrier");
+            var held = List.of(ctx.computeOnClient(c -> c.options.keyJump), ctx.computeOnClient(c -> c.options.keyUp));
+            for (int i = 0; i < 3; i++) {
+                ctx.runOnClient(c -> held.forEach(k -> k.setDown(true)));
+                if (i > 0) ctx.waitTicks(i * 2);
+                shot(ctx, "hud-ripple-" + i);
+                ctx.runOnClient(c -> held.forEach(k -> k.setDown(false)));
+                ctx.waitTicks(20);
+            }
             // A player you hit, three blocks ahead.
             server.runCommand("tp @a 0 120 0 0 5");
             ctx.runOnClient(c -> {

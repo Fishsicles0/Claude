@@ -163,7 +163,7 @@ public class TitleScreenModule extends Module {
             m.setEnabled(true);
             // It was off in that config (the old default, or your choice): say so once, with the way back.
             net.evadeclient.util.Notifications.push("Title Screen",
-                    "Meet the new Evade main menu. Prefer the vanilla one? Turn off Title Screen in the Evade menu.",
+                    "This is Evade’s main menu. For the vanilla one, turn off Title Screen in the Evade menu.",
                     net.evadeclient.util.Notifications.Level.INFO, 12_000);
         }
         if (EvadeClient.config != null) EvadeClient.config.save();

@@ -55,6 +55,12 @@ public class TitleButton extends AbstractButton implements TitleTip {
     /** Optional: the colour of a status dot drawn before the trailing note (0 = none). */
     private java.util.function.IntSupplier trailingDot;
     private String prefix;
+    /** Optional: draws the inside of the button instead of its icon and label. */
+    private Content content;
+
+    /** The inside of a button, drawn over its surface ({@code h} is how hovered it is, 0..1). */
+    @FunctionalInterface
+    public interface Content { void draw(GuiGraphics ctx, int x1, int y1, int x2, int y2, float h); }
 
     private final Motion.Spring hover = new Motion.Spring(0f);
     private long lastFrame = System.nanoTime();
@@ -135,6 +141,8 @@ public class TitleButton extends AbstractButton implements TitleTip {
 
     /** Hover turns the label red (Quit). */
     public TitleButton danger() { this.danger = true; return this; }
+
+    public TitleButton content(Content c) { this.content = c; return this; }
 
     /** The tooltip (drawn by the screen above the button; narrated as a hint). */
     public TitleButton tip(String t) { this.tip = t; return this; }
@@ -219,7 +227,8 @@ public class TitleButton extends AbstractButton implements TitleTip {
                 case GHOST, ICON -> drawGhost(ctx, x1, y1, x2, y2, h, press);
                 case LINK -> { }
             }
-            drawContent(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
+            if (content != null) content.draw(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
+            else drawContent(ctx, getX(), getY(), getX() + getWidth(), getY() + getHeight(), h);
             if (keyboardFocus && style != Style.LINK) focusRing(ctx, x1, y1, x2, y2, radius(), danger && style == Style.GHOST);
             else if (keyboardFocus) Theme.fill(ctx, (int) x1, (int) y2, (int) x2, (int) y2 + 1, Tokens.FOCUS_RING);
         } finally {

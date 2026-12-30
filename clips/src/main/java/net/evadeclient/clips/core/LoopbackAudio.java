@@ -36,9 +36,21 @@ public final class LoopbackAudio {
     /** What ffmpeg needs to read the stream. */
     public record Stream(int port, int rate) {
         public List<String> ffmpegInput() {
-            return List.of("-f", "f32le", "-ar", String.valueOf(rate), "-ch_layout", "stereo", "-i", "tcp://127.0.0.1:" + port);
+            return input(rate, port);
         }
     }
+
+    /**
+     * ffmpeg's options to read a sound stream on {@code port}. Its format is given in full, so ffmpeg has nothing to
+     * find out by listening first: newer versions otherwise listen for five seconds per source before anything is
+     * recorded, and never start when the source goes quiet meanwhile.
+     */
+    static List<String> input(int rate, int port) {
+        return List.of("-f", "f32le", "-ar", String.valueOf(rate), "-ch_layout", "stereo", "-probesize", "32", "-i", "tcp://127.0.0.1:" + port);
+    }
+
+    /** Self-test only: {@link #input}. */
+    public static List<String> testInput(int port) { return input(48_000, port); }
 
     private static final int MAX_FRAMES = 48_000; // one second per read, at most
     /** Running Windows streams by what they record ("speakers", or one program's sound), and when one last failed. */

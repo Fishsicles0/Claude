@@ -312,6 +312,10 @@ public final class LauncherView extends JPanel {
     }
     private final long start = System.currentTimeMillis();
     boolean animating;
+    private int ticks;
+    private boolean wasShowing;
+    /** The Clips pill while its light breathes, else null. */
+    private Rectangle pulsing;
 
     final JTextField searchField, modalField, modalField2, javaField;
     private boolean syncingFields;
@@ -420,12 +424,22 @@ public final class LauncherView extends JPanel {
             }
             boolean busy = play == Play.UPDATING || play == Play.LAUNCHING || selfUpdating() || searching || modState.containsValue("installing");
             TaskbarProgress.sync(this, play == Play.UPDATING ? progress : play == Play.LAUNCHING ? -1 : selfUpdating() ? selfUpdate : Double.NaN, play == Play.ERROR);
-            boolean showing = isShowing();
+            Window top = SwingUtilities.getWindowAncestor(this);
+            boolean showing = isShowing() && !(top instanceof java.awt.Frame f && (f.getExtendedState() & java.awt.Frame.ICONIFIED) != 0);
+            // behind the game (another window has the keyboard and the mouse isn't over this one): what still moves is
+            // redrawn five times a second instead of sixty, and what only decorates stands still
+            boolean away = top != null && !top.isFocused() && mouse == null;
+            ticks++;
+            if (wasShowing && !showing) Obsidian.dropLayers(); // minimised: a game may want the memory
+            wasShowing = showing;
+            if (away && slideFrom < 0) slideAt = System.currentTimeMillis();
             if (showing && page == Page.HOME && !firstRun() && !LauncherTheme.reduceMotion() && System.currentTimeMillis() - slideAt > 8000 && modal == null) nextSlide(1);
             if (LauncherTheme.reduceMotion()) { slideFrom = -1; for (float[] s : scroll.values()) s[1] = s[0]; scrolling = false; }
             boolean fading = slideFrom >= 0 && System.currentTimeMillis() - slideAt < 700;
             if (!fading) slideFrom = -1;
-            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) repaint();
+            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) {
+                if (!away || ticks % 12 == 0) repaint();
+            } else if (showing && !away && pulsing != null && ticks % 3 == 0) repaint(toScreen(pulsing)); // only the light on the Clips pill
         }).start();
     }
 
@@ -1277,6 +1291,7 @@ public final class LauncherView extends JPanel {
         // Clips status pill: what instant replay is doing right now (opens Clips)
         String text;
         Color dot;
+        boolean breathing = false;
         if (clipsBlocked) { text = "Clips needs attention"; dot = AMBER; }
         else if (clipsStarting) { text = "Clips is starting"; dot = FAINT; }
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
@@ -1288,7 +1303,7 @@ public final class LauncherView extends JPanel {
             text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Clips is on"
                     : clips.settings.replayEnabled ? "Clips starts with Minecraft" : "Clips is off";
             dot = rec ? RED_HI : live ? OK : FAINT;
-            if (rec || live) animating = true;
+            breathing = rec || live;
         }
         g.setFont(inter.deriveFont(12.5f));
         int pw = g.getFontMetrics().stringWidth(text) + 40, px = bx - 12 - pw;
@@ -1301,6 +1316,7 @@ public final class LauncherView extends JPanel {
         g.setColor(mix(DIM, TEXT, t));
         g.drawString(text, px + 32, 46);
         hit("status-pill", new Rectangle(px, 22, pw, 40));
+        pulsing = breathing && !snapshotting ? new Rectangle(px, 22, pw, 40) : null;
         topRightStart = px;
     }
 

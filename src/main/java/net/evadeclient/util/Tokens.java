@@ -16,16 +16,16 @@ package net.evadeclient.util;
 public final class Tokens {
     private Tokens() {}
 
-    // ------------------------------------------------------------------ neutrals (Modern = "Obsidian", hue ~228)
+    // ------------------------------------------------------------------ neutrals (Modern = "Obsidian", neutral zinc)
 
     /**
-     * The Obsidian neutral ramp for the Modern theme, darkest first. Three stops carry the brand and match the site:
-     * n100 #06070A is the base (window, page), n200 #0D0F15 cards and panels, n250 #151822 anything you can press
-     * (n300 while it is hovered). The rest are spaced around them.
+     * The Obsidian neutral ramp for the Modern theme, darkest first. Four stops carry the brand:
+     * n100 #09090B is the base (window, page), n200 #121215 cards and panels, n700 #A1A1AA secondary text and n950
+     * #FAFAFA text. n250 is anything you can press (n300 while it is hovered); the rest are spaced around them.
      */
     public static final int[] OBSIDIAN = {
-            0xFF020304, 0xFF040507, 0xFF050609, 0xFF06070A, 0xFF090B10, 0xFF0D0F15, 0xFF151822, 0xFF1C202C,
-            0xFF242938, 0xFF2D3344, 0xFF454B5C, 0xFF646A7A, 0xFF868A98, 0xFFA3A6B2, 0xFFDADDE3, 0xFFF4F5F7};
+            0xFF030304, 0xFF060607, 0xFF070709, 0xFF09090B, 0xFF0D0D10, 0xFF121215, 0xFF19191D, 0xFF202024,
+            0xFF27272B, 0xFF313136, 0xFF4A4A51, 0xFF71717A, 0xFFA1A1AA, 0xFFB4B4BC, 0xFFE4E4E7, 0xFFFAFAFA};
     private static final int[] MIDNIGHT = {
             0xFF03050A, 0xFF060912, 0xFF0A0E19, 0xFF0D1220, 0xFF111726, 0xFF141B2C, 0xFF1A2236, 0xFF1F2840,
             0xFF262F4A, 0xFF2E3854, 0xFF434E6A, 0xFF5F6A86, 0xFF8A93AA, 0xFFB2B9CA, 0xFFD8DCE6, 0xFFF3F5F9};
@@ -43,6 +43,55 @@ public final class Tokens {
     static final int[] LIGHT = {
             0xFF06070A, 0xFFE4E6EC, 0xFFECEEF2, 0xFFF4F5F7, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE9EBF0, 0xFFE1E4EA,
             0xFFD6DAE2, 0xFFC0C5D0, 0xFFA0A6B4, 0xFF6B7080, 0xFF5A5F6E, 0xFF4B4F5C, 0xFF23262F, 0xFF0D0F15};
+    // The coloured themes: one hue each through the whole ramp, spaced like Obsidian (or Clean Light) so every role keeps
+    // its contrast. Graphite is a lighter charcoal, Slate a mid blue-grey, Mono has no colour at all.
+    private static final int[] GRAPHITE = {
+            0xFF050608, 0xFF0F1013, 0xFF141518, 0xFF1A1C1F, 0xFF1F2124, 0xFF26272B, 0xFF2F3134, 0xFF36383C,
+            0xFF3F4145, 0xFF4B4D52, 0xFF5B5D62, 0xFF87898D, 0xFFAFB1B4, 0xFFC2C4C6, 0xFFE3E4E6, 0xFFFAFAFB};
+    private static final int[] CRIMSON = {
+            0xFF040000, 0xFF0C0202, 0xFF110304, 0xFF170608, 0xFF1C0A0B, 0xFF230E10, 0xFF2C1617, 0xFF331B1D,
+            0xFF3B2224, 0xFF472B2D, 0xFF6F5254, 0xFF997E80, 0xFFBEA8A8, 0xFFCFBCBC, 0xFFEEE1E1, 0xFFFEF9F9};
+    private static final int[] FOREST = {
+            0xFF000201, 0xFF020804, 0xFF040D06, 0xFF07120B, 0xFF0A170F, 0xFF101D14, 0xFF17251C, 0xFF1D2C22,
+            0xFF243429, 0xFF2E3F33, 0xFF4F6054, 0xFF7B8B80, 0xFFA5B2A9, 0xFFB9C4BC, 0xFFDFE7E1, 0xFFF8FBF9};
+    private static final int[] EMBER = {
+            0xFF040100, 0xFF0C0503, 0xFF110905, 0xFF170E09, 0xFF1C120D, 0xFF221812, 0xFF2B2019, 0xFF32261F,
+            0xFF3B2D26, 0xFF463830, 0xFF66574F, 0xFF91837C, 0xFFB7ABA5, 0xFFC8BFBA, 0xFFEAE3DF, 0xFFFCF9F8};
+    private static final int[] SLATE = {
+            0xFF08101B, 0xFF121C28, 0xFF17212F, 0xFF1D2837, 0xFF222E3D, 0xFF283545, 0xFF313E50, 0xFF374659,
+            0xFF405064, 0xFF4C5C72, 0xFF546478, 0xFF818FA3, 0xFFABB7C7, 0xFFC0CAD8, 0xFFDEE5EE, 0xFFF8FAFE};
+    private static final int[] MONO = {
+            0xFF000000, 0xFF010101, 0xFF020202, 0xFF050505, 0xFF080808, 0xFF0E0E0E, 0xFF161616, 0xFF1D1D1D,
+            0xFF252525, 0xFF303030, 0xFF5B5B5B, 0xFF868686, 0xFFAEAEAE, 0xFFC1C1C1, 0xFFE4E4E4, 0xFFFAFAFA};
+    private static final int[] FROST = {
+            0xFF04080C, 0xFFD3E2EF, 0xFFDCEAF6, 0xFFE6F2FD, 0xFFFAFDFF, 0xFFFAFDFF, 0xFFE1EDF8, 0xFFD9E7F3,
+            0xFFCEDDEA, 0xFFB7C6D4, 0xFF96A7B6, 0xFF617485, 0xFF4D6071, 0xFF3E4F5E, 0xFF192835, 0xFF07131C};
+    private static final int[] BLUSH = {
+            0xFF0C0607, 0xFFEFD9DD, 0xFFF6E2E6, 0xFFFDEBEE, 0xFFFFFBFC, 0xFFFFFBFC, 0xFFF8E6E9, 0xFFF2DFE2,
+            0xFFEAD4D8, 0xFFD4BDC2, 0xFFB59EA2, 0xFF84696F, 0xFF70565B, 0xFF5D464B, 0xFF332024, 0xFF1B0C10};
+
+    /** A theme's neutral ramp (the stops named in {@link #OBSIDIAN}). */
+    public static int[] neutrals(String preset) {
+        return switch (preset) {
+            case "Graphite" -> GRAPHITE;
+            case "Slate" -> SLATE;
+            case "Crimson" -> CRIMSON;
+            case "Ember" -> EMBER;
+            case "Forest" -> FOREST;
+            case "Mono" -> MONO;
+            case "Midnight" -> MIDNIGHT;
+            case "OLED" -> OLED;
+            case "Classic" -> CLASSIC;
+            case "Clean Light" -> LIGHT;
+            case "Frost" -> FROST;
+            case "Blush" -> BLUSH;
+            default -> OBSIDIAN;
+        };
+    }
+
+    /** Whether a theme has light panels with dark text (Classic is its own thing: the game's grey containers). */
+    public static boolean isLight(String preset) { return preset.equals("Clean Light") || preset.equals("Frost") || preset.equals("Blush"); }
+
     /** Whether the light theme is on (menus only: the HUD sits over the game and stays dark-backed). */
     public static boolean light;
 
@@ -163,7 +212,7 @@ public final class Tokens {
         var cs = net.evadeclient.EvadeClient.modules == null ? null
                 : net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
         String preset = cs == null ? "Modern" : cs.theme.get();
-        boolean darkened = scene && "Clean Light".equals(preset);
+        boolean darkened = scene && isLight(preset);
         if (darkened) preset = "Modern";
         if (cs != null) {
             reduceTransparency = cs.reduceTransparency.get();
@@ -181,16 +230,9 @@ public final class Tokens {
         READABLE.clear();
         appliedPreset = preset; appliedRed = Theme.RED; appliedBg = Theme.BG; appliedCard = Theme.CARD; appliedText = Theme.TEXT;
         appliedHc = highContrast; appliedRt = reduceTransparency;
-        int[] n = switch (preset) {
-            case "Midnight" -> MIDNIGHT;
-            case "OLED" -> OLED;
-            case "Classic" -> CLASSIC;
-            case "Clean Light" -> LIGHT;
-            default -> OBSIDIAN;
-        };
-        n = n.clone();
-        light = "Clean Light".equals(preset);
-        LINE = light ? 0xFF06070A : WHITE;
+        int[] n = neutrals(preset).clone();
+        light = isLight(preset);
+        LINE = light ? n[0] : WHITE;
         // Theme Studio colours: the window, card and text the user picked replace their stops.
         if (!darkened && (Theme.CARD | 0xFF000000) != n[5] && !"Classic".equals(preset)) {
             int card = Theme.CARD | 0xFF000000;
@@ -206,6 +248,7 @@ public final class Tokens {
         int[] a = (Theme.RED | 0xFF000000) == RED_RAMP[6] ? RED_RAMP : ramp(Theme.RED | 0xFF000000);
         A50 = a[0]; A100 = a[1]; A200 = a[2]; A300 = a[3]; A400 = a[4]; A500 = a[5]; A600 = a[6]; A700 = a[7];
         A800 = a[8]; A900 = a[9]; A950 = a[10];
+        if (!light && Theme.relLum(A600) > 0.7f) A300 = A400 = A500 = A600; // a near-white accent (Mono) marks by being white
         if (light) { // accent text and icons on white need the deeper stops; washes need the pale ones
             A300 = a[6]; A400 = a[6]; A500 = a[6]; A900 = a[2]; A950 = a[1];
         }
@@ -222,7 +265,7 @@ public final class Tokens {
         float hc = highContrast ? 2.2f : 1f;
         float glass = reduceTransparency || "Classic".equals(preset) ? 1f : 0.90f; // Classic containers are solid
         E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.24f, 0.08f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
-        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.07f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
+        E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.08f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
         E3 = new Elevation("e3", N250, 0.09f, Math.min(0.24f, 0.09f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);
         E4 = new Elevation("e4", Theme.alpha(N300, reduceTransparency ? 1f : 0.96f), 0.12f, Math.min(0.26f, 0.12f * hc), 3, 4, 0.45f, 18, 28, 0.50f, 0);
         E5 = new Elevation("e5", Theme.alpha(N350, reduceTransparency ? 1f : 0.97f), 0.14f, Math.min(0.26f, 0.12f * hc), 4, 6, 0.50f, 32, 48, 0.60f, 0);
