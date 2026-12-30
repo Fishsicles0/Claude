@@ -57,7 +57,10 @@ for old in glob.glob(os.path.join(OUT, "*.jar")):
     os.remove(old)
 # Exact versions to use instead of the newest release, per Minecraft version. BadOptimizations 3.x crashes the dev
 # (named-mappings) client at startup on 1.21.11; 2.4.1 is the last build that runs under runClientGameTest.
-PINS = {"1.21.11": {"badoptimizations": "2.4.1"}}.get(MC, {})
+# Sodium Extra's page asks for Sodium 0.5.6 on 1.20.4, which Iris refuses; both accept 0.5.8.
+# Sodium Extra 0.9.6+ on 1.21.1 insists on a newer Sodium than the one Iris is built for.
+PINS = {"1.21.11": {"badoptimizations": "2.4.1"}, "1.20.4": {"sodium": "mc1.20.4-0.5.8"},
+        "1.21.1": {"sodium": "mc1.21.1-0.8.13-fabric", "sodium-extra": "mc1.21.1-0.9.5+fabric"}}.get(MC, {})
 # Unless --latest: the builds recorded in scripts/tested-mods.json (what players get), so tests match the launcher.
 _TESTED = os.path.join(ROOT, "scripts", "tested-mods.json")
 if "--latest" not in sys.argv and os.path.exists(_TESTED):
@@ -67,7 +70,7 @@ PROJECTS = [p for p in PROJECTS if p not in SKIP]
 FABRIC_API = "P7dR8mSH"
 # Pick a version per project first, then honour exact versions other mods require (Iris names the Sodium it was
 # built for, and newer Sodium refuses older Iris), then download.
-chosen, queue = {}, list(PROJECTS)
+chosen, queue, pinned_ids = {}, list(PROJECTS), set()
 while queue:
     slug = queue.pop(0)
     versions = get(f"https://api.modrinth.com/v2/project/{slug}/version?{Q}")
@@ -81,12 +84,14 @@ while queue:
     if v["project_id"] in chosen:
         continue
     chosen[v["project_id"]] = v
+    if slug in PINS and v["version_number"].startswith(PINS[slug]):
+        pinned_ids.add(v["project_id"])
     for d in v["dependencies"]:  # required libraries, e.g. Cloth Config for MoreCulling
         if d["dependency_type"] == "required" and d["project_id"] and d["project_id"] not in (FABRIC_API, *chosen):
             queue.append(d["project_id"])
 for v in list(chosen.values()):
     for d in v["dependencies"]:
-        if d["dependency_type"] == "required" and d.get("version_id") and d["project_id"] in chosen \
+        if d["dependency_type"] == "required" and d.get("version_id") and d["project_id"] in chosen and d["project_id"] not in pinned_ids \
                 and chosen[d["project_id"]]["id"] != d["version_id"]:
             pinned = get(f"https://api.modrinth.com/v2/version/{d['version_id']}")
             print(v["name"], "needs", pinned["name"])
