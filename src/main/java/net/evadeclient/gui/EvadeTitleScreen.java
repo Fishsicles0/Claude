@@ -677,7 +677,7 @@ public class EvadeTitleScreen extends Screen {
     }
 
     private void join(RecentServers.Entry e) {
-        join(e.name(), e.info.ip);
+        join(e.info.name == null || e.info.name.isBlank() ? e.info.ip : e.info.name, e.info.ip); // the real name, not Streamer Mode's stand-in
     }
 
     /**
