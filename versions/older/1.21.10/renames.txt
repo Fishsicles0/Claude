@@ -120,3 +120,13 @@ re: ^import .*\.AttackRange; => ""
 # ---- cosmetics engine and server menus (3.9.1)
 @CosmeticFinish.java re: return !net\.evadeclient\.render\.ui\.Glass\.irisPack\(\); => return false;
 @Doll.java re: s\.(right|left)HandItemStack = [^;]+; => ; // the hands draw from their item states here
+
+# ---- game rules in commands had other names before 1.21.11
+re: gamerule advance_time => gamerule doDaylightCycle
+re: gamerule advance_weather => gamerule doWeatherCycle
+re: gamerule command_block_output => gamerule commandBlockOutput
+re: gamerule log_admin_commands => gamerule logAdminCommands
+re: gamerule reduced_debug_info => gamerule reducedDebugInfo
+re: gamerule send_command_feedback => gamerule sendCommandFeedback
+re: gamerule spawn_mobs => gamerule doMobSpawning
+re: gamerule tnt_explodes => gamerule tntExplodes

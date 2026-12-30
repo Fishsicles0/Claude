@@ -350,12 +350,16 @@ public final class ClientGameTestContextImpl implements ClientGameTestContext {
 		}
 
 		try {
+			// Changed for Evade: this version draws into whatever is bound, over what is there; the game's own loop binds and clears first.
+			client.getMainRenderTarget().bindWrite(true);
+			com.mojang.blaze3d.systems.RenderSystem.clear(16640, Minecraft.ON_OSX);
 			client.gameRenderer.render(RenderTickCounterConstantAccessor.create(options.tickDelta), true);
 
 			// The vanilla panorama screenshot code has a Thread.sleep(10) here, is this needed?
 
 			return Screenshot.takeScreenshot(client.getMainRenderTarget());
 		} finally {
+			client.getMainRenderTarget().unbindWrite();
 			if (options.size != null) {
 				client.getWindow().setWidth(prevWidth);
 				client.getWindow().setHeight(prevHeight);
