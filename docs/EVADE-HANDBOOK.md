@@ -126,6 +126,26 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 
 **Shipped:** Evade 3.1.0 / Launcher 2.9.0 / Clips 1.2.4 (30 Nov 2026), after builder round 7. Round 8 is committed locally only; review 7 scored it (about 9.1).
 
+### Current look (December 2026 redesign)
+
+This replaces the older notes below wherever they differ. The working rules for new screens are in
+`src/main/java/net/evadeclient/gui/kit/README.md`.
+
+- Surfaces: `#09090B` base, `#121215` cards, `#19191D` controls, `#FAFAFA` text and `#A1A1AA` secondary text. Evade red `#E11D2E` is the only accent, and it is used for
+  switches that are on, sliders, the main button and focus. Selection is neutral.
+- Themes: Obsidian Dark (default), Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED, Clean Light, Frost, Blush
+  and Classic. A theme is a 16-stop neutral ramp in `Tokens.neutrals` and an accent in `Theme.ownAccent`; Accent Color
+  "Theme" (the default) uses that accent. The title screen, the pause menu and the HUD
+  plates stay dark in every theme.
+- Inter for text, JetBrains Mono for numbers. Springs and curves of 140 to 240 ms; Reduce Motion turns them off.
+- The mod menu has a sidebar, search (Ctrl+F) and one page per mod. Clicking a card switches the mod; the gear or a right
+  click opens its settings.
+- The pause menu keeps the game's own screen and swaps each button for the Evade one (`gui/PauseMenu`), so buttons added
+  by other mods still show up. "Evade Pause Menu" turns it off.
+- HUD code can't use `UiShape`; it uses `Theme.round`, `Theme.disc` and `HudDraw`.
+- `-Devade.suites=testHud,CosmeticsTest` runs only those parts of the in-game tests, and
+  `-Devade.designonly=true -Devade.designpart=menu,hud,editor,wardrobe,screens` takes the design screenshots.
+
 ### Files
 | File | What it is |
 |---|---|

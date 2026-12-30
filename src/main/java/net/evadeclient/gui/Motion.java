@@ -77,12 +77,6 @@ public final class Motion {
         return 1f - u * u * u;
     }
 
-    /** Ease in: gentle start, fast finish. {@code t} is clamped to 0..1. */
-    public static float cubicIn(float t) {
-        float u = clamp01(t);
-        return u * u * u;
-    }
-
     /** {@code t} clamped to 0..1 (NaN becomes 0). */
     public static float clamp01(float t) {
         return t > 0f ? (t < 1f ? t : 1f) : 0f;

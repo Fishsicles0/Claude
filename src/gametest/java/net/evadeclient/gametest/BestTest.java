@@ -211,7 +211,7 @@ final class BestTest {
             boolean hc = cs.highContrast.get();
             StringBuilder bad = new StringBuilder();
             try {
-                for (String t : new String[]{"Modern", "Midnight", "OLED", "Clean Light"}) for (boolean h : new boolean[]{false, true}) {
+                for (String t : net.evadeclient.util.Theme.PRESETS) if (!t.equals("Classic")) for (boolean h : new boolean[]{false, true}) {
                     cs.theme.set(t);
                     cs.highContrast.set(h);
                     cs.applyTheme(); // surfaces and text first, as the game does: the tokens read them

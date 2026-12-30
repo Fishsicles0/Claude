@@ -22,9 +22,20 @@ public final class Dropdown {
 
     public static final int H = Tokens.H_MD, MIN_W = 96, OPTION_H = 22;
 
+    /** A small picture of an option (three colours for a theme, say), drawn {@link #SWATCH_W} wide at its row's right end. */
+    @FunctionalInterface
+    public interface Swatch { void draw(Kit k, String option, int x, float cy); }
+    public static final int SWATCH_W = 30;
+
     /** A dropdown trigger at (x, y), {@code w} wide (at least 96). Picking calls {@code onPick} with the option. */
     public static void draw(Kit k, String id, int x, int y, int w, List<String> options, String selected, boolean enabled,
                             Consumer<String> onPick) {
+        draw(k, id, x, y, w, options, selected, enabled, onPick, null);
+    }
+
+    /** {@link #draw(Kit, String, int, int, int, List, String, boolean, Consumer)} with a swatch beside each option. */
+    public static void draw(Kit k, String id, int x, int y, int w, List<String> options, String selected, boolean enabled,
+                            Consumer<String> onPick, Swatch swatch) {
         if (k.speaking(id)) k.describe(id, selected + ", menu of " + options.size());
         w = Math.max(MIN_W, w);
         boolean open = id.equals(k.popup());
@@ -35,7 +46,8 @@ public final class Dropdown {
         if (dis) Theme.fade = f * 0.4f;
         try {
             Paint.surface(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N250, Tokens.N300, hov)), hov, Float.NaN);
-            k.textCentredY(k.ellipsize(selected, Role.BODY, w - 30), x + 10, y + H / 2f, Tokens.N950, Role.BODY);
+            k.textCentredY(k.ellipsize(selected, Role.BODY, w - 30 - (swatch == null ? 0 : SWATCH_W + 6)), x + 10, y + H / 2f, Tokens.N950, Role.BODY);
+            if (swatch != null) swatch.draw(k, selected, x + w - 24 - SWATCH_W, y + H / 2f);
             // Down chevron: the right chevron turned a quarter, flipping up while open.
             var m = k.ctx.pose();
             m.pushMatrix();
@@ -94,11 +106,11 @@ public final class Dropdown {
         });
         if (open) {
             final int fw = w;
-            k.overlay(() -> menu(k, id, x, y + H + 4, fw, options, selected, onPick));
+            k.overlay(() -> menu(k, id, x, y + H + 4, fw, options, selected, onPick, swatch));
         }
     }
 
-    private static void menu(Kit k, String id, int x, int y, int w, List<String> options, String selected, Consumer<String> onPick) {
+    private static void menu(Kit k, String id, int x, int y, int w, List<String> options, String selected, Consumer<String> onPick, Swatch swatch) {
         long openedAt = k.mem(id + "#openedAt", 0L);
         float a = Motion.standard(Motion.clamp01((k.now - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
         if (Motion.level() == Motion.Level.OFF) a = 1f;
@@ -123,7 +135,8 @@ public final class Dropdown {
                 if (hot) Paint.rect(k.ctx, x + 4, oy, x + w - 4, oy + OPTION_H, Tokens.R_XS + 1, Tokens.N350);
                 boolean sel = o.equals(selected);
                 if (sel) Icons.draw(k.ctx, "check", x + 9, oy + (OPTION_H - 10) / 2, 10, Tokens.A400);
-                k.textCentredY(k.ellipsize(o, Role.BODY, w - 34), x + 24, oy + OPTION_H / 2f, sel ? Tokens.N950 : Tokens.N800, Role.BODY);
+                k.textCentredY(k.ellipsize(o, Role.BODY, w - 34 - (swatch == null ? 0 : SWATCH_W + 6)), x + 24, oy + OPTION_H / 2f, sel ? Tokens.N950 : Tokens.N800, Role.BODY);
+                if (swatch != null) swatch.draw(k, o, x + w - 12 - SWATCH_W, oy + OPTION_H / 2f);
                 k.hit(oid, x + 4, oy, x + w - 4, oy + OPTION_H, () -> { onPick.accept(o); k.popup(null); });
             }
         } finally {
