@@ -653,6 +653,19 @@ public class BetterTooltips extends Module {
      */
     private void effectLines(ItemStack stack, TooltipDisplay display, Item.TooltipContext context, List<Component> out) {
         if (!showEffects.get()) return;
+        //#if MC1211
+        //$$ var food = stack.get(DataComponents.FOOD);
+        //$$ if (food != null && display.shows(DataComponents.FOOD)) for (var part : food.effects()) {
+        //$$     MobEffectInstance e = part.effect();
+        //$$     MutableComponent t = net.evadeclient.older.Items.effectName(e);
+        //$$     if (!e.endsWithin(20)) t = Component.translatable("potion.withDuration", t, MobEffectUtil.formatDuration(e, 1f, context.tickRate()));
+        //$$     if (part.probability() < 1f) t.append(Component.literal(" (" + Math.round(part.probability() * 100) + "%)"));
+        //$$     out.add(t.withStyle(e.getEffect().value().getCategory().getTooltipFormatting()));
+        //$$ }
+        //$$ String does = stack.is(Items.MILK_BUCKET) ? "Clears all effects" : stack.is(Items.CHORUS_FRUIT) ? "Teleports you nearby"
+        //$$         : stack.is(Items.HONEY_BOTTLE) ? "Removes Poison" : null;
+        //$$ if (does != null) out.add(Component.literal(does).withStyle(ChatFormatting.BLUE));
+        //#else
         Consumable consumable = stack.get(DataComponents.CONSUMABLE);
         if (consumable == null || !display.shows(DataComponents.CONSUMABLE)) return;
         float tickRate = context.tickRate();
@@ -683,6 +696,7 @@ public class BetterTooltips extends Module {
                 default -> { }
             }
         }
+        //#endif
     }
 
     private void anvilLine(ItemStack stack, TooltipDisplay display, List<Component> out) {

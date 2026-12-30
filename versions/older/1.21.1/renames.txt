@@ -1,1 +1,139 @@
 # Minecraft 1.21.4 -> 1.21.1 (tag MC1211): what changed between them, on top of 1.21.4's rules
+
+# --- entity render states: net.evadeclient.older.state stands in for them
+re: \bnet\.minecraft\.client\.renderer\.entity\.state\.(EntityRenderState|LivingEntityRenderState|HumanoidRenderState|PlayerRenderState|ItemEntityRenderState)\b => net.evadeclient.older.state.$1
+net.minecraft.client.renderer.state.MapRenderState -> net.evadeclient.older.state.MapRenderState
+re: extends RenderLayer<PlayerRenderState, PlayerModel> => extends net.evadeclient.older.state.StateLayer
+re: RenderLayerParent<PlayerRenderState, PlayerModel> => RenderLayerParent<net.minecraft.client.player.AbstractClientPlayer, PlayerModel<net.minecraft.client.player.AbstractClientPlayer>>
+@SkinLayers3D.java re: LivingEntityRenderer\.getOverlayCoords\(s, 0\) => LivingEntityRenderer.getOverlayCoords((net.minecraft.world.entity.LivingEntity) s.entity, 0)
+@CosmeticDraw.java re: model\.root\(\)\.translateAndRotate\(m\); => ""
+@Emotes.java re: \bmodel\.root\(\) => net.evadeclient.older.DrawnMob.ROOT
+@WardrobePreview.java,TeaserFigure.java re: model\.setupAnim\(st\.player\(\)\); => net.evadeclient.older.DrawnMob.pose(model, st.player(), m);
+@PaperDollHud.java re: \w+\.createRenderState\(player, tickDelta\) => net.evadeclient.older.state.States.create(player, tickDelta)
+
+# --- keys held: fields of Input
+@Emotes.java re: \bp\.input\.keyPresses => p.input
+@Emotes.java re: in\.forward\(\) \|\| in\.backward\(\) \|\| in\.left\(\) \|\| in\.right\(\) \|\| in\.jump\(\) \|\| in\.shift\(\) => in.up || in.down || in.left || in.right || in.jumping || in.shiftKeyDown
+
+# --- pictures in the GUI
+re: \b(\w+)\.blit\((net\.evadeclient\.older\.GuiDraw\.textured\() => net.evadeclient.older.GuiDraw.blit($1, $2
+re: \b(\w+)\.blitSprite\((net\.evadeclient\.older\.GuiDraw\.textured\() => net.evadeclient.older.GuiDraw.sprite($1, $2
+re: \bPlayerFaceRenderer\.draw\( => net.evadeclient.older.GuiDraw.face(
+
+# --- NativeImage counts its colours the other way round (ABGR)
+re: \b(\w+)\.getPixel\( => net.evadeclient.older.Pixels.get($1, 
+re: \b(\w+)\.setPixel\( => net.evadeclient.older.Pixels.set($1, 
+re: \b(\w+)\.fillRect\( => net.evadeclient.older.Pixels.fill($1, 
+@SkinLibrary.java re: \bimg\.getPixels\(\) => net.evadeclient.older.Pixels.all(img)
+
+# --- post effects: older.PostFx
+@ColorGrading.java,MotionBlur.java com.mojang.blaze3d.resource.GraphicsResourceAllocator -> java.lang.Object
+@ColorGrading.java,MotionBlur.java re: import java\.lang\.Object; => ""
+@ColorGrading.java,MotionBlur.java re: import (?:com\.mojang\.blaze3d\.framegraph\.FrameGraphBuilder|net\.minecraft\.client\.renderer\.(?:LevelTargetBundle|PostChain)); => ""
+@ColorGrading.java,MotionBlur.java re: \bGraphicsResourceAllocator\b => Object
+@ColorGrading.java re: mc\.getShaderManager\(\)\.getPostChain\(EFFECT, LevelTargetBundle\.MAIN_TARGETS\) => net.evadeclient.older.PostFx.ready(net.evadeclient.older.PostFx.GRADE)
+@MotionBlur.java re: mc\.getShaderManager\(\)\.getPostChain\(EFFECT, net\.evadeclient\.older\.BlurTargets\.IDS\) => net.evadeclient.older.PostFx.ready(net.evadeclient.older.PostFx.BLUR)
+@ColorGrading.java,MotionBlur.java re: \bPostChain (effect|lastEffect)\b => Object $1
+@ColorGrading.java,MotionBlur.java re: FrameGraphBuilder graph = .*; => ""
+@ColorGrading.java,MotionBlur.java re: var targets = .*; => ""
+@ColorGrading.java re: effect\.addToFrame\(.*\); => net.evadeclient.older.PostFx.grade(fb, control);
+@MotionBlur.java re: effect\.addToFrame\(.*\); => net.evadeclient.older.PostFx.blur(fb, control);
+@ColorGrading.java,MotionBlur.java re: graph\.execute\(allocator\); => ""
+
+# --- tooltips
+re: public int getHeight\(Font \w+\) => public int getHeight()
+re: (public|default) void renderImage\(Font (\w+), int x, int y, int width, int height, GuiGraphics (\w+)\) => $1 void renderImage(Font $2, int x, int y, GuiGraphics $3)
+@BannerPreviewComponent.java ModelLayers.STANDING_BANNER_FLAG -> ModelLayers.BANNER
+@MapPreviewComponent.java re: mc\.getMapRenderer\(\)\.extractRenderState\(data\.id\(\), map, state\); => state.id = data.id(); state.map = map;
+@BetterTooltips.java re: import net\.minecraft\.world\.item\.consume_effects\.\w+; => ""
+@BetterTooltips.java re: import net\.minecraft\.world\.item\.component\.Consumable; => ""
+@BetterTooltips.java re: mc\.level\.fuelValues\(\)\.burnDuration\(stack\) => net.evadeclient.older.Items.fuel(stack)
+
+# --- small moves
+re: \bARGB\.white\( => net.evadeclient.older.Pixels.white(
+re: \bnet\.minecraft\.util\.ARGB\b => net.minecraft.util.FastColor.ARGB32
+re: \bnet\.minecraft\.util\.FastColor\.ARGB32; => net.minecraft.util.FastColor;
+re: (?<![\w.])ARGB\. => FastColor.ARGB32.
+re: \bgetDeltaTracker\(\) => getTimer()
+re: \bBuiltInRegistries\.(\w+)\.getValue\( => BuiltInRegistries.$1.get(
+re: \b((?:\w+\.)*\w+)\.has\(DataComponents\.GLIDER\) => net.evadeclient.older.Items.glider($1)
+re: \bInventory\.SELECTION_SIZE\b => 9
+re: \b\w+\.setStrictness\(Strictness\.LENIENT\); => r.setLenient(true);
+re: import com\.google\.gson\.Strictness; => ""
+re: new GameRules\(FeatureFlags\.DEFAULT_FLAGS\) => new GameRules()
+re: \bFoliageColor\.FOLIAGE_DEFAULT\b => FoliageColor.getDefaultColor()
+re: \bFoliageColor\.FOLIAGE_EVERGREEN\b => FoliageColor.getEvergreenColor()
+re: \bFoliageColor\.FOLIAGE_BIRCH\b => FoliageColor.getBirchColor()
+re: \bFoliageColor\.FOLIAGE_MANGROVE\b => FoliageColor.getMangroveColor()
+@CooldownHud.java re: \b(?:mgr|player\.getCooldowns\(\))\.getCooldownGroup\( => net.evadeclient.older.Items.cooldownGroup(
+@Printer.java re: if \(r instanceof InteractionResult\.Success s\) \{ => if (r.consumesAction()) {
+@Printer.java re: if \(s\.swingSource\(\) == InteractionResult\.SwingSource\.CLIENT\) => if (r.shouldSwing())
+@SoftParticle.java re: \bnet\.minecraft\.util\.TriState\.FALSE\b => false
+@SoftParticle.java re: \bRenderStateShard\.PARTICLE_SHADER\b => new RenderStateShard.ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getParticleShader)
+@ShinyPots.java re: OminousBottleAmplifier amp = => Integer amp =
+@ShinyPots.java re: amp\.value\(\) => amp
+@ShinyPots.java re: \bOminousBottleAmplifier\.EFFECT_DURATION\b => 120000
+@ShinyPots.java re: import net\.minecraft\.world\.item\.component\.OminousBottleAmplifier; => ""
+re: import net\.minecraft\.client\.renderer\.CoreShaders; => ""
+@IconCache.java re: \bimg\.getPixels\(\) => net.evadeclient.older.Pixels.all(img)
+@BannerPreviewComponent.java re: import net\.minecraft\.client\.model\.object\.banner\.BannerFlagModel; => ""
+@BookPreviewComponent.java re: int n = Math\.max\(1, lines\(tr\)\.size\(\)\) => int n = Math.max(1, lines(net.minecraft.client.Minecraft.getInstance().font).size())
+
+re: \b(mc|minecraft|client|Minecraft\.getInstance\(\))\.schedule\( => $1.tell(
+re: \b(mc|minecraft)\.getWindow\(\)\.is(?:Iconified|Minimized)\(\) => net.evadeclient.older.FrameLimit.iconified($1)
+@FpsHud.java re: var limiter = mc\.getFramerateLimitTracker\(\); => ""
+@FpsHud.java re: limiter\.getFramerateLimit\(\) => net.evadeclient.older.FrameLimit.now(mc)
+re: new TextureTarget\(\s*(\w+), (\w+), (true|false|depth)\) => new TextureTarget($1, $2, $3, false)
+re: \b(fb|scaled|outline|old|target)\.resize\((\w+), (\w+)\) => $1.resize($2, $3, false)
+@GpuDevice.java re: (GlStateManager\._clear\(.*)\); => $1, false);
+@CommandEncoder.java re: w, h, false\); => w, h, false, false);
+@PictureInPictureRenderer.java re: \bProjectionType\.ORTHOGRAPHIC\b => com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z
+@PictureInPictureRenderer.java re: import com\.mojang\.blaze3d\.ProjectionType; => ""
+@WorldTime.java re: \bp\.dayTime\(\) => Math.abs(p.getDayTime())
+@WorldTime.java re: \bp\.tickDayTime\(\) => p.getDayTime() >= 0
+@TpsEstimator.java,TimeChanger.java re: \bp\.gameTime\(\) => p.getGameTime()
+@CosmeticFx.java,EmoteFx.java re: new DustParticleOptions\(rgb, => net.evadeclient.older.Items.dust(rgb,
+@Performance.java re: ParticleTypes\.PALE_OAK_LEAVES, => ""
+@ReplayPlayer.java re: null, Map\.of\(\), ServerLinks => null, false, Map.of(), ServerLinks
+@ReplayPlayer.java re: \|\| p instanceof ClientboundSetPlayerInventoryPacket \|\| p instanceof ClientboundSetCursorItemPacket => ""
+@CosmeticsEngine.java re: net\.minecraft\.world\.item\.equipment\.Equippable (\w+) = ((?:\w+\.)*\w+)\.get\(DataComponents\.EQUIPPABLE\); => boolean $1 = net.evadeclient.older.Items.armour($2);
+@CosmeticsEngine.java re: eq != null && eq\.slot\(\) == net\.minecraft\.world\.entity\.EquipmentSlot\.CHEST && eq\.assetId\(\)\.isPresent\(\) => eq
+@CosmeticsEngine.java re: e != null && e\.assetId\(\)\.isPresent\(\) => e
+@FrameBlender.java re: void showForTest\(int\[\] argb\) \{\} => void showForTest(int[] argb) {} @Override public void load(net.minecraft.server.packs.resources.ResourceManager resources) {}
+
+# --- model cubes keep their faces private
+@CosmeticModel.java re: \bcub\.polygons\[k\]; => ((net.evadeclient.mixin.CubeFacesAccessor) (Object) cub).evade\$faces()[k];
+@CosmeticModel.java re: cub\.polygons\[k\+\+\] = new ModelPart\.Polygon\(nv, q\.normal\(\)\); => System.arraycopy(nv, 0, v, 0, 4); k++;
+@CosmeticModel.java re: Polygon quad : polygons\) => Polygon quad : ((net.evadeclient.mixin.CubeFacesAccessor) (Object) this).evade\$faces())
+@SkinLayers3D.java re: \bcube\.polygons\) => ((net.evadeclient.mixin.CubeFacesAccessor) (Object) cube).evade\$faces())
+@CosmeticModel.java,SkinLayers3D.java re: \b(quad|q|poly)\.(vertices|normal)\(\) => $1.$2
+@CosmeticModel.java,SkinLayers3D.java re: \b([abcvx])\.pos\(\)\.([xyz])\(\) => $1.pos.$2
+@CosmeticModel.java,SkinLayers3D.java re: \b(v|x)\.(u|v)\(\) => $1.$2
+
+# --- particles of Evade's own: a pass of their own at the end of the game's (SoftParticleMixin)
+@SoftParticle.java re: public void renderCustom\(PoseStack pose, MultiBufferSource buffers, Camera camera, float tickDelta\) => public void render(com.mojang.blaze3d.vertex.VertexConsumer unused, Camera camera, float tickDelta)
+@SoftParticle.java re: render\(buffers\.getBuffer\(TYPE\), camera, tickDelta\); => super.render(Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(TYPE), camera, tickDelta);
+@SoftParticle.java re: private static float lerp\( => public static void flush() { Minecraft.getInstance().renderBuffers().bufferSource().endBatch(TYPE); } private static float lerp(
+
+# --- menu pictures decoded ahead of time
+@TextureWarmup.java re: import .*TextureContents; => ""
+@TextureWarmup.java re: \bTextureContents contents => WarmTexture.Picture contents
+@TextureWarmup.java re: SimpleTexture tex = new SimpleTexture\(id\); => WarmTexture tex = new WarmTexture(id);
+@TextureWarmup.java re: tex\.loadContents\(rm\) => tex.read(rm)
+@TextureWarmup.java re: l\.texture\(\)\.apply\(l\.contents\(\)\); => ""
+
+# --- mixins: the hooked code is elsewhere
+@FramePhasesMixin.java re: import .*TracyFrameCapture; => ""
+@FramePhasesMixin.java re: updateDisplay\(Lcom/mojang/blaze3d/TracyFrameCapture;\)V => updateDisplay()V
+@FramePhasesMixin.java re: Window window, TracyFrameCapture capture => Window window
+@FramePhasesMixin.java re: original\.call\(window, capture\) => original.call(window)
+@SignTextDistanceMixin.java re: \bAbstractSignRenderer\b => SignRenderer
+@SignTextDistanceMixin.java submitSignText -> renderSignText
+@GameRendererMixin.java re: import .*CrossFrameResourcePool; => ""
+@GameRendererMixin.java re: @Shadow @Final private CrossFrameResourcePool resourcePool; => ""
+@GameRendererMixin.java re: world \? resourcePool : null => world ? this : null
+@GameRendererMixin.java re: Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix\(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/ProjectionType;\)V => Lnet/minecraft/client/renderer/GameRenderer;resetProjectionMatrix(Lorg/joml/Matrix4f;)V
+@GameRendererMixin.java re: target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget\(\)Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1\) => target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0)
+re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)", => ""
+re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)"$ => ""
+"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin",

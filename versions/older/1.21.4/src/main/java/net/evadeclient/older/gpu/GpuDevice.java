@@ -190,7 +190,10 @@ public final class GpuDevice {
     }
 
     /** Draws {@code src} through {@code p} over all of {@code dst}, keeping what it had, then goes back to the game's framebuffer. */
-    public void screen(RenderPipeline p, GpuTexture src, GpuTexture dst) {
+    public void screen(RenderPipeline p, GpuTexture src, GpuTexture dst) { pass(p, dst, src); }
+
+    /** The same with several pictures, in the order of the pipeline's samplers. */
+    public void pass(RenderPipeline p, GpuTexture dst, GpuTexture... src) {
         if (!precompilePipeline(p).isValid()) return;
         boolean clip = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         if (clip) GlStateManager._disableScissorTest();

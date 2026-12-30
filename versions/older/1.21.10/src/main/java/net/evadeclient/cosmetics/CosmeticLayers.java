@@ -7,5 +7,5 @@ import net.minecraft.resources.ResourceLocation;
 final class CosmeticLayers {
     private CosmeticLayers() {}
 
-    static RenderType of(CosmeticFinish finish, ResourceLocation texture) { return null; }
+    static RenderType of(Object finish, ResourceLocation texture) { return null; }
 }
