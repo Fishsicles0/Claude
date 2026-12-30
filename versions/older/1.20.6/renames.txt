@@ -100,3 +100,6 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 # a mace can only be held in 1.20.6 worlds made with the 1.21 experiment
 @PvpModsTest.java re: ^\s*check\(Math\.abs\(mace\[0\].*$ => // no mace in a normal world on this version
 @CosmeticsTest.java re: , \{"mace", "mace"\} => ""
+# Sodium 0.5 replaces methods Evade hooks: older/HookPlugin leaves those hooks out
+@evade.mixins.json re: "package": "net\.evadeclient\.mixin", => "package": "net.evadeclient.mixin", "plugin": "net.evadeclient.older.HookPlugin",
+@SodiumBridge.java re: "net\.caffeinemc\.mods\.sodium\.client\.SodiumClientMod" => "me.jellysquid.mods.sodium.client.SodiumClientMod"
