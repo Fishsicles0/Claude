@@ -167,7 +167,7 @@ public final class SettingsFixesTest {
     }
 
     /** Whether the hit is drawn and wholly inside the settings list (between its top and bottom edges). */
-    private static boolean inList(ClientGameTestContext ctx, String id) {
+    static boolean inList(ClientGameTestContext ctx, String id) {
         return ctx.computeOnClient(c -> {
             if (!(c.screen instanceof EvadeMenu m)) return false;
             Kit.Hit h = m.kit().hitForTest(id), top = m.kit().hitForTest("set#top"), bottom = m.kit().hitForTest("set#bottom");

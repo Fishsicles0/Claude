@@ -98,7 +98,9 @@ final class ReplayTest {
         double secs = (System.nanoTime() - t0) / 1e9;
         ctx.runOnClient(c -> { c.options.keyUp.setDown(false); var p = ReplayPlayer.current(); p.setSpeed(1); p.setPlaying(false); });
         ctx.waitTicks(10);
-        return to.distanceTo(from) / secs;
+        // At normal speed the game itself flies you, by ticks: count those, or a machine too slow for 20 a second reads
+        // as a slow camera. Slowed down, Evade flies it by real time.
+        return speed == 1 ? to.distanceTo(from) / ticks * 20 : to.distanceTo(from) / secs;
     }
 
     static void run(ClientGameTestContext ctx) {

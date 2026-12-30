@@ -301,7 +301,7 @@ public final class WasapiLoopback implements LoopbackAudio.Source {
     // ------------------------------------------------------------------ COM through JNA
 
     /** Calls the method in vtable slot {@code slot} of COM object {@code obj}; returns its HRESULT. */
-    private static int call(Pointer obj, int slot, Object... args) {
+    static int call(Pointer obj, int slot, Object... args) {
         Pointer vtable = obj.getPointer(0);
         Function f = Function.getFunction(vtable.getPointer((long) slot * Native.POINTER_SIZE), Function.ALT_CONVENTION);
         Object[] all = new Object[args.length + 1];

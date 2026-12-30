@@ -312,6 +312,10 @@ public final class LauncherView extends JPanel {
     }
     private final long start = System.currentTimeMillis();
     boolean animating;
+    private int ticks;
+    private boolean wasShowing;
+    /** The Clips pill while its light breathes, else null. */
+    private Rectangle pulsing;
 
     final JTextField searchField, modalField, modalField2, javaField;
     private boolean syncingFields;
@@ -420,12 +424,22 @@ public final class LauncherView extends JPanel {
             }
             boolean busy = play == Play.UPDATING || play == Play.LAUNCHING || selfUpdating() || searching || modState.containsValue("installing");
             TaskbarProgress.sync(this, play == Play.UPDATING ? progress : play == Play.LAUNCHING ? -1 : selfUpdating() ? selfUpdate : Double.NaN, play == Play.ERROR);
-            boolean showing = isShowing();
+            Window top = SwingUtilities.getWindowAncestor(this);
+            boolean showing = isShowing() && !(top instanceof java.awt.Frame f && (f.getExtendedState() & java.awt.Frame.ICONIFIED) != 0);
+            // behind the game (another window has the keyboard and the mouse isn't over this one): what still moves is
+            // redrawn five times a second instead of sixty, and what only decorates stands still
+            boolean away = top != null && !top.isFocused() && mouse == null;
+            ticks++;
+            if (wasShowing && !showing) Obsidian.dropLayers(); // minimised: a game may want the memory
+            wasShowing = showing;
+            if (away && slideFrom < 0) slideAt = System.currentTimeMillis();
             if (showing && page == Page.HOME && !firstRun() && !LauncherTheme.reduceMotion() && System.currentTimeMillis() - slideAt > 8000 && modal == null) nextSlide(1);
             if (LauncherTheme.reduceMotion()) { slideFrom = -1; for (float[] s : scroll.values()) s[1] = s[0]; scrolling = false; }
             boolean fading = slideFrom >= 0 && System.currentTimeMillis() - slideAt < 700;
             if (!fading) slideFrom = -1;
-            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) repaint();
+            if (showing && (animating || scrolling || busy || fading || toast != null || Math.abs(progress - shownProgress) > 1e-4)) {
+                if (!away || ticks % 12 == 0) repaint();
+            } else if (showing && !away && pulsing != null && ticks % 3 == 0) repaint(toScreen(pulsing)); // only the light on the Clips pill
         }).start();
     }
 
@@ -1051,41 +1065,70 @@ public final class LauncherView extends JPanel {
         BufferedImage bgLayer = bgLayers.get(key);
         if (bgLayer == null) {
             if (bgLayers.size() > 3) bgLayers.clear();
-            bgLayer = deviceImage(W, H, scale);
-            Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
-            b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
-            Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
-            // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
-            b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
-            b.fill(win);
-            Shape was = b.getClip();
-            b.clip(win);
-            // the key light: one faint emissive red wash from the top, and a cooler one low on the right
-            Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
-            Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
-            // the rail: a darker, recessed panel (n25) with a fade line on its edge
-            b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
-            b.fillRect(0, 0, RAIL, H);
-            b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
-            b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
-            b.setClip(was);
-            // film grain at device resolution: breaks up the large flat fills
-            if (!LauncherTheme.light()) {
-                Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
-                Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
-                Obsidian.grain(gr, dev, 0.55f);
-                gr.dispose();
-            }
-            // the window's edge: a hairline all round and a specular rim along the top
-            Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
-            Obsidian.rim(b, win, 0.12f);
-            b.dispose();
+            bgLayer = takeAhead(key + "|" + LauncherTheme.look());
+            if (bgLayer == null) bgLayer = background(scale, roundCorners);
             bgLayers.put(key, bgLayer);
         }
         g.drawImage(bgLayer, 0, 0, W, H, null);
+    }
+
+    private static String aheadKey;
+    private static java.util.concurrent.FutureTask<BufferedImage> ahead;
+
+    /** Start-up: draws the backdrop on its own thread while the window is still being put together. */
+    static void drawBackgroundAhead(double scale, boolean round) {
+        var task = new java.util.concurrent.FutureTask<>(() -> background(scale, round));
+        synchronized (LauncherView.class) { aheadKey = scale + "|" + round + "|" + LauncherTheme.look(); ahead = task; }
+        Thread t = new Thread(task, "backdrop");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** The backdrop drawn ahead, once, if it's the one that's needed; null: draw it now. */
+    private static BufferedImage takeAhead(String key) {
+        java.util.concurrent.FutureTask<BufferedImage> f;
+        synchronized (LauncherView.class) {
+            f = key.equals(aheadKey) ? ahead : null;
+            ahead = null;
+            aheadKey = null;
+        }
+        try { return f == null ? null : f.get(); } catch (Exception e) { return null; }
+    }
+
+    private static BufferedImage background(double scale, boolean roundCorners) {
+        BufferedImage bgLayer = deviceImage(W, H, scale);
+        Graphics2D b = LauncherTheme.wrap(bgLayer.createGraphics());
+        b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        b.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        b.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        b.scale(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H);
+        Shape win = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
+        // grad.window: n100 at the top to n50 at the bottom (a few L*, dithered so it never bands)
+        b.setPaint(Obsidian.linear(0, 0, 0, H, Obsidian.N100, BG));
+        b.fill(win);
+        Shape was = b.getClip();
+        b.clip(win);
+        // the key light: one faint emissive red wash from the top, and a cooler one low on the right
+        Obsidian.glow(b, W * 0.46, -40, 620, 360, RED, 0.13f);
+        Obsidian.glow(b, W * 0.98, H * 1.05, 520, 300, new Color(0x3A4A78), 0.10f);
+        // the rail: a darker, recessed panel (n25) with a fade line on its edge
+        b.setPaint(Obsidian.linear(0, 0, RAIL, 0, Obsidian.N25, new Color(0x090A0D)));
+        b.fillRect(0, 0, RAIL, H);
+        b.setPaint(Obsidian.linear(0, 0, 0, H, new float[]{0f, .5f, 1f}, new Color(255, 255, 255, 6), new Color(255, 255, 255, 16), new Color(255, 255, 255, 6)));
+        b.fill(new Rectangle2D.Double(RAIL, 0, Obsidian.px(b), H));
+        b.setClip(was);
+        // film grain at device resolution: breaks up the large flat fills
+        if (!LauncherTheme.light()) {
+            Graphics2D gr = (Graphics2D) bgLayer.createGraphics();
+            Shape dev = AffineTransform.getScaleInstance(bgLayer.getWidth() / (double) W, bgLayer.getHeight() / (double) H).createTransformedShape(win);
+            Obsidian.grain(gr, dev, 0.55f);
+            gr.dispose();
+        }
+        // the window's edge: a hairline all round and a specular rim along the top
+        Obsidian.border(b, 0, 0, W, H, roundCorners ? RADIUS : 0, new Color(255, 255, 255, 18));
+        Obsidian.rim(b, win, 0.12f);
+        b.dispose();
+        return bgLayer;
     }
 
     private static BufferedImage deviceImage(int w, int h, double scale) {
@@ -1248,6 +1291,7 @@ public final class LauncherView extends JPanel {
         // Clips status pill: what instant replay is doing right now (opens Clips)
         String text;
         Color dot;
+        boolean breathing = false;
         if (clipsBlocked) { text = "Clips needs attention"; dot = AMBER; }
         else if (clipsStarting) { text = "Clips is starting"; dot = FAINT; }
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
@@ -1259,7 +1303,7 @@ public final class LauncherView extends JPanel {
             text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Clips is on"
                     : clips.settings.replayEnabled ? "Clips starts with Minecraft" : "Clips is off";
             dot = rec ? RED_HI : live ? OK : FAINT;
-            if (rec || live) animating = true;
+            breathing = rec || live;
         }
         g.setFont(inter.deriveFont(12.5f));
         int pw = g.getFontMetrics().stringWidth(text) + 40, px = bx - 12 - pw;
@@ -1272,6 +1316,7 @@ public final class LauncherView extends JPanel {
         g.setColor(mix(DIM, TEXT, t));
         g.drawString(text, px + 32, 46);
         hit("status-pill", new Rectangle(px, 22, pw, 40));
+        pulsing = breathing && !snapshotting ? new Rectangle(px, 22, pw, 40) : null;
         topRightStart = px;
     }
 
@@ -1445,7 +1490,7 @@ public final class LauncherView extends JPanel {
     private void paintHeroCard(Graphics2D g, Launcher.Instance sel, int x, int y, int w, int h) {
         int r = Obsidian.R_LG;
         // e1: the hero floats over the page (wide ambient shadow, tight contact one)
-        Obsidian.elevate(g, x, y, w, h, r, Obsidian.E1, 0);
+        Obsidian.layer(g, "hero", x, y, w, h, 160, b -> Obsidian.elevate(b, x, y, w, h, r, Obsidian.E1, 0));
         // the graded artwork, cross-fading from the previous picture (each picture's graded layer is cached; the
         // grade is the same for both, so fading the layers equals grading the fade)
         long age = System.currentTimeMillis() - slideAt;
@@ -2055,7 +2100,11 @@ public final class LauncherView extends JPanel {
             Shape was = g.getClip();
             g.clip(box);
             g.clipRect(cx, top, cw, ih);
-            if (img != null) cover(g, img, cx, top, cw, ih, 0.5);
+            Image pic = img;
+            if (img != null) Obsidian.layer(g, java.util.Arrays.asList("news", img), cx, top, cw, ih, 0, b -> {
+                b.clipRect(cx, top, cw, ih);
+                cover(b, pic, cx, top, cw, ih, 0.5);
+            });
             g.setColor(new Color(9, 10, 13, Math.round(70 - 40 * t)));
             g.fillRect(cx, top, cw, ih);
             g.setClip(was);
@@ -2621,7 +2670,7 @@ public final class LauncherView extends JPanel {
         if (!skipped.isEmpty()) {
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(AMBER);
-            String s = skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
+            String s = skipped.get(0).startsWith("The update couldn't") ? skipped.get(0) : skipped.size() == 1 ? "Skipped: " + skippedText(skipped.get(0)) : skipped.size() + " extras were skipped: " + skippedText(skipped.get(0)) + ", …";
             g.drawString(ellipsizeEnd(g, s, w - 250), x, y + h - 28);
         } else if (!startedDirectly) {
             g.setFont(inter.deriveFont(11.5f));

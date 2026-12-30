@@ -203,7 +203,7 @@ final class BestTest {
         check(r.startsWith("true"), "Mod list filter: All = On + Off, Favourites shows starred mods only (" + r + ")");
     }
 
-    /** Every status and accent colour drawn as menu text reaches 4.5:1 on n300 in each dark theme (7:1 with High Contrast). */
+    /** Every status and accent colour drawn as menu text reaches 4.5:1 on n300 in each theme (7:1 with High Contrast). */
     private static void contrastFloor(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
             var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
@@ -214,7 +214,7 @@ final class BestTest {
                 for (String t : net.evadeclient.util.Theme.PRESETS) if (!t.equals("Classic")) for (boolean h : new boolean[]{false, true}) {
                     cs.theme.set(t);
                     cs.highContrast.set(h);
-                    cs.applyTheme();
+                    cs.applyTheme(); // surfaces and text first, as the game does: the tokens read them
                     Tokens.refresh();
                     float need = h ? Tokens.TEXT_CONTRAST_HIGH : Tokens.TEXT_CONTRAST;
                     int[] cols = {Tokens.DANGER, Tokens.WARN, Tokens.OK, Tokens.INFO, Tokens.A400, Tokens.A500, Tokens.A600,
@@ -236,7 +236,7 @@ final class BestTest {
             }
             return bad.toString();
         });
-        check(r.isEmpty(), "Menu text reaches 4.5:1 (7:1 High Contrast) in every dark theme, red stays red (" + r + ")");
+        check(r.isEmpty(), "Menu text reaches 4.5:1 (7:1 High Contrast) in every theme, red stays red (" + r + ")");
     }
 
     /** Fresh install: the Direction HUD starts off (Coordinates already names the heading); Toggle Sprint's label then sits at the top. */

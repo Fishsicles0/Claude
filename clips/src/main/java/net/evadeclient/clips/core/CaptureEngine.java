@@ -179,6 +179,8 @@ public final class CaptureEngine {
     private long[] meterSize = new long[0];
     private long meterCheckAt;
     private int stallRestarts;
+    /** Capture that hasn't written anything yet was already looked into once since it last worked. */
+    private boolean slowStartChecked;
     /** When to try starting capture again after Windows took the screen away (0 = no retry planned). */
     private long retryAt;
     private int retries;
@@ -799,6 +801,7 @@ public final class CaptureEngine {
             }
         }
         if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = restarts = 0;
+        if (state == State.LIVE) slowStartChecked = false;
         if (recording && !recordingStopping && !recordingPaused) checkRecordingEncoder(now);
         if (recording && recProcess == null && !recordingPaused) appendToRecording();
         prune(now);
@@ -947,11 +950,14 @@ public final class CaptureEngine {
 
     /**
      * No new replay piece for {@link #STALL_MS} while live (or none at all 20 s after starting while video is being
-     * written): the buffer has stopped moving, so a replay saved now would miss everything since.
+     * written): the buffer has stopped moving, so a replay saved now would miss everything since. Nothing written at
+     * all that long after starting is looked into once: ffmpeg opens its sound sources before it records anything, so one
+     * that's silent from the start holds everything up.
      */
     private boolean stalled(long now) {
         if (state == State.LIVE) return now - lastSegmentWall > STALL_MS;
-        return state == State.STARTING && run.count == 0 && now - startedWall > startStallMs && writingBytes() > 0;
+        return state == State.STARTING && run.count == 0 && now - startedWall > startStallMs
+                && (writingBytes() > 0 || !slowStartChecked && !trackInputs.isEmpty());
     }
 
     /** Size of the replay piece ffmpeg is writing now. */
@@ -969,7 +975,9 @@ public final class CaptureEngine {
         String was;
         synchronized (this) {
             noKeyframes = writingBytes() > 256 * 1024;
-            checkSound = state == State.LIVE && !noKeyframes && !trackInputs.isEmpty();
+            boolean nothingYet = state == State.STARTING && writingBytes() == 0;
+            if (nothingYet) slowStartChecked = true;
+            checkSound = (state == State.LIVE || nothingYet) && !noKeyframes && !trackInputs.isEmpty();
             was = encoder;
             System.err.println("[clips] replay buffer stalled (" + (noKeyframes ? "no keyframes from " + was : "no new video")
                     + "); restarting capture: " + Ffmpeg.tail(logText()));
@@ -1269,6 +1277,7 @@ public final class CaptureEngine {
                 Files.write(recordingTs, new byte[0]); // nothing usable in it
             } catch (IOException e) {
                 recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+                library.hold(recordingTs);
                 Files.createFile(recordingTs);
             }
             recordNextIndex = recordStartIndex;
@@ -1306,6 +1315,7 @@ public final class CaptureEngine {
         partRun = null;
         partFormat = null;
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+        library.hold(recordingTs);
         Files.createFile(recordingTs);
         double wrote = -1;
         try { if (size(dead) > 0) wrote = Ffmpeg.probe(dead).duration(); } catch (IOException | RuntimeException ignored) {}
@@ -1837,6 +1847,7 @@ public final class CaptureEngine {
                 Path dir = library.folder(Clip.Kind.RECORDING);
                 Files.createDirectories(dir);
                 recordingTs = Library.unique(dir, Library.stampName(recordingGame, "ts"));
+                library.hold(recordingTs);
                 parts.clear();
                 recordingPaused = false;
                 pausedTotalMs = 0;
@@ -1945,6 +1956,7 @@ public final class CaptureEngine {
     private void newPart() throws IOException {
         parts.add(new Part(recordingTs, partStartWall, partFormat));
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+        library.hold(recordingTs);
         Files.createFile(recordingTs);
         partRun = null;
         partFormat = null;
@@ -2000,6 +2012,12 @@ public final class CaptureEngine {
      * that fail, each part is saved and the newest is returned.
      */
     public Clip stopRecording() throws IOException {
+        List<Finished> written = new ArrayList<>();
+        try { return stopRecording(written); }
+        finally { for (Finished f : written) library.release(f.ts()); }
+    }
+
+    private Clip stopRecording(List<Finished> written) throws IOException {
         List<Finished> files;
         String game;
         synchronized (recordOps) {
@@ -2022,6 +2040,7 @@ public final class CaptureEngine {
                         appendToRecording();
                     }
                     files = finishedFiles();
+                    written.addAll(files);
                     game = recordingGame;
                     recording = false;
                     recordingPaused = false;

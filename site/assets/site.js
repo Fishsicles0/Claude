@@ -79,6 +79,8 @@ const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
+    // One Escape closes it (a search field would use the first one to clear itself)
+    searchDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); searchDlg.close(); } });
     searchDlg.setAttribute("aria-label", "Search evadeclient.com");
     searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -152,10 +154,13 @@ if (searchBtn) {
 // ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
 if (document.documentElement.scrollHeight > innerHeight * 4) {
   const up = document.createElement("button");
-  up.className = "to-top"; up.type = "button"; up.setAttribute("aria-label", "Back to top");
-  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
+  up.className = "to-top"; up.type = "button";
+  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg><span>Back to top</span>';
   up.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); const s = one(".sr-only[href='#main']"); if (s) s.focus({ preventScroll: true }); });
-  document.body.append(up);
+  // Beside the page where there is room for it; on phones, tablets and small windows it would cover text, so it waits in the footer.
+  const foot = one(".foot-bottom"), room = matchMedia("(min-width: 1360px)");
+  const place = () => { const inFoot = !room.matches && foot; up.classList.toggle("in-foot", !!inFoot); (inFoot ? foot : document.body).append(up); };
+  place(); room.addEventListener("change", place);
   const showUp = () => up.classList.toggle("show", scrollY > innerHeight * 1.5);
   showUp();
   addEventListener("scroll", showUp, { passive: true });
