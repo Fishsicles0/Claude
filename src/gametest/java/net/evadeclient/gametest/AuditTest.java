@@ -325,9 +325,31 @@ public final class AuditTest {
         check(r.equals("false/true/false"), "Hitboxes: turning the mod on shows hitboxes, off hides them (" + r + ")");
     }
 
+    //#if MC1218
+    //$$ private static boolean f3Position(net.minecraft.client.Minecraft c) {
+    //$$     try {
+    //$$         var lines = net.minecraft.client.gui.components.DebugScreenOverlay.class.getDeclaredMethod("getGameInformation");
+    //$$         lines.setAccessible(true);
+    //$$         return ((java.util.List<?>) lines.invoke(c.getDebugOverlay())).stream().anyMatch(l -> String.valueOf(l).startsWith("XYZ:"));
+    //$$     } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    //$$ }
+    //#endif
+
     /** Streamer Mode hides F3's position lines while it is on and leaves the saved F3 setup as it was. */
     private static void streamerF3(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
+            //#if MC1218
+            //$$ var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            //$$ boolean was = s.isEnabled();
+            //$$ s.setEnabled(false);
+            //$$ boolean before = f3Position(c);
+            //$$ s.setEnabled(true);
+            //$$ boolean hidden = !f3Position(c);
+            //$$ s.setEnabled(false);
+            //$$ boolean back = f3Position(c);
+            //$$ s.setEnabled(was);
+            //$$ return before + "/" + hidden + "/true/" + back; // no saved F3 setup before 1.21.9
+            //#else
             var dbg = c.debugEntries;
             var pos = net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_POSITION;
             var fps = net.minecraft.client.gui.components.debug.DebugScreenEntries.FPS;
@@ -349,6 +371,7 @@ public final class AuditTest {
             dbg.setStatus(pos, oldPos);
             dbg.setStatus(fps, oldFps);
             return before + "/" + hidden + "/" + saved + "/" + back;
+            //#endif
         });
         check(r.equals("true/true/true/true"), "Streamer Mode: F3 position line hidden while on, FPS kept, F3 setup untouched (" + r + ")");
     }

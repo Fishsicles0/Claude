@@ -32,6 +32,7 @@ import net.minecraft.client.player.RemotePlayer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -882,10 +883,21 @@ public final class CosmeticsTest {
 
     /** Looking through the whole catalogue must not fill the memory: past the limit unused items go, and come back. */
     private static void testMemoryLimit(ClientGameTestContext ctx) {
+        // Their pictures as the graphics card has them, to see that those go too (thumbnails keep no copy in memory).
+        List<com.mojang.blaze3d.textures.GpuTexture> pictures = ctx.computeOnClient(c -> {
+            List<com.mojang.blaze3d.textures.GpuTexture> out = new ArrayList<>();
+            for (CosmeticItem i : CosmeticsCatalog.all()) {
+                var id = CosmeticAssets.thumb(i);
+                if (id != null) out.add(c.getTextureManager().getTexture(id).getTexture());
+            }
+            return out;
+        });
         long before = ctx.computeOnClient(c -> { long m = CosmeticAssets.memory(); CosmeticAssets.keepAllForTest(false); return m; });
         ctx.waitFor(c -> CosmeticAssets.memory() <= CosmeticAssets.budget(), 400);
         long after = ctx.computeOnClient(c -> CosmeticAssets.memory());
         check(before > CosmeticAssets.budget() && after > 0, "Cosmetics: unused items leave memory past the limit (" + (before >> 20) + " MB, then " + (after >> 20) + " MB)");
+        long gone0 = ctx.computeOnClient(c -> pictures.stream().filter(com.mojang.blaze3d.textures.GpuTexture::isClosed).count());
+        check(gone0 > pictures.size() / 2, "Cosmetics: their pictures leave the graphics card too (" + gone0 + " of " + pictures.size() + ")");
         String gone = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream()
                 .filter(i -> !i.bundled && !i.id.startsWith("cached_") && !i.id.startsWith("tampered_") && i.hasModel() && i.files.containsKey("model.json") && CosmeticAssets.state(i) == null).map(i -> i.id).findFirst().orElse(""));
         check(!gone.isEmpty(), "Cosmetics: some items were let go (" + gone + ")");

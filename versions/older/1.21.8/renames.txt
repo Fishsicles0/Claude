@@ -178,3 +178,20 @@ re: \bsender\.id\(\) => sender.getId()
 @GameRendererMixin.java re: LevelRenderer;tick\(Lnet/minecraft/client/Camera;\)V => LevelRenderer;tickParticles(Lnet/minecraft/client/Camera;)V
 @ClientWorldParticlesMixin.java re: @Mixin\(ClientLevel\.class\) => @Mixin(net.minecraft.client.renderer.LevelRenderer.class)
 @ClientWorldParticlesMixin.java re: "doAddParticle\( => "addParticle(
+
+# ---- the in-game tests
+re: \b(s|map|sc|screen|c\.screen)\.(mouseClicked|mouseReleased|mouseDragged|keyPressed|charTyped)\((new (?:net\.evadeclient\.older\.)?(?:MouseButtonEvent|KeyEvent)\(|typed\() => OlderInput.$2($1, $3
+@PcFixesTest.java re: \bb\.onClick\(new => OlderInput.mouseClicked(b, new
+re: InputConstants\.getKey\(new net\.evadeclient\.older\.KeyEvent\((.*?), 0, 0\)\) => InputConstants.getKey($1, 0)
+re: \.(ChatScreen)\("", false\) => .ChatScreen("")
+re: \bc\.particleEngine\.clearParticles\(\) => OlderInput.clearParticles(c.particleEngine)
+@EvadeClientGameTest.java re: c\.level\.addBreakingBlockEffect\(pos, => c.particleEngine.crack(pos,
+@EvadeClientGameTest.java re: c\.debugEntries\.setOverlayVisible\(false\); => if (c.getDebugOverlay().showDebugScreen()) c.getDebugOverlay().toggleOverlay();
+@SettingsFixesTest.java re: "minecraft"\.equals\(kb\.getCategory\(\)\.id\(\)\.getNamespace\(\)\) => kb.getCategory().startsWith("key.categories.")
+@AuditTest.java re: new net\.minecraft\.server\.players\.NameAndId\((.*?\(\))\) => $1
+@Footage.java re: EntityType\.MANNEQUIN => EntityType.ARMOR_STAND
+re: \.capeTexture\(\)\.texturePath\(\) => .capeTexture()
+re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
+@TitleScreenTest.java re: \b(last|w)\.onPress\(new net\.evadeclient\.older\.KeyEvent\(.*?\)\) => $1.onPress()
+@FlightTest.java re: net\.fabricmc\.fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents => net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+@FlightTest.java re: \.START_MAIN\.register => .START.register
