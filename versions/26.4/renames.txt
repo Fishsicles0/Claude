@@ -96,3 +96,12 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 # Krypton and FastQuit have no 26.4 release yet, so the launcher can't add them: don't count them as missing.
 @Performance.java re: \{"krypton", "Krypton"\}, \{"bad => {"bad
 @Performance.java re: , \{"fastquit", "FastQuit"\}\} => }
+
+# The Dec 30 menu redesign, audit and FPS work.
+@SceneLight.java re: RenderSystem\.getDevice\(\)\.createCommandEncoder\(\)\.copyTextureToBuffer\( => net.evadeclient.util.Readback.copy(RenderSystem.getDevice().createCommandEncoder(), 
+@TextHudModule.java re: \b(s|line)\.visit\( => $1.visitUnbounded(
+@AmbientScan.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(x >> 2, y >> 2, z >> 2\) => level.getBiome(x, y, z)
+@TitleButton.java re: \bvisible = source\.visible; => setVisible(source.isVisible());
+@FasterCraft.java re: m\.button\.visible = m\.isEnabled\(\); => m.button.setVisible(m.isEnabled());
+@WorkSkipTest.java re: level\.getBiomeManager\(\)\.getNoiseBiomeAtQuart\(p\.getX\(\) >> 2, p\.getY\(\) >> 2, p\.getZ\(\) >> 2\) => level.getBiome(p)
+@FuzzTest.java re: new KeyEvent\(KEYS => net.evadeclient.gametest.TestKeys.event(KEYS
