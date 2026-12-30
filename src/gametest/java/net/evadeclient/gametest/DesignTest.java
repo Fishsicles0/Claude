@@ -364,6 +364,9 @@ final class DesignTest {
                     "nav:HUD", "nav:Visuals", "nav:Controls", "nav:Server-facing", "nav:Misc", "search", "filter", "view:List"})
                 check(centre(ctx, id) != null, "Menu: " + id + " is on screen at 1080p");
 
+            // A widget keeps its size from when it was last drawn: the editor draws them all with the settings in use now.
+            ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
+            ctx.waitTicks(5);
             List<String> huge = ctx.computeOnClient(c -> {
                 List<String> out = new ArrayList<>();
                 for (var h : EvadeClient.modules.hudElements())
@@ -372,6 +375,8 @@ final class DesignTest {
                 return out;
             });
             check(huge.isEmpty(), "Menu: no HUD widget measures most of the screen (" + huge + ")");
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(4);
             click(ctx, "nav:HUD");
             check(ctx.computeOnClient(c -> EvadeMenu.pageForTest() == MenuPage.HUD), "Menu: the HUD tab shows the HUD mods");
             shot(ctx, "menu-hud-tab");
