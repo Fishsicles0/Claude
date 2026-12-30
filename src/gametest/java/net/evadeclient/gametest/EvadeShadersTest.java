@@ -293,6 +293,7 @@ final class EvadeShadersTest {
                     new Scene("plazarain", ow, new BlockPos(px + 3, py + 1, z), 90, 12, "5000", "thunder"),
                     new Scene("plazanight", ow, new BlockPos(px + 3, py + 1, z), 60, -15, "15500", "clear"),
                     new Scene("aurora", ow, new BlockPos(px + 3, py + 60, z), 60, -14, "17000", "clear"),
+                    new Scene("moon", ow, new BlockPos(px + 3, py + 60, z + 40), -90, -32, "15200", "clear"),
                     new Scene("vista", ow, new BlockPos(x, y + 45, z), 60, 8, "2500", "clear"),
                     new Scene("goldenvista", ow, new BlockPos(x, y + 45, z), 110, 2, "12200", "clear"),
                     new Scene("night", ow, eye, 90, 8, "18000", "clear"),
@@ -301,7 +302,8 @@ final class EvadeShadersTest {
                     new Scene("cave", ow, new BlockPos(x + 6, cy, z + 6), 135, 10, "6000", "clear"),
                     new Scene("lights", ow, new BlockPos(x, ly + 1, z - 6), 0, 12, "6000", "clear"),
                     new Scene("nether", "minecraft:the_nether", new BlockPos(0, 41, 0), 45, 15, "6000", "clear"),
-                    new Scene("end", "minecraft:the_end", new BlockPos(100, 49, 0), 90, -5, "6000", "clear"));
+                    new Scene("end", "minecraft:the_end", new BlockPos(100, 49, 0), 90, -5, "6000", "clear"),
+                    new Scene("endvista", "minecraft:the_end", new BlockPos(100, 82, 20), 75, 12, "6000", "clear"));
         }
 
         String lastDimension = "";

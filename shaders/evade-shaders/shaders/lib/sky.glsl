@@ -174,31 +174,4 @@ vec3 netherSky(vec3 dir) {
     return toLinear(fogColor) * 0.9;
 }
 
-vec3 endSky(vec3 dir) {
-    vec3 base = mix(vec3(0.010, 0.006, 0.018), vec3(0.035, 0.018, 0.055), smoothstep(-0.4, 0.6, dir.y));
-#ifdef END_NEBULA
-    // Two layers of slowly drifting value noise make a faint purple-teal nebula.
-    vec2 p = dir.xz / (abs(dir.y) + 0.6) * 2.0;
-    float t = frameTimeCounter * 0.004;
-    float n = 0.0, amp = 0.55;
-    for (int i = 0; i < 4; i++) {
-        vec2 c = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float v = mix(mix(hash12(c), hash12(c + vec2(1, 0)), f.x), mix(hash12(c + vec2(0, 1)), hash12(c + 1.0), f.x), f.y);
-        n += v * amp;
-        p = p * 2.03 + t;
-        amp *= 0.5;
-    }
-    n = smoothstep(0.45, 1.0, n);
-    base += mix(vec3(0.10, 0.03, 0.16), vec3(0.03, 0.10, 0.12), saturate(dir.x * 0.5 + 0.5)) * n * 0.6;
-    // Stars: reuse the cell trick with a fixed frame.
-    vec3 a = abs(dir);
-    vec2 face = a.x > a.y && a.x > a.z ? dir.yz / a.x : (a.y > a.z ? dir.xz / a.y : dir.xy / a.z);
-    vec2 cell = floor(face * 140.0);
-    float h = hash12(cell + (a.x > a.y && a.x > a.z ? 1.0 : (a.y > a.z ? 2.0 : 3.0)) * sign(dot(dir, vec3(1.0))) * 91.0);
-    if (h > 0.975) base += vec3(0.9, 0.85, 1.0) * smoothstep(0.3, 0.0, length(fract(face * 140.0) - 0.5)) * (h - 0.975) * 30.0;
-#endif
-    return base;
-}
-
 #endif

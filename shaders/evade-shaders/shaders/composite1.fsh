@@ -219,7 +219,7 @@ void main() {
 #if defined VOLUMETRIC_LIGHT && defined SHADOWS
     color += texture(colortex3, uv * 0.5).rgb; // composite.fsh drew it into the lower-left quarter
 #endif
-    outColor = vec4(color, 1.0);
+    outColor = vec4(ditherPacked(color, frameNoise(gl_FragCoord.xy, frameCounter)), 1.0);
 #if DEBUG_VIEW == 3
     outColor = vec4(fogDebug, 1.0);
 #elif DEBUG_VIEW == 4

@@ -8,7 +8,7 @@ const int colortex1Format = RGBA16;    // translucent surface data: packed norma
 const int colortex2Format = RGBA8;     // water tint + sky light level
 const int colortex3Format = RGBA16F;   // clouds, then volumetric light (half resolution)
 const int colortex4Format = RGBA8;     // opaque pixels: r share of light ambient occlusion may darken, g shine, b sky light + metal
-const int colortex5Format = RGBA16F;   // TAA history
+const int colortex5Format = RGBA16F;   // TAA history, and the finished image when TAA is on
 const int colortex6Format = RGBA16F;   // the sky table (prepare.fsh)
 const bool colortex5Clear = false;
 const bool colortex6Clear = false;
@@ -19,15 +19,11 @@ const float eyeBrightnessHalflife = 4.0;
 const float wetnessHalflife = 60.0;   // the ground gets wet, and puddles fill, over about 20 seconds of rain (tenths of a second)
 const float drynessHalflife = 250.0;  // and dries over a minute or two
  */
-// The HDR scene colour (written as code, not in the comment above, so #ifdef can pick it). Potato and Low, which have no
-// anti-aliasing history to keep precise, use the packed HDR format: half the memory traffic on integrated graphics.
-#ifdef TAA
-const int RGBA16F = 0;
-const int colortex0Format = RGBA16F;
-#else
+// The HDR scene colour (written as code, not in the comment above, so the shader compiler accepts it too): the packed
+// HDR format, half the memory traffic of RGBA16F. Its steps are coarse, so whatever writes smooth colours here goes
+// through ditherPacked(), and with TAA the finished image is read from the full-precision history instead.
 const int R11F_G11F_B10F = 0;
 const int colortex0Format = R11F_G11F_B10F;
-#endif
 // Coloured Light: blocks this close to the camera always go through the shadow pass (shadow.culling=reversed).
 const float voxelDistance = 64.0;
 
@@ -37,6 +33,7 @@ const float voxelDistance = 64.0;
 #include "/lib/sky.glsl"
 #define DRAW_CLOUDS
 #include "/lib/clouds.glsl"
+#include "/lib/end.glsl"
 
 uniform sampler2D colortex0;
 uniform sampler2D colortex3;
@@ -61,7 +58,7 @@ float ambientOcclusion(vec3 viewPos, float noise) {
   #if AMBIENT_OCCLUSION == 1
     const int N = 6;
   #else
-    const int N = 10;
+    const int N = 8;
   #endif
     vec3 n = normalFromDepth(depthtex0, uv, viewPos);
     // Tangent frame around the normal.
@@ -89,7 +86,7 @@ float ambientOcclusion(vec3 viewPos, float noise) {
     }
     float ao = 1.0 - occluded / float(N);
     // Fade out with distance: far pixels are too small to sample reliably (and distant AO is invisible anyway).
-    return mix(ao, 1.0, smoothstep(48.0, 96.0, dist));
+    return mix(ao, 1.0, smoothstep(16.0, 80.0, dist));
 }
 #endif
 
@@ -113,6 +110,10 @@ void main() {
     vec3 sky;
     if (isOverworld()) {
         sky = skyAtmosphere(dir) + sunDisk(dir) + scene.rgb; // scene.rgb = moon
+        // The moon's glow in the haze around it, weaker as the moon wanes. Clouds in front of it hide it.
+        float offMoon = 1.0 + dot(dir, sunDirWorld());
+        sky += vec3(0.50, 0.68, 1.0) * (0.040 * exp(-offMoon * 130.0) + 0.011 * exp(-offMoon * 16.0)) * NIGHT_LIGHT
+             * (0.15 + 0.85 * abs(4.0 - float(moonPhase)) / 4.0) * smoothstep(-0.04, -0.25, sunDirWorld().y) * (1.0 - rainStrength);
         vec3 stars = vec3(0.0);
 #ifdef STARS
         stars = starField(dir); // points far brighter than the night: any real cloud hides them, not just a solid one
@@ -137,5 +138,5 @@ void main() {
     } else {
         sky = endSky(dir);
     }
-    outColor = vec4(sky, 1.0);
+    outColor = vec4(ditherPacked(sky, frameNoise(gl_FragCoord.xy, frameCounter)), 1.0);
 }

@@ -15,6 +15,18 @@ vec3 toGamma(vec3 c)  { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
 // Interleaved gradient noise (Jimenez 2014): cheap per-pixel dither that TAA averages out nicely.
 float ign(vec2 pixel) { return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); }
 float ignAnimated(vec2 pixel, int frame) { return ign(pixel + 5.588238 * float(frame & 63)); }
+// Noise that TAA averages away; without TAA a still pattern, which shows less than a flickering one.
+#ifdef TAA
+float frameNoise(vec2 pixel, int frame) { return ignAnimated(pixel, frame); }
+#else
+float frameNoise(vec2 pixel, int frame) { return ign(pixel); }
+#endif
+// Spreads a colour over the two nearest steps of the packed scene format (6, 6 and 5 bits per power of two), so skies
+// and fog stay smooth.
+vec3 ditherPacked(vec3 c, float noise) {
+    c = max(c, vec3(1e-5));
+    return c * (1.0 + (noise - 0.5) * vec3(1.0, 1.0, 2.0) / 64.0 * exp2(floor(log2(c))) / c);
+}
 
 float hash12(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);

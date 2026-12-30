@@ -4,7 +4,7 @@
  *   PROG_GLINT       enchantment glint (additive)
  *   PROG_DAMAGE      block-breaking cracks (multiplicative blend, so the colour stays raw)
  *   PROG_SKYBASIC    the sky dome: we draw the sky ourselves in deferred.fsh, so only black is written here
- *   PROG_SKYTEXTURED the moon (and custom sky textures); the sun is drawn procedurally in deferred.fsh
+ *   PROG_SKYTEXTURED the moon (and custom sky textures); the sun is drawn procedurally in deferred1.fsh
  */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -64,7 +64,7 @@ void main() {
     outColor = vec4(0.0); // sky is drawn in deferred.fsh
 #elif defined PROG_SKYTEXTURED
     if (renderStage == MC_RENDER_STAGE_SUN) discard;  // procedural sun instead
-    if (!isOverworld()) discard;                          // End sky texture: deferred.fsh draws its own
+    if (!isOverworld()) discard;                          // End sky texture: deferred1.fsh draws its own
     vec4 c = texture(gtexture, texUV) * vertColor;
     vec3 col = toLinear(c.rgb);
     if (renderStage == MC_RENDER_STAGE_MOON) col *= vec3(0.9, 0.95, 1.1) * 2.2 * (1.0 - rainStrength);

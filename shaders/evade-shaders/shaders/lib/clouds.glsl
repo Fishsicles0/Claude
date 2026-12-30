@@ -82,7 +82,7 @@ vec4 flatClouds(vec3 dir, vec3 eye) {
 }
 
 #if CLOUD_MODE >= 2
-float cloudDensity(vec3 p, float cover, bool detail) {
+float cloudDensity(vec3 p, float cover, float detail) { // detail: how much of the fine puffs to add, 0 to 1
     float h = (p.y - CLOUD_ALTITUDE) / CLOUD_THICKNESS;
     if (h <= 0.0 || h >= 1.0) return 0.0;
     vec3 q = p + cloudWind();
@@ -91,9 +91,10 @@ float cloudDensity(vec3 p, float cover, bool detail) {
     float d = n - (1.0 - cover) - h * h * 0.26;
     if (d <= 0.0) return 0.0;
     d *= smoothstep(0.0, 0.10, h);
-    if (detail) {
+    if (detail > 0.0) {
         // Fray the edges: wisps low down, tight puffs on top.
         float f = textureLod(cloudTex, vec3(q.xz, p.y - CLOUD_ALTITUDE + frameTimeCounter * 0.5) / 128.0, 0.0).g;
+        f = mix(0.49, f, detail);
         d -= (1.0 - f) * 0.24 * smoothstep(0.34, 0.0, d);
     }
     return saturate(d * 5.0);
@@ -125,11 +126,12 @@ vec4 drawClouds(vec3 dir, vec3 eye, float jitter) {
     float t = t0 + jitter * stepLen;
     for (int i = 0; i < STEPS; i++, t += stepLen) {
         vec3 p = eye + dir * t;
-        float d = cloudDensity(p, cover, true);
+        float fine = 0.02 + 0.98 * smoothstep(1700.0, 700.0, t); // far off the puffs are smaller than a pixel: use their average
+        float d = cloudDensity(p, cover, fine);
         if (d <= 0.0) continue;
         float od = 0.0, reach = 7.0, at = 0.0;
         for (int j = 0; j < LIGHT_STEPS; j++) {                               // towards the sun, in longer and longer steps
-            od += cloudDensity(p + toLight * (at + reach * 0.5), cover, j == 0) * reach;
+            od += cloudDensity(p + toLight * (at + reach * 0.5), cover, j == 0 ? fine : 0.0) * reach;
             at += reach; reach *= 1.9;
         }
         float h = saturate((p.y - CLOUD_ALTITUDE) / CLOUD_THICKNESS);

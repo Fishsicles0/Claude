@@ -131,7 +131,7 @@ def validate():
     # Iris only reads a buffer setting from a line that starts with "const" (not " * const"): a slip here silently
     # turns the HDR buffers into 8-bit ones.
     setup = [l.strip() for f in SRC.glob("*.fsh") for l in f.read_text().splitlines() if re.search(r"const\s+\w+\s+colortex\d", l)]
-    if not any(l.startswith("const int colortex0Format = RGBA16F;") for l in setup) or any(not l.startswith("const") for l in setup):
+    if not any(l.startswith("const int colortex0Format = R11F_G11F_B10F;") for l in setup) or any(not l.startswith("const") for l in setup):
         sys.exit("buffer formats: a line does not start with 'const', so Iris would ignore it")
     with tempfile.TemporaryDirectory() as tmp:
         for prof, opts in profiles().items():

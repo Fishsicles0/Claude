@@ -1,16 +1,25 @@
 #version 330 compatibility
 /* Evade Shaders - final: bloom, exposure, tonemapping, colour grading, sharpening, vignette, output to sRGB.
- * Bloom reads the mip chain of the HDR image (Iris builds it because of colortex0MipmapEnabled) and sums a few
+ * Bloom reads the mip chain of the HDR image (Iris builds it because of the MipmapEnabled lines) and sums a few
  * blurred levels - cheap enough for integrated GPUs. */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 
+#ifdef TAA
+uniform sampler2D colortex5; // the anti-aliased image, in full precision
+#define SCENE colortex5
+#ifdef BLOOM
+const bool colortex5MipmapEnabled = true;
+#endif
+#else
+uniform sampler2D colortex0;
+#define SCENE colortex0
 #ifdef BLOOM
 const bool colortex0MipmapEnabled = true;
 #endif
+#endif
 
-uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 
@@ -50,7 +59,7 @@ vec3 tonemapSoft(vec3 x) {
 vec3 hable(vec3 x) { return ((x * (0.15 * x + 0.05) + 0.004) / (x * (0.15 * x + 0.5) + 0.06)) - 0.0667; }
 vec3 tonemapFilmic(vec3 x) { return saturate(hable(x * 2.0) / hable(vec3(11.2))); }
 
-vec3 sampleScene(vec2 p) { return texture(colortex0, p).rgb; }
+vec3 sampleScene(vec2 p) { return texture(SCENE, p).rgb; }
 
 void main() {
     vec2 p = uv;
@@ -77,8 +86,8 @@ void main() {
         for (int i = 2; i <= 7; i++) {
             float lod = float(i);
             vec2 o = t * exp2(lod) * 0.5;
-            vec3 s = textureLod(colortex0, p + vec2( o.x,  o.y), lod).rgb + textureLod(colortex0, p + vec2(-o.x,  o.y), lod).rgb
-                   + textureLod(colortex0, p + vec2( o.x, -o.y), lod).rgb + textureLod(colortex0, p + vec2(-o.x, -o.y), lod).rgb;
+            vec3 s = textureLod(SCENE, p + vec2( o.x,  o.y), lod).rgb + textureLod(SCENE, p + vec2(-o.x,  o.y), lod).rgb
+                   + textureLod(SCENE, p + vec2( o.x, -o.y), lod).rgb + textureLod(SCENE, p + vec2(-o.x, -o.y), lod).rgb;
             float w = 1.0 / (1.0 + float(i - 2) * 0.6);
             bloom += s * 0.25 * w; total += w;
         }
@@ -128,10 +137,10 @@ void main() {
     float d = texture(depthtex0, uv).r;
     outColor = d >= 1.0 ? vec4(1, 0, 0, 1) : d < 0.56 ? vec4(0, 0, 1, 1) : vec4(vec3(linearDepth(d) / 64.0), 1.0);
 #elif DEBUG_VIEW == 3 || DEBUG_VIEW == 4
-    outColor = vec4(texture(colortex0, uv).rgb, 1.0);
+    outColor = vec4(texture(SCENE, uv).rgb, 1.0);
 #elif DEBUG_VIEW == 5
-    // HDR check: red where the scene buffer holds values above 1 (needs the RGBA16F format to be in effect).
-    outColor = vec4(max(texture(colortex0, uv).rgb, vec3(0.0)).r > 1.001 ? vec3(1, 0, 0) : outColor.rgb, 1.0);
+    // HDR check: red where the scene buffer holds values above 1 (needs an HDR format to be in effect).
+    outColor = vec4(max(texture(SCENE, uv).rgb, vec3(0.0)).r > 1.001 ? vec3(1, 0, 0) : outColor.rgb, 1.0);
 #elif DEBUG_VIEW == 2
     float d = texture(depthtex1, uv).r;
     outColor = d >= 1.0 ? vec4(1, 0, 0, 1) : vec4(vec3(linearDepth(d) / 64.0), 1.0);

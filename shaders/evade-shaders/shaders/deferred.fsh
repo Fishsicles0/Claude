@@ -29,7 +29,8 @@ void main() {
     if (max(open, texture(depthtex0, uv).r) < 1.0) return;
     vec3 dir = normalize(mat3(gbufferModelViewInverse) * screenToView(uv, 1.0));
   #ifdef TAA
-    float jitter = ignAnimated(gl_FragCoord.xy, frameCounter);
+    // Every pixel walks through all offsets over time (golden ratio), so TAA leaves no comb pattern in far clouds.
+    float jitter = fract(ign(gl_FragCoord.xy) + 0.61803399 * float(frameCounter & 63));
   #else
     float jitter = ign(gl_FragCoord.xy);
   #endif
