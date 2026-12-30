@@ -163,3 +163,6 @@
 .store .c-k,.store .catbar .tab,.store .more,.store .c-go{font-size:13px;letter-spacing:.04em}
 .store .ipb,.store .ipt{font-size:14px}
 .store .st-dc span,.store .foot-nav a,.store .fine{font-size:13px;letter-spacing:.04em}
+
+/* the cards are not a sequence, so no numbers */
+.store .c-n,.store .promise li::after{display:none}
