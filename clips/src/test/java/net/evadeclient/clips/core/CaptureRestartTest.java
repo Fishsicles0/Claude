@@ -158,4 +158,12 @@ class CaptureRestartTest {
         assertTrue(until(10_000, engine::producing));
         assertTrue(engine.bufferedSeconds() >= 6, "buffer after the restart: " + engine.bufferedSeconds());
     }
+
+    /** Saving a long recording on a nearly full drive used to fill it to the last byte. */
+    @Test
+    void anMp4IsOnlyWrittenWhenItFits() {
+        assertThrows(java.io.IOException.class, () -> Footage.checkSpace(5_000_000_000L, 1_000_000_000L));
+        assertDoesNotThrow(() -> Footage.checkSpace(500_000_000L, 1_000_000_000L));
+        assertDoesNotThrow(() -> Footage.checkSpace(5_000_000_000L, 0)); // a drive that doesn't say
+    }
 }

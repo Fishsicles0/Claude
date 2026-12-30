@@ -44,6 +44,9 @@ final class Footage {
      */
     static double[] join(List<Piece> pieces, Path mp4, double maxEncodeSeconds) throws IOException {
         Files.createDirectories(mp4.getParent());
+        long size = 0;
+        for (Piece p : pieces) size += Files.exists(p.ts) ? Files.size(p.ts) : 0;
+        checkSpace(size, Files.getFileStore(mp4.getParent()).getUsableSpace());
         double[] lengths = new double[pieces.size()];
         if (pieces.size() == 1) {
             Piece p = pieces.get(0);
@@ -82,6 +85,18 @@ final class Footage {
         }
         return lengths;
     }
+
+    /**
+     * The MP4 is about as big as its footage. Without room for it, writing it would fill the drive to the last byte
+     * and take the running capture down as well, so nothing is started (a recording then stays as the .ts it is).
+     */
+    static void checkSpace(long needed, long free) throws IOException {
+        if (free > 0 && free < needed + needed / 20 + SPARE_BYTES)
+            throw new IOException(String.format(Locale.ROOT, "Not enough free space on the clips drive: this needs %.1f GB", (needed + SPARE_BYTES) / 1e9));
+    }
+
+    /** Room left for the replay buffer while an MP4 is written. */
+    private static final long SPARE_BYTES = 100_000_000;
 
     /** ffmpeg's concat demuxer places each piece right after the one before, so the timeline runs straight through. */
     private static void copy(List<Measured> all, Path mp4) throws IOException {
