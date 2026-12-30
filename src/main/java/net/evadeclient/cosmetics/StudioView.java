@@ -47,6 +47,8 @@ public final class StudioView {
 
     private Light light = Light.DAY;
     private Pose pose = Pose.IDLE;
+    private Angle angle = Angle.FRONT;
+    private float sway;
     private float yaw, yawV, yawTo, zoom = 1f, zoomV, zoomTo = 1f, lift, liftV, liftTo;
     private float r = 1f, g = 1f, b = 1f;                       // the light, easing between presets
     private float speed, swing, up, beat = 1f, size = 1f, fold, wingClock, walk;
@@ -54,6 +56,11 @@ public final class StudioView {
     public Light light() { return light; }
     public Pose pose() { return pose; }
     public float yaw() { return yaw; }
+    /** The angle last picked, until a drag or the wheel moves the view away from it (then null). */
+    public Angle angle() { return angle; }
+    /** A small idle sway added on top of the angle, in degrees; it never moves the angle itself. */
+    public void sway(float degrees) { sway = degrees; }
+    float yawNow() { return yaw + sway; }
     public float zoom() { return zoom; }
 
     public void light(Light l) { light = l; }
@@ -61,16 +68,18 @@ public final class StudioView {
 
     /** Glides to an angle, the short way round from wherever a drag left the figure. */
     public void look(Angle a) {
+        angle = a;
         yawTo = yaw + wrap(a.yaw - yaw);
         zoomTo = a.zoom;
         liftTo = a.lift;
     }
 
     /** A drag turns the figure at once and cancels any glide. */
-    public void turn(float degrees) { yaw += degrees; yawTo = yaw; yawV = 0; }
+    public void turn(float degrees) { yaw += degrees; yawTo = yaw; yawV = 0; angle = null; }
 
     /** One notch of the wheel: 12% nearer or further, about the figure's middle. */
     public void wheel(double notches) {
+        angle = null;
         zoomTo = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomTo * (float) Math.pow(1.12, notches)));
         if (zoomTo <= 1f) liftTo = 0f;
     }

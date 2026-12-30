@@ -49,7 +49,7 @@ public final class WardrobePreview {
     /** Adds the preview as {@code view} sees it: its angle, zoom, light and pose. */
     public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, StudioView view, float pitch, float time,
                             int x1, int y1, int x2, int y2, @Nullable ScreenRectangle scissor) {
-        draw(ctx, loadout, emote, view.yaw(), pitch, time, x1, y1, x2, y2, view.zoom(), view.liftNow(), scissor, view);
+        draw(ctx, loadout, emote, view.yawNow(), pitch, time, x1, y1, x2, y2, view.zoom(), view.liftNow(), scissor, view);
     }
 
     /**
