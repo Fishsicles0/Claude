@@ -87,7 +87,12 @@ public final class TeaserFigure {
         d.self = true;
         ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
         Identifier tex = skin.body().texturePath();
-        long key = 31L * (31L * (31L * step + Float.floatToIntBits(yaw)) + loadout.hashCode()) + tex.hashCode() + (skin.model() == PlayerModelType.SLIM ? 7 : 0);
+        int ready = 0; // a downloaded cosmetic arrives a moment later: the kept picture must be drawn again with it
+        for (var worn : loadout.all().values()) {
+            var item = net.evadeclient.cosmetics.CosmeticsCatalog.get(worn.id());
+            if (item != null && net.evadeclient.cosmetics.CosmeticAssets.state(item) == net.evadeclient.cosmetics.CosmeticAssets.State.READY) ready++;
+        }
+        long key = 31L * (31L * (31L * step + Float.floatToIntBits(yaw)) + loadout.hashCode()) + tex.hashCode() + (skin.model() == PlayerModelType.SLIM ? 7 : 0) + 1_000_003L * ready;
         float scale = 0.97f * (y2 - y1) / 2.125f;
         ScreenRectangle bounds = PictureInPictureRenderState.getBounds(x1, y1, x2, y2, null);
         ((DrawContextStateAccessor) ctx).evade$state().submitPicturesInPictureState(new State(skin.model() == PlayerModelType.SLIM ? slim : wide,
