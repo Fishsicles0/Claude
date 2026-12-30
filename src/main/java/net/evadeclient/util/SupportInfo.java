@@ -2,6 +2,7 @@ package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Module;
+import net.evadeclient.module.mods.AutoClicker;
 import net.evadeclient.module.mods.Performance;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
@@ -17,7 +18,8 @@ public final class SupportInfo {
     public static String text() {
         Minecraft mc = Minecraft.getInstance();
         List<String> on = new ArrayList<>(), added = new ArrayList<>();
-        if (EvadeClient.modules != null) for (Module m : EvadeClient.modules.all()) if (m.isEnabled()) on.add(m.getName());
+        if (EvadeClient.modules != null) for (Module m : EvadeClient.modules.all())
+            if (m.isEnabled() && !(m instanceof AutoClicker)) on.add(m.getName());
         for (var mod : FabricLoader.getInstance().getAllMods()) {
             var meta = mod.getMetadata();
             // Libraries inside other mods, Fabric's own parts and the game itself say nothing useful.

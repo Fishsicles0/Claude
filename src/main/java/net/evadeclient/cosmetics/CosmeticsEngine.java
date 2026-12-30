@@ -155,7 +155,8 @@ public final class CosmeticsEngine {
         d.lod = self ? CosmeticLod.FULL : CosmeticLod.of(d.lod, dist, wearers());
         if (d.lod != CosmeticLod.FROZEN) d.time = s.ageInTicks / 20f;
         if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
-        d.capeElytra = module.capeOnElytra.get() && d.shows(Slot.CAPE) && CapeElytra.worn(s)
+        // near the end of Render Distance cosmetics fade out: a plain elytra then, never a see-through one
+        d.capeElytra = module.capeOnElytra.get() && alpha >= 1 && d.shows(Slot.CAPE) && CapeElytra.worn(s)
                 && CapeElytra.wings(CosmeticsCatalog.get(l.get(Slot.CAPE).id())) != null;
         if (s.chestEquipment.has(DataComponents.GLIDER)) d.hide(Slot.CAPE).hide(Slot.WINGS).hide(Slot.BACK);
         d.emote = self ? Emotes.current() : d.lod == CosmeticLod.FROZEN ? null : CosmeticSync.emoteOf(p);

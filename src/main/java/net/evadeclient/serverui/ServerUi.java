@@ -9,6 +9,8 @@ import net.evadeclient.gui.serverui.ServerChestScreen;
 import net.evadeclient.gui.serverui.ServerScreen;
 import net.evadeclient.gui.serverui.TreeScreen;
 import net.evadeclient.module.client.ClientSettings;
+import net.evadeclient.module.misc.StreamerMode;
+import net.evadeclient.util.Lang;
 import net.fabricmc.fabric.api.client.networking.v1.C2SPlayChannelEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -190,9 +192,12 @@ public final class ServerUi {
         return true;
     }
 
-    /** The address in the footer, so it's always clear who is asking. */
-    public static String where() {
+    /** "Menu from play.example.com" in the footer, so it's always clear who is asking (Streamer Mode hides the address). */
+    public static String from() {
         var s = Minecraft.getInstance().getCurrentServer();
-        return s == null || s.ip == null || s.ip.isBlank() ? "this server" : UiData.clean(s.ip, 60);
+        String here = Lang.tr("this server");
+        String who = s == null || s.ip == null || s.ip.isBlank() ? here
+                : StreamerMode.hidesServerAddress() ? StreamerMode.serverName(s, here) : s.ip;
+        return Lang.fmt("Menu from {0}", UiData.clean(who, 60));
     }
 }

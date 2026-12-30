@@ -322,7 +322,7 @@ public final class ServerChestScreen extends EvadePanelScreen implements MenuAcc
                 right -= kit.width(e.name, Role.SMALL) + Tokens.S5;
             } else right = button("n#" + e.slot, e.name, null, right, mid - 10, SECONDARY, b -> click(e.slot, 0)) - Tokens.S3;
         }
-        String from = "Menu from " + ServerUi.where();
+        String from = ServerUi.from();
         if (right - x1 > kit.width(from, Role.TINY) + 10) kit.textCentredY(from, x1, mid, Tokens.N600, Role.TINY);
     }
 

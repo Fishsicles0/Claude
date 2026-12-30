@@ -44,7 +44,7 @@ public final class FirstRun {
     private static final List<Class<? extends Module>> INFO_WIDGETS = List.of(FpsHud.class, CpsHud.class,
             KeystrokesHud.class, PingHud.class, ArmorHud.class, PotionHud.class, CoordsHud.class, CompassHud.class,
             MinimapHud.class, SaturationHud.class, BedWarsHud.class, ClockHud.class, ServerHud.class, ComboHud.class,
-            SpeedHud.class, MemoryHud.class, ReachHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class, CooldownHud.class);
+            SpeedHud.class, MemoryHud.class, ReachHud.class, JumpTimingHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class, CooldownHud.class);
 
     public static final List<Style> STYLES = List.of(
             new Style("PvP", "Keystrokes, CPS, FPS and ping, armour and potions, Toggle Sprint, a clean crosshair and hit colour.",

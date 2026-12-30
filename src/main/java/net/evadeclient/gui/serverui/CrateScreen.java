@@ -122,7 +122,7 @@ public final class CrateScreen extends ServerScreen {
         }
         y += (l.size() + c - 1) / c * 34 + 4;
         String ways = UiData.str(data, "ways", 160), pity = UiData.str(data, "pity", 160);
-        for (String s : new String[]{ways.isEmpty() ? "" : "How to get keys: " + Character.toLowerCase(ways.charAt(0)) + ways.substring(1), pity}) {
+        for (String s : new String[]{ways.isEmpty() ? "" : net.evadeclient.util.Lang.fmt("How to get keys: {0}", Character.toLowerCase(ways.charAt(0)) + ways.substring(1)), pity}) {
             if (s.isEmpty()) continue;
             kit.textCentredY(kit.ellipsize(s, Role.SMALL, cw), cx, y + 6, Tokens.N700, Role.SMALL);
             y += 13;
@@ -249,14 +249,15 @@ public final class CrateScreen extends ServerScreen {
             Button.draw(kit, "open", right, mid - Button.Size.MD.h / 2, w, Button.Size.MD, Button.Variant.PRIMARY, label, null, UiData.bool(o, "enabled", true) && !waiting(), this::open);
         }
         String s = running() ? "Good luck" : !rails().isEmpty() ? wonText() : UiData.str(o, "why", 100);
-        if (s.isEmpty()) s = "Menu from " + net.evadeclient.serverui.ServerUi.where();
+        if (s.isEmpty()) s = net.evadeclient.serverui.ServerUi.from();
         boolean won = !running() && !rails().isEmpty();
         kit.textCentredY(kit.ellipsize(s, won ? Role.STRONG : Role.SMALL, right - x1 - 12), x1, mid, won ? Tokens.N950 : Tokens.N700, won ? Role.STRONG : Role.SMALL);
     }
 
     private String wonText() {
         List<JsonObject> w = won();
-        return w.size() == 1 ? "You won " + UiData.str(w.get(0), "name", 60) : "You won " + w.size() + " prizes";
+        return w.size() == 1 ? net.evadeclient.util.Lang.fmt("You won {0}", UiData.str(w.get(0), "name", 60))
+                : net.evadeclient.util.Lang.fmt("You won {0} prizes", w.size());
     }
 
     private void open() {

@@ -140,7 +140,7 @@ public abstract class ServerScreen extends EvadePanelScreen {
             String id = UiData.id(links.get(i), "id");
             right = button("l#" + id, UiData.str(links.get(i), "label", 30), null, right, mid - 10, GHOST, b -> act(id, null)) - Tokens.S2;
         }
-        String from = "Menu from " + ServerUi.where();
+        String from = ServerUi.from();
         int fw = kit.width(from, Role.TINY);
         if (right - x > fw + Tokens.S5) kit.textCentredY(from, x == x1 ? x1 : right - fw - Tokens.S4, mid, Tokens.N600, Role.TINY);
     }

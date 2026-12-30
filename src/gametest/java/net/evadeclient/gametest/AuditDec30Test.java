@@ -44,6 +44,7 @@ final class AuditDec30Test {
         skins(ctx);
         targetHud(ctx, sp);
         map(ctx, sp);
+        together(ctx);
     }
 
     /** A private static field or method of the client (these fixes sit deep inside; no hooks for them in the client). */
@@ -220,6 +221,64 @@ final class AuditDec30Test {
         check(n.equals("My Server/play.example.net/Play.Example.net/play.example.net:25565/My Server/Server/Server/Server/"),
                 "Streamer Mode: a server whose name in your list is its address doesn't give the address away (" + n + ")");
         check(r.equals("falsetruefalse/truefalsetrue/"), "Streamer Mode: custom text, schematic replies and the position boxes don't give your coordinates away (" + r + ")");
+    }
+
+    /** 3.9.1: where the new parts meet older ones (Streamer Mode, support details, leaving a world, replays). */
+    private static void together(ClientGameTestContext ctx) {
+        String from = ctx.computeOnClient(c -> {
+            var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            boolean on = s.isEnabled(), nick = s.nickHider.get();
+            var conn = c.getConnection();
+            var was = conn == null ? null : conn.getServerData();
+            s.nickHider.set(false);
+            StringBuilder out = new StringBuilder();
+            try {
+                for (int i = 0; i < 2; i++) {
+                    s.setEnabled(i == 1);
+                    for (String name : new String[]{"My Server", "play.example.net"}) {
+                        set(conn, "serverData", new net.minecraft.client.multiplayer.ServerData(name, "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
+                        out.append(net.evadeclient.serverui.ServerUi.from()).append('/');
+                    }
+                }
+            } finally {
+                set(conn, "serverData", was);
+                s.setEnabled(on);
+                s.nickHider.set(nick);
+                net.evadeclient.util.Notifications.clear();
+            }
+            return out.toString();
+        });
+        check(from.equals("Menu from play.example.net/Menu from play.example.net/Menu from My Server/Menu from this server/"),
+                "Server menus: the footer names the server, and Streamer Mode keeps its address out of it (" + from + ")");
+
+        check(ctx.computeOnClient(c -> { String d = net.evadeclient.util.SupportInfo.text(); return !d.contains("Auto Clicker") && !d.contains(c.getUser().getName()); }),
+                "Copy my details: nothing about one player's own account");
+
+        String plain = ctx.computeOnClient(c -> {
+            StringBuilder strong = new StringBuilder();
+            for (var m : EvadeClient.modules.all())
+                for (Class<?> k = m.getClass(); k != null && k != Object.class; k = k.getSuperclass())
+                    for (var f : k.getDeclaredFields())
+                        if (net.minecraft.world.level.Level.class.isAssignableFrom(f.getType())) strong.append(m.getName()).append('.').append(f.getName()).append(' ');
+            return strong.toString();
+        });
+        check(plain.isEmpty(), "No mod keeps the world you left in a plain field (" + plain + ")");
+    }
+
+    private static void set(Object o, String field, Object value) {
+        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) {
+            try {
+                var f = k.getDeclaredField(field);
+                f.setAccessible(true);
+                f.set(o, value);
+                return;
+            } catch (NoSuchFieldException ignored) {
+                // a parent class has it
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("no field " + field);
     }
 
     private static void small(ClientGameTestContext ctx) {

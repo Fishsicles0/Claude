@@ -311,8 +311,8 @@ public final class CatalogScreen extends ServerScreen {
         String label = UiData.str(a, "label", 40);
         JsonObject cd = UiData.obj(e, "cooldown");
         long left = cd == null ? 0 : secsTo(UiData.num(cd, "ends", 0));
-        if (left > 0) label = "Ready in " + clock(left);
-        else if (hold(a)) label = "Hold to " + label.toLowerCase(java.util.Locale.ROOT);
+        if (left > 0) label = net.evadeclient.util.Lang.fmt("Ready in {0}", clock(left));
+        else if (hold(a)) label = net.evadeclient.util.Lang.fmt("Hold to {0}", label.toLowerCase(java.util.Locale.ROOT));
         if (armed != 0 && System.currentTimeMillis() - armed > 3000) armed = 0;
         if (armed != 0) label = "Press Enter again";
         boolean ok = ready(e, a);

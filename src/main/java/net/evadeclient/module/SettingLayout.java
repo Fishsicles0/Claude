@@ -213,6 +213,7 @@ public final class SettingLayout {
         mod("Cosmetics", """
                 Account: Account
                 Showing: Show My Cosmetics, Show Others' Cosmetics, Hide In Combat, Outfits Over Armour
+                Capes: Cape Motion, Cape On Elytra
                 Detail: Particle Amount, Render Distance
                 Kill and win effects: Kill Effect On Mobs, Kill Effect Sound
                 """);

@@ -47,7 +47,7 @@ public class JumpTimingHud extends TextHudModule {
     private boolean judged;
     private long judgedAt;
     private int perfect, total;
-    private ClientLevel world;
+    private final net.evadeclient.util.Held<ClientLevel> world = new net.evadeclient.util.Held<>();
 
     private static JumpTimingHud instance;
 
@@ -64,7 +64,7 @@ public class JumpTimingHud extends TextHudModule {
         hit = -1;
         judged = false;
         perfect = total = 0;
-        world = mc.level;
+        world.set(mc.level);
         keyWasDown = mc.options.keyJump.isDown();
     }
 
@@ -88,7 +88,7 @@ public class JumpTimingHud extends TextHudModule {
     /** Runs before the tick number moves on for the next tick's packets, so {@code now} is the tick just played. */
     @Override
     public void onTick() {
-        if (world != mc.level) reset();
+        if (world.get() != mc.level) reset();
         long now = EvadeClient.ticks - 1;
         boolean down = mc.options.keyJump.isDown() && mc.screen == null;
         if (down && !keyWasDown) pressed = now;
