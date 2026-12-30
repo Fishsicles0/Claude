@@ -42,7 +42,7 @@ function size() {
   if (!viewer || !stage.clientWidth) return;
   viewer.pixelRatio = P.pixelRatioFor(stage.clientWidth, stage.clientHeight); viewer.setSize(stage.clientWidth, stage.clientHeight); light();
 }
-function face() { viewer.autoRotate = false; viewer.resetCameraPose(); viewer._item = null; P.pose(viewer, "wardrobe", back); viewer.playerWrapper.position.set(0, stage.clientWidth < 560 ? 1 : -2.5, 0); viewer.zoom = stage.clientWidth < 560 ? .47 : .58; one("#wdSide").textContent = back ? "See the front" : "See the back"; }
+function face() { viewer.autoRotate = false; viewer.resetCameraPose(); viewer._item = null; P.pose(viewer, "wardrobe", back); viewer.playerWrapper.position.set(0, stage.clientWidth < 560 ? -2 : -2.5, 0); viewer.zoom = stage.clientWidth < 560 ? .45 : .58; one("#wdSide").textContent = back ? "See the front" : "See the back"; }
 function anim() {
   if (!viewer) return;
   try { viewer.playerObject.resetJoints(); } catch (e) { /* older skinview3d */ }

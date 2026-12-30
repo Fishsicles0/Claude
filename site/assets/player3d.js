@@ -921,6 +921,12 @@ function enhanceViewer(viewer) {
   // edges: 4x MSAA on the scene (WebGL2), no FXAA
   const comp = viewer.composer, r = viewer.renderer, SP = viewer.fxaaPass.constructor, RT = comp.renderTarget1.constructor;
   if (r.capabilities.isWebGL2) for (const rt of [comp.renderTarget1, comp.renderTarget2]) { rt.samples = 4; rt.dispose(); }
+  // With MSAA a pixel half outside a face reads its texture past the face's edge, which drew the neighbour on the sheet as
+  // a dotted line beside flat parts (sword blades, wings). "centroid" keeps every read inside the face.
+  if (r.capabilities.isWebGL2) {
+    const gl = r.getContext(), src = gl.shaderSource;
+    gl.shaderSource = (sh, code) => src.call(gl, sh, code.startsWith("#version 300 es") ? code.replace(/^(\s*)varying vec2 (v\w*Uv);/gm, "$1centroid varying vec2 $2;") : code);
+  }
   comp.removePass(viewer.fxaaPass);
   // bloom: the glowing parts alone (everything else black, so it still hides what is behind it), blurred twice (a tight
   // and a wide halo, as in the thumbnails) at half and quarter size, then added to the picture
