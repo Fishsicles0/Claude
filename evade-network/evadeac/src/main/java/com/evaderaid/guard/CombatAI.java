@@ -277,6 +277,12 @@ final class CombatAI implements Listener {
         List<double[]> samples = new ArrayList<>();
         for (double[] v : tr) if ((int) v[6] == myWorld) samples.add(v);
         WindowBuilder.Track track = WindowBuilder.of(samples);
+        // 3.4.3: neither of them takes a step: a target that stays put needs no tracking, and an even hand looks like a program
+        double walked = 0;
+        for (int i = 1; i < raw.size(); i++) walked += Math.hypot(raw.get(i).ex - raw.get(i - 1).ex, raw.get(i).ez - raw.get(i - 1).ez);
+        for (int i = Math.max(1, samples.size() - 45); i < samples.size(); i++)
+            walked += Math.hypot(samples.get(i)[1] - samples.get(i - 1)[1], samples.get(i)[3] - samples.get(i - 1)[3]);
+        if (walked < 0.5) return;
         // ticks aimed at another target don't count against them
         List<FightTick> mine = new ArrayList<>(40);
         for (int i = 0; i < raw.size(); i++) {

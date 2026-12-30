@@ -25,9 +25,11 @@ Fair play on the same line with the question every second instead of every 30: c
 
 ## Minecraft 1.21.11
 
-The fair, movement and combat tests, all on the finished build. "FAIR new chest then hit" is not counted: its test player hits a mob it does not look at, and EvadeAC notices that, rightly. The `pingspoof` test now runs 75 seconds instead of 14, because the question comes only about every 30.
+The fair, movement and combat tests. In the first round one fair test was not quiet: two players who stand still and hit each other gave "AI: Trigger Bot". That was fixed, and "FAIR solo nearest" was quiet in 4 of 4 repeats. Because the fix touches the combat AI, the kill aura, mob, trigger bot, aim assist and long fight tests ran again on the finished build: fair ones quiet, and every cheat caught except `aurasnap 3`, see below. The rest of the list ran on the build right before. "FAIR new chest then hit" is not counted: its test player hits a mob it does not look at, and EvadeAC notices that, rightly. The `pingspoof` test now runs 75 seconds instead of 14, because the question comes only about every 30.
 
-46 of 47 counted fair tests stayed quiet. 68 of 68 cheats gave an alert, three of them only counted in a repeat: Timer 1.05 and 1.3 stayed under the alert line in the first round, while the test computer was also starting other games, and for speed 1.05 the alerts were in the log but our script missed them. The table shows the repeat for these three.
+47 of 47 counted fair tests stayed quiet. 68 of 68 cheats gave an alert, three of them only counted in a repeat: Timer 1.05 and 1.3 stayed under the alert line in the first round, while the test computer was also starting other games, and for speed 1.05 the alerts were in the log but our script missed them. The table shows the repeat for these three.
+
+`aurasnap 3` (a kill aura that turns the head to the target only in the tick of the hit) is a weak spot: over 20 seconds it was caught in the list and in 1 of 4 repeats. That check did not change, and it was as unsteady in earlier versions.
 
 | Test | Alerts (up to three) |
 |---|---|
@@ -145,5 +147,5 @@ The fair, movement and combat tests, all on the finished build. "FAIR new chest 
 | MOB reach 4.5 | Reach |
 | FAIR MOB still | quiet |
 | solo pierce | Hit Through Wall |
-| FAIR solo nearest | AI: Trigger Bot |
+| FAIR solo nearest | quiet |
 | FAIR aoe fight | quiet |

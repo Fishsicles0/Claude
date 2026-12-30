@@ -154,7 +154,7 @@ New in 3.4.3 (`johns-tests/realclient-3.4.3/`):
 | 12 deaths with a movement key held down, 1.21.1 and 1.21.11 | no alerts (3.4.2 without the fix: false Motion) |
 | The same 12 deaths on 1.16.5 and 1.18.2; world changes and deaths on 1.20.6 and 1.21.11 | no alerts |
 | Stuck in stone, sand and glass 12 times, 1.21.1 and 1.21.11 | no alerts |
-| 1.21.11: the fair, movement and combat tests again | 46 of 47 fair tests quiet, 68 of 68 cheats caught, three of them only when repeated |
+| 1.21.11: the fair, movement and combat tests again | 47 of 47 fair tests quiet (one after a fix), 68 of 68 cheats caught, three of them only when repeated. A kill aura that snaps the head only for the hit was caught in 2 of 5 rounds |
 
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
