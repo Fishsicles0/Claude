@@ -142,8 +142,7 @@ public final class SettingLayout {
                 Filters: Hide Permanent, Hide Beacon Effects
                 """);
         mod("Target HUD", """
-                Which targets: Players, Mobs
-                Card: Show Health, Show Armor, Show Distance, Linger
+                Card: Show Distance, Show Armor, Show Server Health, Keep For
                 """);
         mod("Reach Display", """
                 Display: Show, Decimals, Suffix, Label, Players Only

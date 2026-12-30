@@ -494,17 +494,21 @@ final class DesignTest {
             check(sky > 0.4f, "HUD: a noon sky reads as bright (" + sky + ")");
             int bright = ctx.computeOnClient(c -> fps.lightStep());
             shot(ctx, "hud-sky");
-            // A target: a zombie three blocks ahead.
+            // A player you hit, three blocks ahead.
             server.runCommand("tp @a 0 120 0 0 5");
-            server.runCommand("summon zombie 0 120 2.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"design\"],equipment:{head:{id:\"iron_helmet\"},chest:{id:\"golden_chestplate\"}}}");
-            ctx.waitTicks(20);
-            String target = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class).shownForTest());
-            check("Zombie".equals(target), "HUD: Target HUD names the mob under the crosshair (" + target + ")");
-            shot(ctx, "hud-target");
-            server.runCommand("effect give @e[tag=design] invisibility 60 0 true");
+            ctx.runOnClient(c -> {
+                var bot = new net.minecraft.client.player.RemotePlayer(c.level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("c0a8f3e2-0000-4000-8000-0000000d3002"), "Rival"));
+                bot.setId(9_120_302);
+                bot.snapTo(0, 120, 2.8, 180f, 0f);
+                bot.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+                bot.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+                c.level.addEntity(bot);
+                EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class).onAttack(bot);
+            });
             ctx.waitTicks(10);
-            check(ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class).shownForTest()) == null, "HUD: Target HUD never shows an invisible mob or player");
-            server.runCommand("kill @e[tag=design]");
+            check(ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class).target() != null), "HUD: Target HUD shows the player you hit");
+            shot(ctx, "hud-target");
+            ctx.runOnClient(c -> c.level.removeEntity(9_120_302, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
             // A sealed dark room.
             server.runCommand("fill -4 118 -4 4 125 4 black_concrete hollow");
             server.runCommand("time set midnight");

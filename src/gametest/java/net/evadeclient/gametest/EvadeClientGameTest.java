@@ -173,7 +173,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.designonly")) { DesignTest.run(ctx, sp); return; } // only the menu and HUD redesign (with shots)
             if (Boolean.getBoolean("evade.fastercraftonly")) { FasterCraftTest.run(ctx, sp); return; } // only Faster Craft (with shots)
             if (Boolean.getBoolean("evade.newmodsonly")) { NewModsTest.run(ctx, sp); return; } // only the Dec 2026 new mods (with shots)
-            if (Boolean.getBoolean("evade.dec30only")) { AuditDec30Test.run(ctx, sp); FuzzTest.run(ctx, sp); return; } // the Dec 30 audit
+            if (Boolean.getBoolean("evade.dec30only")) { AuditDec30Test.run(ctx, sp); return; } // the Dec 30 audit and Target HUD
             if (Boolean.getBoolean("evade.fuzzonly")) { FuzzTest.run(ctx, sp); return; } // only the settings fuzz and the monkey
             if (Boolean.getBoolean("evade.snowonly")) { // the printer's snow/pickle/candle stacking only
                 sp.getServer().runCommand("fill 4 -61 4 60 -61 60 grass_block");

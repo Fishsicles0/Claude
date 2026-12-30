@@ -112,11 +112,11 @@ public final class ModuleIcons {
         put("hub:graph", "Frame Profiler", "Frame Time Graph");
         put("hub:chip", "Memory");
         put("hub:person", "Paper Doll", "Totem Counter");
+        put("hub:sword", "Target HUD");
         put("hub:bars", "Ping", "Ping Graph");
         put("hub:ruler", "Reach Display");
         put("hub:apple", "Saturation");
         put("hub:heart", "Mount HUD");
-        put("hub:sword", "Target HUD");
         put("hub:chest", "Pickup Feed");
         put("keyboard", "Hotbar Keys");
         put("hub:ruler", "Height Limit");

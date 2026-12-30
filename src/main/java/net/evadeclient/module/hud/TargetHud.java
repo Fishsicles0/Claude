@@ -4,158 +4,180 @@ import net.evadeclient.hud.HudDraw;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.evadeclient.util.ColorUtil;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.numbers.StyledFormat;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.ReadOnlyScoreInfo;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 
 import java.util.Locale;
 
 /**
- * Target HUD: who is under your crosshair, on one card: face, name, distance, the armour you can see them wear and, for
- * mobs, their health.
+ * Target HUD: a card with the player you're fighting: face, name, how far away they are and the armour they wear.
  *
- * <p>It only repeats what is already on your screen. The target is the entity the game itself has you pointing at within
- * reach, never one behind a wall; invisible players are left out; and another player's health appears only when the
- * server shows it to everyone (a health number under name tags) or in your own singleplayer world.
+ * <p>It only repeats what is on your screen anyway, so it gives nobody an edge. The card goes away while the player is
+ * behind a wall or invisible, a name the server hides is left out, armour shows without its durability, and health
+ * shows only when the server itself puts it under player names (and only as close as the game shows it there). Evade
+ * never works a player's health out by itself.
  */
 public class TargetHud extends HudElementModule {
-    private static final int FACE = 22, BAR = 3;
+    private static final int FACE = 22, PAD = 4;
+    /** Vanilla draws the score under a name up to this far away. */
+    private static final double SCORE_RANGE_SQ = 100;
+    /** How long a player may be out of sight before the card goes: short, so passing a fence post doesn't flicker. */
+    private static final int HIDDEN_TICKS = 5;
 
-    private final BooleanSetting players = add(new BooleanSetting("Players", true).describe("Show players you point at."));
-    private final BooleanSetting mobs = add(new BooleanSetting("Mobs", true).describe("Show animals and monsters you point at."));
-    private final BooleanSetting health = add(new BooleanSetting("Show Health", true)
-            .describe("Mobs’ health, and a player’s when the server shows it under name tags."));
-    private final BooleanSetting armor = add(new BooleanSetting("Show Armor", true).describe("The armour the target visibly wears."));
-    private final BooleanSetting distance = add(new BooleanSetting("Show Distance", true).describe("How far away the target is, in blocks."));
-    private final NumberSetting linger = add(new NumberSetting("Linger", 1.5, 0, 5, 0.5)
-            .describe("Seconds the card stays after you look away."));
+    public final NumberSetting keepFor = add(new NumberSetting("Keep For", 5, 1, 15, 0.5)
+            .describe("Seconds the card stays after the last hit between you and that player."));
+    public final BooleanSetting showDistance = add(new BooleanSetting("Show Distance", true)
+            .describe("How many blocks away the player is."));
+    public final BooleanSetting showArmor = add(new BooleanSetting("Show Armor", true)
+            .describe("The armor pieces the player is wearing, without their durability."));
+    public final BooleanSetting showHealth = add(new BooleanSetting("Show Server Health", true)
+            .describe("Repeats the health a server shows under player names. Nothing appears on servers that don't show it."));
 
-    private LivingEntity target;
-    private long seenAt;
-    /** The health bar follows changes instead of jumping. */
-    private float shownFrac = 1f;
-    private long lastFrame;
+    private AbstractClientPlayer target;
+    private long lastHit;
+    private int hiddenFor;
 
-    // Texts are rebuilt once a tick, not once a frame.
-    private String name = "", dist = "", hp = "";
-    private float frac = -1f;
-
-    public TargetHud() { super("Target HUD", "The player or mob you’re pointing at: name, distance, armour and health.", CENTER, -96); }
+    public TargetHud() {
+        super("Target HUD", "The player you're fighting: name, distance and armor, only while you can see them.", CENTER, -96);
+    }
 
     @Override
     protected int extraPad() { return 1; }
 
-    @Override
-    public void onTick() {
-        if (mc.player == null || mc.level == null) { target = null; return; }
-        long now = System.nanoTime();
-        if (mc.crosshairPickEntity instanceof LivingEntity e && wanted(e)) {
-            if (e != target) shownFrac = -1f;
-            target = e;
-            seenAt = now;
-        } else if (target != null && (target.isRemoved() || !wanted(target) || now - seenAt > linger.get() * 1e9)) {
-            target = null;
-        }
-        if (target != null) read(target);
-    }
+    /** The player on the card right now, or null. */
+    public Player target() { return target; }
 
     @Override
     protected void onDisable() { target = null; }
 
-    private boolean wanted(LivingEntity e) {
-        if (e == mc.player || e instanceof ArmorStand || e.isInvisible()) return false;
-        return e instanceof Player ? players.get() : mobs.get();
+    @Override
+    public void onAttack(Entity e) {
+        if (e instanceof AbstractClientPlayer p) fight(p);
     }
 
-    private void read(LivingEntity e) {
-        name = e.getDisplayName() == null ? "" : e.getDisplayName().getString();
-        if (e instanceof Player p && net.evadeclient.module.misc.StreamerMode.active()) name = p.getName().getString();
-        dist = String.format(Locale.ROOT, "%.1f m", mc.player.distanceTo(e));
-        frac = -1f;
-        hp = "";
-        if (!health.get()) return;
-        if (!(e instanceof Player) || mc.isLocalServer()) {
-            float max = Math.max(1f, e.getMaxHealth());
-            frac = Math.max(0f, Math.min(1f, e.getHealth() / max));
-            hp = String.format(Locale.ROOT, "%.0f / %.0f", (float) Math.ceil(e.getHealth()), max);
+    /** A player who hits you takes the card when it's free, and keeps it when it's theirs. */
+    @Override
+    public void onServerPacket(Packet<?> packet) {
+        if (!(packet instanceof ClientboundDamageEventPacket p) || !isEnabled() || mc.player == null || mc.level == null) return;
+        if (p.entityId() != mc.player.getId()) return;
+        if (mc.level.getEntity(p.sourceCauseId()) instanceof AbstractClientPlayer by && (target == null || target == by)) fight(by);
+    }
+
+    private void fight(AbstractClientPlayer p) {
+        if (p == mc.player || !canSee(p)) return;
+        target = p;
+        lastHit = System.nanoTime();
+        hiddenFor = 0;
+    }
+
+    @Override
+    public void onTick() {
+        AbstractClientPlayer t = target;
+        if (t == null) return;
+        if (mc.player == null || t.level() != mc.level || t.isRemoved() || !t.isAlive()
+                || System.nanoTime() - lastHit > keepFor.get() * 1e9) {
+            target = null;
             return;
         }
-        // Another player's health: only the number the server itself puts under every name tag.
-        var objective = mc.level.getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME);
-        if (objective == null) return;
-        String title = objective.getDisplayName().getString().toLowerCase(Locale.ROOT);
-        if (!title.contains("❤") && !title.contains("♥") && !title.contains("health") && !title.equals("hp")) return;
-        var score = mc.level.getScoreboard().getPlayerScoreInfo(e, objective);
-        if (score == null) return;
-        hp = String.valueOf(score.value());
-        frac = Math.max(0f, Math.min(1f, score.value() / Math.max(20f, e.getMaxHealth())));
+        hiddenFor = canSee(t) ? 0 : hiddenFor + 1;
+        if (hiddenFor > HIDDEN_TICKS) target = null;
+    }
+
+    private static boolean canSee(LivingEntity e) {
+        return mc.player != null && !e.isInvisibleTo(mc.player) && mc.player.hasLineOfSight(e);
+    }
+
+    /** The player's name as the server shows it, or a plain "Player" when their team hides it from you. */
+    static Component name(Player p) {
+        Team team = p.getTeam(), mine = mc.player == null ? null : mc.player.getTeam();
+        boolean shown = team == null || switch (team.getNameTagVisibility()) {
+            case ALWAYS -> true;
+            case NEVER -> false;
+            case HIDE_FOR_OTHER_TEAMS -> mine != null && team.isAlliedTo(mine);
+            case HIDE_FOR_OWN_TEAM -> mine == null || !team.isAlliedTo(mine);
+        };
+        return shown ? p.getDisplayName() : Component.literal("Player");
+    }
+
+    /** What the server writes under this player's name ("18 health"), or null when it shows nothing there. */
+    public static Component serverHealth(Player p) {
+        if (mc.player == null || mc.player.distanceToSqr(p) >= SCORE_RANGE_SQ) return null;
+        Scoreboard sb = p.level().getScoreboard();
+        Objective o = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
+        if (o == null) return null;
+        ReadOnlyScoreInfo score = sb.getPlayerScoreInfo(p, o);
+        return Component.empty().append(ReadOnlyScoreInfo.safeFormatValue(score, o.numberFormatOrDefault(StyledFormat.NO_STYLE)))
+                .append(" ").append(o.getDisplayName());
     }
 
     @Override
     public void render(GuiGraphics ctx, int left, int top, boolean preview) {
-        LivingEntity e = target;
-        boolean sample = e == null;
-        if (sample && !preview) { width = 120; height = 34; empty = true; return; }
-        String n = sample ? "Zombie" : name, d = sample ? "2.8 m" : dist, h = sample ? "14 / 20" : hp;
-        float f = sample ? 0.7f : frac;
-        boolean smooth = smoothFont.get(), small = compact.get();
-        var tr = mc.font;
-        boolean showDist = distance.get(), bar = f >= 0f;
-        boolean gear = armor.get() && !small && !sample && wearsArmor(e);
+        AbstractClientPlayer t = target;
+        if (t == null && preview) t = mc.player;
+        if (t == null || mc.player == null) {
+            empty = true;
+            return;
+        }
+        boolean sample = t == mc.player, smooth = smoothFont.get(), small = compact.get();
+        Component name = trimmed(sample ? styled("Player") : withFont(name(t), smooth));
+        String distance = !showDistance.get() ? null : String.format(Locale.ROOT, "%.1f m", sample ? 3.0 : mc.player.distanceTo(t));
+        Component health = !showHealth.get() || sample ? null : serverHealth(t);
+        if (health != null) health = trimmed(withFont(health, smooth));
+        boolean gear = showArmor.get() && !small;
         int face = small ? 12 : FACE;
-        int nameW = Math.min(tr.width(styled(n)), 110);
-        int distW = showDist ? tr.width(styledNum(d)) + 8 : 0;
-        int textW = Math.max(small ? 60 : 84, nameW + distW);
+        int distW = distance == null ? 0 : mc.font.width(styledNum(distance)) + 8;
+        // One line (name, distance) or two (health under them); compact puts the health where the distance was.
+        int textW = Math.max(small ? 60 : 84, mc.font.width(name) + distW); // steady while names and distances change
+        if (health != null) textW = Math.max(textW, mc.font.width(health));
         if (gear) textW = Math.max(textW, 4 * 17);
-        width = 4 + face + 6 + textW + 4;
-        height = 4 + Math.max(face, 10 + (bar ? (small ? 5 : 14) : 0)) + 4 + (gear ? 18 : 0);
+        int lines = health == null ? 1 : 2, head = Math.max(face, lines * 11 - 2);
+        width = PAD + face + 6 + textW + PAD;
+        height = PAD + head + (gear ? 20 : 0) + PAD;
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
-        int fx = left + 4, fy = top + 4;
-        if (!sample && e instanceof AbstractClientPlayer p) PlayerFaceRenderer.draw(ctx, p.getSkin(), fx, fy, face);
-        else {
-            Theme.round(ctx, fx, fy, fx + face, fy + face, Theme.alpha(0xFFFFFFFF, 0.08f), 3);
-            HudDraw.shadowed(ctx, tr, styled(n.isEmpty() ? "?" : n.substring(0, 1)), fx + (face - tr.width(styled(n.isEmpty() ? "?" : n.substring(0, 1)))) / 2,
-                    fy + (face - 8) / 2, Tokens.OBSIDIAN[14]);
+
+        PlayerFaceRenderer.draw(ctx, t.getSkin(), left + PAD, top + PAD + (head - face) / 2, face);
+        int tx = left + PAD + face + 6, right = left + width - PAD, ty = top + PAD + (head - (lines * 11 - 2)) / 2;
+        HudDraw.shadowed(ctx, mc.font, name, tx, ty, Theme.HUD_TEXT);
+        if (distance != null) {
+            Component d = styledNum(distance);
+            HudDraw.shadowed(ctx, mc.font, d, right - mc.font.width(d), ty, Tokens.OBSIDIAN[13]);
         }
-        int tx = fx + face + 6, right = left + width - 4;
-        HudDraw.shadowed(ctx, tr, styled(HudDraw.trim(n, textW - distW, smooth)), tx, fy + 1, Theme.HUD_TEXT);
-        if (showDist) HudDraw.shadowed(ctx, tr, styledNum(d), right - tr.width(styledNum(d)), fy + 1, Tokens.OBSIDIAN[13]);
-        if (bar) {
-            long now = System.nanoTime();
-            float dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
-            lastFrame = now;
-            if (sample || shownFrac < 0f) shownFrac = f;
-            else shownFrac += (f - shownFrac) * (1f - (float) Math.exp(-dt * 16f));
-            int by = fy + (small ? 11 : 13);
-            Theme.round(ctx, tx, by, right, by + BAR, Theme.alpha(0xFFFFFFFF, 0.14f), 1);
-            int fill = Math.round((right - tx) * shownFrac);
-            if (fill > 0) Theme.round(ctx, tx, by, tx + fill, by + BAR, ColorUtil.healthColor(f) | 0xFF000000, 1);
-            if (!small) HudDraw.smallNum(ctx, styledNum(h), tx, by + 5, Tokens.OBSIDIAN[13]);
-        }
+        if (health != null) HudDraw.shadowed(ctx, mc.font, health, tx, ty + 11, Theme.HUD_TEXT);
         if (gear) {
-            int ax = tx;
-            for (var slot : HudDraw.ARMOR_TOP_DOWN) {
-                ItemStack s = e.getItemBySlot(slot);
-                if (s.isEmpty()) continue;
-                ctx.renderItem(s, ax, top + height - 20);
-                ax += 17;
+            int x = tx, y = top + PAD + head + 3;
+            for (EquipmentSlot slot : HudDraw.ARMOR_TOP_DOWN) {
+                ItemStack s = t.getItemBySlot(slot);
+                if (s.isEmpty()) Theme.round(ctx, x + 3, y + 3, x + 13, y + 13, Theme.alpha(0xFFFFFFFF, 0.10f), 2);
+                else ctx.renderItem(s, x, y);
+                x += 17;
             }
         }
     }
 
-    private static boolean wearsArmor(LivingEntity e) {
-        for (var slot : HudDraw.ARMOR_TOP_DOWN) if (!e.getItemBySlot(slot).isEmpty()) return true;
-        return false;
+    /** {@code c} (with its colours) in the HUD's font. */
+    private static Component withFont(Component c, boolean smooth) {
+        return smooth ? c.copy().withStyle(s -> s.withFont(smoothStyle().getFont())) : c;
     }
 
-    /** Test hook: the target's name, or null when the card is hidden. */
-    public String shownForTest() { return target == null ? null : name; }
+    private static Component trimmed(Component c) {
+        if (mc.font.width(c) <= 140) return c;
+        return Component.literal(mc.font.plainSubstrByWidth(c.getString(), 132) + "…").withStyle(c.getStyle());
+    }
 }

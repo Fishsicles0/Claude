@@ -41,6 +41,7 @@ final class AuditDec30Test {
         streamer(ctx);
         small(ctx);
         skins(ctx);
+        targetHud(ctx, sp);
         map(ctx, sp);
     }
 
@@ -254,6 +255,66 @@ final class AuditDec30Test {
     }
 
     /** Save To Disk ticked later in a visit adds to the saved map instead of writing over it. */
+    /** Target HUD: only a player you can see, and only the health the server shows. */
+    private static void targetHud(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        final int botId = 9_120_301;
+        var hud = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.TargetHud.class));
+        boolean on = ctx.computeOnClient(c -> hud.isEnabled());
+        check(!ctx.computeOnClient(c -> EvadeClient.config.defaultEnabled(hud)), "Target HUD: off until you turn it on");
+        sp.getServer().runCommand("tp @a 8.5 -60 8.5 0 0");
+        sp.getServer().runCommand("fill 6 -60 9 11 -57 13 minecraft:air");
+        sp.getClientWorld().waitForChunksRender();
+        ctx.runOnClient(c -> {
+            c.setScreen(null);
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            var bot = new net.minecraft.client.player.RemotePlayer(c.level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("c0a8f3e2-0000-4000-8000-0000000d3001"), "TargetBot"));
+            bot.setId(botId);
+            bot.snapTo(8.5, -60, 11.5, 180f, 0f);
+            bot.xo = 8.5; bot.yo = -60; bot.zo = 11.5;
+            bot.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+            bot.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+            c.level.addEntity(bot);
+            hud.setEnabled(true);
+            hud.onAttack(bot);
+        });
+        ctx.waitTicks(4);
+        String seen = ctx.computeOnClient(c -> {
+            var bot = (net.minecraft.world.entity.player.Player) c.level.getEntity(botId);
+            boolean none = net.evadeclient.module.hud.TargetHud.serverHealth(bot) == null;
+            var sb = c.level.getScoreboard();
+            var o = sb.addObjective("evade_hp", net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY, net.minecraft.network.chat.Component.literal("health"),
+                    net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER, false, null);
+            sb.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.BELOW_NAME, o);
+            sb.getOrCreatePlayerScore(bot, o).set(17);
+            var shown = net.evadeclient.module.hud.TargetHud.serverHealth(bot);
+            return (hud.target() == bot) + "/" + none + "/" + (shown == null ? null : shown.getString());
+        });
+        check(seen.equals("true/true/17 health"), "Target HUD: the player you hit is on the card, with health only when the server shows it (" + seen + ")");
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("dec30-target-hud");
+        String size = ctx.computeOnClient(c -> hud.isShowing() + " " + hud.getWidth() + "x" + hud.getHeight());
+        check(size.startsWith("true"), "Target HUD: the card draws (" + size + ")");
+        sp.getServer().runCommand("fill 6 -60 10 11 -57 10 minecraft:stone");
+        ctx.waitTicks(15);
+        boolean behindWall = ctx.computeOnClient(c -> { hud.onAttack(c.level.getEntity(botId)); return hud.target() == null; });
+        sp.getServer().runCommand("fill 6 -60 10 11 -57 10 minecraft:air");
+        ctx.waitTicks(5);
+        String gone = ctx.computeOnClient(c -> {
+            var bot = c.level.getEntity(botId);
+            hud.onAttack(bot);
+            boolean back = hud.target() == bot;
+            bot.setInvisible(true);
+            for (int i = 0; i < 8; i++) hud.onTick();
+            boolean invisible = hud.target() == null;
+            var sb = c.level.getScoreboard();
+            sb.removeObjective(sb.getObjective("evade_hp"));
+            c.level.removeEntity(botId, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            hud.setEnabled(on);
+            return back + "/" + invisible;
+        });
+        check(behindWall && gone.equals("true/true"), "Target HUD: gone behind a wall and while invisible (" + behindWall + "/" + gone + ")");
+    }
+
     private static void map(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var wm = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.WorldMap.class));
         var save = (net.evadeclient.setting.BooleanSetting) wm.getSettings().stream().filter(x -> x.getName().equals("Save To Disk")).findFirst().orElseThrow();
