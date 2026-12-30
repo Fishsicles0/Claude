@@ -200,7 +200,7 @@ public class PartyPing extends Module {
         double maxSq = block ? bh.getLocation().distanceToSqr(start) : RANGE * RANGE;
         AABB area = cam.getBoundingBox().expandTowards(dir.scale(RANGE)).inflate(1);
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(cam, start, block ? bh.getLocation() : end, area,
-                e -> !e.isSpectator() && e.isPickable() && e != mc.player, maxSq);
+                e -> !e.isSpectator() && e.isPickable() && e != mc.player && !e.isInvisibleTo(mc.player), maxSq); // never points out someone you can't see
         if (eh != null) {
             Entity e = eh.getEntity();
             return new Vec3(e.getX(), e.getY(), e.getZ());
@@ -251,7 +251,7 @@ public class PartyPing extends Module {
         long now = System.currentTimeMillis();
         String dim = dimension();
         int sw = ctx.guiWidth(), sh = ctx.guiHeight();
-        boolean hideCoords = mc.player.isReducedDebugInfo();
+        boolean hideCoords = mc.player.isReducedDebugInfo() || StreamerMode.hidesCoordinates();
         Vec3 me = mc.player.position();
         float scale = labelScale.getFloat();
         for (Ping p : active) {

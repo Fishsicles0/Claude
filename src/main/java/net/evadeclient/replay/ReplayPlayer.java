@@ -102,6 +102,10 @@ public final class ReplayPlayer {
     private int seekTarget = -1;
     private boolean restartPending;
     private boolean viewerTookOver;
+    /** The recorded player changed dimension: the camera has nowhere to stand until they show up there. */
+    private boolean recenter;
+    /** Where the camera was when they respawned in the same dimension. */
+    private double[] stay;
     private RegistryAccess boundTo;
     private ProtocolInfo<ClientGamePacketListener> playState;
     private RemotePlayer self;
@@ -156,10 +160,13 @@ public final class ReplayPlayer {
                 FeatureFlags.DEFAULT_FLAGS, null, null, exitScreen, new HashMap<>(), null, Map.of(), ServerLinks.EMPTY,
                 new HashMap<>(), false);
         connection.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, new ClientConfigurationPacketListenerImpl(mc, connection, state));
+        if (reader != null) try { reader.close(); } catch (IOException ignored) {} // seeking back: don't keep the file open twice
         reader = new ReplayFile.Reader(file);
         next = reader.next();
         tick = 0;
         viewerTookOver = false;
+        recenter = false;
+        stay = null;
         self = null;
         boundTo = null;
     }
@@ -216,7 +223,9 @@ public final class ReplayPlayer {
         if (tick >= seekTarget || next == null) {
             seekTarget = -1;
             if (mc.screen instanceof ReplayLoadingScreen) mc.setScreen(null);
-            placeCameraNearSelf();
+            // Skipping a paused stretch leaves the camera where the viewer put it.
+            if (!viewerTookOver || recenter) placeCameraNearSelf();
+            recenter = false;
             viewerTookOver = true;
         }
     }
@@ -287,6 +296,13 @@ public final class ReplayPlayer {
                     //#endif
                     );
         }
+        if (p instanceof ClientboundRespawnPacket r) {
+            // The game makes a new player at 0, 0: put the camera back, or by the recorded player in a new dimension.
+            boolean same = mc.player != null && mc.level != null && mc.level.dimension().equals(r.commonPlayerSpawnInfo().dimension());
+            stay = same && viewerTookOver ? new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot()} : null;
+            if (!same) recenter = true;
+            return p;
+        }
         if (p instanceof ClientboundPlayerPositionPacket) return viewerTookOver ? null : p; // only to find the world at the start
         if (p instanceof ClientboundGameEventPacket g) {
             var reason = g.getEvent();
@@ -309,6 +325,11 @@ public final class ReplayPlayer {
         if (p instanceof ClientboundLoginPacket || p instanceof ClientboundRespawnPacket) {
             if (mc.gameMode != null) mc.gameMode.setLocalMode(GameType.SPECTATOR);
             if (mc.player != null) { mc.player.getAbilities().flying = true; mc.player.setShowDeathScreen(false); }
+            if (stay != null && mc.player != null) {
+                mc.player.snapTo(stay[0], stay[1], stay[2], (float) stay[3], (float) stay[4]);
+                mc.player.xo = stay[0]; mc.player.yo = stay[1]; mc.player.zo = stay[2];
+            }
+            stay = null;
             self = null;
         }
     }
@@ -348,6 +369,7 @@ public final class ReplayPlayer {
         int flags = buf.readVarInt();
         RemotePlayer e = ensureSelf(id, x, y, z, yaw, pitch);
         if (e == null) return;
+        if (recenter && viewerTookOver && seekTarget < 0) { recenter = false; placeCameraNearSelf(); }
         e.moveOrInterpolateTo(new Vec3(x, y, z), yaw, pitch);
         e.lerpHeadTo(headYaw, 3);
         e.setShiftKeyDown((flags & 1) != 0);

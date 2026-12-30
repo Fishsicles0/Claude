@@ -95,7 +95,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             this.icon = icon;
         }
 
-        String name() { return info.name == null || info.name.isBlank() ? info.ip : info.name; }
+        String name() { return info.name == null || info.name.isBlank() ? (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Server" : info.ip) : info.name; }
     }
 
     public ServerBrowserScreen(Screen parent) {
@@ -276,6 +276,11 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     }
 
     // ------------------------------------------------------------------ what shows
+
+    /** The address as shown on screen (Streamer Mode can keep it off your stream). */
+    private static String shownAddress(ServerData s) {
+        return net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Address hidden by Streamer Mode" : s.ip;
+    }
 
     private static boolean favourite(ServerData s) { return MenuState.isFavouriteServer(s.ip); }
 
@@ -482,12 +487,12 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         if (s.state() == ServerData.State.PINGING || s.state() == ServerData.State.INITIAL) {
             kit.textCentredY("Pinging…", tx, mid + 8, Tokens.N600, Role.SMALL);
         } else if (s.state() == ServerData.State.UNREACHABLE) {
-            kit.textCentredY(ellipsize(s.ip, Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
+            kit.textCentredY(ellipsize(shownAddress(s), Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
         } else if (motd != null && !motd.getString().isBlank()) {
             List<FormattedCharSequence> lines = font.split(motd, room);
             if (!lines.isEmpty()) ctx.drawString(font, lines.get(0), tx, Math.round(mid + 3), Theme.fa(Tokens.N800), false);
         } else {
-            kit.textCentredY(ellipsize(s.ip, Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
+            kit.textCentredY(ellipsize(shownAddress(s), Role.SMALL, room), tx, mid + 8, Tokens.N600, Role.SMALL);
         }
         if (hv && s.playerList != null && !s.playerList.isEmpty() && s.state() == ServerData.State.SUCCESSFUL) {
             StringBuilder who = new StringBuilder();
@@ -579,7 +584,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
 
     private void toggleFavourite(ServerData s) {
         boolean on = MenuState.toggleFavouriteServer(s.ip);
-        Notifications.push(s.name == null || s.name.isBlank() ? s.ip : s.name, on ? "Added to favourites" : "Removed from favourites", on);
+        Notifications.push(s.name == null || s.name.isBlank() ? shownAddress(s) : s.name, on ? "Added to favourites" : "Removed from favourites", on);
     }
 
     /** Joins {@code s}, coming back here if the connection fails. */
@@ -630,6 +635,12 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
                     MenuState.toggleFavouriteServer(was);
                     MenuState.toggleFavouriteServer(s.ip);
                 }
+                var pm = EvadeClient.profiles;
+                String linked = was.equals(s.ip) || pm == null ? null : pm.linkedProfile(was);
+                if (linked != null) { // the profile this server switches to follows its new address too
+                    pm.linkServer(was, null);
+                    pm.linkServer(s.ip, linked);
+                }
                 load();
                 pingAll(true);
             }
@@ -656,8 +667,8 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
         selected = null;
         load();
         final int index = at;
-        String name = s.name == null || s.name.isBlank() ? s.ip : s.name;
-        Notifications.push("Deleted " + name, s.ip, Notifications.Level.INFO, 6000, List.of(new Notifications.Action("Undo", () -> restore(s, index))));
+        String name = s.name == null || s.name.isBlank() ? shownAddress(s) : s.name;
+        Notifications.push("Deleted " + name, shownAddress(s), Notifications.Level.INFO, 6000, List.of(new Notifications.Action("Undo", () -> restore(s, index))));
     }
 
     private void restore(ServerData s, int index) {
@@ -676,7 +687,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
     private void copyAddress() {
         if (selected == null || minecraft == null) return;
         minecraft.keyboardHandler.setClipboard(selected.ip);
-        Notifications.push("Address copied", selected.ip, true);
+        Notifications.push("Address copied", shownAddress(selected), true);
     }
 
     private void openClassic() {

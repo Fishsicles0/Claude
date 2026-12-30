@@ -237,7 +237,7 @@ public class TextHotkeys extends Module {
             if (k == null && t == null) continue;
             old = true;
             Hotkey h = new Hotkey();
-            try { if (k != null && validKey(k.getAsInt())) h.key = k.getAsInt(); } catch (RuntimeException ignored) {}
+            try { if (k != null && validKey(Keys.fromStored(k.getAsInt()))) h.key = Keys.fromStored(k.getAsInt()); } catch (RuntimeException ignored) {}
             try { if (t != null) h.text = clean(t.getAsString(), MAX_CHARS); } catch (RuntimeException ignored) {}
             if (h.bound() || !h.text.isBlank()) out.add(h);
         }

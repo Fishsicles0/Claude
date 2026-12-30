@@ -146,7 +146,7 @@ public class ChatTabs extends Module {
         for (int i = 0; i < t.size() && i < 64; i++) {
             try {
                 if (t.get(i).rule().matcher(plain).find()) b |= 1L << i;
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | StackOverflowError ignored) {
                 // a pathological pattern never hides a line
             }
         }

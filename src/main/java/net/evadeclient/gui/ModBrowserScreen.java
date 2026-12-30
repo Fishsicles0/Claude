@@ -109,6 +109,7 @@ public class ModBrowserScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     private int total;
     private boolean loading, loadingMore;
+    private double moreRetryAt = Double.NEGATIVE_INFINITY;
     private String error;
     /** Bumped by each new search, so a slow older reply is dropped. */
     private int searchGen;
@@ -266,11 +267,13 @@ public class ModBrowserScreen extends Screen {
             if (page.offset() != hits.size()) return;
             hits.addAll(page.hits());
             if (offset == 0) featureFirst();
-            total = page.total();
+            // an empty page is the end, whatever the total says: asking again would never stop
+            total = page.hits().isEmpty() ? hits.size() : page.total();
         }, msg -> {
             if (gen != searchGen) return;
             loading = loadingMore = false;
             if (!more) error = msg;
+            else moreRetryAt = now() + 5000; // offline: not a new request every frame while the list is at its end
         });
     }
 
@@ -784,7 +787,7 @@ public class ModBrowserScreen extends Screen {
         } else if (hits.isEmpty()) {
             centered(ctx, query.isBlank() ? "Nothing here" : "No " + noun(type) + " match \u201C" + ellipsize(Role.BODY, query, 200) + "\u201D", x, x + w, y + 30, Tokens.N700, Role.BODY);
         }
-        if (!loading && !loadingMore && error == null && hits.size() < total && s.target >= s.max - 160) search(true);
+        if (!loading && !loadingMore && error == null && now() >= moreRetryAt && hits.size() < total && s.target >= s.max - 160) search(true);
     }
 
     /** A loading placeholder row: a shimmer band crossing a neutral skeleton (still under reduced motion). */
@@ -1125,7 +1128,7 @@ public class ModBrowserScreen extends Screen {
             centered(ctx, "Installing...  " + prog, x, x + w, y + 8, Theme.TEXT, Role.STRONG);
             return y + 24;
         }
-        if (isInstalled(pid) && plan == null) {
+        if (type != ContentType.DATA_PACK && isInstalled(pid) && plan == null) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.alpha(Theme.OK, 0.12f), Theme.alpha(Theme.OK, 0.6f));
             centered(ctx, "Installed", x, x + w, y + 8, Theme.OK, Role.STRONG);
             return y + 24;
@@ -1187,7 +1190,8 @@ public class ModBrowserScreen extends Screen {
         }
         String world = type == ContentType.DATA_PACK ? datapackWorld : null;
         String pid = hit.projectId();
-        if (isInstalled(pid) || ContentInstaller.present(type, world, v)) {
+        // a data pack goes into one world: having it in another doesn't make it installed in this one
+        if (type != ContentType.DATA_PACK && isInstalled(pid) || ContentInstaller.present(type, world, v)) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.alpha(Theme.OK, 0.12f), Theme.alpha(Theme.OK, 0.6f));
             centered(ctx, "Installed", x, x + w, y + 8, Theme.OK, Role.STRONG);
             y += 24;

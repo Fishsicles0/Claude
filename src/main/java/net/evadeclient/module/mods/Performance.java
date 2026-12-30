@@ -942,7 +942,8 @@ public class Performance extends Module {
         String want = shaders.get();
         if (want.equals(shadersApplied) || mc.level == null) return;
         shadersApplied = want;
-        if (want.equals("Leave Alone")) return;
+        // Iris remembers the pack itself, so the first world after a launch usually has nothing to change.
+        if (want.equals("Leave Alone") || net.evadeclient.util.ShaderSwitch.alreadyOn(want)) return;
         Notifications.push("Shaders", net.evadeclient.util.ShaderSwitch.apply(want), !want.equals("Off"));
     }
 
