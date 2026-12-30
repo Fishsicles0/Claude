@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · Evade Client</title>
 <meta name="description" content="What changed in each Evade Client release, newest first: new mods, launcher and Evade Clips updates, fixes, and what each version needs.">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#06070a">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/changelog">
 <meta property="og:type" content="website">
@@ -27,13 +27,12 @@
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0347f32b59">
+<link rel="stylesheet" href="/assets/site.css?v=e07e6ddba4">
+<link rel="stylesheet" href="/assets/hub.css?v=e73b1331f5">
 <script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="changelog">
-<a class="sr-only" href="#main">Skip to content</a>
-<div class="bg-fx" aria-hidden="true"></div>
+<a class="sr-only skip" href="#main">Skip to content</a>
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
@@ -71,145 +70,160 @@
 
 <main id="main">
 <header class="page-hero wrap">
-  <div class="eyebrow rv">Changelog</div>
-  <h1 class="rv d1">What's <span class="red">new</span>.</h1>
-  <p class="rv d2">Every release, newest first. Each new feature ships with an automated in-game test where one is possible.</p>
+  <h1 class="rv d1">What's new.</h1>
+  <p class="rv d2">All 48 releases, newest first. New features ship with an automated in-game test wherever one is possible.</p>
 </header>
 
 <section class="wrap page-body">
-  <nav class="faq-nav log-nav" aria-label="Releases"><a href="#v3.8.6">Evade 3.8.6</a><a href="#v3.8.5">Evade 3.8.5</a><a href="#v3.8.4">Evade 3.8.4</a><a href="#v3.8.3">Evade 3.8.3</a><a href="#v3.8.2">Evade 3.8.2</a><a href="#v3.8.1">Evade 3.8.1</a><a href="#v3.8.0">Evade 3.8.0</a><a href="#v3.7.0">Evade 3.7.0</a><a href="#v3.6.0">Evade 3.6.0</a><a href="#launcher-2.13.1">Launcher 2.13.1</a><a href="#clips-1.3.0">Clips 1.3.0</a><a href="#v3.5.1">v3.5.1</a><a href="#v3.5.0">v3.5.0</a><a href="#v3.4.0">v3.4.0</a><a href="#v3.3.1">v3.3.1</a><a href="#v3.3.0">v3.3.0</a><a href="#v3.2.1">v3.2.1</a><a href="#v3.2.0">v3.2.0</a><a href="#v3.1.8">v3.1.8</a><a href="#v3.1.7">v3.1.7</a><a href="#v3.1.6">v3.1.6</a><a href="#v3.1.5">v3.1.5</a><a href="#v3.1.4">v3.1.4</a><a href="#v3.1.1">v3.1.1</a><a href="#v3.1.0">v3.1.0</a><a href="#v3.0.3">v3.0.3</a><a href="#v3.0.2">v3.0.2</a><a href="#v3.0.1">v3.0.1</a><a href="#v3.0.0">v3.0.0</a><a href="#v2.9.2">v2.9.2</a><a href="#v2.9.1">v2.9.1</a><a href="#v2.9.0">v2.9.0</a><a href="#v2.8.0">v2.8.0</a><a href="#v2.7.1">v2.7.1</a><a href="#v2.7.0">v2.7.0</a><a href="#v2.6.1">v2.6.1</a><a href="#v2.6.0">v2.6.0</a><a href="#v2.5.1">v2.5.1</a><a href="#v2.5.0">v2.5.0</a><a href="#v2.4.0">v2.4.0</a><a href="#v2.3.0">v2.3.0</a><a href="#v2.2.0">v2.2.0</a><a href="#v2.1.0">v2.1.0</a><a href="#v2.0.1">v2.0.1</a><a href="#v2.0.0">v2.0.0</a><a href="#v1.18.1">v1.1 &amp;ndash; v1.18</a><a href="#v1.0.0">v0.1 &amp;ndash; v1.0</a></nav>
+  <form class="log-find" id="logFind" role="search" action="/changelog">
+    <label class="lf-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search the changelog</span><input type="search" name="q" id="logQ" placeholder="Search every release" autocomplete="off" spellcheck="false"></label>
+    <div class="lf-tags" role="group" aria-label="Show"><button type="button" data-t="" aria-pressed="true">All</button><button type="button" data-t="added" aria-pressed="false">Added</button><button type="button" data-t="improved" aria-pressed="false">Improved</button><button type="button" data-t="fixed" aria-pressed="false">Fixed</button></div>
+    <label class="lf-jump"><span class="sr-only">Jump to a release</span><select id="logJump"><option value="">Jump to a release</option><option value="v3.8.10">Evade 3.8.10</option><option value="v3.8.6">Evade 3.8.6</option><option value="v3.8.5">Evade 3.8.5</option><option value="v3.8.4">Evade 3.8.4</option><option value="v3.8.3">Evade 3.8.3</option><option value="v3.8.2">Evade 3.8.2</option><option value="v3.8.1">Evade 3.8.1</option><option value="v3.8.0">Evade 3.8.0</option><option value="v3.7.0">Evade 3.7.0</option><option value="v3.6.0">Evade 3.6.0</option><option value="launcher-2.13.1">Evade Launcher 2.13.1</option><option value="clips-1.3.0">Evade Clips 1.3.0</option><option value="v3.5.1">v3.5.1</option><option value="v3.5.0">v3.5.0</option><option value="v3.4.0">v3.4.0</option><option value="v3.3.1">v3.3.1</option><option value="v3.3.0">v3.3.0</option><option value="v3.2.1">v3.2.1</option><option value="v3.2.0">v3.2.0</option><option value="v3.1.8">v3.1.8</option><option value="v3.1.7">v3.1.7</option><option value="v3.1.6">v3.1.6</option><option value="v3.1.5">v3.1.5</option><option value="v3.1.4">v3.1.4</option><option value="v3.1.1">v3.1.1</option><option value="v3.1.0">v3.1.0</option><option value="v3.0.3">v3.0.3</option><option value="v3.0.2">v3.0.2</option><option value="v3.0.1">v3.0.1</option><option value="v3.0.0">v3.0.0</option><option value="v2.9.2">v2.9.2</option><option value="v2.9.1">v2.9.1</option><option value="v2.9.0">v2.9.0</option><option value="v2.8.0">v2.8.0</option><option value="v2.7.1">v2.7.1</option><option value="v2.7.0">v2.7.0</option><option value="v2.6.1">v2.6.1</option><option value="v2.6.0">v2.6.0</option><option value="v2.5.1">v2.5.1</option><option value="v2.5.0">v2.5.0</option><option value="v2.4.0">v2.4.0</option><option value="v2.3.0">v2.3.0</option><option value="v2.2.0">v2.2.0</option><option value="v2.1.0">v2.1.0</option><option value="v2.0.1">v2.0.1</option><option value="v2.0.0">v2.0.0</option><option value="v1.18.1">v1.1 – v1.18</option><option value="v1.0.0">v0.1 – v1.0</option></select></label>
+    <p class="lf-count" id="logCount" role="status"></p>
+  </form>
+  <div class="log-none" id="logNone" hidden><b></b><p>Try a mod's name, a word like "launcher", or show everything again.</p><button type="button" class="btn btn-ghost" id="logClear">Show every release</button></div>
   <div class="log">
-    <article class="card rel rv now" id="v3.8.6">
-      <div class="rel-head"><h2>Evade 3.8.6</h2><span class="pill-sm">Latest</span><time datetime="2026-12-12">12 Dec 2026</time></div>
+    <article class="card rel rv now" id="v3.8.10">
+      <div class="rel-head"><h2>Evade 3.8.10</h2><span class="pill-sm">Latest</span><time datetime="2026-12-21">21 Dec 2026</time></div>
+      <p class="rel-sum">Craft a whole inventory with one button, plus a new free cloak. This covers 3.8.7 to 3.8.10 and Evade Launcher 2.16.2.</p>
+      <ul>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Faster Craft:</b> a new mod that puts a Craft All button above crafting tables and your inventory. It repeats the recipe until you run out of ingredients or room, at a speed you set from 2 to 20 clicks a second.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Craft Item:</b> pick an item in Faster Craft's settings and Craft All makes it on any crafting table, without laying out the recipe first.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Drop When Full:</b> when your inventory is full, Faster Craft keeps going and drops the rest at your feet. It's on by default and you can switch it off.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Network Cloak:</b> a free animated cloak from our own server, play.evadenetwork.com.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.16.2:</b> we now count how often the launcher is opened and how many players are on each day, as plain totals with no names or IDs. The <a href="/privacy">privacy page</a> lists exactly what is counted.</span></li>
+      </ul>
+    </article>
+    <article class="card rel rv" id="v3.8.6">
+      <div class="rel-head"><h2>Evade 3.8.6</h2><time datetime="2026-12-12">12 Dec 2026</time></div>
       <p class="rel-sum">Schematic ghosts near you look like the real blocks, and there are four new free Angel capes.</p>
       <ul>
-        <li><b>Real ghost blocks:</b> blocks of your schematic that aren't built yet now show as the real block, textured and see-through, within 20 blocks of you, so stairs, slabs, glass and redstone are easy to tell apart. Further away they stay flat colours to keep your FPS up. Pick "Flat Colours" under Ghost Style for the old look.</li>
-        <li><b>Hidden layers:</b> when Layers isn't set to All, the Schematic Block Info card tells you a block is in a hidden layer, and the layer keys say which layer you're looking at.</li>
-        <li><b>Four new Angel capes:</b> Angel Skyline, Angel Drift, Angel Heart and Angel Vinyl, free and animated, in the style of the Angel 999 Cape.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Real ghost blocks:</b> blocks of your schematic that aren't built yet now show as the real block, textured and see-through, within 20 blocks of you, so stairs, slabs, glass and redstone are easy to tell apart. Further away they stay flat colours to keep your FPS up. Pick "Flat Colours" under Ghost Style for the old look.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Hidden layers:</b> when Layers isn't set to All, the Schematic Block Info card tells you a block is in a hidden layer, and the layer keys say which layer you're looking at.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Four new Angel capes:</b> Angel Skyline, Angel Drift, Angel Heart and Angel Vinyl, free and animated, in the style of the Angel 999 Cape.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.5">
       <div class="rel-head"><h2>Evade 3.8.5</h2><time datetime="2026-12-11">11 Dec 2026</time></div>
       <p class="rel-sum">The schematic printer builds snow and other stacked blocks to the right height, and there's a new free cape.</p>
       <ul>
-        <li><b>Snow layers:</b> the printer used to stop at one layer of snow, so deeper snow and snow stacked on snow stayed missing. It now places the first layer and clicks the top of that snow to add layers until it matches the schematic, and snow goes on top of full snow too.</li>
-        <li><b>Other stacks:</b> sea pickles, candles, turtle eggs, pink petals and leaf litter are printed to the schematic's count as well.</li>
-        <li><b>Angel 999 Cape:</b> a new free animated cape, a gold-and-violet 999 with angel wings and a halo on a starry night.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Snow layers:</b> the printer used to stop at one layer of snow, so deeper snow and snow stacked on snow stayed missing. It now places the first layer and clicks the top of that snow to add layers until it matches the schematic, and snow goes on top of full snow too.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Other stacks:</b> sea pickles, candles, turtle eggs, pink petals and leaf litter are printed to the schematic's count as well.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Angel 999 Cape:</b> a new free animated cape, a gold-and-violet 999 with angel wings and a halo on a starry night.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.4">
       <div class="rel-head"><h2>Evade 3.8.4</h2><time datetime="2026-12-11">11 Dec 2026</time></div>
       <p class="rel-sum">The schematic printer uses blocks from your whole inventory, ghost blocks tell you what they are, and the launcher's Play button is fixed. Comes with Evade Launcher 2.16.1.</p>
       <ul>
-        <li><b>From Whole Inventory:</b> a new printer setting, on by default. Blocks don't have to be in your hotbar: the printer swaps them in from your inventory into a free hotbar slot (the same swap as pressing a number key in your inventory), then places them. Tools, weapons and food stay where they are.</li>
-        <li><b>Schematic Block Info:</b> look at a block of your schematic that isn't built yet and a small card under your crosshair shows its name and icon, which way it faces, whether it's missing or a different block is there, and how many you carry. Move or hide it in the HUD editor.</li>
-        <li><b>Launcher 2.16.1:</b> Play no longer just opens a folder window on PCs without the Minecraft Launcher. It finds the Xbox app install, otherwise says to get the Minecraft Launcher first, and if Lunar, Badlion or Feather is open it says so instead of "a different profile".</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>From Whole Inventory:</b> a new printer setting, on by default. Blocks don't have to be in your hotbar: the printer swaps them in from your inventory into a free hotbar slot (the same swap as pressing a number key in your inventory), then places them. Tools, weapons and food stay where they are.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Schematic Block Info:</b> look at a block of your schematic that isn't built yet and a small card under your crosshair shows its name and icon, which way it faces, whether it's missing or a different block is there, and how many you carry. Move or hide it in the HUD editor.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Launcher 2.16.1:</b> Play no longer just opens a folder window on PCs without the Minecraft Launcher. It finds the Xbox app install, otherwise says to get the Minecraft Launcher first, and if Lunar, Badlion or Feather is open it says so instead of "a different profile".</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.3">
       <div class="rel-head"><h2>Evade 3.8.3</h2><time datetime="2026-12-10">10 Dec 2026</time></div>
       <p class="rel-sum">A fix for pasting schematics on servers, the Evade Network on the website, and sharp shop pictures for every animated cosmetic.</p>
       <ul>
-        <li><b>Paste on servers, fixed:</b> on a server whose Evade plugin allows you to paste, Evade forgot the server's answer a few seconds after you joined and said paste works in singleplayer only. It now keeps it for as long as you're connected, and pressing Paste asks the server again if it hasn't answered yet.</li>
-        <li><b>Evade Network:</b> the home page and the Servers page show off our own server, play.evadeclient.com: wither and cannon raiding, a plot for every member, raid tools and the help island, for Minecraft 1.7 to 26.3.</li>
-        <li><b>Shop:</b> every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens.</li>
-        <li><b>Servers page:</b> EvadeCraft is gone; it was never our server.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Paste on servers, fixed:</b> on a server whose Evade plugin allows you to paste, Evade forgot the server's answer a few seconds after you joined and said paste works in singleplayer only. It now keeps it for as long as you're connected, and pressing Paste asks the server again if it hasn't answered yet.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Network:</b> the home page and the Servers page show off our own server, play.evadeclient.com: wither and cannon raiding, a plot for every member, raid tools and the help island, for Minecraft 1.7 to 26.3.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Shop:</b> every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.2">
       <div class="rel-head"><h2>Evade 3.8.2</h2><time datetime="2026-12-10">10 Dec 2026</time></div>
       <p class="rel-sum">The printer can turn you to place blocks, schematics paste on servers that allow it, and an owner menu for the server plugin. Comes with Evade Server API 1.5.0.</p>
       <ul>
-        <li><b>Turn To Place:</b> a new printer setting, off by default. When the only blocks left within reach need you to face another way (stairs, logs, pistons...), the printer turns your view there and places them.</li>
-        <li><b>Paste on servers:</b> on a server running the Evade Server API plugin, players it allows (ops by default, permission evade.paste) can paste the schematic they placed, and undo it with .schem undo. The server builds it a slice at a time.</li>
-        <li><b>Server API 1.5.0:</b> server owners get an in-game menu (/evade menu) to switch Evade mods off, limit settings and set per-world rules without editing files.</li>
-        <li><b>Shop:</b> the SMLS Cape's picture is sharp on phones and big screens.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Turn To Place:</b> a new printer setting, off by default. When the only blocks left within reach need you to face another way (stairs, logs, pistons...), the printer turns your view there and places them.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Paste on servers:</b> on a server running the Evade Server API plugin, players it allows (ops by default, permission evade.paste) can paste the schematic they placed, and undo it with .schem undo. The server builds it a slice at a time.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Server API 1.5.0:</b> server owners get an in-game menu (/evade menu) to switch Evade mods off, limit settings and set per-world rules without editing files.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Shop:</b> the SMLS Cape's picture is sharp on phones and big screens.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.1">
       <div class="rel-head"><h2>Evade 3.8.1</h2><time datetime="2026-12-10">10 Dec 2026</time></div>
       <p class="rel-sum">A faster schematic printer, 10 million block pastes, sharper cosmetics and a free 999 cape.</p>
       <ul>
-        <li><b>Schematics:</b> the printer now goes up to 20 blocks a second, one block every game tick (the default is 10). Paste in Singleplayer takes builds of up to 10 million blocks, and undo still puts every block back.</li>
-        <li><b>Cosmetics:</b> Galaxy Swirl and Void Portal are redrawn so they look clearly different and have no seams. Every item skin is reshaped into a proper sword with a pointed blade and guard, and Wardrobe item skin cards stay sharp on big screens.</li>
-        <li><b>999 cape:</b> free for everyone in the Wardrobe.</li>
-        <li><b>Website:</b> sharper pictures everywhere, new home page photos taken with Evade Shaders, sharp animated item pictures in the shop, and an Evade Network section on the Servers page.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Schematics:</b> the printer now goes up to 20 blocks a second, one block every game tick (the default is 10). Paste in Singleplayer takes builds of up to 10 million blocks, and undo still puts every block back.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Cosmetics:</b> Galaxy Swirl and Void Portal are redrawn so they look clearly different and have no seams. Every item skin is reshaped into a proper sword with a pointed blade and guard, and Wardrobe item skin cards stay sharp on big screens.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>999 cape:</b> free for everyone in the Wardrobe.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Website:</b> sharper pictures everywhere, new home page photos taken with Evade Shaders, sharp animated item pictures in the shop, and an Evade Network section on the Servers page.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.0">
       <div class="rel-head"><h2>Evade 3.8.0</h2><time datetime="2026-12-09">9 Dec 2026</time></div>
       <p class="rel-sum">Settings history with undo, FPS Doctor, profile compare, request popups and more frames in busy scenes. Comes with Evade Launcher 2.16.0 and Evade Clips 1.4.0.</p>
       <ul>
-        <li><b>Settings history:</b> Profiles &gt; History lists every setting you changed, newest first, with Undo on each one. Evade keeps a copy of your settings from the start of each day for 14 days, and one from just before you last restored.</li>
-        <li><b>Compare profiles:</b> see every setting where another profile differs from yours and take any of them across. Each one can be undone.</li>
-        <li><b>FPS Doctor:</b> in Performance, Check my mods times the heaviest visual mods one at a time on your PC and tells you which ones cost you frames, with a one-click fix. If your FPS drops well below normal right after a settings change, Evade tells you which change it was and offers to undo it.</li>
-        <li><b>More frames in busy places:</b> far mobs skip their armour and held items, far signs skip their text, and the HUD is cached once you're above 60 FPS.</li>
-        <li><b>Request popups:</b> when a server sends a clickable party, friend, duel or teleport request, it pops up with Accept (F9) and Deny (F10). Evade only sends the server's own command, and only when you press.</li>
-        <li><b>HUD:</b> any widget can show only while you hold a weapon, a bow or blocks, while sneaking, flying or underwater, or only on servers. Stacked widgets can join into one panel, and the HUD editor frames them as one.</li>
-        <li><b>Chat:</b> type a colon to search emoji by name or meaning ("sad" finds the crying faces) and right-click one to pin it. Tab back in after a minute away and one notification counts the mentions, messages and requests you missed.</li>
-        <li><b>Launcher 2.16.0:</b> pause and resume big downloads, and a dropped connection picks up where it stopped.</li>
-        <li><b>Evade Clips 1.4.0:</b> pause and resume a recording (Shift+F9), a full disk never ruins a recording, the Record page shows live capture health, Shrink uses AV1 when your graphics card has it, automatic clips can get an edit preset as they're saved, and an optional recap video of your session. Fixed a rare bug where a recording repeated a second of footage.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Settings history:</b> Profiles &gt; History lists every setting you changed, newest first, with Undo on each one. Evade keeps a copy of your settings from the start of each day for 14 days, and one from just before you last restored.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Compare profiles:</b> see every setting where another profile differs from yours and take any of them across. Each one can be undone.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>FPS Doctor:</b> in Performance, Check my mods times the heaviest visual mods one at a time on your PC and tells you which ones cost you frames, with a one-click fix. If your FPS drops well below normal right after a settings change, Evade tells you which change it was and offers to undo it.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>More frames in busy places:</b> far mobs skip their armour and held items, far signs skip their text, and the HUD is cached once you're above 60 FPS.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Request popups:</b> when a server sends a clickable party, friend, duel or teleport request, it pops up with Accept (F9) and Deny (F10). Evade only sends the server's own command, and only when you press.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>HUD:</b> any widget can show only while you hold a weapon, a bow or blocks, while sneaking, flying or underwater, or only on servers. Stacked widgets can join into one panel, and the HUD editor frames them as one.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Chat:</b> type a colon to search emoji by name or meaning ("sad" finds the crying faces) and right-click one to pin it. Tab back in after a minute away and one notification counts the mentions, messages and requests you missed.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Launcher 2.16.0:</b> pause and resume big downloads, and a dropped connection picks up where it stopped.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Clips 1.4.0:</b> pause and resume a recording (Shift+F9), a full disk never ruins a recording, the Record page shows live capture health, Shrink uses AV1 when your graphics card has it, automatic clips can get an edit preset as they're saved, and an optional recap video of your session. Fixed a rare bug where a recording repeated a second of footage.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.7.0">
       <div class="rel-head"><h2>Evade 3.7.0</h2><time datetime="2026-12-09">9 Dec 2026</time></div>
       <p class="rel-sum">Chat search, exact schematic placement, an injection guard and easier settings. Comes with Evade Launcher 2.15.0.</p>
       <ul>
-        <li><b>Chat search:</b> press Ctrl+F in chat and only the messages containing what you type stay on screen. Esc brings back the message you were writing.</li>
-        <li><b>Schematics:</b> type exact X, Y and Z, turn in exact 90° steps with undo and redo, and see a whole big build at once without lag. A redesigned screen and Materials HUD show a map of the build and what's left. On servers that allow it, a printer places blocks for you at a normal pace, from your hotbar, facing the real way; it's off by default and blocked on servers that don't allow it. A Printer HUD card shows what it's doing, chests get Fill and Hotbar buttons for your build's blocks, bubble columns no longer count as wrong blocks, and old MCEdit .schematic files load too.</li>
-        <li><b>Injection guard:</b> if a cheat tool injects into the game or a cheat client is loaded, Evade closes the game and servers running Evade's plugin are told. Every launcher profile now blocks attach tools too.</li>
-        <li><b>Easier settings:</b> long pages open on the main settings, with the rest under Advanced (which says how many you've changed). Dragging a slider on a visual mod or Zoom fades the menu so you see the game change. Key rows line up.</li>
-        <li><b>Easier to read:</b> every menu text meets a 4.5:1 contrast floor (7:1 with High Contrast), and notifications stay sharp at any HUD size.</li>
-        <li><b>Mod list and profiles:</b> filter All, On, Off or Pinned; profile cards show a small picture of their HUD and a one-line summary; notifications sit at the bottom of the open menu.</li>
-        <li><b>HUD:</b> new installs start without the Direction strip (Coordinates already shows your heading), and the HUD editor has a Size row to scale a widget in 10% steps.</li>
-        <li><b>Capes:</b> capes swing like the normal Minecraft cape again, and the new all-black SMLS Cape (now with sharper letters and more glow) is free in the Wardrobe.</li>
-        <li><b>Removed:</b> the Auto Clicker. Old settings files that mention it still load.</li>
-        <li><b>Launcher 2.15.0:</b> a Repair button on each instance downloads Evade's files again on the next Play and checks each one; your worlds, settings and own mods stay. Cosmetics item pages show full-size, sharp previews instead of stretched small ones.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Chat search:</b> press Ctrl+F in chat and only the messages containing what you type stay on screen. Esc brings back the message you were writing.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Schematics:</b> type exact X, Y and Z, turn in exact 90° steps with undo and redo, and see a whole big build at once without lag. A redesigned screen and Materials HUD show a map of the build and what's left. On servers that allow it, a printer places blocks for you at a normal pace, from your hotbar, facing the real way; it's off by default and blocked on servers that don't allow it. A Printer HUD card shows what it's doing, chests get Fill and Hotbar buttons for your build's blocks, bubble columns no longer count as wrong blocks, and old MCEdit .schematic files load too.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Injection guard:</b> if a cheat tool injects into the game or a cheat client is loaded, Evade closes the game and servers running Evade's plugin are told. Every launcher profile now blocks attach tools too.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Easier settings:</b> long pages open on the main settings, with the rest under Advanced (which says how many you've changed). Dragging a slider on a visual mod or Zoom fades the menu so you see the game change. Key rows line up.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Easier to read:</b> every menu text meets a 4.5:1 contrast floor (7:1 with High Contrast), and notifications stay sharp at any HUD size.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Mod list and profiles:</b> filter All, On, Off or Pinned; profile cards show a small picture of their HUD and a one-line summary; notifications sit at the bottom of the open menu.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD:</b> new installs start without the Direction strip (Coordinates already shows your heading), and the HUD editor has a Size row to scale a widget in 10% steps.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Capes:</b> capes swing like the normal Minecraft cape again, and the new all-black SMLS Cape (now with sharper letters and more glow) is free in the Wardrobe.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Removed:</b> the Auto Clicker. Old settings files that mention it still load.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Launcher 2.15.0:</b> a Repair button on each instance downloads Evade's files again on the next Play and checks each one; your worlds, settings and own mods stay. Cosmetics item pages show full-size, sharp previews instead of stretched small ones.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.6.0" data-pill="Evade 3.6">
       <div class="rel-head"><h2>Evade 3.6.0</h2><time datetime="2026-12-08">8 Dec 2026</time></div>
       <p class="rel-sum">Tidier settings, new mods, smoother frames, menus in six languages and a cleaner launcher. Comes with Evade Launcher 2.14.0 and Evade Clips 1.3.1.</p>
       <ul>
-        <li><b>Settings in sections:</b> every mod's settings sit in named sections, and options that only work with a switch on sit under that switch. A description cut short on its row shows in full when you point at it.</li>
-        <li><b>New mods:</b> Nametags, Color Grading, 3D Skin Layers, Mount HUD, Pickup Feed, Hotbar Keys, Height Limit, Inventory Search, Now Playing, Quick Toggles (a wheel on U) and WorldEdit Selection.</li>
-        <li><b>Your skin, your way:</b> a Skin Library changes your skin and cape in game with no restart, Auto Sync keeps settings, keybinds, HUD, profiles and waypoints in step, profiles can carry sensitivity and FOV, and Minimal Mode turns Evade into a bare, fast client with one switch.</li>
-        <li><b>Smoother frames:</b> much less garbage per frame from models, letters and block effects, Dynamic Resolution only lowers the picture when your FPS drops, and the launcher picks a smoother memory setting on PCs with 12 GB or more.</li>
-        <li><b>Evade Shaders 2.1:</b> ambient occlusion, sharper anti-aliasing, cloud shadows, wet ground in rain, eye adaptation and colored light from torches and lava. The launcher offers nine shader packs.</li>
-        <li><b>Menus in six languages:</b> Spanish, Portuguese, German, French, Polish and Russian follow your Minecraft language. Plus menu undo (Ctrl+Z), a live HUD widget preview, Wardrobe search, an Evade server list and Peek (hold Alt to see the game behind the menu).</li>
-        <li><b>Fixes:</b> Chat Heads draws faces again, key clashes get a one-click Fix, toggled sprint and sneak let go while an inventory is open, Streamer Mode hides F3 coordinates, the server sidebar no longer covers HUD widgets, replay sounds no longer go missing, and Replay can keep its folder under a size you pick.</li>
-        <li><b>Replays:</b> render 360° and VR 3D videos, image sequences and depth maps, with ambient lighting.</li>
-        <li><b>Launcher 2.14.0:</b> a new Versions page, no admin prompt when it opens, the FPS mod builds Evade was tested with, and crash help that names a mod needing a different version.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Settings in sections:</b> every mod's settings sit in named sections, and options that only work with a switch on sit under that switch. A description cut short on its row shows in full when you point at it.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New mods:</b> Nametags, Color Grading, 3D Skin Layers, Mount HUD, Pickup Feed, Hotbar Keys, Height Limit, Inventory Search, Now Playing, Quick Toggles (a wheel on U) and WorldEdit Selection.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Your skin, your way:</b> a Skin Library changes your skin and cape in game with no restart, Auto Sync keeps settings, keybinds, HUD, profiles and waypoints in step, profiles can carry sensitivity and FOV, and Minimal Mode turns Evade into a bare, fast client with one switch.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Smoother frames:</b> much less garbage per frame from models, letters and block effects, Dynamic Resolution only lowers the picture when your FPS drops, and the launcher picks a smoother memory setting on PCs with 12 GB or more.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Shaders 2.1:</b> ambient occlusion, sharper anti-aliasing, cloud shadows, wet ground in rain, eye adaptation and colored light from torches and lava. The launcher offers nine shader packs.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Menus in six languages:</b> Spanish, Portuguese, German, French, Polish and Russian follow your Minecraft language. Plus menu undo (Ctrl+Z), a live HUD widget preview, Wardrobe search, an Evade server list and Peek (hold Alt to see the game behind the menu).</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Fixes:</b> Chat Heads draws faces again, key clashes get a one-click Fix, toggled sprint and sneak let go while an inventory is open, Streamer Mode hides F3 coordinates, the server sidebar no longer covers HUD widgets, replay sounds no longer go missing, and Replay can keep its folder under a size you pick.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Replays:</b> render 360° and VR 3D videos, image sequences and depth maps, with ambient lighting.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Launcher 2.14.0:</b> a new Versions page, no admin prompt when it opens, the FPS mod builds Evade was tested with, and crash help that names a mod needing a different version.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="launcher-2.13.1" data-pill="Game starts again">
       <div class="rel-head"><h2>Evade Launcher 2.13.1</h2><time datetime="2026-12-08">8 Dec 2026</time></div>
       <p class="rel-sum">A quick fix: if Minecraft stopped at start after Play updated your mods on 8 December, update the launcher and press Play again.</p>
       <ul>
-        <li><b>Game starts again with FPS mods:</b> a new Sodium came out that Sodium Extra doesn't accept yet, and players with FPS mods on and shaders off got both. Play now installs the Sodium build Iris and Sodium Extra are made for.</li>
-        <li><b>Safety net:</b> before installing, the launcher checks that every bundled mod accepts the others' versions, and leaves out one that doesn't (it tells you which) until a matching build is out, so a mod update can't stop the game again.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Game starts again with FPS mods:</b> a new Sodium came out that Sodium Extra doesn't accept yet, and players with FPS mods on and shaders off got both. Play now installs the Sodium build Iris and Sodium Extra are made for.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Safety net:</b> before installing, the launcher checks that every bundled mod accepts the others' versions, and leaves out one that doesn't (it tells you which) until a matching build is out, so a mod update can't stop the game again.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="clips-1.3.0" data-pill="Clips stays light">
       <div class="rel-head"><h2>Evade Clips 1.3.0</h2><time datetime="2026-12-08">8 Dec 2026</time></div>
       <p class="rel-sum">Evade Clips can no longer slow your PC down, replays keep moving on every PC, and setting it up is much easier. Comes with Evade Launcher 2.13.0.</p>
       <ul>
-        <li><b>No more memory leak:</b> when a sound source (game, mic or voice chat) lagged or stopped, instant replay kept every video frame in memory, up to tens of gigabytes, and the whole PC lagged. Video no longer waits on sound, a sound source that stops is left out for 10 minutes (Clips tells you), and the recorder restarts by itself if it ever passes a hard memory limit.</li>
-        <li><b>Replays that keep moving:</b> on AMD graphics the recorder could stop making keyframes, so replays froze and missed the kill. Clips now asks for a keyframe every second, restarts a stalled replay by itself, and records 720p 30 FPS on built-in graphics or when your PC falls behind (Keep clips smooth, under Advanced).</li>
-        <li><b>Setup check:</b> the Record page checks video tools, Minecraft, sound, mic, voice chat, hotkeys and disk space in plain words, with one-click fixes. Presets show which one suits your PC.</li>
-        <li><b>Voice chat without a virtual cable:</b> on Windows, Automatic records Discord, TeamSpeak or Mumble straight from the app. Mic noise removal takes out fans and keyboard clicks.</li>
-        <li><b>New keys:</b> Shift+F8 saves a longer replay (1 to 10 minutes), F6 saves a screenshot and copies it, and a "save and copy a share link" key can be set. Look back reaches up to an hour.</li>
-        <li><b>Space saver and chapters:</b> old clips can be shrunk while Minecraft is closed (off by default), and Export can copy your markers as YouTube chapters.</li>
-        <li><b>Smooth playback:</b> clips play back evenly in the editor, without stutter.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>No more memory leak:</b> when a sound source (game, mic or voice chat) lagged or stopped, instant replay kept every video frame in memory, up to tens of gigabytes, and the whole PC lagged. Video no longer waits on sound, a sound source that stops is left out for 10 minutes (Clips tells you), and the recorder restarts by itself if it ever passes a hard memory limit.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Replays that keep moving:</b> on AMD graphics the recorder could stop making keyframes, so replays froze and missed the kill. Clips now asks for a keyframe every second, restarts a stalled replay by itself, and records 720p 30 FPS on built-in graphics or when your PC falls behind (Keep clips smooth, under Advanced).</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Setup check:</b> the Record page checks video tools, Minecraft, sound, mic, voice chat, hotkeys and disk space in plain words, with one-click fixes. Presets show which one suits your PC.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Voice chat without a virtual cable:</b> on Windows, Automatic records Discord, TeamSpeak or Mumble straight from the app. Mic noise removal takes out fans and keyboard clicks.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New keys:</b> Shift+F8 saves a longer replay (1 to 10 minutes), F6 saves a screenshot and copies it, and a "save and copy a share link" key can be set. Look back reaches up to an hour.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Space saver and chapters:</b> old clips can be shrunk while Minecraft is closed (off by default), and Export can copy your markers as YouTube chapters.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Smooth playback:</b> clips play back evenly in the editor, without stutter.</span></li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.5.1" data-pill="Cosmetics fit">
       <div class="rel-head"><h2>v3.5.1</h2><time datetime="2026-12-06">6 Dec 2026</time></div>
       <p class="rel-sum">Cosmetics fit properly: no skin showing through outfits, hats or masks, and flat tool skins.</p>
       <ul>
-        <li><b>Outfits:</b> your skin no longer shows through. Every armour outfit closes its gaps at the hips, knees and upper arms, and your skin's outer layer (hat, jacket, sleeves, trousers) stays hidden under it instead of flickering through the plates.</li>
-        <li><b>Hats and masks:</b> they sit just clear of your skin's hat layer, so the skin no longer flickers through them. The Redline Mask's strap is centred.</li>
-        <li><b>Tool skins:</b> skins on pickaxes, axes, shovels, hoes, maces and spears are flat like the vanilla tools, with smaller heads, instead of chunky blocks in first person.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Outfits:</b> your skin no longer shows through. Every armour outfit closes its gaps at the hips, knees and upper arms, and your skin's outer layer (hat, jacket, sleeves, trousers) stays hidden under it instead of flickering through the plates.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Hats and masks:</b> they sit just clear of your skin's hat layer, so the skin no longer flickers through them. The Redline Mask's strap is centred.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Tool skins:</b> skins on pickaxes, axes, shovels, hoes, maces and spears are flat like the vanilla tools, with smaller heads, instead of chunky blocks in first person.</span></li>
       </ul>
     </article>
 
@@ -217,15 +231,15 @@
       <div class="rel-head"><h2>v3.5.0</h2><time datetime="2026-12-06">6 Dec 2026</time></div>
       <p class="rel-sum">The Evade Redline set, item skins on every tool, smarter search and cleaner notifications.</p>
       <ul>
-        <li><b>Evade Redline set:</b> a red and black armour outfit, wings, cap, mask, aura and blade to match the Redline Cloak, plus a red trail, a lightning kill effect and a rising win effect. All free, and bundled in the store.</li>
-        <li><b>Skins on every tool:</b> every item skin now has a form for pickaxes, axes, shovels, hoes, maces and spears, not just swords.</li>
-        <li><b>Smaller wings:</b> every pair of wings is drawn at three quarters of its old size, in game, in the Wardrobe and on the website.</li>
-        <li><b>Take off all:</b> one button in the Wardrobe takes every cosmetic off, and the same button puts them all back.</li>
-        <li><b>Search:</b> menu search ranks results, finds individual settings and keys, forgives typos and highlights what matched. Type <b>@changed</b> to list every setting you have changed.</li>
-        <li><b>Keybinds:</b> a new Keyboard view shows which keys are free, in use or shared, counts Evade's own clashes apart from other mods', and suggests easy free keys while you pick one.</li>
-        <li><b>Notifications:</b> they slide in solidly from the right, use the right colours, wrap long messages, and keybind toasts update in place instead of stacking.</li>
-        <li><b>Combat and Replay:</b> cosmetics hide in combat by default, and Replay saves off the network thread with a size cap, so recording no longer causes lag.</li>
-        <li><b>Colour Vision</b> setting in Client Settings, and the launcher's update screen has a Cancel button. <b>Launcher 2.12.0</b> updates itself.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Redline set:</b> a red and black armour outfit, wings, cap, mask, aura and blade to match the Redline Cloak, plus a red trail, a lightning kill effect and a rising win effect. All free, and bundled in the store.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Skins on every tool:</b> every item skin now has a form for pickaxes, axes, shovels, hoes, maces and spears, not just swords.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Smaller wings:</b> every pair of wings is drawn at three quarters of its old size, in game, in the Wardrobe and on the website.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Take off all:</b> one button in the Wardrobe takes every cosmetic off, and the same button puts them all back.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Search:</b> menu search ranks results, finds individual settings and keys, forgives typos and highlights what matched. Type <b>@changed</b> to list every setting you have changed.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Keybinds:</b> a new Keyboard view shows which keys are free, in use or shared, counts Evade's own clashes apart from other mods', and suggests easy free keys while you pick one.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Notifications:</b> they slide in solidly from the right, use the right colours, wrap long messages, and keybind toasts update in place instead of stacking.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Combat and Replay:</b> cosmetics hide in combat by default, and Replay saves off the network thread with a size cap, so recording no longer causes lag.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Colour Vision</b> setting in Client Settings, and the launcher's update screen has a Cancel button. <b>Launcher 2.12.0</b> updates itself.</span></li>
       </ul>
     </article>
 
@@ -233,11 +247,11 @@
       <div class="rel-head"><h2>v3.4.0</h2><time datetime="2026-12-06">6 Dec 2026</time></div>
       <p class="rel-sum">Evade runs on Minecraft 26.3, the newest version, and the launcher lets you pick which Minecraft to play.</p>
       <ul>
-        <li><b>Minecraft 26.3:</b> Evade now has a build for Minecraft 26.3 as well as 1.21.11. Every module, the HUD editor, cosmetics, Clips and 3D Replay work on both, and each passes the same automated in-game tests.</li>
-        <li><b>Versions page:</b> the launcher has a new <b>Versions</b> page. Pick a Minecraft version and it opens your instance for it, or makes one. An instance stays on its version, so mods made for one version never end up in a game of the other.</li>
-        <li><b>Mods per version:</b> each version gets the performance mods built for it (Sodium, Iris and the rest), checked to work together.</li>
-        <li><b>Nothing to redo:</b> your existing instances stay on 1.21.11 with their settings, worlds and cosmetics. Minecraft 26.3 needs Java 25, which the Minecraft Launcher brings.</li>
-        <li><b>Launcher 2.11.0</b> with the Versions page. It updates itself.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Minecraft 26.3:</b> Evade now has a build for Minecraft 26.3 as well as 1.21.11. Every module, the HUD editor, cosmetics, Clips and 3D Replay work on both, and each passes the same automated in-game tests.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Versions page:</b> the launcher has a new <b>Versions</b> page. Pick a Minecraft version and it opens your instance for it, or makes one. An instance stays on its version, so mods made for one version never end up in a game of the other.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Mods per version:</b> each version gets the performance mods built for it (Sodium, Iris and the rest), checked to work together.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Nothing to redo:</b> your existing instances stay on 1.21.11 with their settings, worlds and cosmetics. Minecraft 26.3 needs Java 25, which the Minecraft Launcher brings.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.11.0</b> with the Versions page. It updates itself.</span></li>
       </ul>
     </article>
 
@@ -245,9 +259,9 @@
       <div class="rel-head"><h2>v3.3.1</h2><time datetime="2026-12-06">6 Dec 2026</time></div>
       <p class="rel-sum">A much smaller frame-rate cost for animated cosmetics, outfits you can wear over armour, and a better Lava Lamp Cape.</p>
       <ul>
-        <li><b>Frame rate:</b> animated cosmetics blended their frames one pixel call at a time, up to 60 times a second for each item, which could cost a lot of frame rate with several on screen. They now blend in one quick pass about 30 times a second, and still look smooth.</li>
-        <li><b>Outfits over armour:</b> full-body outfits now show while you wear armour; the armour is drawn under them. Turn <b>Outfits Over Armour</b> off in the Cosmetics settings to see real armour instead.</li>
-        <li><b>Lava Lamp Cape:</b> redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Frame rate:</b> animated cosmetics blended their frames one pixel call at a time, up to 60 times a second for each item, which could cost a lot of frame rate with several on screen. They now blend in one quick pass about 30 times a second, and still look smooth.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Outfits over armour:</b> full-body outfits now show while you wear armour; the armour is drawn under them. Turn <b>Outfits Over Armour</b> off in the Cosmetics settings to see real armour instead.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Lava Lamp Cape:</b> redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots.</span></li>
       </ul>
     </article>
 
@@ -255,11 +269,11 @@
       <div class="rel-head"><h2>v3.3.0</h2><time datetime="2026-12-05">5 Dec 2026</time></div>
       <p class="rel-sum">Full armour sets, bigger wings that bend as they beat, smoother animation everywhere, and a cosmetics store in the launcher and on the website.</p>
       <ul>
-        <li><b>Outfits:</b> a new cosmetic type. Ten full armour sets cover you from helm to boots, each animated: Magma Titan, Frost Warden, Neon Runner, Star Knight, Blossom Samurai, Abyss Diver, Tempest Lord, Sun Paladin, Biohazard and Dragon Knight. An outfit hides itself while you wear real chestplate armour.</li>
-        <li><b>Bigger wings:</b> 18 animated wings are a third larger, the outer half bends a moment behind each beat, and many carry draped chains with charms that swing as you move.</li>
-        <li><b>Smooth animation:</b> every animated cosmetic blends from frame to frame in game, so nothing steps or flickers.</li>
-        <li><b>Cosmetics store:</b> the launcher has a new Cosmetics page and the <a href="/shop">website</a> a new store front, with a featured banner, themed collections, eleven bundles that dress you head to toe, and every category. Everything is still free.</li>
-        <li><b>More cosmetics:</b> 55 more animated items and the Evade Redline Cloak, a red and black animated poster cloak.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Outfits:</b> a new cosmetic type. Ten full armour sets cover you from helm to boots, each animated: Magma Titan, Frost Warden, Neon Runner, Star Knight, Blossom Samurai, Abyss Diver, Tempest Lord, Sun Paladin, Biohazard and Dragon Knight. An outfit hides itself while you wear real chestplate armour.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Bigger wings:</b> 18 animated wings are a third larger, the outer half bends a moment behind each beat, and many carry draped chains with charms that swing as you move.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Smooth animation:</b> every animated cosmetic blends from frame to frame in game, so nothing steps or flickers.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Cosmetics store:</b> the launcher has a new Cosmetics page and the <a href="/shop">website</a> a new store front, with a featured banner, themed collections, eleven bundles that dress you head to toe, and every category. Everything is still free.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>More cosmetics:</b> 55 more animated items and the Evade Redline Cloak, a red and black animated poster cloak.</span></li>
       </ul>
     </article>
 
@@ -267,10 +281,10 @@
       <div class="rel-head"><h2>v3.2.1</h2><time datetime="2026-12-05">5 Dec 2026</time></div>
       <p class="rel-sum">An optional PvP resource pack, animated launcher loading screens, and smoother clips.</p>
       <ul>
-        <li><b>PvP Essentials pack (optional):</b> a built-in resource pack for fights: smaller first-person held items, clear combat particles, and no clouds, vignette or fire overlay in the way. It is off until you turn it on in <b>Performance</b> or on the Resource Packs screen, and it keeps your own textures.</li>
-        <li><b>Launcher loading screens:</b> an animated start-up screen, an update screen with each stage, download speed and time left, a full-window screen while the launcher updates itself, progress on the Windows taskbar, and an error card with <b>Copy error</b> and <b>Ask on Discord</b>.</li>
-        <li><b>Finding Java on Windows:</b> the launcher and Clips also look for Java on your PATH, and if there is none they say exactly which Java to install.</li>
-        <li><b>Smoother clips:</b> Evade Clips now records every real frame instead of repeating some, no longer drops a frame each second, and uses the right colour standard for HD video.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>PvP Essentials pack (optional):</b> a built-in resource pack for fights: smaller first-person held items, clear combat particles, and no clouds, vignette or fire overlay in the way. It is off until you turn it on in <b>Performance</b> or on the Resource Packs screen, and it keeps your own textures.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Launcher loading screens:</b> an animated start-up screen, an update screen with each stage, download speed and time left, a full-window screen while the launcher updates itself, progress on the Windows taskbar, and an error card with <b>Copy error</b> and <b>Ask on Discord</b>.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Finding Java on Windows:</b> the launcher and Clips also look for Java on your PATH, and if there is none they say exactly which Java to install.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Smoother clips:</b> Evade Clips now records every real frame instead of repeating some, no longer drops a frame each second, and uses the right colour standard for HD video.</span></li>
       </ul>
     </article>
 
@@ -278,13 +292,13 @@
       <div class="rel-head"><h2>v3.2.0</h2><time datetime="2026-12-05">5 Dec 2026</time></div>
       <p class="rel-sum">Twice the cosmetics, most of them animated, and every cosmetic is now free for everyone.</p>
       <ul>
-        <li><b>Every cosmetic is free:</b> no shop, no purchase and no account link. Open the <b>Wardrobe</b> and wear anything. The <a href="/shop">cosmetics page</a> previews every item in 3D.</li>
-        <li><b>Over 140 new cosmetics:</b> 31 animated capes (lava flows, thunderstorms, a black hole, clockwork, fireworks and more), 12 animated wings, 16 animated hats and masks, 7 back items, 10 auras, 10 animated swords, 4 pets, 16 emotes, and 12 each of new trails, kill effects and win effects.</li>
-        <li><b>Capes move like cloth:</b> every cape now bends in four panels, with a ripple running down it that grows as you run and flaps when you sprint. Older clients still see them as before.</li>
-        <li><b>Livelier wings, hats and pets:</b> wings lean back and sway as you run and their tips follow through each beat; pompoms, hat tips and headband tails dangle and swing as you turn; hover pets bob up when you move.</li>
-        <li><b>New particle shapes:</b> helix, ribbon, footstep, ring, zigzag and comet trails; orbiting and helix auras; shockwaves, light pillars, novas, whirlpools, lightning, pictures drawn in light, fireworks, crowns and auroras for kill and win effects.</li>
-        <li><b>Downloads on demand:</b> the new items come from evadeclient.com the first time you see them and are kept on your PC, so the download of Evade itself stays small. Every file is checked against its checksum.</li>
-        <li><b>Wardrobe:</b> the grid scrolls a whole row at a time, so no card is left cut in half.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Every cosmetic is free:</b> no shop, no purchase and no account link. Open the <b>Wardrobe</b> and wear anything. The <a href="/shop">cosmetics page</a> previews every item in 3D.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Over 140 new cosmetics:</b> 31 animated capes (lava flows, thunderstorms, a black hole, clockwork, fireworks and more), 12 animated wings, 16 animated hats and masks, 7 back items, 10 auras, 10 animated swords, 4 pets, 16 emotes, and 12 each of new trails, kill effects and win effects.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Capes move like cloth:</b> every cape now bends in four panels, with a ripple running down it that grows as you run and flaps when you sprint. Older clients still see them as before.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Livelier wings, hats and pets:</b> wings lean back and sway as you run and their tips follow through each beat; pompoms, hat tips and headband tails dangle and swing as you turn; hover pets bob up when you move.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New particle shapes:</b> helix, ribbon, footstep, ring, zigzag and comet trails; orbiting and helix auras; shockwaves, light pillars, novas, whirlpools, lightning, pictures drawn in light, fireworks, crowns and auroras for kill and win effects.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Downloads on demand:</b> the new items come from evadeclient.com the first time you see them and are kept on your PC, so the download of Evade itself stays small. Every file is checked against its checksum.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Wardrobe:</b> the grid scrolls a whole row at a time, so no card is left cut in half.</span></li>
       </ul>
     </article>
 
@@ -292,9 +306,9 @@
       <div class="rel-head"><h2>v3.1.8</h2><time datetime="2026-12-03">3 Dec 2026</time></div>
       <p class="rel-sum">Small polish for the Wardrobe, HUD editor and emote wheel.</p>
       <ul>
-        <li><b>Wardrobe:</b> the header has an icon tile, like every other screen.</li>
-        <li><b>HUD editor:</b> in Add widget, the row the preview is showing has a red edge.</li>
-        <li><b>Emote wheel:</b> the number chips are solid with a faint rim, so they read over bright ground.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Wardrobe:</b> the header has an icon tile, like every other screen.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD editor:</b> in Add widget, the row the preview is showing has a red edge.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Emote wheel:</b> the number chips are solid with a faint rim, so they read over bright ground.</span></li>
       </ul>
     </article>
 
@@ -302,12 +316,12 @@
       <div class="rel-head"><h2>v3.1.7</h2><time datetime="2026-12-03">3 Dec 2026</time></div>
       <p class="rel-sum">Settings fixes: what you pick stays picked, and new installs have no key clashes.</p>
       <ul>
-        <li><b>Settings that changed after a restart:</b> Auto GG's "gg" no longer turns into "GG", and the Clock's "am/pm" no longer turns into "AM/PM".</li>
-        <li><b>Scrolling settings pages:</b> the mouse wheel scrolls the list and leaves the sliders alone. To nudge a slider with the wheel, rest the pointer on it first.</li>
-        <li><b>Server limits:</b> when a server caps a setting, scrolling past the cap no longer overwrites your own value. It comes back when you leave.</li>
-        <li><b>Reset:</b> a mod's Reset button keeps its HUD position, and an Undo button shows for 10 seconds.</li>
-        <li><b>New installs:</b> Zoom is on <span class="kbd">Z</span> (C is Minecraft's Save Hotbar key) and Party Ping is on <span class="kbd">R</span> (middle-click stays pick block). If you already have Evade, your keys stay as they are.</li>
-        <li><b>Website:</b> the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics.</li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Settings that changed after a restart:</b> Auto GG's "gg" no longer turns into "GG", and the Clock's "am/pm" no longer turns into "AM/PM".</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Scrolling settings pages:</b> the mouse wheel scrolls the list and leaves the sliders alone. To nudge a slider with the wheel, rest the pointer on it first.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Server limits:</b> when a server caps a setting, scrolling past the cap no longer overwrites your own value. It comes back when you leave.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Reset:</b> a mod's Reset button keeps its HUD position, and an Undo button shows for 10 seconds.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>New installs:</b> Zoom is on <span class="kbd">Z</span> (C is Minecraft's Save Hotbar key) and Party Ping is on <span class="kbd">R</span> (middle-click stays pick block). If you already have Evade, your keys stay as they are.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Website:</b> the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics.</span></li>
       </ul>
     </article>
 
@@ -315,11 +329,11 @@
       <div class="rel-head"><h2>v3.1.6</h2><time datetime="2026-12-03">3 Dec 2026</time></div>
       <p class="rel-sum">Auto Clicker upgrades: charge-aware hits, target-only clicking and finer control, still capped at 12 CPS.</p>
       <ul>
-        <li><b>Cooldown mode:</b> a new Left Mode that swings only once your own attack has fully charged (read from your attack cooldown, never faked), so each hit lands at full strength instead of spamming part-charged swings. A charge percent sets how full it must be.</li>
-        <li><b>Only On Target:</b> clicks just when your crosshair is on a mob or player, so it holds while you line a shot up and never swings at thin air.</li>
-        <li><b>Instant Pause On Blocks for tools:</b> a pickaxe, shovel, hoe or shears pauses the moment you aim at a block, not after a short hold, so mining never turns into an auto-swing.</li>
-        <li><b>Spears count as a weapon:</b> Weapons Only now allows spears alongside swords, axes and tridents.</li>
-        <li><b>Half-step CPS:</b> the Left and Right sliders take half values like 11.5, and the 12 CPS hard cap is unchanged.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Cooldown mode:</b> a new Left Mode that swings only once your own attack has fully charged (read from your attack cooldown, never faked), so each hit lands at full strength instead of spamming part-charged swings. A charge percent sets how full it must be.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Only On Target:</b> clicks just when your crosshair is on a mob or player, so it holds while you line a shot up and never swings at thin air.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Instant Pause On Blocks for tools:</b> a pickaxe, shovel, hoe or shears pauses the moment you aim at a block, not after a short hold, so mining never turns into an auto-swing.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Spears count as a weapon:</b> Weapons Only now allows spears alongside swords, axes and tridents.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Half-step CPS:</b> the Left and Right sliders take half values like 11.5, and the 12 CPS hard cap is unchanged.</span></li>
       </ul>
     </article>
 
@@ -327,12 +341,12 @@
       <div class="rel-head"><h2>v3.1.5</h2><time datetime="2026-12-03">3 Dec 2026</time></div>
       <p class="rel-sum">The Auto Clicker is back, capped at 12 clicks per second and tuned for PvP.</p>
       <ul>
-        <li><b>Auto Clicker:</b> hold left, right or both mouse buttons and it keeps clicking. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key. Left and right each have a CPS slider from 1 to 12.</li>
-        <li><b>12 CPS, never more:</b> settings, config files and lag can't raise it, and your own clicks count toward it.</li>
-        <li><b>Better for PvP:</b> auto clicks act like clicks by hand, with the button let go between them, so a swing that misses while you turn to the next player no longer stalls it for half a second. Clicks the game would ignore (while you eat or block) are never wasted.</li>
-        <li><b>Pause On Blocks:</b> only pauses once you keep aiming at the same block to mine it. Moving your aim across the ground keeps it clicking.</li>
-        <li><b>Clicks only when it should:</b> never in menus or chat, or with the game in the background. Weapons Only and Blocks Only limit it to fighting or building, and a status line shows your live CPS.</li>
-        <li><b>For server owners:</b> it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Auto Clicker:</b> hold left, right or both mouse buttons and it keeps clicking. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key. Left and right each have a CPS slider from 1 to 12.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>12 CPS, never more:</b> settings, config files and lag can't raise it, and your own clicks count toward it.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Better for PvP:</b> auto clicks act like clicks by hand, with the button let go between them, so a swing that misses while you turn to the next player no longer stalls it for half a second. Clicks the game would ignore (while you eat or block) are never wasted.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Pause On Blocks:</b> only pauses once you keep aiming at the same block to mine it. Moving your aim across the ground keeps it clicking.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Clicks only when it should:</b> never in menus or chat, or with the game in the background. Weapons Only and Blocks Only limit it to fighting or building, and a status line shows your live CPS.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>For server owners:</b> it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules.</span></li>
       </ul>
     </article>
 
@@ -340,8 +354,8 @@
       <div class="rel-head"><h2>v3.1.4</h2><time datetime="2026-12-02">2 Dec 2026</time></div>
       <p class="rel-sum">Back to 3.1.1, and a fix so Evade never stops the Minecraft Launcher from updating.</p>
       <ul>
-        <li><b>Rollback:</b> 3.1.4 is the same as 3.1.1. The Auto Clicker (3.1.2) and the 3.1.3 polish are paused and will return in a later update.</li>
-        <li><b>Launcher 2.9.3 and Clips 1.2.6:</b> Evade now runs on its own copy of Java. Before, an Evade Launcher left open in the tray could stop the Minecraft Launcher updating its Java ("Unable to delete file ... awt.dll").</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Rollback:</b> 3.1.4 is the same as 3.1.1. The Auto Clicker (3.1.2) and the 3.1.3 polish are paused and will return in a later update.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Launcher 2.9.3 and Clips 1.2.6:</b> Evade now runs on its own copy of Java. Before, an Evade Launcher left open in the tray could stop the Minecraft Launcher updating its Java ("Unable to delete file ... awt.dll").</span></li>
       </ul>
     </article>
 
@@ -349,13 +363,13 @@
       <div class="rel-head"><h2>v3.1.1</h2><time datetime="2026-12-01">1 Dec 2026</time></div>
       <p class="rel-sum">The 2.9 look is back, with every 3.x feature kept.</p>
       <ul>
-        <li><b>Title screen:</b> 2.9's slimmer buttons, cards set apart and the big red logo glow, still centred. On tall windows the logo is never wider than the buttons.</li>
-        <li><b>Menu:</b> red switches, a red sidebar selection and 2.9's row cards. Switched-on mods light up red in List, Cards and Compact views.</li>
-        <li><b>Evade Glass:</b> only where it looks best: the title cards and buttons, the emote wheel and the HUD editor. Menus and dialogs are solid.</li>
-        <li><b>Small windows:</b> the sidebar's tool names show in full, Quick Play fits its game list, and search boxes no longer cover the text next to them.</li>
-        <li><b>HUD editor:</b> Add widget marks the row its preview is showing.</li>
-        <li><b>Website:</b> the home page feature rows show real Minecraft scenes.</li>
-        <li><b>Launcher 2.9.2:</b> steadier glass over busy scenes, and long folder paths shorten at a folder.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Title screen:</b> 2.9's slimmer buttons, cards set apart and the big red logo glow, still centred. On tall windows the logo is never wider than the buttons.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Menu:</b> red switches, a red sidebar selection and 2.9's row cards. Switched-on mods light up red in List, Cards and Compact views.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Glass:</b> only where it looks best: the title cards and buttons, the emote wheel and the HUD editor. Menus and dialogs are solid.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Small windows:</b> the sidebar's tool names show in full, Quick Play fits its game list, and search boxes no longer cover the text next to them.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD editor:</b> Add widget marks the row its preview is showing.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Website:</b> the home page feature rows show real Minecraft scenes.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.9.2:</b> steadier glass over busy scenes, and long folder paths shorten at a folder.</span></li>
       </ul>
     </article>
 
@@ -363,14 +377,14 @@
       <div class="rel-head"><h2>v3.1.0</h2><time datetime="2026-11-30">30 Nov 2026</time></div>
       <p class="rel-sum">Evade 3.1: the 3.0 look, finished. Everything from the 3.0.x polish rounds, plus a last round and a refreshed website.</p>
       <ul>
-        <li><b>Menu:</b> Cards view text always fits its card, and the selected sidebar item has a lighter wash.</li>
-        <li><b>Dialogs:</b> one footer everywhere: a grey button to go back or cancel, and a solid one to go ahead.</li>
-        <li><b>Key binds:</b> names without the word "key" ("Zoom", "Freelook"), and the Schematics keys say what they do ("Nudge schematic left").</li>
-        <li><b>Launcher 2.9.0:</b> segmented controls are neutral, like the client's, and Home's news matches What's New.</li>
-        <li><b>Clips 1.2.4:</b> Favourites, spelled the way the rest of Evade spells it.</li>
-        <li><b>Launcher 2.9.1 and Clips 1.2.5:</b> a redesigned Clips: a live Record page with big hotkey buttons, one-tap replay length and Smooth / Balanced / Sharp quality; a cleaner Library with a delete button on every clip; Settings with simple on/off switches; and smoother playback when you rewatch a clip.</li>
-        <li><b>Website:</b> the home page shows real Evade panels over block scenes, cosmetics by category and an FPS card.</li>
-        <li><b>Since 3.0.0:</b> see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Menu:</b> Cards view text always fits its card, and the selected sidebar item has a lighter wash.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Dialogs:</b> one footer everywhere: a grey button to go back or cancel, and a solid one to go ahead.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Key binds:</b> names without the word "key" ("Zoom", "Freelook"), and the Schematics keys say what they do ("Nudge schematic left").</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.9.0:</b> segmented controls are neutral, like the client's, and Home's news matches What's New.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Clips 1.2.4:</b> Favourites, spelled the way the rest of Evade spells it.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.9.1 and Clips 1.2.5:</b> a redesigned Clips: a live Record page with big hotkey buttons, one-tap replay length and Smooth / Balanced / Sharp quality; a cleaner Library with a delete button on every clip; Settings with simple on/off switches; and smoother playback when you rewatch a clip.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Website:</b> the home page shows real Evade panels over block scenes, cosmetics by category and an FPS card.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Since 3.0.0:</b> see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release.</span></li>
       </ul>
     </article>
 
@@ -378,14 +392,14 @@
       <div class="rel-head"><h2>v3.0.3</h2><time datetime="2026-11-30">30 Nov 2026</time></div>
       <p class="rel-sum">Polish round three: steadier small windows, calmer glass and clearer names.</p>
       <ul>
-        <li><b>HUD:</b> in small windows, widgets that don't fit move to the empty side of the screen instead of next to the crosshair; the waypoint marker on the compass uses the smooth font; SE and SW are easier to read; the ArrayList has even padding and shows details as "Schematics · house".</li>
-        <li><b>HUD editor:</b> Armour HUD previews a full set instead of empty squares, and the selection readout has room on both sides.</li>
-        <li><b>Evade Glass:</b> Lite panels that hold text stay readable over busy or bright backgrounds, Full glass no longer prints dark notches where lines cross its rim, and window shadows are tighter.</li>
-        <li><b>Dialogs:</b> text always wraps inside the dialog, whatever the window size.</li>
-        <li><b>Names:</b> key binds read as actions ("Open world map", "Save clip", "Emote wheel"), game keys are in sentence case, and quotes are curly everywhere.</li>
-        <li><b>Colour picker:</b> a teal swatch replaces the second red, the title is in sentence case and the preview has clean corners.</li>
-        <li><b>Less red:</b> Quick Play, Setup and the mod browser's Featured card each keep one red mark.</li>
-        <li><b>Launcher 2.8.3:</b> switches that are on are light grey instead of red.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD:</b> in small windows, widgets that don't fit move to the empty side of the screen instead of next to the crosshair; the waypoint marker on the compass uses the smooth font; SE and SW are easier to read; the ArrayList has even padding and shows details as "Schematics · house".</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD editor:</b> Armour HUD previews a full set instead of empty squares, and the selection readout has room on both sides.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Evade Glass:</b> Lite panels that hold text stay readable over busy or bright backgrounds, Full glass no longer prints dark notches where lines cross its rim, and window shadows are tighter.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Dialogs:</b> text always wraps inside the dialog, whatever the window size.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Names:</b> key binds read as actions ("Open world map", "Save clip", "Emote wheel"), game keys are in sentence case, and quotes are curly everywhere.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Colour picker:</b> a teal swatch replaces the second red, the title is in sentence case and the preview has clean corners.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Less red:</b> Quick Play, Setup and the mod browser's Featured card each keep one red mark.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.8.3:</b> switches that are on are light grey instead of red.</span></li>
       </ul>
     </article>
 
@@ -393,12 +407,12 @@
       <div class="rel-head"><h2>v3.0.2</h2><time datetime="2026-11-29">29 Nov 2026</time></div>
       <p class="rel-sum">Polish round two: a steadier HUD, an icon for every mod and plainer wording.</p>
       <ul>
-        <li><b>HUD:</b> widgets keep the same order at every window size, the compass keeps the top edge with its heading under the strip, the ArrayList starts under the watermark, and smooth text gets a soft shadow instead of a hard one.</li>
-        <li><b>Menu:</b> every mod has its own icon (new ones for 1.7 Animations, Inventory Blur, Hit Colour, Particles, Day Counter, Light Overlay and Notifier), selected rows and cards are neutral with one red edge, and off toggles are quieter.</li>
-        <li><b>Names:</b> Auto GG, Auto Tip, Auto Reconnect, Toggle Sprint, Better Chat and Pack Organiser, with your settings carried over. Settings use sentence case, and key binds say Save hotbar and Load hotbar.</li>
-        <li><b>Dialogs and panels:</b> every dialog action is a real button, Delete is a calm red, Setup's tune card lines up with the others, and Replays uses a film icon.</li>
-        <li><b>Evade Glass:</b> Lite glass drops the dark edge bands and keeps a tighter shadow over bright backgrounds.</li>
-        <li><b>Launcher 2.8.2 and Clips 1.2.3:</b> real ellipses and plainer wording.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD:</b> widgets keep the same order at every window size, the compass keeps the top edge with its heading under the strip, the ArrayList starts under the watermark, and smooth text gets a soft shadow instead of a hard one.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Menu:</b> every mod has its own icon (new ones for 1.7 Animations, Inventory Blur, Hit Colour, Particles, Day Counter, Light Overlay and Notifier), selected rows and cards are neutral with one red edge, and off toggles are quieter.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Names:</b> Auto GG, Auto Tip, Auto Reconnect, Toggle Sprint, Better Chat and Pack Organiser, with your settings carried over. Settings use sentence case, and key binds say Save hotbar and Load hotbar.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Dialogs and panels:</b> every dialog action is a real button, Delete is a calm red, Setup's tune card lines up with the others, and Replays uses a film icon.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Glass:</b> Lite glass drops the dark edge bands and keeps a tighter shadow over bright backgrounds.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.8.2 and Clips 1.2.3:</b> real ellipses and plainer wording.</span></li>
       </ul>
     </article>
 
@@ -406,12 +420,12 @@
       <div class="rel-head"><h2>v3.0.1</h2><time datetime="2026-11-29">29 Nov 2026</time></div>
       <p class="rel-sum">A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.</p>
       <ul>
-        <li><b>HUD:</b> widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.</li>
-        <li><b>Less red:</b> row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.</li>
-        <li><b>Menu:</b> each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.</li>
-        <li><b>Settings:</b> the "On/off key" row shows Ctrl, Shift and Alt only once a key is set.</li>
-        <li><b>Wardrobe, dialogs and panels:</b> matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.</li>
-        <li><b>Launcher 2.8.1 and Clips 1.2.2:</b> a smaller crash card with one red edge, and Clips in the launcher's colours and buttons.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD:</b> widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Less red:</b> row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Menu:</b> each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Settings:</b> the "On/off key" row shows Ctrl, Shift and Alt only once a key is set.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Wardrobe, dialogs and panels:</b> matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.8.1 and Clips 1.2.2:</b> a smaller crash card with one red edge, and Clips in the launcher's colours and buttons.</span></li>
       </ul>
     </article>
 
@@ -419,15 +433,15 @@
       <div class="rel-head"><h2>v3.0.0</h2><time datetime="2026-11-29">29 Nov 2026</time></div>
       <p class="rel-sum">A whole new look: every screen of Evade rebuilt, plus Evade Glass.</p>
       <ul>
-        <li><b>New design everywhere:</b> the title screen, menu, settings, Wardrobe, emote wheel, mod browser, colour picker, HUD editor, setup wizard, schematics, replays and every dialog, with crisp corners and text at any size up to 4K, soft depth and smooth, calm motion.</li>
-        <li><b>Evade Glass:</b> lit glass panels that blur and bend the world behind them, with a moving highlight. Auto picks the right level for your PC; set it to Full, Lite or Off in Client Settings. Never on the in-game HUD.</li>
-        <li><b>Menu:</b> grouped mods with new icons, labelled tools, proper dropdowns instead of arrow cyclers, a full keyboard path, and a Compact layout for small windows.</li>
-        <li><b>Wardrobe:</b> every card shows your own skin wearing the item, and the stage previews what you pick (Esc to go back).</li>
-        <li><b>Emote wheel:</b> glass slices with you doing each emote; the world blurs behind it.</li>
-        <li><b>HUD:</b> a clean Obsidian style for new installs (yours is kept), and widgets no longer overlap in small windows.</li>
-        <li><b>Pets:</b> all 15 restyled to look like they belong in Minecraft.</li>
-        <li><b>Fixes:</b> capes no longer show sideways with Sodium installed; resizing the window with the emote wheel open no longer hides your HUD; the Evade main menu is switched on once for the new look (switch it off in Title Screen if you prefer vanilla).</li>
-        <li><b>Launcher 2.8.0:</b> the new look, honest update status (no more false "Up to date"), and it re-checks and retries by itself if a download doesn't match.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New design everywhere:</b> the title screen, menu, settings, Wardrobe, emote wheel, mod browser, colour picker, HUD editor, setup wizard, schematics, replays and every dialog, with crisp corners and text at any size up to 4K, soft depth and smooth, calm motion.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Glass:</b> lit glass panels that blur and bend the world behind them, with a moving highlight. Auto picks the right level for your PC; set it to Full, Lite or Off in Client Settings. Never on the in-game HUD.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Menu:</b> grouped mods with new icons, labelled tools, proper dropdowns instead of arrow cyclers, a full keyboard path, and a Compact layout for small windows.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Wardrobe:</b> every card shows your own skin wearing the item, and the stage previews what you pick (Esc to go back).</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Emote wheel:</b> glass slices with you doing each emote; the world blurs behind it.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>HUD:</b> a clean Obsidian style for new installs (yours is kept), and widgets no longer overlap in small windows.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Pets:</b> all 15 restyled to look like they belong in Minecraft.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Fixes:</b> capes no longer show sideways with Sodium installed; resizing the window with the emote wheel open no longer hides your HUD; the Evade main menu is switched on once for the new look (switch it off in Title Screen if you prefer vanilla).</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.8.0:</b> the new look, honest update status (no more false "Up to date"), and it re-checks and retries by itself if a download doesn't match.</span></li>
       </ul>
     </article>
 
@@ -435,8 +449,8 @@
       <div class="rel-head"><h2>v2.9.2</h2><time datetime="2026-11-28">28 Nov 2026</time></div>
       <p class="rel-sum">Cleaner cosmetic names and five new pets that fit the world.</p>
       <ul>
-        <li><b>Five new pets:</b> Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl, built like the other pets (they look around, blink and never clip into you).</li>
-        <li><b>Cleaner names:</b> Ginger Cat, Ember Fox, Soul Wisp, Baby Dragon, Honey Bee, Swamp Frog, Wandering Ghost, Cat Ears, Pet the Cat, Wave, Salute, Bow, Monocle &amp; Mustache, Party Hat, Comet Beanie and Witch Hat.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Five new pets:</b> Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl, built like the other pets (they look around, blink and never clip into you).</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Cleaner names:</b> Ginger Cat, Ember Fox, Soul Wisp, Baby Dragon, Honey Bee, Swamp Frog, Wandering Ghost, Cat Ears, Pet the Cat, Wave, Salute, Bow, Monocle &amp; Mustache, Party Hat, Comet Beanie and Witch Hat.</span></li>
       </ul>
     </article>
 
@@ -444,11 +458,11 @@
       <div class="rel-head"><h2>v2.9.1</h2><time datetime="2026-11-26">26 Nov 2026</time></div>
       <p class="rel-sum">Every cosmetic upgraded, a much sharper shop, the Wardrobe preview fixed, and launcher and Clips fixes.</p>
       <ul>
-        <li><b>All 130 cosmetics upgraded</b> to a stricter quality test that checks every side of every item: capes get a quilted, stitched lining and bound edges; sharper hats, masks, back items and pets; emotes get props and sparkles.</li>
-        <li><b>Sharper shop:</b> full-resolution 3D previews with real lighting and glowing parts that actually glow, every item framed properly on phones, denser particle effects, and crisp 512 px pictures on high-resolution screens.</li>
-        <li><b>Wardrobe:</b> tall hats and pets are no longer cut off at the top of the preview.</li>
-        <li><b>Launcher 2.7.2:</b> checks for a new Evade and a new launcher every 10 minutes and right before Play, so leaving it open never keeps you on an old version; "Close it now" closes the old Clips app wherever it runs from.</li>
-        <li><b>Evade Clips 1.2.1:</b> no more falling back to slow capture after an unrelated error, quiet (no sounds or pop-ups) while Minecraft is closed, and editor toolbars that wrap instead of overlapping.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>All 130 cosmetics upgraded</b> to a stricter quality test that checks every side of every item: capes get a quilted, stitched lining and bound edges; sharper hats, masks, back items and pets; emotes get props and sparkles.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Sharper shop:</b> full-resolution 3D previews with real lighting and glowing parts that actually glow, every item framed properly on phones, denser particle effects, and crisp 512 px pictures on high-resolution screens.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Wardrobe:</b> tall hats and pets are no longer cut off at the top of the preview.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.7.2:</b> checks for a new Evade and a new launcher every 10 minutes and right before Play, so leaving it open never keeps you on an old version; "Close it now" closes the old Clips app wherever it runs from.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Clips 1.2.1:</b> no more falling back to slow capture after an unrelated error, quiet (no sounds or pop-ups) while Minecraft is closed, and editor toolbars that wrap instead of overlapping.</span></li>
       </ul>
     </article>
 
@@ -456,12 +470,12 @@
       <div class="rel-head"><h2>v2.9.0</h2><time datetime="2026-11-26">26 Nov 2026</time></div>
       <p class="rel-sum">Schematics, technical tools, 54 new cosmetics, rebuilt wings and launcher add-ons.</p>
       <ul>
-        <li><b>Schematics</b> (new): load .litematic, .schem and structure .nbt files, see them as a hologram you can move, rotate and mirror, view one layer at a time, check your build (missing, wrong, extra blocks), and get a material list against your inventory. Save an area you built, and paste in singleplayer. It never places or breaks anything for you, and servers can switch it off.</li>
-        <li><b>Technical tools</b> (new): Tech Info HUD (light, slime chunk, moon phase and more), Tech Overlays (slime chunks, random-tick range, region borders, block grid, beacon and conduit range, structure boxes in singleplayer), Placement Lock (keeps your placements on a line, wall or layer) and Break Guard (stops you breaking spawners, budding amethyst and unripe crops by accident). Light Overlay gets a "Tall Mobs" option.</li>
-        <li><b>54 new cosmetics:</b> new capes (all free), pets, hats, masks, back items, sword skins, effects and 12 new emotes, including animated Glitch Koi, Void Eye, Code Rain, Warp Speed and Bass Drop capes, the Storm Ring aura and the Wandering Ghost pet. New emotes can do handstands, float and bring props and particles.</li>
-        <li><b>Better cosmetics:</b> every wing rebuilt with a real arched shape and layered feathers or membranes (none clip any more), the three crowns made clearly different, sharper hats and masks, and brighter emote and aura pictures. Every item now passes a quality test.</li>
-        <li><b>Launcher 2.7.0, add-ons:</b> a new Add-ons tab installs Distant Horizons, Flashback, Litematica, MiniHUD, SkyHanni and Axiom from Modrinth in one click, warns about version clashes and offers to switch off an Evade mod that does the same job.</li>
-        <li><b>Shop:</b> emote previews now play in full, including handstands and floating.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Schematics</b> (new): load .litematic, .schem and structure .nbt files, see them as a hologram you can move, rotate and mirror, view one layer at a time, check your build (missing, wrong, extra blocks), and get a material list against your inventory. Save an area you built, and paste in singleplayer. It never places or breaks anything for you, and servers can switch it off.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Technical tools</b> (new): Tech Info HUD (light, slime chunk, moon phase and more), Tech Overlays (slime chunks, random-tick range, region borders, block grid, beacon and conduit range, structure boxes in singleplayer), Placement Lock (keeps your placements on a line, wall or layer) and Break Guard (stops you breaking spawners, budding amethyst and unripe crops by accident). Light Overlay gets a "Tall Mobs" option.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>54 new cosmetics:</b> new capes (all free), pets, hats, masks, back items, sword skins, effects and 12 new emotes, including animated Glitch Koi, Void Eye, Code Rain, Warp Speed and Bass Drop capes, the Storm Ring aura and the Wandering Ghost pet. New emotes can do handstands, float and bring props and particles.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Better cosmetics:</b> every wing rebuilt with a real arched shape and layered feathers or membranes (none clip any more), the three crowns made clearly different, sharper hats and masks, and brighter emote and aura pictures. Every item now passes a quality test.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Launcher 2.7.0, add-ons:</b> a new Add-ons tab installs Distant Horizons, Flashback, Litematica, MiniHUD, SkyHanni and Axiom from Modrinth in one click, warns about version clashes and offers to switch off an Evade mod that does the same job.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Shop:</b> emote previews now play in full, including handstands and floating.</span></li>
       </ul>
     </article>
 
@@ -469,15 +483,15 @@
       <div class="rel-head"><h2>v2.8.0</h2><time datetime="2026-11-25">25 Nov 2026</time></div>
       <p class="rel-sum">Rebuilt pets, sharper cosmetics, free capes, faster hotkeys, Evade Clips 1.2.0 and a safer launcher.</p>
       <ul>
-        <li><b>Pets rebuilt:</b> all 7 pets redrawn as proper little creatures that look around and blink. They sit on your shoulder or float beside your head and never clip into you.</li>
-        <li><b>Sharper cosmetics:</b> every regular item redrawn as crisp pixel art (capes have 4&times; the detail), bigger shop pictures, and bolder aura circles.</li>
-        <li><b>Every cape is free</b> for every Evade player, including the animated ones.</li>
-        <li><b>Text Hotkeys:</b> 0.1 s cooldown by default (as low as 0.05 s) and a new Kick Guard that only holds back a press that would get you kicked for spam.</li>
-        <li><b>Evade Clips 1.2.0:</b> one download source for the app, the clips site is launcher-first and Minecraft-only, sharing only to secure servers with a warning before you change server, clear "no sound" and "storage full" messages, and ffmpeg is only installed when its checksum checks out.</li>
-        <li><b>Launcher 2.6.0:</b> asks before updating itself and never downgrades, refuses downloads without a checksum, no more hidden PowerShell, a "Faster graphics card" switch, and no false "problems will stop the game" warning on fresh installs.</li>
-        <li><b>Mods:</b> every setting now has a description, a new Playtime HUD, World Map moved to J (M is voice chat's mute key) with a one-time notice when two mods share a key, Mouse Movement for Keystrokes, Nether/End fog strength and "only while moving" Motion Blur.</li>
-        <li><b>Privacy policy updated:</b> cosmetics send nothing while the Cosmetics mod is off and no longer check every 5 minutes; shop rate limits store only a salted hash of your IP address. Discover removed.</li>
-        <li><b>Website:</b> clearer download page with launcher screenshots, better contrast, fixed laptop-width menu, a /discord page, a press kit and a changelog feed.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Pets rebuilt:</b> all 7 pets redrawn as proper little creatures that look around and blink. They sit on your shoulder or float beside your head and never clip into you.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Sharper cosmetics:</b> every regular item redrawn as crisp pixel art (capes have 4&times; the detail), bigger shop pictures, and bolder aura circles.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Every cape is free</b> for every Evade player, including the animated ones.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Text Hotkeys:</b> 0.1 s cooldown by default (as low as 0.05 s) and a new Kick Guard that only holds back a press that would get you kicked for spam.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Clips 1.2.0:</b> one download source for the app, the clips site is launcher-first and Minecraft-only, sharing only to secure servers with a warning before you change server, clear "no sound" and "storage full" messages, and ffmpeg is only installed when its checksum checks out.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Launcher 2.6.0:</b> asks before updating itself and never downgrades, refuses downloads without a checksum, no more hidden PowerShell, a "Faster graphics card" switch, and no false "problems will stop the game" warning on fresh installs.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Mods:</b> every setting now has a description, a new Playtime HUD, World Map moved to J (M is voice chat's mute key) with a one-time notice when two mods share a key, Mouse Movement for Keystrokes, Nether/End fog strength and "only while moving" Motion Blur.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Privacy policy updated:</b> cosmetics send nothing while the Cosmetics mod is off and no longer check every 5 minutes; shop rate limits store only a salted hash of your IP address. Discover removed.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Website:</b> clearer download page with launcher screenshots, better contrast, fixed laptop-width menu, a /discord page, a press kit and a changelog feed.</span></li>
       </ul>
     </article>
 
@@ -485,9 +499,9 @@
       <div class="rel-head"><h2>v2.7.1</h2><time datetime="2026-11-25">25 Nov 2026</time></div>
       <p class="rel-sum">Much sharper animated Special cosmetics.</p>
       <ul>
-        <li><b>Special cosmetics redrawn:</b> all 10 animated items now have 2–4 times the detail and smoother, seamless loops (16–24 frames). Hearthfire has real layered flames and rising sparks, Riptide rolling waves with foam, Galaxy Flow a turning spiral galaxy, Polar Lights rippling aurora curtains, and the wings, crown, halo, aura and sprite all got new artwork.</li>
-        <li><b>Crisp in the shop:</b> textures are drawn pixel-sharp on phones and desktops, and the Special items' button now reads "Coming soon".</li>
-        <li><b>Smaller download:</b> the cosmetics take about 850 KB less space.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Special cosmetics redrawn:</b> all 10 animated items now have 2–4 times the detail and smoother, seamless loops (16–24 frames). Hearthfire has real layered flames and rising sparks, Riptide rolling waves with foam, Galaxy Flow a turning spiral galaxy, Polar Lights rippling aurora curtains, and the wings, crown, halo, aura and sprite all got new artwork.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Crisp in the shop:</b> textures are drawn pixel-sharp on phones and desktops, and the Special items' button now reads "Coming soon".</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Smaller download:</b> the cosmetics take about 850 KB less space.</span></li>
       </ul>
     </article>
 
@@ -495,20 +509,20 @@
       <div class="rel-head"><h2>v2.7.0</h2><time datetime="2026-11-25">25 Nov 2026</time></div>
       <p class="rel-sum">Evade Shaders, 76 cosmetics, a new start screen, one-click hotkeys and more FPS.</p>
       <ul>
-        <li><b>Evade Shaders</b> (free): our own shader pack, with Potato, Low, Medium, High and Ultra levels. Soft shadows, a real sky with sunsets, clouds, reflective water, light rays and more. On laptops it starts on Low. Turn it on in the launcher's Shader packs.</li>
-        <li><b>More shader packs</b> in the launcher: Complementary Unbound, BSL and Sildur's Vibrant join Photon and Complementary Reimagined, all downloaded from Modrinth.</li>
-        <li><b>Cosmetics:</b> 76 items (57 new): capes, wings, hats, masks, back items, pets, auras, trails, kill and win effects, emotes and sword skins. Sharper textures, glowing parts, capes that move like cloth, wings that flap faster when you sprint and fold when you sneak, and pets that follow you. 10 Special items are animated (prices coming soon).</li>
-        <li><b>New start screen:</b> drifting embers, an animated logo, friends online, your character in 3D with your cosmetics, and a Light mode picked automatically on laptops. It now always replaces the vanilla screen, including for players whose settings had it switched off.</li>
-        <li><b>Text Hotkeys:</b> up to 20 one-click hotkeys with an editor, Ctrl/Shift/Alt combos, labels, presets and server-only hotkeys, and a shorter, adjustable cooldown (0.5 s by default).</li>
-        <li><b>Faster:</b> less work for the HUD every frame, quicker mod lookups, and benchmarks no longer slowed by the idle FPS cap.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Shaders</b> (free): our own shader pack, with Potato, Low, Medium, High and Ultra levels. Soft shadows, a real sky with sunsets, clouds, reflective water, light rays and more. On laptops it starts on Low. Turn it on in the launcher's Shader packs.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>More shader packs</b> in the launcher: Complementary Unbound, BSL and Sildur's Vibrant join Photon and Complementary Reimagined, all downloaded from Modrinth.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Cosmetics:</b> 76 items (57 new): capes, wings, hats, masks, back items, pets, auras, trails, kill and win effects, emotes and sword skins. Sharper textures, glowing parts, capes that move like cloth, wings that flap faster when you sprint and fold when you sneak, and pets that follow you. 10 Special items are animated (prices coming soon).</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New start screen:</b> drifting embers, an animated logo, friends online, your character in 3D with your cosmetics, and a Light mode picked automatically on laptops. It now always replaces the vanilla screen, including for players whose settings had it switched off.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Text Hotkeys:</b> up to 20 one-click hotkeys with an editor, Ctrl/Shift/Alt combos, labels, presets and server-only hotkeys, and a shorter, adjustable cooldown (0.5 s by default).</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Faster:</b> less work for the HUD every frame, quicker mod lookups, and benchmarks no longer slowed by the idle FPS cap.</span></li>
       </ul>
     </article>
 
     <article class="card rel rv" id="v2.6.1">
       <div class="rel-head"><h2>v2.6.1</h2><time datetime="2026-11-25">25 Nov 2026</time></div>
       <ul>
-        <li><b>Cosmetics:</b> three rarities (Regular, Special for animated items, Partner), new lower prices, a Win effects category, better pictures for emotes and the pet, the item skin held in your hand in the shop preview, and capes that hang properly.</li>
-        <li><b>Shop on phones:</b> the search bar no longer covers the items.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Cosmetics:</b> three rarities (Regular, Special for animated items, Partner), new lower prices, a Win effects category, better pictures for emotes and the pet, the item skin held in your hand in the shop preview, and capes that hang properly.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Shop on phones:</b> the search bar no longer covers the items.</span></li>
       </ul>
     </article>
 
@@ -516,17 +530,17 @@
       <div class="rel-head"><h2>v2.6.0</h2><time datetime="2026-11-25">25 Nov 2026</time></div>
       <p class="rel-sum">Cosmetics and the Wardrobe.</p>
       <ul>
-        <li><b>Cosmetics:</b> capes, wings, hats, masks, back items, auras, trails, a pet, emotes, kill and win effects and item skins, 19 original items to start. Only Evade players see them, and they never change hitboxes or make anyone harder to see. Armour still shows over them.</li>
-        <li><b>Wardrobe</b> (in the Evade menu, or <span class="mono">.wardrobe</span>): a 3D preview of you, colours, up to 6 saved outfits, try-on for items you don't own yet, and an emote wheel on <span class="mono">Y</span>.</li>
-        <li><b>Your choice:</b> hide your own or everyone else's cosmetics, hide them in combat, turn particles down, and servers can switch cosmetics off.</li>
-        <li><b>Shop</b> at <a href="/shop">evadeclient.com/shop</a>: browse every item in 3D now; checkout opens soon. Redeem codes work with <span class="mono">.redeem</span>.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Cosmetics:</b> capes, wings, hats, masks, back items, auras, trails, a pet, emotes, kill and win effects and item skins, 19 original items to start. Only Evade players see them, and they never change hitboxes or make anyone harder to see. Armour still shows over them.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Wardrobe</b> (in the Evade menu, or <span class="mono">.wardrobe</span>): a 3D preview of you, colours, up to 6 saved outfits, try-on for items you don't own yet, and an emote wheel on <span class="mono">Y</span>.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Your choice:</b> hide your own or everyone else's cosmetics, hide them in combat, turn particles down, and servers can switch cosmetics off.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Shop</b> at <a href="/shop">evadeclient.com/shop</a>: browse every item in 3D now; checkout opens soon. Redeem codes work with <span class="mono">.redeem</span>.</span></li>
       </ul>
     </article>
 
     <article class="card rel rv" id="v2.5.1">
       <div class="rel-head"><h2>v2.5.1</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <ul>
-        <li>The Discover servers button is gone from the title screen. Evade doesn't feature or recommend servers.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t">The Discover servers button is gone from the title screen. Evade doesn't feature or recommend servers.</span></li>
       </ul>
     </article>
 
@@ -534,15 +548,15 @@
       <div class="rel-head"><h2>v2.5.0</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <p class="rel-sum">More FPS on laptops, a better chat, Open to Friends, and a client that recovers on its own.</p>
       <ul>
-        <li><b>Tuned for laptops:</b> on integrated graphics Evade now starts on a laptop setup (Max FPS, Render Scale 65% with Evade's new upscaler, unlocked FPS). FPS Modes also tune Sodium, the HUD is cached at high frame rates, on battery the FPS is held at 60 (you choose), Smooth Pacing evens out frame times, and <span class="mono">.bench scene</span> runs a repeatable 60-second benchmark with a shareable result.</li>
-        <li><b>Chat:</b> chat heads, chat tabs (Party, Guild, DMs, Friends and your own), smooth chat and emoji shortcodes with a picker.</li>
-        <li><b>New mods:</b> Look Info (the block or mob you're looking at, your tool and the light level, never anyone's health), Light Overlay (spawnable spots, never through walls), Item Highlight with a new item picker, HUD Toggle, and Clear Glass, No Map Bobbing, fishing line colour and spyglass options in Pack Tweaks.</li>
-        <li><b>Open to Friends:</b> share your singleplayer world with Evade friends from the pause menu (turn on the "Open to Friends" extra in the launcher). They always click Join themselves.</li>
-        <li><b>Friends:</b> see what friends are doing (menus, singleplayer, a server or AFK), player cards with add, invite, voice volume and hide.</li>
-        <li><b>Media:</b> a session recap in Evade Clips (one video from the day's best moments, also vertical), and a replay render queue with share links.</li>
-        <li><b>Cloud backup</b> (opt-in): your settings, HUD, profiles and waypoints, encrypted on your PC with a passphrase only you know.</li>
-        <li><b>Safe Start:</b> if Evade fails to start twice, it starts with its mods off and shows what probably caused it, with a button per mod to turn it back on. Many features now switch themselves off instead of crashing the game.</li>
-        <li><b>Server API v2:</b> server prompts, transfers you confirm, balance and timer widgets and player-card actions, with server plugin 1.1.0.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Tuned for laptops:</b> on integrated graphics Evade now starts on a laptop setup (Max FPS, Render Scale 65% with Evade's new upscaler, unlocked FPS). FPS Modes also tune Sodium, the HUD is cached at high frame rates, on battery the FPS is held at 60 (you choose), Smooth Pacing evens out frame times, and <span class="mono">.bench scene</span> runs a repeatable 60-second benchmark with a shareable result.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Chat:</b> chat heads, chat tabs (Party, Guild, DMs, Friends and your own), smooth chat and emoji shortcodes with a picker.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New mods:</b> Look Info (the block or mob you're looking at, your tool and the light level, never anyone's health), Light Overlay (spawnable spots, never through walls), Item Highlight with a new item picker, HUD Toggle, and Clear Glass, No Map Bobbing, fishing line colour and spyglass options in Pack Tweaks.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Open to Friends:</b> share your singleplayer world with Evade friends from the pause menu (turn on the "Open to Friends" extra in the launcher). They always click Join themselves.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Friends:</b> see what friends are doing (menus, singleplayer, a server or AFK), player cards with add, invite, voice volume and hide.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Media:</b> a session recap in Evade Clips (one video from the day's best moments, also vertical), and a replay render queue with share links.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Cloud backup</b> (opt-in): your settings, HUD, profiles and waypoints, encrypted on your PC with a passphrase only you know.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Safe Start:</b> if Evade fails to start twice, it starts with its mods off and shows what probably caused it, with a button per mod to turn it back on. Many features now switch themselves off instead of crashing the game.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Server API v2:</b> server prompts, transfers you confirm, balance and timer widgets and player-card actions, with server plugin 1.1.0.</span></li>
       </ul>
     </article>
 
@@ -550,17 +564,17 @@
       <div class="rel-head"><h2>v2.4.0</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <p class="rel-sum">A World Map, Item View, damage numbers, five new widgets, a screenshot gallery, addons, and a launcher you can drive from the keyboard.</p>
       <ul>
-        <li><b>World Map:</b> press <span class="mono">M</span> for a map of the ground you've explored, saved per server and world, with waypoints you can add, edit and target. It only shows surface terrain you've actually seen: no caves, no other players. The Minimap gets height shading, water depth, real biome colours and your explored tiles.</li>
-        <li><b>Item View:</b> move, turn and resize the item in each hand, change the swing animation speed (only how it looks: attack timing is untouched), and hide your shield.</li>
-        <li><b>1.7 Animations:</b> the old sword block pose, red armour when hurt, the old hurt tilt, sneak camera and heart flash.</li>
-        <li><b>Damage Numbers and a hit marker:</b> only for hits the server confirms were yours. Nobody's health is ever shown.</li>
-        <li><b>New widgets:</b> Server TPS (estimate), Connection Watch (warns when the server stops responding), Network, Ping Graph and Paper Doll.</li>
-        <li><b>Screenshot gallery</b> in game (<span class="mono">.shots</span>): browse, rename, copy and delete with undo.</li>
-        <li><b>Look and feel:</b> title screen backgrounds (or your own image), custom menu colours with shareable theme codes, and HUD widget stacks that move together.</li>
-        <li><b>Addons:</b> other Fabric mods can add their own mods and widgets to Evade's menu and HUD editor. Each one is labelled with the mod that added it. See <a href="/docs#addons">For mod developers</a>.</li>
-        <li><b>Evade Launcher:</b> works fully from the keyboard (F1 lists the shortcuts), larger text and reduce-motion options, a light theme and accent colours, instance folders, pins and sorting, instance export and import as a .zip, and a quiet check for mod updates at start.</li>
-        <li><b>Streamer Mode</b> now also hides friend messages and friends' servers.</li>
-        <li><b>More launcher tools:</b> import your instances from another launcher, drag and drop mods, packs and modpacks onto the window, pick or pin a mod's version and undo the last update, new-instance templates (PvP, Survival + shaders, Building, Low-end laptop), memory advice for laptops with integrated graphics, optional extras (faster start-up, more FPS, faster singleplayer chunks), "Start in safe mode", and desktop shortcuts that start an instance in one click.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>World Map:</b> press <span class="mono">M</span> for a map of the ground you've explored, saved per server and world, with waypoints you can add, edit and target. It only shows surface terrain you've actually seen: no caves, no other players. The Minimap gets height shading, water depth, real biome colours and your explored tiles.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Item View:</b> move, turn and resize the item in each hand, change the swing animation speed (only how it looks: attack timing is untouched), and hide your shield.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>1.7 Animations:</b> the old sword block pose, red armour when hurt, the old hurt tilt, sneak camera and heart flash.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Damage Numbers and a hit marker:</b> only for hits the server confirms were yours. Nobody's health is ever shown.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New widgets:</b> Server TPS (estimate), Connection Watch (warns when the server stops responding), Network, Ping Graph and Paper Doll.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Screenshot gallery</b> in game (<span class="mono">.shots</span>): browse, rename, copy and delete with undo.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Look and feel:</b> title screen backgrounds (or your own image), custom menu colours with shareable theme codes, and HUD widget stacks that move together.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Addons:</b> other Fabric mods can add their own mods and widgets to Evade's menu and HUD editor. Each one is labelled with the mod that added it. See <a href="/docs#addons">For mod developers</a>.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Launcher:</b> works fully from the keyboard (F1 lists the shortcuts), larger text and reduce-motion options, a light theme and accent colours, instance folders, pins and sorting, instance export and import as a .zip, and a quiet check for mod updates at start.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Streamer Mode</b> now also hides friend messages and friends' servers.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>More launcher tools:</b> import your instances from another launcher, drag and drop mods, packs and modpacks onto the window, pick or pin a mod's version and undo the last update, new-instance templates (PvP, Survival + shaders, Building, Low-end laptop), memory advice for laptops with integrated graphics, optional extras (faster start-up, more FPS, faster singleplayer chunks), "Start in safe mode", and desktop shortcuts that start an instance in one click.</span></li>
       </ul>
     </article>
 
@@ -568,15 +582,15 @@
       <div class="rel-head"><h2>v2.3.0</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <p class="rel-sum">The biggest update yet: friend messages, a new HUD editor, OptiFine-style resource packs, and a launcher that stays with you while you play.</p>
       <ul>
-        <li><b>Friends:</b> message friends and chat with your party (<span class="mono">.msg</span>, <span class="mono">.reply</span>, <span class="mono">.pc</span>, or the new Chat tab), Join a friend's server or Bring your party to yours (you always confirm first), and friends' names in your colour in chat and the tab list. Messages are passed on, never stored.</li>
-        <li><b>HUD editor:</b> undo and redo, select several widgets and line them up, nudge with the arrow keys, lock widgets, right-click to add one, ready-made layouts and HUD codes to share yours.</li>
-        <li><b>New widgets:</b> Custom Text with live values like <span class="mono">{fps}</span>, <span class="mono">{ping}</span> and <span class="mono">{biome}</span>, much deeper Potion Effects, and titles, the action bar and subtitles you can move and resize.</li>
-        <li><b>Colour picker:</b> a full picker with transparency, hex codes and your recent colours on every colour setting.</li>
-        <li><b>Menu and keys:</b> Tab completes dot commands, a Keybinds page that shows clashes, hold or toggle keys with Ctrl/Shift/Alt combos, pinned mods, share one mod's settings as a code, a Waypoint Manager with icons, clickable coordinates in chat, a first-run setup with "Tune for my PC", and Streamer Mode.</li>
-        <li><b>Graphics:</b> resource packs with connected textures, custom items, mob textures and models, and custom skies now work (the launcher adds the mods that read them), optional dynamic lights, a picker for any shader pack, Benchmark Every FPS Mode, Borderless Fullscreen, and the new 1.21.11 video options in every FPS Mode.</li>
-        <li><b>Chat and tab list:</b> Coords Guard stops you posting your own coordinates by accident, a Hypixel chat clean-up, ping colours, friends or yourself first, and map, book and banner previews in tooltips.</li>
-        <li><b>Evade Launcher:</b> stays open after Play and shows when you're playing, play time and a Stop button; a Game page with live logs (share them safely) and crash help with one-click fixes; per-instance memory, Java, window size and icon; resource packs, shaders, data packs and modpacks from Modrinth; Update all; mod checks; world backups; and modpack import and export.</li>
-        <li><b>Fixes:</b> Play now always opens the Evade profile (an already-open Minecraft Launcher used to start an older one), the "old Evade Clips app is still running" warning no longer appears by mistake, and Evade Clips can record your game's sound on Windows.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Friends:</b> message friends and chat with your party (<span class="mono">.msg</span>, <span class="mono">.reply</span>, <span class="mono">.pc</span>, or the new Chat tab), Join a friend's server or Bring your party to yours (you always confirm first), and friends' names in your colour in chat and the tab list. Messages are passed on, never stored.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>HUD editor:</b> undo and redo, select several widgets and line them up, nudge with the arrow keys, lock widgets, right-click to add one, ready-made layouts and HUD codes to share yours.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New widgets:</b> Custom Text with live values like <span class="mono">{fps}</span>, <span class="mono">{ping}</span> and <span class="mono">{biome}</span>, much deeper Potion Effects, and titles, the action bar and subtitles you can move and resize.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Colour picker:</b> a full picker with transparency, hex codes and your recent colours on every colour setting.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Menu and keys:</b> Tab completes dot commands, a Keybinds page that shows clashes, hold or toggle keys with Ctrl/Shift/Alt combos, pinned mods, share one mod's settings as a code, a Waypoint Manager with icons, clickable coordinates in chat, a first-run setup with "Tune for my PC", and Streamer Mode.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Graphics:</b> resource packs with connected textures, custom items, mob textures and models, and custom skies now work (the launcher adds the mods that read them), optional dynamic lights, a picker for any shader pack, Benchmark Every FPS Mode, Borderless Fullscreen, and the new 1.21.11 video options in every FPS Mode.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Chat and tab list:</b> Coords Guard stops you posting your own coordinates by accident, a Hypixel chat clean-up, ping colours, friends or yourself first, and map, book and banner previews in tooltips.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Launcher:</b> stays open after Play and shows when you're playing, play time and a Stop button; a Game page with live logs (share them safely) and crash help with one-click fixes; per-instance memory, Java, window size and icon; resource packs, shaders, data packs and modpacks from Modrinth; Update all; mod checks; world backups; and modpack import and export.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Fixes:</b> Play now always opens the Evade profile (an already-open Minecraft Launcher used to start an older one), the "old Evade Clips app is still running" warning no longer appears by mistake, and Evade Clips can record your game's sound on Windows.</span></li>
       </ul>
     </article>
 
@@ -584,12 +598,12 @@
       <div class="rel-head"><h2>v2.2.0</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <p class="rel-sum">Friends, parties and pings, more FPS on laptops, and a brand-new look from start-up to launcher.</p>
       <ul>
-        <li><b>Friends and parties:</b> add friends by Minecraft name, see who's online and where, and invite them to a party. Open <b>Friends</b> in the Evade menu, or type <span class="mono">.friend</span> and <span class="mono">.party</span>.</li>
-        <li><b>Party Ping:</b> in a party, click the middle mouse button to mark the spot you're looking at. Party members on the same server see a marker with your name, distance and coordinates, a pop-up and a sound. Hold Shift for a danger ping.</li>
-        <li><b>Render Scale</b> (Performance): the world draws at a lower resolution and is sharpened, while the HUD, menus and text stay crisp. A big FPS boost in fullscreen on laptops. Balanced uses 80%, Max FPS 60%.</li>
-        <li><b>Start-up:</b> an animated Evade loading screen, a new Evade main menu with your recent servers and live player counts, an Evade window icon and window title.</li>
-        <li><b>Evade Launcher:</b> a clean new design, real icons for every mod, your skin on the home screen, a Discord button, and a one-click fix when the old separate Evade Clips is still running.</li>
-        <li><b>Evade Clips:</b> recording on Windows works again (newer ffmpeg refused one setting, so nothing was saved), and the "Recording saved" pop-up no longer leaves garbage on screen.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Friends and parties:</b> add friends by Minecraft name, see who's online and where, and invite them to a party. Open <b>Friends</b> in the Evade menu, or type <span class="mono">.friend</span> and <span class="mono">.party</span>.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Party Ping:</b> in a party, click the middle mouse button to mark the spot you're looking at. Party members on the same server see a marker with your name, distance and coordinates, a pop-up and a sound. Hold Shift for a danger ping.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Render Scale</b> (Performance): the world draws at a lower resolution and is sharpened, while the HUD, menus and text stay crisp. A big FPS boost in fullscreen on laptops. Balanced uses 80%, Max FPS 60%.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Start-up:</b> an animated Evade loading screen, a new Evade main menu with your recent servers and live player counts, an Evade window icon and window title.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Launcher:</b> a clean new design, real icons for every mod, your skin on the home screen, a Discord button, and a one-click fix when the old separate Evade Clips is still running.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Evade Clips:</b> recording on Windows works again (newer ffmpeg refused one setting, so nothing was saved), and the "Recording saved" pop-up no longer leaves garbage on screen.</span></li>
       </ul>
     </article>
 
@@ -597,11 +611,11 @@
       <div class="rel-head"><h2>v2.1.0</h2><time datetime="2026-11-24">24 Nov 2026</time></div>
       <p class="rel-sum">The Evade Launcher, a mod browser, Hypixel tools and a server API.</p>
       <ul>
-        <li><b>Evade Launcher:</b> the installer is now a full launcher with Evade Clips built in. One app: a home screen with your servers and news, instances (separate setups with their own mods and settings), a mod browser, and Clips' library, recorder and editor. Play opens the Minecraft Launcher with your instance selected, so sign-in stays with Microsoft. It updates itself.</li>
-        <li><b>Mod Browser</b> in game and in the launcher: search Modrinth and install Fabric mods with one click, with their required libraries, each checked before it's installed.</li>
-        <li><b>Hypixel:</b> a Quick Play menu, BedWars and SkyWars stats in the tab list (with your own Hypixel API key) and a BedWars helper that tracks generator timers and team upgrades.</li>
-        <li><b>New mods:</b> Snaplook, Text Hotkeys, Totem Counter, Day Counter, Menu Blur, an Evade title screen, pack favourites and Discord status.</li>
-        <li><b>Evade Server API:</b> servers can show waypoints, cooldowns, notifications, titles, team markers, borders, beams and holograms to Evade players, and switch mods off. A free <a href="/servers">server plugin</a> sets it up.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Launcher:</b> the installer is now a full launcher with Evade Clips built in. One app: a home screen with your servers and news, instances (separate setups with their own mods and settings), a mod browser, and Clips' library, recorder and editor. Play opens the Minecraft Launcher with your instance selected, so sign-in stays with Microsoft. It updates itself.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Mod Browser</b> in game and in the launcher: search Modrinth and install Fabric mods with one click, with their required libraries, each checked before it's installed.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Hypixel:</b> a Quick Play menu, BedWars and SkyWars stats in the tab list (with your own Hypixel API key) and a BedWars helper that tracks generator timers and team upgrades.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>New mods:</b> Snaplook, Text Hotkeys, Totem Counter, Day Counter, Menu Blur, an Evade title screen, pack favourites and Discord status.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Server API:</b> servers can show waypoints, cooldowns, notifications, titles, team markers, borders, beams and holograms to Evade players, and switch mods off. A free <a href="/servers">server plugin</a> sets it up.</span></li>
       </ul>
     </article>
 
@@ -609,11 +623,11 @@
       <div class="rel-head"><h2>v2.0.1</h2><time datetime="2026-11-23">23 Nov 2026</time></div>
       <p class="rel-sum">Updating is painless, and one mod removed.</p>
       <ul>
-        <li><b>The installer updates itself:</b> open the copy you already have and it fetches the newest installer from evadeclient.com, checks it and switches to it. No more downloading it again.</li>
-        <li><b>Evade Clips updates even while it's open:</b> the installer closes it, waits out antivirus scans, or installs the new version beside the running one.</li>
-        <li>Downloads always come straight from the latest build, never from an old cached copy.</li>
-        <li><b>Removed Nametags:</b> restyling other players' name tags isn't allowed on many servers.</li>
-        <li><b>Fullbright</b> now tells you when shaders are on, because shader packs do their own lighting and ignore it.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>The installer updates itself:</b> open the copy you already have and it fetches the newest installer from evadeclient.com, checks it and switches to it. No more downloading it again.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Clips updates even while it's open:</b> the installer closes it, waits out antivirus scans, or installs the new version beside the running one.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t">Downloads always come straight from the latest build, never from an old cached copy.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Removed Nametags:</b> restyling other players' name tags isn't allowed on many servers.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Fullbright</b> now tells you when shaders are on, because shader packs do their own lighting and ignore it.</span></li>
       </ul>
     </article>
 
@@ -621,16 +635,16 @@
       <div class="rel-head"><h2>v2.0.0</h2><time datetime="2026-11-23">23 Nov 2026</time></div>
       <p class="rel-sum">A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.</p>
       <ul>
-        <li><b>New look:</b> smooth rounded shapes, soft shadows, sharp Inter text at every GUI scale, and animations throughout the menu: opening, page changes, scrolling, hover and every switch and slider. The three menu styles and the HUD keep their layouts, just cleaner.</li>
-        <li><b>FPS Mode</b> (Performance): one-click <b>Max FPS</b>, <b>Balanced</b> (default) or <b>Quality</b>. <b>Unlock FPS</b> turns VSync off and removes the frame cap, and <b>Render Distance Cap</b> keeps far chunks from eating your frame rate. Turning the Performance mod off puts all your own settings back.</li>
-        <li><b>Benchmark:</b> type <span class="mono">.bench</span> to measure your average FPS and 1% low over 30 seconds and compare with your last run.</li>
-        <li><b>Installer:</b> on Windows, Minecraft now runs on your fast graphics card (laptops often picked the slow one). The Shaders option now installs <a href="https://modrinth.com/shader/photon-shader" target="_blank" rel="noopener">Photon</a> by SixthSurge, with Complementary Reimagined beside it as a lighter choice, and the new <b>Shaders</b> setting switches between them in game.</li>
-        <li><b>Minimap</b> (new HUD element): terrain only, never players, mobs or caves, so it's safe on servers.</li>
-        <li><b>Deeper mods:</b> about 1,050 settings now, up from 329. New: Watermark, Tab Tweaks, Hitboxes (restyles F3+B), Motion Blur, Screenshot Tools, Sound Tweaks and Camera Distance (replaces Camera Clip).</li>
-        <li><b>Evade icons now work:</b> sign-in never succeeded before, so no icons appeared. Your account is now checked with the chat key Mojang gives every Microsoft account. Your login still never leaves the game.</li>
-        <li><b>Server friendly:</b> servers can switch off any Evade mod for their players; those mods show <b>Disabled by this server</b>. AutoTip only runs on Hypixel, AutoReconnect gives up after a few tries and never rejoins after a ban, and Camera Distance stops at 8 blocks. See <a href="/servers">Servers</a>.</li>
-        <li><b>Evade Clips</b> now works only with Evade Client. It records Minecraft only, with support for other games removed. On Windows it records the screen Minecraft is on, so fullscreen works.</li>
-        <li>Hundreds of smaller fixes across the client, the installer and Evade Clips.</li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>New look:</b> smooth rounded shapes, soft shadows, sharp Inter text at every GUI scale, and animations throughout the menu: opening, page changes, scrolling, hover and every switch and slider. The three menu styles and the HUD keep their layouts, just cleaner.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>FPS Mode</b> (Performance): one-click <b>Max FPS</b>, <b>Balanced</b> (default) or <b>Quality</b>. <b>Unlock FPS</b> turns VSync off and removes the frame cap, and <b>Render Distance Cap</b> keeps far chunks from eating your frame rate. Turning the Performance mod off puts all your own settings back.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Benchmark:</b> type <span class="mono">.bench</span> to measure your average FPS and 1% low over 30 seconds and compare with your last run.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Installer:</b> on Windows, Minecraft now runs on your fast graphics card (laptops often picked the slow one). The Shaders option now installs <a href="https://modrinth.com/shader/photon-shader" target="_blank" rel="noopener">Photon</a> by SixthSurge, with Complementary Reimagined beside it as a lighter choice, and the new <b>Shaders</b> setting switches between them in game.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Minimap</b> (new HUD element): terrain only, never players, mobs or caves, so it's safe on servers.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Deeper mods:</b> about 1,050 settings now, up from 329. New: Watermark, Tab Tweaks, Hitboxes (restyles F3+B), Motion Blur, Screenshot Tools, Sound Tweaks and Camera Distance (replaces Camera Clip).</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t"><b>Evade icons now work:</b> sign-in never succeeded before, so no icons appeared. Your account is now checked with the chat key Mojang gives every Microsoft account. Your login still never leaves the game.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Server friendly:</b> servers can switch off any Evade mod for their players; those mods show <b>Disabled by this server</b>. AutoTip only runs on Hypixel, AutoReconnect gives up after a few tries and never rejoins after a ban, and Camera Distance stops at 8 blocks. See <a href="/servers">Servers</a>.</span></li>
+        <li data-t="improved"><span class="tag">Improved</span> <span class="li-t"><b>Evade Clips</b> now works only with Evade Client. It records Minecraft only, with support for other games removed. On Windows it records the screen Minecraft is on, so fullscreen works.</span></li>
+        <li data-t="fixed"><span class="tag">Fixed</span> <span class="li-t">Hundreds of smaller fixes across the client, the installer and Evade Clips.</span></li>
       </ul>
     </article>
 
@@ -638,14 +652,14 @@
       <div class="rel-head"><h2>v1.1 &ndash; v1.18</h2><time datetime="2026-11-23">23 Nov 2026</time></div>
       <p class="rel-sum">Evade Clips, voice chat, themes, shareable profiles and a benchmarked FPS boost.</p>
       <ul>
-        <li><b>Evade Clips:</b> a companion app for instant replay with sound, full recordings, a clip library and an editor, set up by the installer. It clips kills, totem pops, wins and advancements automatically, and makes share links that play inside Discord.</li>
-        <li><b>Voice chat</b> through <a href="https://modrinth.com/plugin/simple-voice-chat" target="_blank" rel="noopener">Simple Voice Chat</a>, added by the installer. Press <span class="kbd">V</span> or type <span class="mono">.voice</span>.</li>
-        <li><b>FPS boost:</b> the installer adds Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, MoreCulling, Krypton, BadOptimizations, Sodium Extra, Fast IP Ping and FastQuit from Modrinth, each checked against its checksum. Evade's own <b>Performance</b> mod adds Low-End PC Mode, low FPS when AFK or tabbed out, and <b>Effects</b> settings that cut particles, block dust, rain splashes and fire on mobs.</li>
-        <li><b>Themes:</b> Modern, Midnight, OLED or Classic, with eight accent colours, a smooth Inter font, sidebar icons and a two-column Compact view.</li>
-        <li><b>HUD:</b> per-element styling (Evade, Solid, Glass or Outline backgrounds, Chroma text, the smooth font), Hide In Menus and Only In Combat, a snap grid in the editor, Auto HUD Scale and HUD Size, the Frame Time Graph and the Frame Profiler.</li>
-        <li><b>Profiles:</b> share any profile as a code, and link a profile to a server so it loads when you join. Search finds setting names, from anywhere with <span class="kbd">Ctrl</span>+<span class="kbd">F</span>.</li>
-        <li><b>Installer:</b> optional shaders through Iris, a recommended memory size for your PC, downloads that can't stall, and clear help when Java is too old.</li>
-        <li>Evade icons in the tab list, Pack Tweaks (low fire, no pumpkin blur), a <a href="/privacy">privacy policy</a>, and fixes for Windows players, including the firework "Ticking Particle" crash and the menu on scaled screens.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Evade Clips:</b> a companion app for instant replay with sound, full recordings, a clip library and an editor, set up by the installer. It clips kills, totem pops, wins and advancements automatically, and makes share links that play inside Discord.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Voice chat</b> through <a href="https://modrinth.com/plugin/simple-voice-chat" target="_blank" rel="noopener">Simple Voice Chat</a>, added by the installer. Press <span class="kbd">V</span> or type <span class="mono">.voice</span>.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>FPS boost:</b> the installer adds Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, MoreCulling, Krypton, BadOptimizations, Sodium Extra, Fast IP Ping and FastQuit from Modrinth, each checked against its checksum. Evade's own <b>Performance</b> mod adds Low-End PC Mode, low FPS when AFK or tabbed out, and <b>Effects</b> settings that cut particles, block dust, rain splashes and fire on mobs.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Themes:</b> Modern, Midnight, OLED or Classic, with eight accent colours, a smooth Inter font, sidebar icons and a two-column Compact view.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>HUD:</b> per-element styling (Evade, Solid, Glass or Outline backgrounds, Chroma text, the smooth font), Hide In Menus and Only In Combat, a snap grid in the editor, Auto HUD Scale and HUD Size, the Frame Time Graph and the Frame Profiler.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Profiles:</b> share any profile as a code, and link a profile to a server so it loads when you join. Search finds setting names, from anywhere with <span class="kbd">Ctrl</span>+<span class="kbd">F</span>.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Installer:</b> optional shaders through Iris, a recommended memory size for your PC, downloads that can't stall, and clear help when Java is too old.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t">Evade icons in the tab list, Pack Tweaks (low fire, no pumpkin blur), a <a href="/privacy">privacy policy</a>, and fixes for Windows players, including the firework "Ticking Particle" crash and the menu on scaled screens.</span></li>
       </ul>
     </article>
 
@@ -653,37 +667,38 @@
       <div class="rel-head"><h2>v0.1 &ndash; v1.0</h2><time datetime="2026-11-21">21 Nov 2026</time></div>
       <p class="rel-sum">The first release of Evade: a server-safe, quality-of-life client for Minecraft 1.21.11.</p>
       <ul>
-        <li><b>A full HUD:</b> cooldowns, armour, keystrokes, FPS/CPS, coordinates, a stopwatch, saturation, an item counter and more, each draggable and resizable in the HUD editor.</li>
-        <li><b>The menu:</b> List, Cards and Compact styles, a grouped sidebar, an All / Enabled filter and live search.</li>
-        <li><b>Profiles:</b> named presets that each remember their own mods, settings, keybinds and HUD layout, switched in one click.</li>
-        <li><b>Controls &amp; camera:</b> zoom, freelook, toggle sprint, FOV changer, a custom crosshair, block outline and an adjustable third-person camera distance.</li>
-        <li><b>Visuals:</b> NoFog, NoRender, Fullbright, Clear Water, 1.7 animations, Item Physics, Hit Color, EnchantGlint, ShinyPots, Chunk Borders, Damage Tint, scoreboard and boss bar tweaks, and particle controls.</li>
-        <li><b>Quality of life:</b> waypoints, better tooltips, auto-reconnect, better chat, alerts for your own totem pops and low armour, AutoGG, AutoTip, a TNT timer and Nick Hider.</li>
-        <li>A one-click installer for Windows, macOS and Linux, with a SHA-256 checksum on every file. Evade runs on Fabric, keeps to its own folder and leaves your normal Minecraft untouched.</li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>A full HUD:</b> cooldowns, armour, keystrokes, FPS/CPS, coordinates, a stopwatch, saturation, an item counter and more, each draggable and resizable in the HUD editor.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>The menu:</b> List, Cards and Compact styles, a grouped sidebar, an All / Enabled filter and live search.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Profiles:</b> named presets that each remember their own mods, settings, keybinds and HUD layout, switched in one click.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Controls &amp; camera:</b> zoom, freelook, toggle sprint, FOV changer, a custom crosshair, block outline and an adjustable third-person camera distance.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Visuals:</b> NoFog, NoRender, Fullbright, Clear Water, 1.7 animations, Item Physics, Hit Color, EnchantGlint, ShinyPots, Chunk Borders, Damage Tint, scoreboard and boss bar tweaks, and particle controls.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t"><b>Quality of life:</b> waypoints, better tooltips, auto-reconnect, better chat, alerts for your own totem pops and low armour, AutoGG, AutoTip, a TNT timer and Nick Hider.</span></li>
+        <li data-t="added"><span class="tag">Added</span> <span class="li-t">A one-click installer for Windows, macOS and Linux, with a SHA-256 checksum on every file. Evade runs on Fabric, keeps to its own folder and leaves your normal Minecraft untouched.</span></li>
       </ul>
     </article>
   </div>
 </section>
+<script src="/assets/hub.js?v=23c3d27631" defer></script>
 </main>
 
 <footer>
-  <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
       <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
-      <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
       <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
       <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
-      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
       <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.8.10 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=435d6c2711" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=3d39986adf" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
