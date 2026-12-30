@@ -132,7 +132,10 @@ public final class ModuleIcons {
         put("profiles", "Profile Game Settings");
         put("hub:wedge", "Minimal Mode");
         put("hub:trophy", "Hypixel Stats");
-        put("hub:bulb", "Light Overlay");
+        put("hub:bulb", "Light Overlay", "Dynamic Lights");
+        put("hub:face", "AFK Timer");
+        put("hub:person", "Player Animations");
+        put("hub:motion", "Smooth Hotbar");
         put("profiles", "Nick Hider");
         put("hub:bell", "Notifier");
         put("hub:badge", "Request Popups");

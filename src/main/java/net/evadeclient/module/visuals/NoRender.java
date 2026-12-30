@@ -46,6 +46,9 @@ public class NoRender extends Module {
     public final BooleanSetting tutorialToasts = add(new BooleanSetting("Tutorial Toasts", true)
             .describe("Hide the tutorial hints for new players (move, look around, punch a tree)."));
 
+    public final BooleanSetting spawnerMobs = add(new BooleanSetting("Spawner Mobs", false)
+            .describe("Hide the little mob spinning inside spawners. The spawner itself stays, and grinders with many of them run faster."));
+
     /** A loaded config still had NoRender's old Vignette switch on: moved to vanilla's option on the next tick. */
     private boolean vignetteMoved;
 

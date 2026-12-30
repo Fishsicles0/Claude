@@ -14,4 +14,8 @@ public interface EntityVisualsDuck {
     Object evade$itemMotion();
 
     void evade$setItemMotion(Object motion);
+
+    /** What a player is doing (Player Animations), or null. */
+    Object evade$pose();
+    void evade$setPose(Object pose);
 }

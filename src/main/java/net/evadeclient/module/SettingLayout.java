@@ -66,6 +66,17 @@ public final class SettingLayout {
                 Game time: Game Time, Game Time Style, Show Day, Sleep Indicator
                 Alarm: Alarm, Alarm Hour<Alarm, Alarm Minute<Alarm, Alarm Sound<Alarm, Hourly Chime, Next Alarm
                 """);
+        mod("Player Animations", """
+                Movements: Eating & Drinking, Holding Maps, Rowing, Climbing
+                """);
+        mod("AFK Timer", """
+                Counting: Start After (s), Show What Happened
+                Alerts: Damage Alert, Welcome Back, Disconnect Time
+                """);
+        mod("Smooth Hotbar", """
+                Selection: Glide, Glide Time (ms)<Glide, Jump At The Ends<Glide
+                Item name: Item Details
+                """);
         mod("Combo Counter", """
                 Counting: Count, Count Projectiles, Players Only, Reset After, Reset When Hurt, Reset On Target Switch
                 Display: Format, When Idle, Show Best, Highlight At, Highlight Color, Timer Bar
@@ -278,6 +289,10 @@ public final class SettingLayout {
                 Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Crit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
                 More: Show In 3rd Person
                 """);
+        mod("Dynamic Lights", """
+                What glows: Held Items, Other Players’ Items<Held Items, Dropped Items, Fire & Glowing Mobs, Water Puts Out Torches
+                Look & speed: Brightness %, Updates
+                """);
         mod("Hit Sound", """
                 Sound: Sound, Volume, Pitch, Higher On Crits, Rising Pitch
                 When: Players Only, Projectile Hits
@@ -334,7 +349,8 @@ public final class SettingLayout {
                 Durability: Durability, Durability Format<Durability, Only When Damaged<Durability, Unbreaking Estimate<Durability, Low Warning %<Durability
                 Food: Food Display, Show Saturation, Show Effects
                 Previews: Map Preview, Map Preview Size<Map Preview, Book Preview, Banner Preview
-                More: Anvil Cost, Fuel Time, Details Need Shift
+                Enchantments: Enchantment Info, Anvil Cost
+                More: Fuel Time, Scroll Long Tooltips, Details Need Shift
                 """);
         mod("Camera Distance", """
                 Distance: Distance, Front Distance, Follow Player Scale, Wall Mode
@@ -385,6 +401,7 @@ public final class SettingLayout {
         mod("No Render", """
                 Overlays: Fire Overlay, Fire: Only When Immune<Fire Overlay, Pumpkin Blur, Nausea & Portal, Screen Wobble
                 Totem: Totem Animation, Totem Size %
+                World: Spawner Mobs
                 Toasts: Advancement Toasts, Recipe Toasts, Tutorial Toasts
                 """);
         mod("1.7 Animations", """

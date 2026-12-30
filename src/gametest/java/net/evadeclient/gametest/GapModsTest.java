@@ -1,0 +1,339 @@
+package net.evadeclient.gametest;
+
+import net.evadeclient.EvadeClient;
+import net.evadeclient.module.Module;
+import net.evadeclient.module.hud.AfkTimerHud;
+import net.evadeclient.module.hud.SmoothHotbar;
+import net.evadeclient.module.visuals.BetterTooltips;
+import net.evadeclient.module.visuals.DynamicLights;
+import net.evadeclient.module.visuals.NoRender;
+import net.evadeclient.module.visuals.PlayerAnimations;
+import net.evadeclient.util.Notifications;
+import net.evadeclient.util.TooltipScroll;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+
+/** The mods added in the "better than every other client" round. -Devade.suites=GapModsTest runs only this. */
+final class GapModsTest {
+    private GapModsTest() {}
+
+    private static void check(boolean ok, String what) {
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
+        EvadeClient.LOG.info("[gametest] PASS: {}", what);
+    }
+
+    private static <T extends Module> T mod(Class<T> c) { return EvadeClient.modules.get(c); }
+
+    private static void on(ClientGameTestContext ctx, Class<? extends Module> c, boolean on) { ctx.runOnClient(x -> mod(c).setEnabled(on)); }
+
+    /** The ground in the middle of the picture: no toast, chat or HUD there. */
+    private static double brightness(Path png) {
+        try {
+            BufferedImage img = ImageIO.read(png.toFile());
+            double sum = 0;
+            int n = 0;
+            for (int y = img.getHeight() / 2; y < img.getHeight() * 7 / 10; y += 4) for (int x = img.getWidth() * 2 / 5; x < img.getWidth() * 3 / 5; x += 4, n++) {
+                int p = img.getRGB(x, y);
+                sum += ((p >> 16 & 255) * 2 + (p >> 8 & 255) * 5 + (p & 255)) / 8.0;
+            }
+            return sum / n;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        ctx.runOnClient(c -> { c.setScreen(null); c.options.setCameraType(CameraType.FIRST_PERSON); });
+        sp.getServer().runCommand("gamerule send_command_feedback false");
+        sp.getServer().runCommand("gamerule show_advancement_messages false");
+        dynamicLights(ctx, sp);
+        tooltips(ctx, sp);
+        hotbar(ctx, sp);
+        afk(ctx, sp);
+        spawners(ctx, sp);
+        animations(ctx, sp);
+        sp.getServer().runCommand("time set day");
+        sp.getServer().runCommand("clear @a");
+        sp.getServer().runCommand("gamemode creative @a");
+        ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    // ------------------------------------------------------------------ dynamic lights
+
+    private static void dynamicLights(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("kill @e[type=!player]");
+        s.runCommand("gamemode creative @a");
+        s.runCommand("clear @a");
+        // Two dark rooms with a wall between them.
+        s.runCommand("fill 40 -60 40 62 -52 56 minecraft:stone");
+        s.runCommand("fill 41 -60 41 51 -54 55 minecraft:air");
+        s.runCommand("fill 53 -60 41 61 -54 55 minecraft:air");
+        s.runCommand("setblock 46 -60 53 minecraft:chest");
+        s.runCommand("tp @a 46.5 -60 46.5 0 20");
+        ctx.waitFor(c -> c.player.distanceToSqr(46.5, -60, 46.5) < 1, 100);
+        sp.getClientWorld().waitForChunksRender();
+        on(ctx, DynamicLights.class, true);
+        ctx.waitTicks(20);
+        double dark = brightness(ctx.takeScreenshot("dynamic-lights-dark"));
+        s.runCommand("item replace entity @a weapon.mainhand with torch");
+        ctx.waitTicks(20);
+        sp.getClientWorld().waitForChunksRender();
+        double lit = brightness(ctx.takeScreenshot("dynamic-lights-torch"));
+        check(lit > dark + 8, String.format(Locale.ROOT, "Dynamic Lights: a torch in your hand lights a dark room (brightness %.1f, %.1f without)", lit, dark));
+        int[] l = ctx.computeOnClient(c -> new int[]{
+                DynamicLights.at(new BlockPos(46, -60, 48)), DynamicLights.at(new BlockPos(51, -59, 46)), DynamicLights.at(new BlockPos(53, -59, 46)),
+                c.level.getBrightness(LightLayer.BLOCK, new BlockPos(46, -60, 48))});
+        check(l[0] >= 7 && l[1] >= 3 && l[2] == 0, "Dynamic Lights: the light reaches the wall and not the room behind it (" + l[0] + ", " + l[1] + ", " + l[2] + ")");
+        check(l[3] == 0, "Dynamic Lights: the world's real light stays as it was (" + l[3] + ")");
+        ctx.runOnClient(c -> mod(DynamicLights.class).countsForTest());
+        ctx.waitTicks(40);
+        int[] still = ctx.computeOnClient(c -> mod(DynamicLights.class).countsForTest());
+        check(still[0] == 1 && still[1] == 0, "Dynamic Lights: standing still redraws nothing (" + still[1] + " chunk sections in 2 seconds)");
+        s.runCommand("tp @a 48.5 -60 46.5 0 20");
+        ctx.waitTicks(20);
+        int[] moved = ctx.computeOnClient(c -> mod(DynamicLights.class).countsForTest());
+        check(moved[1] > 0 && moved[1] <= 30, "Dynamic Lights: a step redraws only the few sections around it (" + moved[1] + ")");
+
+        s.runCommand("item replace entity @a weapon.mainhand with stone");
+        ctx.waitTicks(20);
+        sp.getClientWorld().waitForChunksRender();
+        double after = brightness(ctx.takeScreenshot("dynamic-lights-put-away"));
+        check(ctx.computeOnClient(c -> DynamicLights.at(new BlockPos(48, -60, 48))) == 0 && Math.abs(after - dark) < 4,
+                String.format(Locale.ROOT, "Dynamic Lights: putting the torch away brings the dark back (brightness %.1f, %.1f before)", after, dark));
+
+        s.runCommand("summon item 46.5 -60 50.5 {Item:{id:\"minecraft:glowstone\",count:1},PickupDelay:32767,Age:-32768}");
+        s.runCommand("summon pig 42.5 -60 51.5 {NoAI:1b,Silent:1b,Invulnerable:1b,HasVisualFire:1b,Rotation:[120f,0f]}");
+        ctx.waitTicks(30);
+        sp.getClientWorld().waitForChunksRender();
+        ctx.takeScreenshot("dynamic-lights-dropped");
+        check(ctx.computeOnClient(c -> DynamicLights.at(new BlockPos(46, -60, 50))) >= 13, "Dynamic Lights: glowstone on the ground glows");
+
+        // Outside at noon nothing you could see changes, so nothing is worked out.
+        s.runCommand("kill @e[type=!player]");
+        s.runCommand("item replace entity @a weapon.mainhand with torch");
+        s.runCommand("time set noon");
+        s.runCommand("tp @a 30.5 -60 30.5 0 20");
+        ctx.waitTicks(40);
+        int day = ctx.computeOnClient(c -> mod(DynamicLights.class).countsForTest()[0]);
+        s.runCommand("time set midnight");
+        ctx.waitTicks(40);
+        sp.getClientWorld().waitForChunksRender();
+        int night = ctx.computeOnClient(c -> mod(DynamicLights.class).countsForTest()[0]);
+        ctx.takeScreenshot("dynamic-lights-night");
+        check(day == 0 && night == 1, "Dynamic Lights: rests in daylight and works at night (" + day + ", " + night + ")");
+        on(ctx, DynamicLights.class, false);
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(c -> DynamicLights.at(c.player.blockPosition())) == 0, "Dynamic Lights: off, everything is as the game draws it");
+        s.runCommand("time set noon");
+    }
+
+    // ------------------------------------------------------------------ tooltips
+
+    private static List<String> lines(Minecraft c, ItemStack stack) {
+        return stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(c.level), c.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+                .stream().map(Component::getString).toList();
+    }
+
+    private static void tooltips(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("clear @a");
+        s.runCommand("gamemode survival @a"); // the creative inventory has no hotbar row where a survival one does
+        s.runCommand("item replace entity @a hotbar.0 with enchanted_book[stored_enchantments={mending:1,\"swift_sneak\":3}]");
+        s.runCommand("item replace entity @a hotbar.1 with diamond_sword[enchantments={sharpness:5,looting:3},damage=300]");
+        StringBuilder lore = new StringBuilder();
+        for (int i = 1; i <= 60; i++) lore.append(i > 1 ? "," : "").append("\"Line ").append(i).append("\"");
+        s.runCommand("item replace entity @a hotbar.2 with paper[lore=[" + lore + "]]");
+        ctx.waitFor(c -> !c.player.getInventory().getItem(2).isEmpty(), 60);
+        on(ctx, BetterTooltips.class, true);
+        List<String> book = ctx.computeOnClient(c -> lines(c, c.player.getInventory().getItem(0)));
+        int at = book.indexOf("Mending");
+        check(at > 0 && book.get(at + 1).startsWith(" Experience you pick up"), "Better Tooltips: an enchanted book says what Mending does, under its name " + book);
+        List<String> sword = ctx.computeOnClient(c -> lines(c, c.player.getInventory().getItem(1)));
+        check(sword.stream().noneMatch(x -> x.contains("More damage with every hit")), "Better Tooltips: a sword keeps its short tooltip " + sword);
+        String missing = ctx.computeOnClient(c -> {
+            StringBuilder b = new StringBuilder();
+            c.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElements()
+                    .filter(e -> net.evadeclient.module.visuals.tooltip.EnchantmentInfo.of(e) == null).forEach(e -> b.append(e.key()).append(' '));
+            return b.toString();
+        });
+        check(missing.isEmpty(), "Better Tooltips: every enchantment of the game is explained " + missing);
+
+        ctx.runOnClient(c -> c.setScreen(new InventoryScreen(c.player)));
+        ctx.waitTicks(3);
+        hover(ctx, 2);
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("tooltip-long-top");
+        int[] top = ctx.computeOnClient(c -> TooltipScroll.forTest());
+        ctx.getInput().scroll(-3);
+        ctx.waitTicks(3);
+        int[] down = ctx.computeOnClient(c -> TooltipScroll.forTest());
+        check(top[0] == 0 && top[1] > 50 && down[0] == 60, "Better Tooltips: a tooltip taller than the screen starts at the top and scrolls (" + top[0] + " of " + top[1] + ", then " + down[0] + ")");
+        ctx.getInput().scroll(-500);
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("tooltip-long-end");
+        hover(ctx, 0);
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("tooltip-enchantments");
+        ctx.runOnClient(c -> c.setScreen(null));
+    }
+
+    /** Puts the mouse on a hotbar slot of the open inventory. */
+    private static void hover(ClientGameTestContext ctx, int slot) {
+        double[] at = ctx.computeOnClient(c -> {
+            int left = (c.screen.width - 176) / 2, top = (c.screen.height - 166) / 2;
+            double scale = c.getWindow().getGuiScale();
+            return new double[]{(left + 16 + slot * 18) * scale, (top + 150) * scale};
+        });
+        ctx.getInput().setCursorPos(at[0], at[1]);
+    }
+
+    // ------------------------------------------------------------------ hotbar
+
+    private static void hotbar(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        on(ctx, SmoothHotbar.class, true);
+        ctx.runOnClient(c -> c.player.getInventory().setSelectedSlot(4));
+        ctx.waitTicks(10);
+        float[] off = ctx.computeOnClient(c -> {
+            float rest = SmoothHotbar.offset(4), start = SmoothHotbar.offset(1), ends;
+            c.player.getInventory().setSelectedSlot(1);
+            try { Thread.sleep(300); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            float done = SmoothHotbar.offset(1);
+            SmoothHotbar.offset(8);
+            try { Thread.sleep(300); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            SmoothHotbar.offset(8);
+            ends = SmoothHotbar.offset(0);
+            SmoothHotbar.offset(1);
+            return new float[]{rest, start, done, ends};
+        });
+        check(off[0] == 0 && off[1] > 2.5f && off[1] <= 3 && off[2] == 0 && off[3] == 0,
+                "Smooth Hotbar: the box starts where it was, arrives, and jumps from 9 to 1 (" + off[0] + ", " + off[1] + ", " + off[2] + ", " + off[3] + ")");
+        List<String> d = ctx.computeOnClient(c -> mod(SmoothHotbar.class).detailsOf(c.player.getInventory().getItem(1)));
+        check(d.size() == 2 && d.get(0).contains("Sharpness V") && d.get(0).contains("Looting III") && d.get(1).equals("81%"), "Smooth Hotbar: the name says enchantments and wear " + d);
+        ctx.waitTicks(4);
+        ctx.takeScreenshot("smooth-hotbar");
+        on(ctx, SmoothHotbar.class, false);
+    }
+
+    // ------------------------------------------------------------------ away from the keyboard
+
+    private static void idle(ClientGameTestContext ctx, long ms) {
+        ctx.runOnClient(c -> {
+            var lim = c.getFramerateLimitTracker();
+            if (ms == 0) { lim.onInputReceived(); return; }
+            try { lim.getClass().getMethod("evade$pretendIdle", long.class).invoke(lim, ms); }
+            catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+    }
+
+    private static void afk(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("gamemode survival @a");
+        s.runCommand("effect give @a instant_health 1 5");
+        ctx.runOnClient(c -> { c.setScreen(null); Notifications.clear(); mod(AfkTimerHud.class).setEnabled(true); });
+        idle(ctx, 0);
+        ctx.waitTicks(3);
+        check(!ctx.computeOnClient(c -> mod(AfkTimerHud.class).away()), "AFK Timer: not away while you play");
+        idle(ctx, 125_000);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(c -> mod(AfkTimerHud.class).away()), "AFK Timer: away after a minute without input");
+        s.runCommand("damage @p 4");
+        ctx.waitTicks(15);
+        ctx.takeScreenshot("afk-timer");
+        s.runCommand("damage @p 3");
+        ctx.waitTicks(10);
+        idle(ctx, 0);
+        ctx.waitTicks(3);
+        String toast = ctx.computeOnClient(c -> String.join(" / ", Notifications.snapshot()));
+        check(toast.contains("Welcome back") && toast.contains("Away for 2:0") && toast.contains("Hit 2 times"), "AFK Timer: coming back says what happened (" + toast + ")");
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("afk-welcome-back");
+        ctx.runOnClient(c -> { mod(AfkTimerHud.class).setEnabled(false); Notifications.clear(); });
+        check(AfkTimerHud.clock(3_845_000).equals("1:04:05") && AfkTimerHud.clock(245_000).equals("4:05"), "AFK Timer: hours, minutes and seconds read right");
+        s.runCommand("gamemode creative @a");
+    }
+
+    // ------------------------------------------------------------------ spawners
+
+    private static void spawners(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("clear @a");
+        s.runCommand("setblock 30 -59 34 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:zombie\"}},RequiredPlayerRange:0s}");
+        s.runCommand("tp @a 30.5 -60 31.5 0 10");
+        ctx.waitTicks(20);
+        java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> c.getBlockEntityRenderDispatcher().tryExtractRenderState(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, null) != null);
+        on(ctx, NoRender.class, true);
+        boolean before = drawn.getAsBoolean();
+        ctx.takeScreenshot("spawner-mob");
+        ctx.runOnClient(c -> mod(NoRender.class).spawnerMobs.set(true));
+        boolean after = drawn.getAsBoolean();
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("spawner-mob-hidden");
+        ctx.runOnClient(c -> { mod(NoRender.class).spawnerMobs.reset(); mod(NoRender.class).setEnabled(false); });
+        check(before && !after, "No Render: Spawner Mobs hides the mob inside a spawner, off by default");
+        s.runCommand("setblock 30 -59 34 minecraft:air");
+    }
+
+    // ------------------------------------------------------------------ player animations
+
+    private static void animations(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("gamemode survival @a");
+        s.runCommand("tp @a 30.5 -60 31.5 0 0");
+        s.runCommand("item replace entity @a armor.chest with iron_chestplate");
+        on(ctx, PlayerAnimations.class, true);
+        ctx.runOnClient(c -> { c.player.getInventory().setSelectedSlot(0); c.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+        ctx.waitTicks(5);
+        s.runCommand("item replace entity @a weapon.mainhand with filled_map");
+        ctx.waitTicks(15);
+        ctx.takeScreenshot("player-map");
+        s.runCommand("item replace entity @a weapon.mainhand with golden_apple 8");
+        ctx.waitTicks(10);
+        ctx.getInput().holdKey(o -> o.keyUse);
+        ctx.waitTicks(14);
+        check(ctx.computeOnClient(c -> c.player.isUsingItem()), "Player Animations: the test player is eating");
+        ctx.takeScreenshot("player-eating");
+        ctx.getInput().releaseKey(o -> o.keyUse);
+        s.runCommand("clear @a");
+        s.runCommand("fill 29 -60 35 33 -50 35 minecraft:stone");
+        s.runCommand("fill 31 -60 34 31 -50 34 minecraft:ladder[facing=north]");
+        s.runCommand("tp @a 31.5 -57 34.3 0 0");
+        ctx.waitTicks(2);
+        ctx.getInput().holdKey(o -> o.keyJump);
+        ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        ctx.waitTicks(8);
+        check(ctx.computeOnClient(c -> c.player.onClimbable()), "Player Animations: the test player is on a ladder");
+        ctx.takeScreenshot("player-climbing");
+        ctx.getInput().releaseKey(o -> o.keyJump);
+        s.runCommand("fill 29 -60 34 33 -50 35 minecraft:air");
+        s.runCommand("tp @a 30.5 -60 31.5 0 0");
+        s.runCommand("summon oak_boat 30.5 -60 31.5");
+        ctx.waitTicks(5);
+        s.runCommand("ride @p mount @e[type=oak_boat,limit=1]");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        ctx.getInput().holdKey(o -> o.keyUp);
+        ctx.waitTicks(12);
+        ctx.takeScreenshot("player-rowing");
+        ctx.getInput().releaseKey(o -> o.keyUp);
+        s.runCommand("ride @p dismount");
+        s.runCommand("kill @e[type=!player]");
+        check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(x -> x.contains("Player Animations"))), "Player Animations: no movement fails");
+        on(ctx, PlayerAnimations.class, false);
+    }
+}

@@ -96,6 +96,27 @@ public abstract class ServerScreen extends EvadePanelScreen {
         ServerUi.closed(token);
     }
 
+    private boolean broken;
+
+    /** What is drawn here came from a server: a menu that can't be drawn closes, it never takes the game down with it. */
+    @Override
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+        if (broken) return;
+        float fade = Theme.fade;
+        try {
+            super.render(ctx, mx, my, delta);
+        } catch (RuntimeException | StackOverflowError e) {
+            broken = true;
+            Theme.fade = fade;
+            net.evadeclient.EvadeClient.LOG.warn("Server menus: closed a menu that couldn't be drawn", e);
+            net.evadeclient.util.Notifications.push("Server menu", "This menu couldn’t be shown", false);
+            Minecraft.getInstance().execute(this::onClose);
+        }
+    }
+
+    /** Whether it was given up on (tests). */
+    public boolean brokenForTest() { return broken; }
+
     // ------------------------------------------------------------------ chrome
 
     @Override protected String subtitle() { return UiData.str(data, "subtitle", 100); }
@@ -212,7 +233,7 @@ public abstract class ServerScreen extends EvadePanelScreen {
     /** "4:07", "1:02:09" or "2 d 4 h". */
     protected static String clock(long s) {
         if (s >= 86400) return s / 86400 + " d " + s % 86400 / 3600 + " h";
-        return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String.format("%d:%02d", s / 60, s % 60);
+        return s >= 3600 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
     /** A thin neutral bar; {@code color} only where it means something. */

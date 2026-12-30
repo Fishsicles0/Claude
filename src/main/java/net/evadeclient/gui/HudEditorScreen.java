@@ -952,7 +952,7 @@ public class HudEditorScreen extends Screen {
 
     /** One glyph per widget, so no two rows in Add widget look alike. */
     private static final Map<String, String> GLYPHS = Map.ofEntries(
-            Map.entry("Action Bar", "hub:bar"), Map.entry("Armor HUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
+            Map.entry("AFK Timer", "hub:face"), Map.entry("Action Bar", "hub:bar"), Map.entry("Armor HUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
             Map.entry("CPS", "hub:mouse"), Map.entry("Clock", "hub:clock"), Map.entry("Combo Counter", "hub:sword"),
             Map.entry("Connection Watch", "hub:wifi"), Map.entry("Cooldowns", "hub:hourglass"), Map.entry("Coordinates", "pin"),
             Map.entry("Custom Text", "hub:text"), Map.entry("Day Counter", "hub:sun"), Map.entry("Direction HUD", "hub:compass"),

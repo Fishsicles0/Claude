@@ -157,6 +157,18 @@ final class ServerUiTest {
         check(!ctx.computeOnClient(c -> ((CrateScreen) c.screen).running()) && sent().contains("\"action\":\"done\""), "Server menus: Space skips to the prizes and says so");
         ctx.takeScreenshot("serverui-test-crate-won");
 
+        // Reels with words, lists and nothing where the prize numbers go: drawn as empty cells, and the menu stays.
+        open(spun);
+        patch(token, "{\"spin\":{\"n\":2,\"ms\":800,\"gap\":100,\"rails\":[{\"cells\":[\"x\",[],null,{},1e99,-4],\"stop\":2},{\"cells\":[[1]],\"stop\":0}]}}");
+        ctx.waitTicks(40);
+        check(ctx.computeOnClient(c -> c.screen instanceof CrateScreen s && !s.brokenForTest()), "Server menus: reels without real prize numbers still draw");
+        // Anything else in a server's menu that can't be drawn closes that menu, not the game.
+        ctx.runOnClient(c -> c.setScreen(new ServerScreen(++token, 0, new JsonObject()) {
+            @Override protected int renderContent(net.minecraft.client.gui.GuiGraphics g, int top, int mx, int my) { throw new IllegalStateException("a menu that can't be drawn (this test's own)"); }
+        }));
+        ctx.waitTicks(5);
+        check(on(null), "Server menus: a menu that can't be drawn closes and the game goes on");
+
         ctx.runOnClient(c -> { c.setScreen(null); EvadeClient.modules.get(ClientSettings.class).serverMenus.set(false); });
         open(recorded("kits"));
         check(on(null), "Server menus: nothing opens with the setting off");

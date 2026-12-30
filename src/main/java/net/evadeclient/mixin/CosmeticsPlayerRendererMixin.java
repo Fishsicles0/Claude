@@ -15,6 +15,7 @@ public abstract class CosmeticsPlayerRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
     private void evade$cosmetics(Avatar entity, AvatarRenderState state, float tickDelta, CallbackInfo ci) {
+        net.evadeclient.module.visuals.PlayerAnimations.extract(entity, state, tickDelta);
         CosmeticsEngine.extract(entity, state);
         // after Cosmetics: layers a worn outfit turned off stay off
         net.evadeclient.module.visuals.SkinLayers3D.extract(entity, state);

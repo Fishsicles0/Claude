@@ -130,6 +130,11 @@ public final class CrateScreen extends ServerScreen {
         return y - top + 4;
     }
 
+    /** Which prize a cell shows, or -1 for anything that isn't a number. */
+    private static int index(com.google.gson.JsonElement e) {
+        return e instanceof com.google.gson.JsonPrimitive p && p.isNumber() ? (int) p.getAsDouble() : -1;
+    }
+
     private static double chance(JsonObject p) {
         try {
             return Double.parseDouble(UiData.str(p, "chance", 12).replace("%", "").strip());
@@ -176,7 +181,7 @@ public final class CrateScreen extends ServerScreen {
             if (cells == null) p = prizes.get(Math.floorMod(i, prizes.size()));
             else {
                 if (i < 0 || i >= cells.size()) continue;
-                int k = cells.get(i).getAsInt();
+                int k = index(cells.get(i));
                 if (k < 0 || k >= prizes.size()) continue;
                 p = prizes.get(k);
             }
@@ -229,7 +234,7 @@ public final class CrateScreen extends ServerScreen {
         for (JsonObject r : rails()) {
             int stop = (int) UiData.num(r, "stop", -1);
             if (!(r.get("cells") instanceof JsonArray a) || stop < 0 || stop >= a.size()) continue;
-            int k = a.get(stop).getAsInt();
+            int k = index(a.get(stop));
             if (k >= 0 && k < prizes.size()) out.add(prizes.get(k));
         }
         return out;
