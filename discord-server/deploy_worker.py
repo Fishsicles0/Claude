@@ -51,11 +51,14 @@ def config() -> dict:
         "app_id": app["id"], "public_key": app["verify_key"], "guild_id": str(state["guild_id"]),
         "roles": s(state["roles"]), "channels": s(state["channels"]), "categories": s(state["categories"]),
         "security": layout.SECURITY, "admins": layout.ADMINS, "ticket_staff": layout.TICKET_STAFF,
-        "tickets": layout.TICKET_TYPES, "lockdown_categories": layout.LOCKDOWN_CATEGORIES,
+        "tickets": layout.TICKET_TYPES, "ticket_ping": getattr(layout, "TICKET_PING", []), "lockdown_categories": layout.LOCKDOWN_CATEGORIES,
         "welcome_lines": [mention(x, state) for x in layout.WELCOME_LINES],
         "welcome_channel": getattr(layout, "WELCOME_CHANNEL", "welcome"),
         "verify_note": getattr(layout, "VERIFY_NOTE", ""),
         "verify_approvers": getattr(layout, "VERIFY_APPROVERS", []),
+        "welcome_ask": getattr(layout, "WELCOME_ASK", ""),
+        "verified_lines": [mention(x, state) for x in getattr(layout, "VERIFIED_LINES", [])],
+        "ping_roles": getattr(layout, "PING_ROLES", []), "roles_panel": getattr(layout, "ROLES_PANEL", {}),
         "help_lines": [mention(x, state) for x in layout.HELP_LINES],
         "legal_note": getattr(layout, "LEGAL_NOTE", ""),
     }
@@ -172,7 +175,9 @@ COMMANDS = [
      "options": [{"type": 7, "name": "channel", "description": "Where (default: announcements)", "required": False,
                   "channel_types": [0, 5]},
                  {"type": 3, "name": "ping", "description": "Ping people?", "required": False,
-                  "choices": [{"name": "No ping", "value": "none"}, {"name": "@here", "value": "here"},
+                  "choices": [{"name": "No ping", "value": "none"},
+                              *({"name": f"{r['label']} (people who asked for it)", "value": r["key"]} for r in getattr(layout, "PING_ROLES", [])),
+                              {"name": "@here", "value": "here"},
                               {"name": "@everyone", "value": "everyone"}]}]},
 ]
 
@@ -196,8 +201,8 @@ def panels() -> None:
     code = f"import('{js.as_uri()}').then(m => console.log(JSON.stringify(m.panels())))"
     p = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code], text=True))
     d, state = api(), load_state()
-    for key, chan in (("verify", "verify"), ("ticket", "create-ticket")):
-        if chan not in state["channels"]:
+    for key, chan in (("verify", "verify"), ("ticket", "create-ticket"), ("roles", "roles")):
+        if chan not in state["channels"] or key not in p:
             continue   # e.g. no verify channel on a server without verification
         ch = state["channels"][chan]
         me = d("GET", "/users/@me")["id"]

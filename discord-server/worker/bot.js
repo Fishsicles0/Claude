@@ -110,9 +110,14 @@ async function startVerify(env, it, ctx) {
   if (CONFIG.security.verify_mode === "approval") return requestApproval(env, it, ctx);
   const ageDays = (Date.now() - snowflakeTime(uid)) / 86400000;
   if (ageDays < CONFIG.security.min_account_age_days) {
+    // They can't write anywhere yet, so tell staff: ping once a day per person, however often they press the button.
+    const pings = env.KV && !(await kvGet(env, `vnew:${uid}`)) ? (CONFIG.ticket_ping || []).map((k) => CONFIG.roles[k]).filter(Boolean) : [];
+    if (pings.length) await kvPut(env, `vnew:${uid}`, 1, 86400);
     await log(env, "member-log", { title: "Verification blocked: new account", color: ORANGE,
-      description: `<@${uid}> (created ${relTime(snowflakeTime(uid))}). Staff can \`/verify\` them.` });
-    return reply(`Your Discord account is newer than ${CONFIG.security.min_account_age_days} days, so you can't verify automatically. Staff have been notified and can verify you manually.`);
+      description: `<@${uid}> (created ${relTime(snowflakeTime(uid))}). Staff can \`/verify\` them.` },
+      pings.length ? { content: pings.map((r) => `<@&${r}>`).join(" ") + " someone needs a manual `/verify`", allowed_mentions: { roles: pings } } : {});
+    return reply(`Your Discord account is less than ${CONFIG.security.min_account_age_days} days old, so a person has to let you in. Staff have been told, so you don't need to do anything. ` +
+      `Or press Verify again ${relTime(snowflakeTime(uid) + CONFIG.security.min_account_age_days * 86400000)}, when your account is old enough.`);
   }
   const until = Number(await kvGet(env, `vfail:${uid}`)) || 0;
   if (until > Date.now()) return reply(`Try again ${relTime(until)}.`);
@@ -155,15 +160,36 @@ async function answerCaptcha(env, it, ctx) {
     log(env, "member-log", { title: "Verified", color: GREEN, description: `<@${uid}>` }),
     welcome(env, it.member.user).catch((e) => console.log("welcome failed", e.message)),
   ]));
-  return update({ content: "✅ You're verified. Welcome!", embeds: [], components: [] });
+  if (!CONFIG.verified_lines?.length) return update({ content: "✅ You're verified. Welcome!", embeds: [], components: [] });
+  return update({ content: "", embeds: [{ title: "✅ You're in. Welcome!", color: COLOR, description: CONFIG.verified_lines.join("\n") }],
+    components: roleButtons() });
+}
+
+// ── Self-picked ping roles ────────────────────────────────────────────────────
+// Buttons in #roles and in the message after verifying. Pressing one gives the role; pressing it again takes it away.
+
+const roleButtons = () => (CONFIG.ping_roles?.length ? [{ type: 1, components: CONFIG.ping_roles.slice(0, 5).map((r) =>
+  ({ type: 2, style: 2, label: r.label, emoji: { name: r.emoji }, custom_id: `role:${r.key}` })) }] : []);
+
+async function toggleRole(env, it) {
+  // Only the keys in ping_roles work, so a made-up button id can never hand out another role.
+  const r = CONFIG.ping_roles?.find((x) => `role:${x.key}` === it.data.custom_id), id = r && CONFIG.roles[r.key];
+  if (!id) return reply("That role isn't available any more.");
+  if (!it.member.roles.includes(CONFIG.roles.member)) return reply("Verify first, then you can pick your pings.");
+  const has = it.member.roles.includes(id);
+  try {
+    await discord(env, has ? "DELETE" : "PUT", `/guilds/${CONFIG.guild_id}/members/${it.member.user.id}/roles/${id}`, undefined, { reason: "Picked in #roles" });
+  } catch (e) {
+    console.log(e.message);
+    return reply("I couldn't change that role. Please try again or tell staff.");
+  }
+  return reply(has ? `🔕 **${r.label}** is off.` : `${r.emoji} **${r.label}** is on. You'll get a ping when ${r.ping}. Press the button again to turn it off.`);
 }
 
 // Welcome card in #welcome (falls back to #general) once someone verifies.
 async function welcome(env, user) {
   const ch = CONFIG.channels[CONFIG.welcome_channel] || CONFIG.channels.welcome || CONFIG.channels.general;
   if (!ch) return;
-  let count = null;
-  try { count = (await discord(env, "GET", `/guilds/${CONFIG.guild_id}?with_counts=true`)).approximate_member_count; } catch (e) { /* optional */ }
   const avatar = user.avatar
     ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`
     : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`;
@@ -179,9 +205,8 @@ async function welcome(env, user) {
     embeds: [{
       color: COLOR,
       author: { name: `Welcome to ${CONFIG.name}!`, icon_url: CONFIG.icon || undefined },
-      description: `Hey **${user.global_name || user.username}**, glad you're here!\n\n` + CONFIG.welcome_lines.join("\n"),
+      description: `Hey **${user.global_name || user.username}**, glad you're here!${CONFIG.welcome_ask ? ` ${CONFIG.welcome_ask}` : ""}\n\n` + CONFIG.welcome_lines.join("\n"),
       thumbnail: { url: avatar },
-      footer: count ? { text: `Member #${count}` } : undefined,
       timestamp: new Date().toISOString(),
     }],
     components: buttons.length ? [{ type: 1, components: buttons }] : [],
@@ -316,9 +341,10 @@ async function createTicket(env, it, kind, subject, details) {
       topic: `ticket:${user.id}:${kind}:${num}`, permission_overwrites: ow,
     }, { reason: `Ticket #${num} for ${user.username}` });
 
+    const pings = (CONFIG.ticket_ping || []).map((k) => CONFIG.roles[k]).filter(Boolean);
     await discord(env, "POST", `/channels/${ch.id}/messages`, {
-      content: `<@${user.id}> the team will be with you soon.`,
-      allowed_mentions: { users: [user.id] },
+      content: `<@${user.id}> the team will be with you soon.${pings.map((r) => ` <@&${r}>`).join("")}`,
+      allowed_mentions: { users: [user.id], roles: pings },
       embeds: [{ title: `${t.emoji} Ticket #${String(num).padStart(4, "0")}: ${clip(subject, 200)}`, color: COLOR,
         description: clip(details, 3500),
         fields: [{ name: "Opened by", value: `<@${user.id}>`, inline: true }, { name: "Type", value: t.label, inline: true },
@@ -732,10 +758,11 @@ async function announceSubmit(env, it, ctx) {
   const embed = { title: field("title"), description: field("body"), color: COLOR, timestamp: new Date().toISOString(),
     footer: { text: `${CONFIG.name} · posted by ${it.member.user.username}` } };
   if (/^https:\/\/\S+$/.test(image)) embed.image = { url: image };
-  const content = ping === "everyone" ? "@everyone" : ping === "here" ? "@here" : undefined;
+  const pick = CONFIG.ping_roles?.find((r) => r.key === ping), role = pick && CONFIG.roles[pick.key];   // opt-in roles from #roles
+  const content = role ? `<@&${role}>` : ping === "everyone" ? "@everyone" : ping === "here" ? "@here" : undefined;
   try {
     const msg = await discord(env, "POST", `/channels/${ch}/messages`, { content, embeds: [embed],
-      allowed_mentions: { parse: content ? ["everyone"] : [] } });
+      allowed_mentions: role ? { roles: [role] } : { parse: content ? ["everyone"] : [] } });
     ctx.waitUntil(discord(env, "POST", `/channels/${ch}/messages/${msg.id}/crosspost`).catch(() => {}));
     ctx.waitUntil(log(env, "mod-log", { title: "Announcement posted", color: GREY, description: `In <#${ch}> by <@${it.member.user.id}>` }));
     return reply(`Posted in <#${ch}>.`);
@@ -755,8 +782,8 @@ export function panels() {
         (s.verify_mode === "approval"
           ? "Read the rules, then press **Verify** to request access.\n\nLeadership reviews every request by hand. " +
             "You'll get a DM and the server unlocks as soon as you're approved."
-          : "Read the rules, then press **Verify** to unlock the server.\n\nYou'll be asked to pick a code to prove you're human. " +
-            `Accounts younger than ${s.min_account_age_days} days can't verify automatically. If that's you, wait a little or ask staff.`)
+          : "**1.** Read the rules.\n**2.** Press **Verify** below.\n**3.** Press the button with the code you're shown. That's it, the server opens.\n\n" +
+            `Is your Discord account less than ${s.min_account_age_days} days old? Press Verify anyway: it tells staff, and they can let you in.`)
         + (CONFIG.verify_note ? `\n\n${CONFIG.verify_note}` : "") }],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: "Verify", emoji: { name: "✅" }, custom_id: "verify:start" }] }],
     },
@@ -768,6 +795,11 @@ export function panels() {
       components: [{ type: 1, components: [{ type: 3, custom_id: "ticket:open", placeholder: "Choose a ticket type…",
         options: CONFIG.tickets.map((t) => ({ label: t.label, value: t.key, emoji: { name: t.emoji } })) }] }],
     },
+    ...(CONFIG.ping_roles?.length ? { roles: {
+      embeds: [{ title: CONFIG.roles_panel.title, color: COLOR, description: CONFIG.roles_panel.text + "\n\n" +
+        CONFIG.ping_roles.map((r) => `${r.emoji} **${r.label}:** when ${r.ping}`).join("\n") }],
+      components: roleButtons(),
+    } } : {}),
   };
 }
 
@@ -775,6 +807,7 @@ async function postPanels(env) {
   const p = panels();
   await discord(env, "POST", `/channels/${CONFIG.channels.verify}/messages`, p.verify);
   await discord(env, "POST", `/channels/${CONFIG.channels["create-ticket"]}/messages`, p.ticket);
+  if (p.roles && CONFIG.channels.roles) await discord(env, "POST", `/channels/${CONFIG.channels.roles}/messages`, p.roles);
 }
 
 // ── Entry ─────────────────────────────────────────────────────────────────────
@@ -788,6 +821,7 @@ async function handle(env, it, ctx) {
   if (it.type === 3) {
     const id = it.data.custom_id;
     if (id === "verify:start") return startVerify(env, it, ctx);
+    if (id.startsWith("role:")) return toggleRole(env, it);
     if (id.startsWith("vreq:")) return decideApproval(env, it, ctx);
     if (id.startsWith("cap:")) return answerCaptcha(env, it, ctx);
     if (id === "ticket:open") return openTicketMenu(env, it);

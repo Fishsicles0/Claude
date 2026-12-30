@@ -14,12 +14,12 @@ versions, colour) and look over `SECURITY` before the first run.
 | Category | Channels | Who sees it |
 |---|---|---|
 | ✅ Start Here | 📖︱rules, ✅︱verify | Everyone (the only thing unverified users can see) |
-| 📌 Info & Announcements | announcements, changelog, giveaways, socials, faq | Members, read-only |
+| 📌 Info & Announcements | welcome (the guide to the server), roles (pick your pings), announcements, changelog, faq, socials, giveaways | Members, read-only |
 | ⬇️ Download | download, install-guide, known-issues (read-only), download-help | Members |
 | 🎫 Support | create-ticket, support, bug-reports, suggestions (forums) | Members |
-| 💬 Hangout | general, media, hud-setups, cosmetics, fps-and-performance, looking-for-group, off-topic, bot-commands | Members |
+| 💬 Hangout | general, media, hud-setups, cosmetics, fps-and-performance, looking-for-group (off-topic and bot-commands are hidden while the server is small) | Members |
 | 🧪 Beta Testing | beta-announcements, beta-downloads, beta-chat, beta-bugs, beta-feedback, voice | Beta Tester + staff |
-| 🔊 Voice Channels | Lounge, Room 1–6 (2/3/4/5/6/10 people), AFK | Members |
+| 🔊 Voice Channels | Lounge, Rooms 1, 2 and 6 (2/3/10 people; 3 to 5 are hidden while the server is small), AFK | Members |
 | 🎫 Open Tickets | created by the bot, one private channel per ticket | ticket owner + that ticket type's staff |
 | 🛡️ Staff | staff-announcements, staff-handbook, staff-chat, staff-commands, reports, appeals, voice | Mod, Developer, Admin |
 | 🔧 Development | dev-chat, github-feed, build-status, release-planning, voice | Developer, Admin |

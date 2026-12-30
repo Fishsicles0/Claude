@@ -6,12 +6,14 @@
 
 It compares every bot post (download, changelog, FAQ, guides...) with what it should say given
 the live version.json and changelog, edits only the ones that differ, and posts an announcement
-for each new release. It keeps no state of its own: what's already in Discord is the record.
+for each new release (pinging only the people who picked Update Pings), plus one question a week in
+#general (WEEKLY in the layout). It keeps no state of its own: what's already in Discord is the record.
 Prints one line per change, or "No changes." Exits 1 if the website or Discord can't be reached.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import sys
 
@@ -128,12 +130,54 @@ class Sync:
                 {"type": 2, "style": 5, "label": "Download", "emoji": {"name": "⬇️"}, "url": f"{site_content.SITE}/download"},
                 {"type": 2, "style": 5, "label": "Full changelog", "emoji": {"name": "📝"},
                  "url": f"{site_content.SITE}/changelog#{e['id']}"}]}]}
+            role = self.state["roles"].get(getattr(layout, "RELEASE_PING", ""))   # opt-in, from #roles
+            if role:
+                body.update(content=f"<@&{role}>", allowed_mentions={"roles": [str(role)]})
             msg = self.write(f"announced {e['version']}", "POST", f"/channels/{ch}/messages", body)
             if msg:
                 try:  # publish to following servers when #announcements is an announcement channel
                     self.api("POST", f"/channels/{ch}/messages/{msg['id']}/crosspost")
                 except RuntimeError:
                     pass
+
+    def weekly(self, now: dt.datetime) -> None:
+        """One question a week, but only when somebody has talked since the last one."""
+        w = getattr(layout, "WEEKLY", None)
+        ch = self.channels.get(w["channel"]) if w else None
+        if not ch:
+            return
+        start = weekly_start(now, w)
+        if now - start >= dt.timedelta(days=1):
+            return   # only on the day itself, so a sync that was off for a while doesn't post on a random day
+        before, talked = "", False
+        for _ in range(20):
+            page = self.api("GET", f"/channels/{ch}/messages?limit=100{before}")
+            for m in page:   # newest first
+                foot = ((m.get("embeds") or [{}])[0].get("footer") or {}).get("text", "")
+                if m["author"]["id"] == self.me and f"{MARKER}weekly:" in foot:
+                    if not talked or dt.datetime.fromisoformat(m["timestamp"]) >= start:
+                        return
+                    page = []
+                    break
+                talked = talked or not m["author"].get("bot")
+            if len(page) < 100:
+                break
+            before = f"&before={page[-1]['id']}"
+        else:
+            return   # a very busy week: it doesn't need a question
+        if not talked:
+            return
+        n = (start.date().toordinal() // 7) % len(w["questions"])
+        self.write(f"asked the weekly question ({n + 1})", "POST", f"/channels/{ch}/messages", {
+            "embeds": [{"title": "💬 Question of the Week", "description": self.mention(w["questions"][n]), "color": layout.CLIENT["color"],
+                        "footer": {"text": f"{NAME} · {MARKER}weekly:{n}"}}]})
+
+
+def weekly_start(now: dt.datetime, w: dict) -> dt.datetime:
+    """The latest moment (UTC) a weekly question was due."""
+    day = now - dt.timedelta(days=(now.weekday() - w["weekday"]) % 7)
+    due = day.replace(hour=w["hour"], minute=0, second=0, microsecond=0)
+    return due if due <= now else due - dt.timedelta(days=7)
 
 
 SHOWCASE = f"{MARKER}cosmetics-showcase"
@@ -187,6 +231,10 @@ def main() -> None:
     s = Sync(dry)
     s.sync_posts(posts)
     s.announce(entries)
+    try:
+        s.weekly(dt.datetime.now(dt.timezone.utc))
+    except RuntimeError as e:   # nice to have; never fail the sync over it
+        print(f"(weekly question skipped: {str(e)[:120]})")
     try:
         refresh_showcase(s)
     except Exception as e:  # noqa: BLE001 - the image is a nice-to-have; never fail the sync over it

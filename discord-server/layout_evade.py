@@ -78,7 +78,16 @@ ROLES = [
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
     {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
+    # Members give themselves these in #roles (PING_ROLES below). No permissions, and only staff and the bot can ping them.
+    {"key": "ping-updates", "name": "Update Pings"},
+    {"key": "ping-events", "name": "Event Pings"},
 ]
+# The buttons in #roles and in the message people get after verifying. "ping" = what they'd be pinged for.
+PING_ROLES = [
+    {"key": "ping-updates", "label": "Update Pings", "emoji": "🚀", "ping": "a big Evade release comes out"},
+    {"key": "ping-events", "label": "Event Pings", "emoji": "🎉", "ping": "there's a game night, event or giveaway"},
+]
+RELEASE_PING = "ping-updates"   # sync_site.py pings this role on a release announcement
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
 
@@ -109,6 +118,7 @@ STAFF_RO = {**_HIDE, **_see("mod", "developer", send=False), **_see("admin")}
 DEV_ONLY = {**_HIDE, **_see("developer", *ADMINS)}
 ADMIN_ONLY = {**_HIDE, **_see(*ADMINS)}
 TICKETS = {**_HIDE, **_see(*TICKET_STAFF)}
+RESTING = {**_HIDE}   # hidden while the server is small (Founder/Owner still see it); give it back its category's perms to reopen
 LOG_ADMIN = {**_HIDE, **_see(*ADMINS, send=False)}
 LOG_STAFF = {**_HIDE, **_see("mod", *ADMINS, send=False)}
 
@@ -117,24 +127,20 @@ LOG_STAFF = {**_HIDE, **_see("mod", *ADMINS, send=False)}
 # type: text | news | forum | voice. news/forum need Community enabled (else plain text).
 N = CLIENT["name"]
 CATEGORIES = [
-    {"key": "join", "name": "📊 How to Join", "perms": {
-        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
-                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
-        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
-    ]},
     {"key": "gate", "name": "✅ Start Here", "perms": GATE, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "perms": GATE_RULES,
          "topic": "Read the rules, then verify in #verify."},
         {"key": "verify", "emoji": "✅", "name": "verify", "topic": "Press Verify to unlock the server."},
     ]},
     {"key": "info", "name": "📌 Info & Announcements", "perms": MEMBER_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "Say hi to everyone who just joined."},
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "New here? What to do first, and where everything is."},
+        {"key": "roles", "emoji": "🔔", "name": "roles", "topic": "Choose what you get pinged for. Press again to stop."},
         {"key": "announcements", "emoji": "📢", "name": "announcements", "type": "news"},
         {"key": "changelog", "emoji": "📝", "name": "changelog", "type": "news",
          "topic": "What changed in each version."},
-        {"key": "giveaways", "emoji": "🎁", "name": "giveaways"},
-        {"key": "socials", "emoji": "📱", "name": "socials"},
         {"key": "faq", "emoji": "❓", "name": "faq"},
+        {"key": "socials", "emoji": "📱", "name": "socials"},
+        {"key": "giveaways", "emoji": "🎁", "name": "giveaways"},
     ]},
     {"key": "download", "name": f"⬇️ Download {N}", "perms": MEMBER_RO, "channels": [
         {"key": "download", "emoji": "⬇️", "name": "download",
@@ -142,30 +148,56 @@ CATEGORIES = [
         {"key": "install-guide", "emoji": "📘", "name": "install-guide"},
         {"key": "known-issues", "emoji": "⚠️", "name": "known-issues"},
         {"key": "download-help", "emoji": "🙋", "name": "download-help", "perms": MEMBER, "slowmode": 10,
-         "topic": "Quick install questions. For anything longer, open a ticket."},
+         "topic": "Quick install questions. Longer problem? Post in the support forum. Private? Open a ticket."},
+    ]},
+    {"key": "community", "name": "💬 Hangout", "perms": MEMBER, "channels": [
+        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 3,
+         "topic": "Talk about anything: Evade, Minecraft, or your day. New here? Say hi."},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and montages."},
+        {"key": "hud-setups", "emoji": "🖥️", "name": "hud-setups", "topic": "Show your HUD, menu theme and profile code."},
+        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "Every Evade cosmetic is free: open the Wardrobe in game. Browse them in 3D at evadeclient.com/shop."},
+        {"key": "fps", "emoji": "⚡", "name": "fps-and-performance", "topic": "FPS tips and .bench results. Say what PC you have."},
+        {"key": "lfg", "emoji": "🤝", "name": "looking-for-group", "topic": "Find people to play with: say the server, mode and time."},
+        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 3, "perms": RESTING},
+        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "perms": RESTING},
     ]},
     {"key": "support", "name": "🎫 Support", "perms": MEMBER, "channels": [
         {"key": "create-ticket", "emoji": "🎫", "name": "create-ticket", "perms": MEMBER_RO,
          "topic": "Open a private ticket with the team."},
         {"key": "support", "emoji": "🛠️", "name": "support", "type": "forum",
-         "topic": f"One post per problem. Include your {N} version, Minecraft version, OS and latest.log.",
-         "tags": ["Install", "Crash", "Performance", "Mods", "Cosmetics", "Account", "Solved"]},
+         "topic": "Get help with Evade. Check known-issues first, then make one post per problem.\n\n"
+                  "Include:\n• Windows, Mac or Linux\n• Your Minecraft version\n• What you were doing and what happened\n"
+                  "• Your log: Evade Launcher → Game → Logs → Share log, then paste it here\n\n"
+                  "Private problem? Open a ticket instead. Never share your password or login codes.",
+         "tags": ["Install", "Crash", "Performance", "Mods", "Cosmetics", "Account", "Launcher", "Clips", "Solved"]},
         {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "type": "forum",
-         "topic": "What you did, what you expected, what happened, and logs.",
-         "tags": ["HUD", "Mods", "Performance", "Cosmetics", "Launcher", "Confirmed", "Fixed"]},
+         "topic": "Evade did something wrong? One bug per post, and search first.\n\n"
+                  "Include:\n• What happened, and what you expected\n• The steps to make it happen again\n"
+                  "• Your Minecraft version, and Windows, Mac or Linux\n"
+                  "• Your log: Evade Launcher → Game → Logs → Share log, then paste it here\n• A screenshot or clip if you can\n\n"
+                  "Need help getting Evade to work? Use the support channel.",
+         "tags": ["Crash", "HUD", "Mods", "Performance", "Cosmetics", "Launcher", "Clips",
+                  "Needs Info", "Confirmed", "Fixed", "Duplicate"]},
         {"key": "suggestions", "emoji": "💡", "name": "suggestions", "type": "forum", "slowmode": 60, "reaction": "👍",
-         "topic": "One idea per post. Search first.",
-         "tags": ["Mod", "HUD", "Performance", "Cosmetic", "QoL", "Planned", "Added", "Declined"]},
+         "topic": "One idea per post, and search first.\n\nSay what it does in one sentence and when you'd use it. "
+                  "It has to be fair on servers: no combat or movement advantages.\n\nReact 👍 to ideas you want.",
+         "tags": ["Mod", "HUD", "Performance", "Cosmetic", "QoL", "Launcher", "Clips", "Planned", "Added", "Declined"]},
     ]},
-    {"key": "community", "name": "💬 Hangout", "perms": MEMBER, "channels": [
-        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 3},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and montages."},
-        {"key": "hud-setups", "emoji": "🖥️", "name": "hud-setups"},
-        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "Every Evade cosmetic is free: open the Wardrobe in game. Browse them in 3D at evadeclient.com/shop."},
-        {"key": "fps", "emoji": "⚡", "name": "fps-and-performance"},
-        {"key": "lfg", "emoji": "🤝", "name": "looking-for-group"},
-        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 3},
-        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands"},
+    {"key": "voice", "name": "🔊 Voice Channels", "perms": MEMBER, "channels": [
+        {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
+        {"key": "room-1", "emoji": "🎮", "name": "Room 1", "type": "voice", "user_limit": 2},
+        {"key": "room-2", "emoji": "🎮", "name": "Room 2", "type": "voice", "user_limit": 3},
+        {"key": "room-3", "emoji": "🎮", "name": "Room 3", "type": "voice", "user_limit": 4, "perms": RESTING},
+        {"key": "room-4", "emoji": "🎮", "name": "Room 4", "type": "voice", "user_limit": 5, "perms": RESTING},
+        {"key": "room-5", "emoji": "🎮", "name": "Room 5", "type": "voice", "user_limit": 6, "perms": RESTING},
+        {"key": "room-6", "emoji": "🎮", "name": "Room 6", "type": "voice", "user_limit": 10},
+        {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
+         "perms": {**MEMBER, "member": {"view_channel": True, "speak": False}}},
+    ]},
+    {"key": "join", "name": "🎮 Play on Evade Network", "perms": {
+        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
+                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
+        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
     ]},
     {"key": "beta", "name": "🧪 Beta Testing", "perms": BETA, "channels": [
         {"key": "beta-announcements", "emoji": "📢", "name": "beta-announcements", "perms": BETA_RO},
@@ -178,17 +210,6 @@ CATEGORIES = [
          "tags": ["Crash", "Visual", "Performance", "Regression", "Fixed"]},
         {"key": "beta-feedback", "emoji": "🗳️", "name": "beta-feedback"},
         {"key": "beta-voice", "emoji": "🔊", "name": "Beta Testing", "type": "voice"},
-    ]},
-    {"key": "voice", "name": "🔊 Voice Channels", "perms": MEMBER, "channels": [
-        {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
-        {"key": "room-1", "emoji": "🎮", "name": "Room 1", "type": "voice", "user_limit": 2},
-        {"key": "room-2", "emoji": "🎮", "name": "Room 2", "type": "voice", "user_limit": 3},
-        {"key": "room-3", "emoji": "🎮", "name": "Room 3", "type": "voice", "user_limit": 4},
-        {"key": "room-4", "emoji": "🎮", "name": "Room 4", "type": "voice", "user_limit": 5},
-        {"key": "room-5", "emoji": "🎮", "name": "Room 5", "type": "voice", "user_limit": 6},
-        {"key": "room-6", "emoji": "🎮", "name": "Room 6", "type": "voice", "user_limit": 10},
-        {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
-         "perms": {**MEMBER, "member": {"view_channel": True, "speak": False}}},
     ]},
     {"key": "tickets", "name": "🎫 Open Tickets", "perms": TICKETS, "channels": []},
     {"key": "staff", "name": "🛡️ Staff", "perms": STAFF_ONLY, "channels": [
@@ -234,6 +255,12 @@ CATEGORIES = [
     ]},
 ]
 
+# Forum tag icons, and the tags only staff can set (support.py applies them).
+TAG_EMOJI = {"Install": "⬇️", "Crash": "💥", "Performance": "⚡", "Mods": "🧩", "Mod": "🧩", "Cosmetics": "👕", "Cosmetic": "👕",
+             "Account": "👤", "Launcher": "🚀", "Clips": "🎬", "HUD": "🖥️", "QoL": "✨", "Solved": "✅", "Needs Info": "🔎",
+             "Confirmed": "✅", "Fixed": "🔧", "Duplicate": "♻️", "Planned": "🗓️", "Added": "🎉", "Declined": "🚫"}
+STAFF_TAGS = ["Needs Info", "Confirmed", "Fixed", "Duplicate", "Planned", "Added", "Declined"]
+
 # Channels the bot uses (channel keys).
 # Shown on invites and in Server Discovery (Community servers only).
 DESCRIPTION = ("The official Discord for Evade Client, the free Minecraft Java client for clean, fast play: "
@@ -253,10 +280,24 @@ LOCKDOWN_CATEGORIES = ["community", "support", "download", "voice"]  # muted by 
 
 # ── Tickets ───────────────────────────────────────────────────────────────────
 # Who can see each ticket type besides the opener (role keys).
+# "questions" replace the plain Subject + Details form (at most 5; the first answer becomes the ticket's title).
+_PC = {"id": "pc", "label": "Minecraft version, and Windows, Mac or Linux", "max": 100, "placeholder": "1.21.11 on Windows 11"}
+TICKET_PING = ["owner"]   # roles told about a new ticket; without this nobody hears about it
 TICKET_TYPES = [
-    {"key": "install", "label": "Download / install help", "emoji": "⬇️", "staff": TICKET_STAFF},
-    {"key": "support", "label": "Technical support", "emoji": "🛠️", "staff": TICKET_STAFF},
-    {"key": "bug", "label": "Bug report", "emoji": "🐛", "staff": [*TICKET_STAFF, "developer"]},
+    {"key": "install", "label": "Download / install help", "emoji": "⬇️", "staff": TICKET_STAFF, "questions": [
+        {"id": "step", "label": "Where are you stuck?", "max": 100, "placeholder": "Download, opening it, Install, Play or in game"},
+        {"id": "error", "label": "What does the error say?", "long": True, "required": False,
+         "placeholder": "Copy the words here. You can add a screenshot in the ticket."},
+        _PC]},
+    {"key": "support", "label": "Technical support", "emoji": "🛠️", "staff": TICKET_STAFF, "questions": [
+        {"id": "problem", "label": "What's wrong, in one line?", "max": 100},
+        {"id": "details", "label": "What were you doing when it happened?", "long": True,
+         "placeholder": "Add your log in the ticket: Evade Launcher, Game, Logs, Share log"},
+        _PC]},
+    {"key": "bug", "label": "Bug report", "emoji": "🐛", "staff": [*TICKET_STAFF, "developer"], "questions": [
+        {"id": "bug", "label": "What goes wrong, in one line?", "max": 100},
+        {"id": "steps", "label": "How can we make it happen?", "long": True, "placeholder": "Step by step, and what you expected instead"},
+        _PC]},
     {"key": "account", "label": "Account help", "emoji": "👤", "staff": ADMINS},
     {"key": "report", "label": "Report a user", "emoji": "🚩", "staff": TICKET_STAFF},
     {"key": "appeal", "label": "Appeal a punishment", "emoji": "⚖️", "staff": ADMINS},
@@ -264,15 +305,42 @@ TICKET_TYPES = [
 ]
 
 # ── Bot text ──────────────────────────────────────────────────────────────────
-# Lines in the welcome card and in /help (#key becomes a channel link).
+# The welcome card goes in #general, so people can answer it. #welcome is the guide to the server.
+WELCOME_CHANNEL = "general"
+WELCOME_ASK = "What do you mostly play?"
 WELCOME_LINES = [
-    "⬇️ Grab the client in #download",
-    "💬 Say hi in #general",
-    "❓ Questions? #download-help or #create-ticket",
+    "⬇️ Get Evade in #download",
+    "🧭 See what's where in #welcome",
+    "🙋 Stuck? Ask in #download-help",
 ]
+# What people see (only them) right after they verify, above the buttons.
+VERIFIED_LINES = [
+    "**1.** Get Evade in #download. It's free.",
+    "**2.** Say hi in #general and tell us what you play.",
+    "**3.** Want to hear about new releases or events? Pick your pings below.",
+    "",
+    "Stuck? #known-issues has the common fixes, and you can ask in #download-help.",
+]
+ROLES_PANEL = {"title": "🔔 Pick Your Pings", "text": "You only get pinged for what you choose here. Press a button to turn it on, press it again to turn it off."}
 HELP_LINES = ["Download: #download · Install help: #install-guide · Rules: #rules"]
 # Extra line on the Verify panel, the first thing new people see.
-VERIFY_NOTE = ""   # extra line on the Verify panel (empty = none)
+VERIFY_NOTE = "This is the Discord for **Evade Client**, the free Minecraft Java client. It isn't the Roblox game."
+# One question a week in #general, posted by the hourly sync_site.py. It waits until a person has written something since the
+# last question, so unanswered questions never pile up. Weekday 4 = Friday; the hour is UTC (22 = 5 PM Eastern in winter).
+WEEKLY = {"channel": "general", "weekday": 4, "hour": 22, "questions": [
+    "What did you play most this week, and on which server?",
+    "Show us your HUD! Post a screenshot and your profile code in #hud-setups.",
+    "Which Evade mod could you not play without?",
+    "What's your best clip or screenshot from this week? Post it in #media.",
+    "Run `.bench` and post your result and your PC in #fps. Who gets the most frames?",
+    "What are you wearing from the Wardrobe? Show us in #cosmetics.",
+    "What's one thing you'd change in Evade? Make it a post in #suggestions so others can vote.",
+    "Which Minecraft version do you play, and why that one?",
+    "1.8 combat or 1.9+ combat? Defend your answer.",
+    "What's the best Minecraft server you've ever played on?",
+    "What's the dumbest way you've ever died in Minecraft?",
+    "Who wants to play this weekend? Say when and what in #lfg.",
+]}
 LEGAL_PAGES = True   # serve /terms and /privacy from worker/legal/
 LEGAL_NOTE = "Terms & privacy: fish-claude-bot.pages.dev/terms"
 
@@ -333,12 +401,27 @@ POSTS = {
         "When you're ready, head to #verify."))],
 
     # ── Info & Announcements ──
-    "welcome": [_p("👋 Welcome", (
-        "Everyone who joins and verifies gets a welcome here.\n\n"
-        "**New here?** Grab Evade in #download, follow #install-guide, and say hi in #general. "
-        "Need help? #download-help or #create-ticket."))],
+    "welcome": [_p("👋 Welcome to Evade Client", (
+        "Evade is a free Minecraft Java client: mods, a custom HUD, free cosmetics and a clip recorder in one launcher.\n\n"
+        "**Do this first**\n"
+        "1. Get Evade in #download. #install-guide shows every step.\n"
+        "2. Say hi in #general and tell us what you play.\n"
+        "3. Pick what you get pinged for in #roles.\n\n"
+        "**Hang out**\n"
+        "• #media: your clips and screenshots\n"
+        "• #hud-setups: HUD layouts you can copy\n"
+        "• #cosmetics: what everyone is wearing\n"
+        "• #lfg: find people to play with\n\n"
+        "**Get help**\n"
+        "• #known-issues: fixes for common problems\n"
+        "• #download-help: quick questions\n"
+        "• #create-ticket: anything private\n\n"
+        "**Shape Evade**\n"
+        "• #suggestions: post an idea, or vote on one\n"
+        "• #bug-reports: tell us what's broken\n\n"
+        "We're a small server, so an answer can take a while."))],
     "announcements": [
-        _p("📢 Announcements", "New releases, big news and events land here. Only staff can post.\n\n"
+        _p("📢 Announcements", "New releases, big news and events land here. Want a ping for them? Pick one in #roles.\n\n"
            "What changed in each version goes in #changelog.")],
     "changelog": [
         _p("📝 Changelog", f"Every release, newest at the bottom. The full history is at {SITE}/changelog."),
@@ -374,18 +457,36 @@ POSTS = {
         f"**Discord invite:** {SITE}/discord (the only official invite)\n"
         "**Email:** privacy@evadeclient.com\n\n"
         "These are the only official links. More socials will be added here as they launch."))],
-    "faq": [_p("Frequently Asked Questions", (
-        "**Is it free?**\nYes, completely: every mod and every cosmetic. No account or licence key.\n\n"
-        "**Is it allowed on servers?**\nOn the great majority. Evade is quality of life only: HUD, zoom, freelook, "
-        "crosshair, waypoints and visual tweaks. No combat or movement cheats, ESP or x-ray. Some servers (including "
-        "Hypixel) forbid freelook, so Evade switches it off there automatically. Always check a server's own rules.\n\n"
-        "**Which versions?**\nMinecraft Java {versions}, with {loader}. Pick one on the launcher's Versions page and it sets up the rest.\n\n"
-        "**Bedrock or console?**\nNo, and it isn't possible: Bedrock is a closed platform.\n\n"
-        "**Does it work with other mods?**\nUsually. Put extra Fabric mods in `.minecraft/evade/mods`, or use the Mod Browser.\n\n"
-        "**Voice chat?**\nYes, through Simple Voice Chat, added by the launcher. Press **V**.\n\n"
-        "**What data does Evade collect?**\nAlmost none: settings and clips stay on your PC. "
-        f"Details: {SITE}/privacy\n\n"
-        f"More answers at {SITE}/faq, or ask in #download-help."))],
+    "faq": [
+        _p("❓ FAQ: The Basics", (
+            "**Is it free?**\nYes, completely: every mod, every cosmetic, Evade Clips and the launcher. No account or licence key.\n\n"
+            "**Which versions?**\nMinecraft Java {versions}, with {loader}. Pick one on the launcher's **Versions** page and it sets up the rest.\n\n"
+            "**Do I need to own Minecraft?**\nYes. Evade starts through the official Minecraft Launcher, which signs you in with your "
+            "Microsoft account. Evade never sees your password.\n\n"
+            "**Bedrock, Xbox, PlayStation or phone?**\nNo, and it isn't possible: Bedrock is a closed platform.\n\n"
+            "**Can I use it inside Lunar, Badlion or Feather?**\nNo. Those are separate clients. Close them and start **Evade Client** instead.\n\n"
+            "**What data does Evade collect?**\nVery little: your settings, worlds and clips stay on your PC unless you share them. "
+            f"Everything it sends is listed at {SITE}/privacy")),
+        _p("🎮 FAQ: Playing", (
+            "**Can I get banned for it?**\nEvade has no combat or movement cheats, ESP or x-ray, and most servers allow clients like it. "
+            "A few ban every modified client, so always check the server's own rules.\n\n"
+            "**How do I open the menu?**\nPress **Right Shift** in a world. Start typing to search every mod.\n\n"
+            "**Can I add my own mods?**\nYes: launcher → **Mods** → **Browse Modrinth**, or drop a Fabric mod onto the launcher window. "
+            "It has to be made for the same Minecraft version.\n\n"
+            "**Can friends see my cosmetics?**\nOnly players who use Evade can. Wear them from the **Wardrobe**.\n\n"
+            "**Will updating reset my settings?**\nNo. To be safe, open **Profiles** in the menu and copy your profile's code.\n\n"
+            "**How do I use voice chat?**\nPress **V**. It works on servers that run Simple Voice Chat, and in worlds you host.")),
+        _p("🙋 FAQ: Getting Help", (
+            "**Something is broken. Where do I go?**\n"
+            "• Known fix: #known-issues\n"
+            "• Quick install question: #download-help\n"
+            "• Problem that needs a look: #support\n"
+            "• Evade does something wrong: #bug-reports\n"
+            "• Idea for Evade: #suggestions\n"
+            "• Private, or about a person: #create-ticket\n\n"
+            "**How do I send my log?**\nEvade Launcher → **Game** → **Logs** → **Share log**, then paste it in your post. "
+            "It hides sign-in tokens, IP addresses and your names first, but still shows game chat. Discord may turn a long log into a text file, which is fine.\n\n"
+            f"More answers: {SITE}/faq · How everything works: {SITE}/docs"))],
 
     # ── Download ──
     "download": [_p("⬇️ Download Evade v{version}", (
@@ -403,69 +504,110 @@ POSTS = {
                 ("SHA-256 checksums", "Installer .exe `fe9450616e73…ba779`\nInstaller .jar `0a92b57eeae7…0f5`\n"
                  "Mod jar `a93040edef71…1b6`\nFull values on the download page.", False)])],
     "install-guide": [
-        _p("📘 Installing Evade (2 minutes)", (
-            "**1. Download the launcher** from #download: the **.exe** on Windows, the **.jar** on macOS and Linux "
-            "(needs Java 17+).\n\n"
-            "**2. Open it and click Install.** The first time, it sets up Fabric, Fabric API, Evade and, if you "
+        _p("📘 Installing Evade", (
+            "**Before you start:** you need Minecraft Java Edition and the official [Minecraft Launcher](https://www.minecraft.net/download).\n\n"
+            "**1. Download the launcher** from #download: the **.exe** on Windows, the **.jar** on macOS and Linux. "
+            "The .jar needs Java; install Java 21 from [adoptium.net](https://adoptium.net).\n\n"
+            "**2. Open it and press Install.** The first time, it sets up Fabric, Fabric API, Evade and, if you "
             "leave them on, the FPS mods and voice chat, all in their own folder. Your normal Minecraft isn't touched.\n\n"
-            "**3. Press Play.** The Minecraft Launcher opens with **Evade Client** selected. Press its Play button "
+            "**3. Press Play.** The Minecraft Launcher opens with **Evade Client** selected. Press its Play button too "
             "(sign in once if it asks).\n\n"
-            "**4. Join a world and press Right Shift** to open the Evade menu."),
-            fields=[("Keys", "**Right Shift** menu · **Z** zoom · **Left Alt** freelook · **V** voice chat · `.help` chat commands", False)]),
+            "**4. Join a world and press Right Shift** to open the Evade menu.\n\n"
+            "**Windows shows \"Windows protected your PC\", or nothing opens?** See #known-issues."),
+            fields=[("Keys", "**Right Shift** menu · **Z** zoom · **Left Alt** freelook · **V** voice chat · **F8** save a clip · `.help` chat commands", False)]),
         _p("Updating, settings and uninstalling", (
-            "**Update:** open the Evade Launcher; it updates itself and Evade. Your settings are kept.\n\n"
+            "**Update:** open the Evade Launcher and press **Play**. It updates Evade first, and asks before it updates itself. Your settings are kept.\n\n"
+            "**Change Minecraft version:** launcher → **Versions**. Each version gets its own setup.\n\n"
             "**Settings file:** `.minecraft/evade/config/evade/config.json`. Back it up to keep your layout and keybinds.\n\n"
-            "**Extra mods:** `.minecraft/evade/mods`, or use the Mod Browser.\n\n"
-            "**Uninstall:** quit the Evade Launcher, then delete the `evade` folder and every `versions/evade-client-*` folder "
-            "inside `.minecraft`, and remove Evade Client in the Minecraft Launcher. "
-            f"The [FAQ]({SITE}/faq) lists the launcher's and Evade Clips' own folders too.\n\n"
+            "**Extra mods:** launcher → **Mods** → **Browse Modrinth**, or drop the file onto the launcher window.\n\n"
+            "**Uninstall:** quit the Evade Launcher (right-click its tray icon, Quit), then follow the list at "
+            f"[evadeclient.com/faq]({SITE}/faq). It covers every folder. Extra setups keep their worlds in "
+            "`.minecraft/evade-instances`, so back up what you want to keep.\n\n"
             "Stuck? See #known-issues, ask in #download-help, or open a ticket in #create-ticket."))],
-    "known-issues": [_p("⚠️ Common Problems & Fixes", (
-        "**\"Windows protected your PC\"**\nThe launcher isn't code-signed yet. Click **More info**, then **Run anyway**. "
-        f"The [FAQ]({SITE}/faq) lists everything it changes on your PC.\n\n"
-        "**The Mac/Linux .jar won't open**\nInstall Java 21 from adoptium.net (the launcher opens with 17, but Minecraft 1.21.11 needs 21), then double-click the jar "
-        "or run `java -jar EvadeInstaller.jar`.\n\n"
-        "**\"I have Java 17 but it still won't open\"**\nAn older Java (often Java 8) is set to open .jar files. Install "
-        "Java 21 from adoptium.net, or right-click the jar → Open with your newer Java.\n\n"
-        "**Evade Client isn't in the Minecraft Launcher**\nClose and reopen the Minecraft Launcher. If you picked a "
-        "different Minecraft folder in the installer, make sure it's the one your launcher uses.\n\n"
-        "**Freelook does nothing on Hypixel**\nThat's on purpose: Hypixel forbids freelook, so Evade switches it off there.\n\n"
-        "**Low FPS on a laptop**\nPlug it in and set Windows power mode to Best performance. More tips in #fps.\n\n"
-        "**Still broken?** Reinstalling with the latest launcher fixes most problems. Otherwise open a ticket in #create-ticket."))],
+    "known-issues": [
+        _p("⚠️ Fixes: Opening the Launcher", (
+            "**\"Windows protected your PC\"**\nThe launcher isn't code-signed yet, so Windows doesn't know it. If you downloaded it from "
+            "evadeclient.com, click **More info**, then **Run anyway**. To check your file first, open a terminal in your Downloads folder, run "
+            "`certutil -hashfile Evade-Installer.exe SHA256` and compare the result with #download.\n\n"
+            "**\"Windows cannot access the specified device, path, or file\"**\nWindows or your antivirus is blocking the file. Right-click it → "
+            "**Properties** → tick **Unblock** if it's there → OK, then check your antivirus history. On a school or work PC, only the person who "
+            "manages it can allow it.\n\n"
+            "**\"Evade Launcher did not find Java\"**\nIn the Minecraft Launcher, play Minecraft 1.21.11 once and close it, then open Evade again. "
+            "Or install Java 21 from [adoptium.net](https://adoptium.net). The Java on java.com is Java 8, which is too old.\n\n"
+            "**The Mac/Linux .jar won't open**\nInstall Java 21 from [adoptium.net](https://adoptium.net), then double-click the jar or run "
+            "`java -jar EvadeInstaller.jar`. If it still fails, an older Java is opening it: right-click the jar → Open with your newer Java.")),
+        _p("⚠️ Fixes: Starting the Game", (
+            "**\"Get the Minecraft Launcher first\"**\nEvade starts through the official Minecraft Launcher. Install it from "
+            "[minecraft.net](https://www.minecraft.net/download), sign in, then press Play in Evade again.\n\n"
+            "**Another client or normal Minecraft opened**\nClose Lunar, Badlion or Feather. In the Minecraft Launcher, pick **Evade Client** "
+            "in the list next to Play.\n\n"
+            "**Evade Client isn't in the Minecraft Launcher**\nClose and reopen the Minecraft Launcher. If you chose a different Minecraft "
+            "folder in Evade, it has to be the one your Minecraft Launcher uses.\n\n"
+            "**The game crashes or never reaches the title screen**\n"
+            "1. Look at the Evade Launcher: it names the likely cause and often has a one-click fix.\n"
+            "2. Launcher → **Instances** → **More** → **Start in safe mode**. If that works, turn mods back on one at a time.\n"
+            "3. Added your own mods? Switch them off on the **Mods** page and try again.\n"
+            "4. Launcher → **Instances** → **Repair**, then Play. It downloads Evade's files again and keeps your worlds and settings.\n\n"
+            "Still crashing? Post in #support with your log.")),
+        _p("⚠️ Fixes: In the Game", (
+            "**Freelook does nothing on Hypixel**\nThat's on purpose: Hypixel forbids it, so Evade switches it off there.\n\n"
+            "**\"Disabled by this server\"**\nServers can switch off Evade mods for their players. The mod comes back when you leave.\n\n"
+            "**A mod says \"Turned off after an error\"**\nEvade switched off that one mod instead of crashing. Turn it back on from the menu. "
+            "If it happens again, tell us in #bug-reports.\n\n"
+            "**Low FPS**\nMenu → **Performance** → **FPS Mode** → **Max FPS**, and leave shaders off. On a laptop, plug it in and set Windows "
+            "power mode to **Best performance**. More tips in #fps.\n\n"
+            "**A clip has no sound**\nKeep Evade Clips running while you play. Without it, the game's own recorder saves video only.\n\n"
+            "**Friends can't see my cosmetics**\nThey need Evade too, with **Cosmetics** switched on.\n\n"
+            "**None of this helped?** Post in #support, or open a ticket in #create-ticket."))],
     "download-help": [_p("🙋 Download Help", (
         "Quick questions about downloading, installing or updating Evade go here.\n\n"
-        "**Help us help you. Include:**\n"
-        "• Windows, macOS or Linux\n"
-        "• Which step you're stuck on (download, Install, Play, in game)\n"
-        "• A screenshot of any error\n\n"
-        "Check #install-guide and #known-issues first. For anything long or private, open a ticket in #create-ticket.\n\n"
-        "Never share your Microsoft password or login codes, here or in DMs."))],
+        "**Check #known-issues first.** It has the fix for most install problems.\n\n"
+        "**Still stuck? Copy this and fill it in:**\n"
+        "```\nWindows, Mac or Linux:\nWhere I'm stuck (download, opening it, Install, Play, in game):\nWhat the error says:\n```\n"
+        "Add a screenshot of the error if you can.\n\n"
+        "Needs more than a few messages? Make a post in #support. Private? Open a ticket in #create-ticket.\n\n"
+        "Never share your Microsoft password or login codes, here or in DMs. Staff will never ask."))],
 
     # ── Support ──
-    "support": [_p("🛠️ Support", (
-        "Something not working in Evade? Post here and the community or staff will help.\n\n"
-        "**One post per problem. Include:**\n"
-        "• Your Evade version and OS\n"
-        "• What you were doing and what went wrong\n"
-        "• Your log: `.minecraft/evade/logs/latest.log` (or the crash report)\n\n"
-        "Private problems (account, payments, reports) go in a ticket: #create-ticket."))],
-    "bug-reports": [_p("🐛 Bug Reports", (
-        "Found a bug? Report it here. One bug per post, and search first in case it's known.\n\n"
-        "**Copy this:**\n"
-        "```\nWhat happened:\nWhat I expected:\nSteps to reproduce:\nEvade version / OS:\nMods installed (besides Evade):\n```\n"
-        "Attach your `latest.log` or crash report and a screenshot or clip if you can.\n\n"
-        "Confirmed bugs go to the developers and are listed in #known-issues until fixed."))],
-    "suggestions": [_p("💡 Suggestions", (
-        "Ideas for new mods, HUD elements or features go here. One idea per post, and search first.\n\n"
+    # The three forums can't hold a normal post: support.py keeps these as a pinned, locked thread in each one.
+    "support": [_p("📌 Read first: get help fast", (
+        "**1. Look in #known-issues.** Most install, crash and FPS problems have a fix there.\n\n"
+        "**2. Search this channel.** Someone may have had the same problem.\n\n"
+        "**3. Make one post per problem**, with a title that says what's wrong, like \"Game closes when I join a server\". Include:\n"
+        "```\nWindows, Mac or Linux:\nMinecraft version:\nWhat I was doing:\nWhat happened:\nMods I added myself:\n```\n"
+        "**4. Add your log.** Evade Launcher → **Game** → **Logs** → **Share log**, then paste it in your post. It hides sign-in tokens, "
+        "IP addresses and your names first, but it still shows game chat, so have a quick look before you post.\n"
+        "No launcher? Attach `logs/latest.log` from your game folder.\n\n"
+        "**5. Fixed?** Add the **Solved** tag and say what worked, so the next person finds it.\n\n"
+        "Problems with your account, or about another person, go in a private ticket: #create-ticket."))],
+    "bug-reports": [_p("📌 Read first: report a bug", (
+        "Post here when Evade does something wrong. Need help getting it to work? Use #support.\n\n"
+        "**One bug per post. Copy this:**\n"
+        "```\nWhat happened:\nWhat I expected:\nHow to make it happen again:\n1.\n2.\nHow often (always, sometimes, once):\n"
+        "Minecraft version:\nWindows, Mac or Linux:\nServer or singleplayer:\nMods I added myself:\n```\n"
+        "**Add your log and a screenshot or clip.** Log: Evade Launcher → **Game** → **Logs** → **Share log**, then paste it.\n"
+        "Clips problem? Evade Clips → **Settings** → **Open logs folder** and attach `clips.log`. Look through it first: it can show your PC's user name.\n\n"
+        "**What the tags mean**\n"
+        "🔎 **Needs Info:** we asked you something, please reply\n"
+        "✅ **Confirmed:** we can make it happen too\n"
+        "🔧 **Fixed:** the fix is in the version named in the post\n"
+        "♻️ **Duplicate:** already reported, follow the linked post\n\n"
+        "Found a way to cheat, or a security problem? Don't post it here. Open a ticket in #create-ticket."))],
+    "suggestions": [_p("📌 Read first: suggest something", (
+        "Ideas for mods, HUD elements, cosmetics, the launcher or Evade Clips. One idea per post, and search first.\n\n"
         "**Make it a good one:**\n"
-        "• What it does, in one sentence\n"
-        "• Why it would help (when would you use it?)\n"
-        "• It must be fair to use on servers: no combat or movement advantages\n\n"
-        "React 👍 on ideas you like. Popular ones get looked at first."))],
+        "```\nThe idea, in one sentence:\nWhen I'd use it:\nSeen it somewhere else? (link or screenshot):\n```\n"
+        "**React 👍 to the ideas you want.** Popular ones get looked at first.\n\n"
+        "**What we can't add:** anything that gives an unfair advantage, such as aim help, extra reach, x-ray or getting past an anti-cheat.\n\n"
+        "**What the tags mean**\n"
+        "🗓️ **Planned:** we want to build it\n"
+        "🎉 **Added:** it's in Evade now\n"
+        "🚫 **Declined:** not for Evade, with the reason in the post"))],
 
     # ── Hangout ──
     "general": [_p("💬 General", (
-        "The main chat. Talk about Evade, Minecraft, PvP, whatever.\n\n"
+        "The main chat. Talk about anything: Evade, Minecraft, or your day.\n\n"
+        "**New here?** Tell us what you play and how you found Evade.\n\n"
         "Keep it friendly and follow #rules. Help questions go in #download-help or #support so they don't get lost."))],
     "media": [_p("📸 Media", (
         "Show off screenshots, clips and montages.\n\n"
@@ -474,7 +616,7 @@ POSTS = {
         "No NSFW, gore or reposting other people's work as your own."))],
     "hud-setups": [_p("🖥️ HUD Setups", (
         "Share your HUD layout, menu style and theme.\n\n"
-        "**Share your setup as a code:** open the menu, go to Profiles and share your profile. Paste the code here with a screenshot so others "
+        "**Share your setup as a code:** open the menu, go to **Profiles** and press **Copy code**. Paste it here with a screenshot so others "
         "can import it in one click.\n\n"
         "Edit your own HUD with **Edit HUD Layout** in the menu: drag to move, scroll to resize."))],
     "cosmetics": [_p("👕 Cosmetics: All Free", (
@@ -497,7 +639,7 @@ POSTS = {
         "Find people to play with.\n\n"
         "**Post like this:**\n"
         "```\nServer / mode:\nRegion:\nLooking for: (duo, team, practice partner)\nWhen:\n```\n"
-        "Then jump into a voice Room together. Don't post server invite links outside this channel."))],
+        "Then meet in a voice Room. Post the server's address, not a Discord invite: AutoMod blocks invite links."))],
     "off-topic": [_p("🎲 Off-Topic", "Anything that isn't Minecraft. Keep it SFW and follow #rules.")],
     "bot-commands": [_p("🤖 Bot Commands", (
         "Use bots here so other channels stay clean.\n\n"
@@ -537,6 +679,10 @@ POSTS = {
         "**Tickets**\n"
         "• Press **Claim** before replying so two people don't answer at once.\n"
         "• Close it when solved; the transcript is saved to #ticket-transcripts.\n\n"
+        "**Bugs and suggestions**\n"
+        "• New bug: try it yourself, then tag it **Confirmed**, or ask a question and tag it **Needs Info**.\n"
+        "• Tag **Fixed** only once the fix is released, and name the version in the post.\n"
+        "• Idea: tag **Planned**, **Added** or **Declined**, and always say why when you decline.\n\n"
         "**Commands** (`/help` any time)\n"
         "Mods: `/warn` `/warnings` `/timeout` `/kick` `/userinfo` `/slowmode` `/purge` `/lockdown` `/unlock` "
         "`/raidmode` `/verify` `/ticket-add` `/ticket-remove`\n"
