@@ -116,3 +116,10 @@ re: \b(ctx|g)\.draw(Centered)?String\( => net.evadeclient.older.GuiDraw.text$2($
 re: "(GuiRendererGlassMixin|GlassGuiDrawAccessor|GameRendererFogAccessor|DrawContextStateAccessor|GlyphMatrixMixin)", => ""
 "GlassGameRendererAccessor" -> "GuiBuffersAccessor"
 "SignTextDistanceMixin", -> "SignTextDistanceMixin", "RenderStateDataMixin", "GuiFrameEndMixin", "TotemSizeMixin",
+
+# ---- game tests
+@AllContentTest.java re: ^import .*GuiRenderState; => ""
+re: new (?:net\.minecraft\.client\.gui\.)?GuiGraphics\(c, new (?:net\.minecraft\.client\.gui\.render\.state\.)?GuiRenderState\(\)\) => new net.minecraft.client.gui.GuiGraphics(c, c.renderBuffers().bufferSource())
+@GraphicsUpgradesTest.java re: (Object\[\] max = .*)c\.options\.cloudRange\(\)\.get\(\) => $18
+@GraphicsUpgradesTest.java re: (Object\[\] (?:q|before) = .*)c\.options\.cloudRange\(\)\.get\(\) => $164
+@GraphicsUpgradesTest.java re: c\.options\.cloudRange\(\)\.set\(.*\); => ""
