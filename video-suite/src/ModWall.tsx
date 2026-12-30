@@ -51,16 +51,22 @@ const Wall: React.FC = () => {
   );
 };
 
-const Feature: React.FC<{src: string; name: string; line: string; start?: number}> = ({src, name, line, start}) => (
-  <AbsoluteFill>
-    <Take src={src} start={start} />
-    <AbsoluteFill style={{background: 'linear-gradient(to top, rgba(9,9,11,.86) 4%, rgba(9,9,11,0) 46%)'}} />
-    <div style={{position: 'absolute', left: 90, bottom: 84}}>
-      <Display size={190} weight={840}><Slam at={0} from={1.12}>{name}</Slam></Display>
-      <Display size={60} weight={600} style={{color: '#C9C9D0', letterSpacing: '-.03em', lineHeight: 1.2, marginTop: 14}}><Rise at={7}>{line}</Rise></Display>
-    </div>
-  </AbsoluteFill>
-);
+/** Starts on the whole screen, then punches in on the piece being named. `wide` takes are 4K, so the close-up stays sharp. */
+const Feature: React.FC<{src: string; name: string; line: string; start?: number; look?: [number, number]}> = ({src, name, line, start, look}) => {
+  const k = useSpring(beat(1), 'snap');
+  const s = look ? mix(k, 0.5, 1) : 1;
+  const x = look ? mix(k, 0, Math.min(0, Math.max(1920 - 3840, 960 - look[0]))) : 0, y = look ? mix(k, 0, Math.min(0, Math.max(1080 - 2160, 540 - look[1]))) : 0;
+  return (
+    <AbsoluteFill style={{overflow: 'hidden'}}>
+      <Take src={src} start={start} w={look ? 3840 : 1920} h={look ? 2160 : 1080} scale={s} x={x} y={y} />
+      <AbsoluteFill style={{background: 'linear-gradient(to top, rgba(9,9,11,.88) 4%, rgba(9,9,11,0) 50%)'}} />
+      <div style={{position: 'absolute', left: 90, bottom: 84}}>
+        <Display size={190} weight={840}><Slam at={0} from={1.12}>{name}</Slam></Display>
+        <Display size={60} weight={600} style={{color: '#D6D6DB', letterSpacing: '-.03em', lineHeight: 1.2, marginTop: 14}}><Rise at={7}>{line}</Rise></Display>
+      </div>
+    </AbsoluteFill>
+  );
+};
 
 const End: React.FC = () => {
   const u = useSpring(12, 'snap');
@@ -74,18 +80,18 @@ const End: React.FC = () => {
 };
 
 const F0 = 21;
-const features: [string, string, string, number][] = [
+const features: [string, string, string, number, [number, number]?][] = [
   ['zoom.mp4', 'Zoom', 'Hold a key. Scroll for more.', 0],
-  ['duel.mp4', 'Keystrokes', 'Every key and click, live.', 300],
-  ['hudedit.mp4', 'HUD Editor', 'Drag anything anywhere.', 0],
-  ['crystal.mp4', 'Cooldowns', 'Timers for pearls, gapples and more.', 170],
+  ['duel4k.mp4', 'Keystrokes', 'Every key and click, live.', 120, [3400, 1700]],
+  ['hud4k.mp4', 'HUD Editor', 'Drag anything anywhere.', 20, [2900, 1300]],
+  ['crystal4k.mp4', 'Cooldowns', 'Timers for pearls, gapples and more.', 60, [1920, 300]],
 ];
 export const MOD_WALL = F0 + features.length * 4 + 8;
 export const ModWall: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
     <Sequence durationInFrames={beat(F0)}><Wall /></Sequence>
-    {features.map(([src, name, line, start], i) => (
-      <Sequence key={name} from={beat(F0 + i * 4)} durationInFrames={beat(F0 + i * 4 + 4) - beat(F0 + i * 4)}><Feature src={src} name={name} line={line} start={start} /></Sequence>
+    {features.map(([src, name, line, start, look], i) => (
+      <Sequence key={name} from={beat(F0 + i * 4)} durationInFrames={beat(F0 + i * 4 + 4) - beat(F0 + i * 4)}><Feature src={src} name={name} line={line} start={start} look={look} /></Sequence>
     ))}
     <Sequence from={beat(F0 + features.length * 4)}><End /></Sequence>
     <Track name="mod_wall" />

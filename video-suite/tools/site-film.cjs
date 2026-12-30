@@ -22,9 +22,8 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   await p.evaluate(y => scrollTo(0, y), stage - 90); await p.waitForTimeout(6000);
   if (probe) { console.log({stage, grid, sim}); console.log(await p.evaluate(() => [document.querySelector('#wdTabs').innerText.replace(/\n/g, ' | '), document.querySelector('#wdGrid').innerText.replace(/\n/g, ' | ').slice(0, 600), document.querySelector('#simBody').innerText.replace(/\n/g, ' | ').slice(0, 400)].join('\n')));
     for (const [n, y] of [['top', 0], ['sim', sim - 90], ['stage', stage - 90], ['grid', grid - 400]]) { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(900); await p.screenshot({path: `${out}-${n}.png`}); } await b.close(); process.exit(0); }
-  const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '12', '-g', '30', '-pix_fmt', 'yuv420p', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', out], {stdio: ['pipe', 'inherit', 'inherit']});
+  const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '9', '-g', '30', '-pix_fmt', 'yuv420p', '-vf', 'scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', out], {stdio: ['pipe', 'inherit', 'inherit']});
   const plan = JSON.parse(fs.readFileSync(path.join(__dirname, 'site-plan.json')));   // [{frames, to?: selector, off?: px, tap?: selector}]
-  const cdp = await p.context().newCDPSession(p);
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500); await p.evaluate(() => __film());
   let y = 0, n = 0; const marks = [];
   for (const s of plan) {
@@ -33,7 +32,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
     for (let i = 1; i <= s.frames; i++, n++) {
       const k = i / s.frames, e = s.to ? (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2) : 0; y = y0 + (y1 - y0) * e;
       await p.evaluate(y => { scrollTo(0, y); __step(1000 / 60); }, y);
-      const {data} = await cdp.send('Page.captureScreenshot', {format: 'jpeg', quality: 96}); if (!ff.stdin.write(Buffer.from(data, 'base64'))) await new Promise(r => ff.stdin.once('drain', r));
+      const data = await p.screenshot({type: 'jpeg', quality: 97, scale: 'device'}); if (!ff.stdin.write(data)) await new Promise(r => ff.stdin.once('drain', r));
     }
   }
   ff.stdin.end(); await new Promise(r => ff.on('close', r)); fs.writeFileSync(out + '.json', JSON.stringify({frames: n, marks})); console.log(n, 'frames', JSON.stringify(marks)); await b.close(); process.exit(0);

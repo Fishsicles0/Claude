@@ -170,6 +170,7 @@ final class FootageAds {
             System.out.println("[ads] scene " + s);
             switch (s) {
                 case "ad_duel" -> duel();
+                case "ad_map" -> new FootageMap(ctx, this).run();
                 case "ad_toggle" -> toggles();
                 case "ad_crystal" -> crystal();
                 case "ad_menu" -> menu();
@@ -245,6 +246,24 @@ final class FootageAds {
             float[] v = (float[]) fd.get(ks);
             for (int i = 0; i < v.length; i++) if (v[i] > 1) v[i] = 0;
         } catch (ReflectiveOperationException e) { System.out.println("[ads] " + e); }
+    }
+
+    /** For FootageMap: no HUD, a normal lens, far enough to see a whole site. */
+    void mapView() {
+        ctx.runOnClient(c -> {
+            c.options.bobView().set(false);
+            c.options.fovEffectScale().set(0.0);
+            c.options.fov().set(Integer.getInteger("evade.footage.fov", 60));
+            c.options.renderDistance().set(Integer.getInteger("evade.footage.rd", 14));
+            c.options.simulationDistance().set(5);
+        });
+        hud(false);
+    }
+
+    void rollFree(String name, int ticks, IntConsumer frame) throws Exception {
+        freeLook = true;
+        roll(name, ticks, t -> {}, frame);
+        freeLook = false;
     }
 
     private void clearUi() {
@@ -509,11 +528,18 @@ final class FootageAds {
         f.player(p, 20, System.getProperty("evade.footage.time", "1200"));
         pvpHud();
         clearUi();
-        foe(p.getX() - 9, p.getY(), p.getZ() + 34, "Vex", "evade_foe1", "diamond");
-        roll("ad_zoom", 70, t -> {
-            ctx.runOnClient(c -> { var fs = Footage.foes(c); if (!fs.isEmpty()) Footage.aim(c, fs.get(0).getEyePosition(), 6f); });
-            if (t == 14) ctx.getInput().holdKey(InputConstants.KEY_Z);
-            if (t == 50) ctx.getInput().releaseKey(InputConstants.KEY_Z);
+        // The rival stands on a lookout, clear of the grass, so the zoom has something to land on.
+        int x = p.getX(), y = p.getY() + 9, z = p.getZ() + 46;
+        f.cmd(String.format("fill %d %d %d %d %d %d stone_bricks", x - 1, y - 24, z - 1, x + 1, y - 2, z + 1));
+        f.cmd(String.format("fill %d %d %d %d %d %d polished_andesite", x - 2, y - 1, z - 2, x + 2, y - 1, z + 2));
+        foe(x + 0.5, y, z + 0.5, "Vex", "evade_foe1", "diamond");
+        f.cmd("data merge entity @e[tag=foe,limit=1] {NoAI:1b,NoGravity:1b}");
+        f.cmd("effect clear @e[tag=foe]");
+        ctx.waitTicks(5);
+        roll("ad_zoom", 84, t -> {
+            ctx.runOnClient(c -> { Footage.aim(c, new net.minecraft.world.phys.Vec3(x + 0.5, y + 1.0, z + 0.5), 12f); clicks(c, 0, 1); });
+            if (t == 16) ctx.getInput().holdKey(InputConstants.KEY_Z);
+            if (t == 60) ctx.getInput().releaseKey(InputConstants.KEY_Z);
         }, null);
     }
 }

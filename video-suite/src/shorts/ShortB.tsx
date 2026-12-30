@@ -24,18 +24,17 @@ const Giant: React.FC = () => {
   );
 };
 
-/** A window onto a 4K take of the real client, one screen pixel for one video pixel. The camera eases from stop to stop. */
-const Pan: React.FC<{src: string; start?: number; stops: [number, number, number][]; children?: React.ReactNode}> = ({src, start = 0, stops, children}) => {
+/** A window onto a 4K take of the real client. Each stop is [frame, x, y, scale]: that point of the take sits just below the caption's middle. */
+const Pan: React.FC<{src: string; start?: number; stops: [number, number, number, number][]; children?: React.ReactNode}> = ({src, start = 0, stops, children}) => {
   const frame = useCurrentFrame();
-  const ease = {...clamp, easing: (x: number) => x * x * (3 - 2 * x)};
+  const ease = {...clamp, easing: (x: number) => 1 - Math.pow(1 - x, 3)};
   const at = stops.map((s) => s[0]);
-  const x = stops.length > 1 ? interpolate(frame, at, stops.map((s) => s[1]), ease) : stops[0][1];
-  const y = stops.length > 1 ? interpolate(frame, at, stops.map((s) => s[2]), ease) : stops[0][2];
-  const X = Math.max(0, Math.min(3840 - 1080, x - 540)), Y = Math.max(0, Math.min(2160 - 1920, y - 960));
+  const v = (i: 1 | 2 | 3) => (stops.length > 1 ? interpolate(frame, at, stops.map((s) => s[i]), ease) : stops[0][i]);
+  const s = v(3), X = Math.max(0, Math.min(3840 * s - 1080, v(1) * s - 540)), Y = Math.min(2160 * s - 1920 * 0.6, v(2) * s - 1130);
   return (
     <AbsoluteFill style={{background: brand.color.bg, overflow: 'hidden'}}>
-      <Take src={src} w={3840} h={2160} x={-X} y={-Y} start={start} />
-      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(9,9,11,.92) 0%, rgba(9,9,11,.7) 20%, rgba(9,9,11,0) 36%)'}} />
+      <Take src={src} w={3840} h={2160} x={-X} y={-Y} scale={s} start={start} />
+      <AbsoluteFill style={{background: `linear-gradient(180deg, ${brand.color.bg} 0%, ${brand.color.bg} 27%, rgba(9,9,11,0) 40%, rgba(9,9,11,0) 78%, ${brand.color.bg} 100%)`}} />
       {children}
     </AbsoluteFill>
   );
@@ -81,8 +80,8 @@ export const ShortB: React.FC = () => (
     <Cuts at={[0, 4, 10, 18, 26, 34, SHORT_B]}>
       {[
         <Giant key="g" />,
-        <Pan key="m" src="menu4k.mp4" start={47} stops={[[0, 3300, 900], [170, 3300, 1100]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
-        <Pan key="h" src="hud4k.mp4" start={0} stops={[[0, 3300, 1300], [32, 3300, 1300], [95, 2500, 1100]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
+        <Pan key="m" src="menu4k.mp4" start={47} stops={[[0, 1560, 700, 1.15], [9, 1560, 700, 1.15], [27, 3360, 700, 1.15], [120, 3360, 760, 1.15], [150, 2300, 1000, 0.42]]}><Captions top={250} list={[{at: 0, text: <>Pick your<br />mods.</>, size: 190}]} /></Pan>,
+        <Pan key="h" src="hud4k.mp4" start={0} stops={[[0, 3300, 1300, 1], [32, 3300, 1300, 1], [95, 2500, 1100, 1]]}><Captions top={250} list={[{at: 0, text: 'Drag it.', size: 220}, {at: 4, text: 'Drop it.', size: 220}]} /></Pan>,
         <Keys key="k" />, <Fight key="f" />, <EndCard key="e" />,
       ]}
     </Cuts>

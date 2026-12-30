@@ -51,6 +51,9 @@ export const brand = {
   /** Performance mods the launcher sets up for you. Each belongs to its own author. */
   engine: ['Sodium', 'Lithium', 'FerriteCore', 'ImmediatelyFast', 'Entity Culling', 'More Culling', 'Krypton', 'BadOptimizations'],
 
+  /** The Minecraft server. Its videos never mix with the client's. */
+  network: {name: 'Evade Network' as string, icon: 'net/icon.webp' as string, ip: 'play.evadenetwork.com' as string},
+
   audio: {trailer: 'audio/trailer.wav', volume: 1},
 };
 
