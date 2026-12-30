@@ -141,7 +141,7 @@ public class ItemCounterHud extends TextHudModule {
     private List<Row> drawn = List.of();
     /** The last (stackable) item held, for Held Item Memory. */
     private ItemStack lastHeld = ItemStack.EMPTY;
-    private Object lastWorld;
+    private final net.evadeclient.util.Held<Object> lastWorld = new net.evadeclient.util.Held<>();
     private boolean pinWasDown;
     /** First matching stack of the last {@link #countMatching} call (for the icon). */
     private ItemStack firstMatch = ItemStack.EMPTY;
@@ -404,8 +404,8 @@ public class ItemCounterHud extends TextHudModule {
     public void onTick() {
         var p = mc.player;
         if (p == null) return;
-        if (mc.level != lastWorld) {
-            lastWorld = mc.level;
+        if (mc.level != lastWorld.get()) {
+            lastWorld.set(mc.level);
             lastHeld = ItemStack.EMPTY;
             resetTrackers();
         }

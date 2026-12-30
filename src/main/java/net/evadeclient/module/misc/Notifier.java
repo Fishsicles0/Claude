@@ -93,6 +93,12 @@ public class Notifier extends Module {
     }
 
     @Override
+    protected void onWorldLeft() {
+        session = null; // the next connection starts afresh (syncSession)
+        player = null;
+    }
+
+    @Override
     public void onTick() {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) return;

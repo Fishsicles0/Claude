@@ -69,7 +69,7 @@ public class InventoryHud extends HudElementModule {
     private final long[] changedAt = new long[SLOTS];
     /** False until a snapshot was taken this enable / in this world, so the first one never lights anything. */
     private boolean snapshotValid;
-    private Object snapshotWorld;
+    private final net.evadeclient.util.Held<Object> snapshotWorld = new net.evadeclient.util.Held<>();
 
     /** Free slots among the 36, counted once a tick. */
     private int free = SLOTS;
@@ -105,7 +105,7 @@ public class InventoryHud extends HudElementModule {
             return;
         }
         Inventory inv = p.getInventory();
-        if (mc.level != snapshotWorld) {
+        if (mc.level != snapshotWorld.get()) {
             snapshotValid = false;
             Arrays.fill(changedAt, 0L);
         }
@@ -120,7 +120,7 @@ public class InventoryHud extends HudElementModule {
             snapshot[i] = cur.copy();
         }
         snapshotValid = true;
-        snapshotWorld = mc.level;
+        snapshotWorld.set(mc.level);
     }
 
     /** A pickup: an empty slot filled, a stack that grew, or a different item in the slot. */

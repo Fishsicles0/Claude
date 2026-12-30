@@ -182,6 +182,18 @@ public abstract class TextHudModule extends HudElementModule {
     /** Test hook: rebuild text every frame like before (to measure what the per-tick cache saves). */
     public static boolean NO_CACHE = false;
 
+    @Override
+    public void forgetText() {
+        super.forgetText();
+        cachedLines = null;
+        cachedSource = null;
+        tickStyled = null;
+        tickRaw = null;
+        tickAt = -1;
+        letters.clear();
+        shades.clear();
+    }
+
     private void readText() {
         long tick = net.evadeclient.EvadeClient.ticks;
         if (tickAt == tick && !NO_CACHE) return;

@@ -16,9 +16,7 @@ import net.evadeclient.module.visuals.TabTweaks;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -57,7 +55,7 @@ public abstract class PlayerListHudMixin {
      * needs. {@code 13} occurs exactly once in render (checked against 1.21.11; {@code allow = 1} fails loudly if
      * a later version adds another).
      */
-    @ModifyConstant(method = "render", constant = @Constant(intValue = 13), allow = 1)
+    @ModifyExpressionValue(method = "render", at = @At(value = "CONSTANT", args = "intValue=13"), allow = 1)
     private int evade$pingColumn(int vanilla) {
         return TabTweaks.numeric() ? Math.max(vanilla, TabTweaks.pingSpace()) : vanilla;
     }

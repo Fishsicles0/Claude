@@ -129,7 +129,7 @@ public class MinimapHud extends HudElementModule {
     /** Chunk offsets of the window, nearest first. */
     private int[] ringDx, ringDz;
     private int nearCount, nearCursor, farCursor;
-    private ClientLevel lastWorld;
+    private final net.evadeclient.util.Held<ClientLevel> lastWorld = new net.evadeclient.util.Held<>();
 
     // ---- per-frame geometry (two sets, alternated per draw, so nothing is allocated per frame)
     private final Geometry[] bgGeo = {new Geometry(4 * 4 * (SEGMENTS / 2)), new Geometry(4 * 4 * (SEGMENTS / 2))};
@@ -186,13 +186,13 @@ public class MinimapHud extends HudElementModule {
         if (world.dimensionType().hasCeiling()) {
             // Nothing is mapped under a ceiling; free the memory until we leave.
             if (texture != null) release();
-            lastWorld = world;
+            lastWorld.set(world);
             return;
         }
         int n = windowChunks();
         if (texture == null || n != chunks) allocate(n);
-        else if (world != lastWorld) clearAll();
-        lastWorld = world;
+        else if (world != lastWorld.get()) clearAll();
+        lastWorld.set(world);
         update(world, p);
     }
 
@@ -252,7 +252,7 @@ public class MinimapHud extends HudElementModule {
         slotState = null;
         slotRev = null;
         ringDx = ringDz = null;
-        lastWorld = null;
+        lastWorld.set(null);
     }
 
     /** Forget everything painted (new world or dimension): fill with UNKNOWN and upload once. */

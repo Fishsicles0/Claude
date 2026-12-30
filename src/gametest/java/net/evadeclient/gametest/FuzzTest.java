@@ -152,7 +152,7 @@ final class FuzzTest {
 
     // ------------------------------------------------------------------ monkey
 
-    private static Map<String, Supplier<Screen>> screens() {
+    static Map<String, Supplier<Screen>> screens() {
         Map<String, Supplier<Screen>> m = new LinkedHashMap<>();
         m.put("menu", EvadeMenu::new);
         m.put("hud editor", () -> new HudEditorScreen(null));

@@ -51,7 +51,7 @@ public final class ApiPaste {
      * The connection the server's "yes" came on. The permission lasts for that whole connection: a join event that
      * lands after the answer, a server "reset" or the server's channel list arriving late doesn't take it away.
      */
-    private static volatile Object allowedOn;
+    private static final net.evadeclient.util.Held<Object> allowedOn = new net.evadeclient.util.Held<>();
     /** When this client last asked the server again (a fresh hello), so pressing Paste can't spam it. */
     private static long askedAt;
     private static volatile long maxBlocks;
@@ -77,7 +77,7 @@ public final class ApiPaste {
         Minecraft mc = Minecraft.getInstance();
         Object conn = mc.getConnection();
         // Never in your own world: there the singleplayer paste is the one.
-        return allowed && conn != null && conn == allowedOn && !mc.hasSingleplayerServer();
+        return allowed && conn != null && conn == allowedOn.get() && !mc.hasSingleplayerServer();
     }
 
     /**
@@ -99,9 +99,9 @@ public final class ApiPaste {
 
     static void clear() {
         // Same connection (a late join event, a server reset): keep the server's answer. A new one starts without.
-        if (allowedOn != Minecraft.getInstance().getConnection()) {
+        if (allowedOn.get() != Minecraft.getInstance().getConnection()) {
             allowed = false;
-            allowedOn = null;
+            allowedOn.set(null);
             maxBlocks = 0;
         }
         outgoing.clear();
@@ -114,7 +114,7 @@ public final class ApiPaste {
     static boolean handle(String type, JsonObject o) {
         if (type.equals("paste.allowed")) {
             allowed = o.has("allowed") && o.get("allowed").getAsBoolean();
-            allowedOn = allowed ? Minecraft.getInstance().getConnection() : null;
+            allowedOn.set(allowed ? Minecraft.getInstance().getConnection() : null);
             EvadeClient.LOG.info("Server API: this server {} schematic pastes", allowed ? "allows" : "doesn't allow");
             maxBlocks = (long) ApiJson.num(o, "max", 0);
             return true;

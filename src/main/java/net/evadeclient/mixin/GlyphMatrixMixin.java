@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * letter, uses it to place that letter's four corners, and throws it away. One reused matrix per thread does the same
  * (reset to identity each time; nothing keeps it).
  */
-@Mixin(GlyphRenderState.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = GlyphRenderState.class, priority = 500)
 public abstract class GlyphMatrixMixin {
     @Unique private static final ThreadLocal<Matrix4f> EVADE$SCRATCH = ThreadLocal.withInitial(Matrix4f::new);
 

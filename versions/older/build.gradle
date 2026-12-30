@@ -69,6 +69,12 @@ processResources {
 }
 tasks.withType(JavaCompile).configureEach { it.options.release = javaVer as int; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '9000'] }
 jar { from("$root/LICENSE") { rename { "${it}_${base.archivesName.get()}" } } }
+// Development and test runs stop at a hook that doesn't fit, so we notice. In the jar players get, a hook that another
+// mod has taken over is skipped instead: that one detail is missing, and the game still starts (-PstrictHooks: as in tests).
+jar {
+    inputs.property("strictHooks", project.hasProperty("strictHooks"))
+    if (!project.hasProperty("strictHooks")) filesMatching("evade.mixins.json") { filter { it.replace('"defaultRequire": 1', '"defaultRequire": 0') } }
+}
 
 fabricApi {
     configureTests {

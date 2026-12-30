@@ -24,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * the particle list is kept per biome (the only per-position layer; the time can't change within one tick). The
  * effects are identical (checked against vanilla in AllContentTest).
  */
-@Mixin(ClientLevel.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = ClientLevel.class, priority = 500)
 public abstract class AmbientParticleCacheMixin {
     /** The block at the position being looked at; null outside a round this mixin handles. */
     @Unique private BlockState evade$state;

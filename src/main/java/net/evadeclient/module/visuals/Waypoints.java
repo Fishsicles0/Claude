@@ -229,7 +229,7 @@ public class Waypoints extends Module {
     private boolean refusedNoticeShown, saveErrorShown;
     private final List<String> pendingWarnings = new ArrayList<>();
 
-    private ClientLevel keyWorld;
+    private final net.evadeclient.util.Held<ClientLevel> keyWorld = new net.evadeclient.util.Held<>();
     private String key;
     private String trimmedKey;
     private int trimmedKeep = -1;
@@ -254,7 +254,7 @@ public class Waypoints extends Module {
 
     private List<Shown> shown = List.of();
     private long shownTick = Long.MIN_VALUE;
-    private ClientLevel shownWorld;
+    private final net.evadeclient.util.Held<ClientLevel> shownWorld = new net.evadeclient.util.Held<>();
     private boolean shownDirty = true;
     /** {@link ApiWaypoints#version()} the shown list was built with. */
     private int shownServerVersion = -1;
@@ -395,8 +395,8 @@ public class Waypoints extends Module {
      * worlds share ("New World"). Cached per world; the target is dropped when the key changes.
      */
     private String worldKey() {
-        if (key == null || mc.level != keyWorld) {
-            keyWorld = mc.level;
+        if (key == null || mc.level != keyWorld.get()) {
+            keyWorld.set(mc.level);
             String k = computeKey();
             if (!k.equals(key)) {
                 target = null;
@@ -542,11 +542,11 @@ public class Waypoints extends Module {
     public List<Shown> visible() {
         if (mc.player == null || mc.level == null) return List.of();
         long tick = EvadeClient.ticks;
-        if (!shownDirty && tick == shownTick && shownWorld == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
+        if (!shownDirty && tick == shownTick && shownWorld.get() == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
         shownDirty = false;
         shownServerVersion = ApiWaypoints.version();
         shownTick = tick;
-        shownWorld = mc.level;
+        shownWorld.set(mc.level);
 
         String here = dim();
         double max = maxDistance.get(), min = hideWithin.get();
@@ -659,6 +659,13 @@ public class Waypoints extends Module {
     }
 
     // ------------------------------------------------------------------ deaths
+
+    @Override
+    protected void onWorldLeft() {
+        // Whatever comes next is a new connection, which starts this afresh anyway.
+        deathSession = null;
+        deathPlayer = null;
+    }
 
     /**
      * Saves a death the moment you die (at your own position), then moves it to the exact spot the server reports
