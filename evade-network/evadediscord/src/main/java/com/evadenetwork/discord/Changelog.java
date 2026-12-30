@@ -73,9 +73,9 @@ final class Changelog {
             staffLines.add((was == null ? "➕ **" + name + "** " + ver : "⬆️ **" + name + "** " + was + " → " + ver));
             if (ignore.stream().anyMatch(i -> i.equalsIgnoreCase(name))) continue;
             // Players see what changed, in words, not version numbers. Only posted when notes were written.
-            Notes n = notes(name, ver, was);
-            if (n == null && name.equals("Minecraft")) n = new Notes(null, List.of("The server now runs Minecraft " + ver + "."));
-            if (n != null) post(n.title() != null ? n.title() : friendly(name), n.lines(), null);
+            List<Notes> notes = notes(name, ver, was);
+            if (notes.isEmpty() && name.equals("Minecraft")) notes = List.of(new Notes(null, List.of("The server now runs Minecraft " + ver + ".")));
+            for (Notes n : notes) post(n.title() != null ? n.title() : friendly(name), n.lines(), null);
         }
         for (String k : old.getKeys(false)) if (!now.containsKey(k)) staffLines.add("➖ **" + k + "** removed");
         // The raw version list goes to staff only.
@@ -95,9 +95,9 @@ final class Changelog {
     /**
      * Player-facing notes for one version: a "## 1.57.2" or "## 1.57.2 | Title" section, read from CHANGELOG.md inside
      * the plugin's jar, plugins/&lt;Plugin&gt;/CHANGELOG.md, or plugins/EvadeDiscord/changelog/&lt;Plugin&gt;.md.
-     * An update that skipped versions (2.0.0 straight to 2.0.3) also gets the notes of the ones in between.
+     * An update that skipped versions (2.0.0 straight to 2.0.3) also gets the notes of the ones in between, oldest first.
      */
-    private Notes notes(String name, String version, String was) {
+    private List<Notes> notes(String name, String version, String was) {
         List<List<String>> sources = new ArrayList<>();
         for (File f : List.of(new File(plugin.getDataFolder(), "changelog/" + name + ".md"),
                 new File(plugin.getDataFolder().getParentFile(), name + "/CHANGELOG.md"))) {
@@ -114,14 +114,17 @@ final class Changelog {
             }
         }
         for (List<String> all : sources) {
-            Notes n = read(all, version, was);
-            if (n != null) return n;
+            List<Notes> n = read(all, version, was);
+            if (!n.isEmpty()) return n;
         }
-        return null;
+        return List.of();
     }
 
-    /** The section for a version and, when the file (newest first) also has the version that ran before, everything between them. */
-    static Notes read(List<String> all, String version, String was) {
+    /**
+     * The section for a version and, when the file (newest first) also has the version that ran before, the ones between them.
+     * Each version is its own post, oldest first, so #changelog reads in the order things changed. Empty sections are left out.
+     */
+    static List<Notes> read(List<String> all, String version, String was) {
         List<String> order = new ArrayList<>();
         Map<String, Notes> sections = new HashMap<>();
         Notes cur = null;
@@ -140,19 +143,15 @@ final class Changelog {
             else cur.lines().add("• " + (t.startsWith("- ") || t.startsWith("* ") || t.startsWith("• ") ? t.substring(2).trim() : t));
         }
         int from = order.indexOf(version);
-        if (from < 0) return null;
+        if (from < 0) return List.of();
         int to = was == null ? -1 : order.indexOf(was);
         if (to <= from) to = from + 1; // unknown, or a step back to an older version: only its own notes
-        String title = null;
-        List<String> lines = new ArrayList<>();
-        for (int i = from; i < to; i++) {
+        List<Notes> out = new ArrayList<>();
+        for (int i = to - 1; i >= from; i--) {
             Notes n = sections.get(order.get(i));
-            if (n.lines().isEmpty()) continue;
-            if (title == null) title = n.title();
-            else if (n.title() != null) lines.add("\n**" + n.title() + "**");
-            lines.addAll(n.lines());
+            if (!n.lines().isEmpty()) out.add(n);
         }
-        return lines.isEmpty() ? null : new Notes(title, lines);
+        return out;
     }
 
     /** Discord takes 2,000 characters a message: long notes go out as several, always split between lines. */

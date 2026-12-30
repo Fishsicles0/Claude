@@ -29,14 +29,14 @@ Not done on purpose: FakePlayerPlugin (fake players mislead people about the pla
 (replaced by our slash commands), GriefPrevention/Vault/economy bridge (EvadeHCF has its own claims and money).
 
 ## Install
-1. `EvadeDiscord-1.8.0.jar` into `plugins/` next to DiscordSRV, restart.
+1. `EvadeDiscord-1.8.1.jar` into `plugins/` next to DiscordSRV, restart.
 2. Give the Staff rank `evadediscord.staff` (sees /helpop in game, gets the Discord Staff role once linked).
 3. `/evadediscord test` checks every channel id and posts a test line in `server-alerts`.
 
 Optional: apply `patches/evadehcf-rankup-to-discord.patch` to EvadeHCF so playtime rank-ups post in milestones.
 
 ## Build
-`mvn package` (paper-api 1.21.11, DiscordSRV 1.29.0, both `provided`). Output: `target/EvadeDiscord-1.8.0.jar`.
+`mvn package` (paper-api 1.21.11, DiscordSRV 1.29.0, both `provided`). Output: `target/EvadeDiscord-1.8.1.jar`.
 
 ## Commands
 `/helpop <msg>` · `/ticket <msg>` · `/evadediscord [status|reload|test|backup [note]|notify <text>|milestone <player> <text>]` (op).

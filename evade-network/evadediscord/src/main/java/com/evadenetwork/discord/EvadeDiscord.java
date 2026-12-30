@@ -194,6 +194,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     private void mergeDefaults() {
         getConfig().options().copyDefaults(true);
         saveConfig();
+        reloadConfig(); // getString(path, "") skips defaults: without this, new keys only count after the next restart
     }
 
     TextChannel channel(String key) {

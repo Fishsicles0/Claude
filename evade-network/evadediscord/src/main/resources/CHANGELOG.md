@@ -1,5 +1,7 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.8.1
+
 ## 1.8.0 | Better tickets and reports
 - New ticket choice: **Report a staff member**. Only Admins and the Owner can read it. The same goes for staff applications now.
 - **/appeal** in game now reaches staff on Discord too, even when none of them are online.
