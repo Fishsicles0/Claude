@@ -12,7 +12,7 @@ const MOVED = {'/store-preview':'/store','/store-preview/':'/store','/store-prev
 async function media(req, env, url){
   if(!env.MEDIA) return new Response('Not found', {status:404});
   const key = decodeURIComponent(url.pathname.slice('/media/'.length));
-  if(!key || key.includes('..')) return new Response('Not found', {status:404});
+  if(!key || key.includes('..') || key.startsWith('_')) return new Response('Not found', {status:404});
   const range = req.headers.get('Range');
   const obj = await env.MEDIA.get(key, range ? {range:req.headers, onlyIf:req.headers} : {onlyIf:req.headers});
   if(!obj) return new Response('Not found', {status:404, headers:SEC});
@@ -50,10 +50,13 @@ export default { async fetch(req, env = {}, ctx){
   if(url.pathname.startsWith('/api/store/')) return storeApi(req, env, url);
   if(url.pathname.startsWith('/api/voice/')) return voiceApi(req, env, url);
   if(url.pathname==='/api/status') return status(req, ctx);
+  if(url.pathname==='/api/stats/server') return statsPost(req, env);
   if(url.pathname.startsWith('/media/')) return media(req, env, url);
   let p=url.pathname;
   // Pages and files are read-only: anything but GET/HEAD gets 405.
   if(req.method!=='GET'&&req.method!=='HEAD') return new Response('Method not allowed',{status:405,headers:{...SEC,Allow:'GET, HEAD'}});
+  const sp=await statsRoute(req, env, url, ctx); if(sp) return sp;
+  if(p.startsWith('/_')) p='/nope';
   if(MOVED[p]) return new Response(null,{status:301,headers:{Location:MOVED[p]+url.search,...SEC}});
   if(p.endsWith('.html')&&p!=='/404.html'&&FILES[p]) return new Response(null,{status:301,headers:{Location:p.slice(0,-5)+url.search,...SEC}});
   if(p==='/404.html') p='/nope';
@@ -65,10 +68,15 @@ export default { async fetch(req, env = {}, ctx){
   // The voice page is the only page allowed to ask for the microphone.
   if(p==='/voice.html')h.set('Permissions-Policy','camera=(), microphone=(self), geolocation=()'); h.set('Content-Type',FILES[p][0]);
   // Versioned assets (?v=hash) never change, so cache them for a year. Everything else revalidates with an ETag.
-  const etag='"'+FILES[p][2]+'"'; h.set('ETag',etag);
+  // Links to the leaderboards (data-stats) and their sitemap line appear only while the server sends numbers.
+  const isHtml=p.endsWith('.html'), live=(isHtml||p==='/sitemap.xml')&&statsLive(await loadStats(env));
+  const etag='"'+FILES[p][2]+(live?'-s':'')+'"'; h.set('ETag',etag);
   h.set('Cache-Control', p.startsWith('/assets/')&&url.searchParams.has('v')?'public, max-age=31536000, immutable':p.startsWith('/assets/')?'public, max-age=86400, stale-while-revalidate=604800':'public, max-age=0, must-revalidate');
   // Cloudflare turns ETags into weak ones (W/"...") when it compresses, so compare without the W/.
   const inm=(req.headers.get('If-None-Match')||'').split(',').map(t=>t.trim().replace(/^W\//,''));
   if(found&&inm.includes(etag)) return new Response(null,{status:304,headers:h});
-  return new Response(req.method==='HEAD'?null:body(p),{status:found?200:404,headers:h});
+  let out=body(p);
+  if(isHtml) out=statsLinks(new TextDecoder().decode(out),live);
+  else if(live) out=new TextDecoder().decode(out).replace('</urlset>','<url><loc>https://evadenetwork.com/leaderboards</loc></url>\n</urlset>');
+  return new Response(req.method==='HEAD'?null:out,{status:found?200:404,headers:h});
 }};

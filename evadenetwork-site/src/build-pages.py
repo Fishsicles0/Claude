@@ -28,9 +28,9 @@ fix = lambda t: re.sub(r'(<a [^>]*?)href="#', r'\1href="/#', t)
 hdr = fix(s[s.find('<header class="hdr"'):s.find('</header>')+9])
 panel = fix(s[s.find('<div class="panel" id="panel"'):s.find('<main id="content">')])
 foot = fix(re.sub(r'<label class="switch">.*?</label>', '', s[s.find('<footer class="foot">'):s.find('</footer>')+9], flags=re.S))
-def page(path, title, desc, body, css, js, ld, image='og.jpg', preload=''):
+def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=None):
     if image == 'og.jpg' and (SITE/'assets'/f'og-{path[1:]}.jpg').exists(): image = f'og-{path[1:]}.jpg'   # src/og/build.js
-    url = 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">')
+    url = url or 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">')
     out = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -43,7 +43,7 @@ def page(path, title, desc, body, css, js, ld, image='og.jpg', preload=''):
 <meta property="og:type" content="article"><meta property="og:site_name" content="Evade Network"><meta property="og:url" content="{url}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="https://evadenetwork.com/assets/{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>{preload}
-''' + ''.join(f'<link rel="stylesheet" href="/assets/{c}">\n' for c in ['soon.css','home.css','home-plus.css','site.css',*css]) + f'''<script type="application/ld+json">{json.dumps({"@context":"https://schema.org","@graph":ld}, ensure_ascii=False)}</script>
+''' + ''.join(f'<link rel="stylesheet" href="/assets/{c}">\n' for c in ['soon.css','home.css','home-plus.css','site.css',*css]) + f'''{'<script type="application/ld+json">'+json.dumps({"@context":"https://schema.org","@graph":ld}, ensure_ascii=False)+'</script>' if ld else ''}
 </head>
 <body class="home guide-page" data-site-menu>
 {sprite}
@@ -141,6 +141,9 @@ def evrow(x):
 page('/events', 'Event Times: KOTH, Citadel and KitPvP Cups | Evade Network',
      'When the next KOTH, Citadel, Conquest, Golden Hour and Practice Cup start on Evade Network, in your own time zone. Add them to your calendar.',
      src('events', EVENTS='\n'.join(map(evrow, SCHED))), ['guide.css','players.css'], ['schedule.js','players.js'], [crumbs('Events','/events')], preload=pre('/media/photos/events-1-citadel'))
+
+# Shell for /leaderboards, /player and /team: worker/stats.js fills the {{...}} parts with the live numbers.
+page('/_stats', '{{TITLE}}', '{{DESC}}', '<main id="content">{{BODY}}</main>', ['guide.css','players.css'], [], [], image='og-leaderboards.jpg', url='{{URL}}')
 
 # ---------- /updates ----------
 def release(r):

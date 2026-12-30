@@ -5,6 +5,7 @@ const mark=fs.readFileSync(root+'/index.html','utf8').match(/<svg class="emark".
 const P={home:['Old-school HCF.','No pay-to-win.','Factions, KitPvP and 1.8 duels. Free to join on Java.','hcf-spawn-1-aerial','60% 60%'],
  hcf:['HCF','guide.','Your first hour, raids, events and all 16 enchants.','events-1-citadel','50% 50%'],
  kitpvp:['KitPvP','and duels.','Free kits, 10 new arenas and 1.8 combat.','kitpvp-5-agora-arena','50% 45%'],
+ leaderboards:['Leader','boards.','The best players and teams on HCF, KitPvP and duels.','kitpvp-4-temple','50% 45%'],
  join:['Join','Evade.','Free on Minecraft Java 1.8 and newer.','hub-2-island','50% 40%'],
  'what-is-hcf':['What is','HCF?','Hardcore Factions, explained for new players.','hcf-spawn-1-aerial','60% 60%'],
  events:['Event','times.','KOTH, Citadel, Golden Hour and cups, in your time zone.','events-1-citadel','50% 50%'],
