@@ -229,12 +229,27 @@ public final class CosmeticModel {
                 if (f == null) {
                     if (c[3] != Math.floor(c[3]) || c[4] != Math.floor(c[4]) || c[5] != Math.floor(c[5]))
                         throw new IllegalArgumentException("box-UV cube sizes must be whole numbers");
-                    cuboids.add(new ModelPart.Cube((int) c[6], (int) c[7], c[0], c[1], c[2], c[3], c[4], c[5], c[8], c[8], c[8],
-                            c[9] != 0, texW, texH, EnumSet.allOf(Direction.class)));
+                    cuboids.add(new ModelPart.Cube((int) c[6], (int) c[7], c[0], c[1], c[2], c[3], c[4], c[5], c[8] + thin(c[3]), c[8] + thin(c[4]), c[8] + thin(c[5]),
+                            c[9] != 0, texW, texH, sides(c)));
                 } else cuboids.add(faceCuboid(c, f));
             }
             b.part = new ModelPart(cuboids, Map.of());
         }
+    }
+
+    /**
+     * Half the gap between the two sides of a paper-thin sheet (most wings), in model units. At no gap at all front and
+     * back sit at the same depth and take turns per pixel; shaders light the two sides differently, so that showed as
+     * fine stripes across the wings.
+     */
+    static float thin(float size) { return size == 0 ? 0.01f : 0f; }
+
+    /** The sides worth drawing: a sheet has two, its edges would only be slivers. */
+    private static Set<Direction> sides(float[] c) {
+        if (c[5] == 0 && c[3] != 0 && c[4] != 0) return EnumSet.of(Direction.NORTH, Direction.SOUTH);
+        if (c[3] == 0 && c[4] != 0 && c[5] != 0) return EnumSet.of(Direction.WEST, Direction.EAST);
+        if (c[4] == 0 && c[3] != 0 && c[5] != 0) return EnumSet.of(Direction.DOWN, Direction.UP);
+        return EnumSet.allOf(Direction.class);
     }
 
     /**
@@ -276,7 +291,7 @@ public final class CosmeticModel {
         private final Vector3f normal = new Vector3f(), point = new Vector3f();
 
         FaceCuboid(float x, float y, float z, float w, float h, float d, float inflate, float texW, float texH, Set<Direction> dirs) {
-            super(0, 0, x, y, z, w, h, d, inflate, inflate, inflate, false, texW, texH, dirs);
+            super(0, 0, x, y, z, w, h, d, inflate + thin(w), inflate + thin(h), inflate + thin(d), false, texW, texH, dirs);
         }
 
         @Override
