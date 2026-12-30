@@ -146,7 +146,14 @@ public final class AnimatedTexture {
     }
 
     /** Main and graphics memory it takes: the strip (on either side), the frame on the CPU and its GPU copy. */
-    long bytes() { return (strip == null && gpu == null ? 0 : 4L * frameW * frameH * frames) + 8L * frameW * frameH; }
+    long bytes() {
+        boolean strips = strip != null;
+        //#if MC26
+        //#else
+        strips |= gpu != null;
+        //#endif
+        return (strips ? 4L * frameW * frameH * frames : 0) + 8L * frameW * frameH;
+    }
 
     public boolean animated() { return spec != null; }
     /** Blends between its frames (so a few frames still move smoothly). */
