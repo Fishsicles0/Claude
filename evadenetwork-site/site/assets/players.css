@@ -65,3 +65,5 @@
 @media (max-width:959.98px){.s-boards{grid-template-columns:1fr 1fr}}
 @media (max-width:639.98px){.s-boards{grid-template-columns:1fr}.s-stats{gap:22px 36px}.s-stats dd{font-size:28px}
   .g-tbl td[data-l="Rating"]::before,.g-tbl td[data-l="Won"]::before,.g-tbl td[data-l="Lost"]::before{content:attr(data-l) " "}}
+/* dark skins stay visible on the black page */
+img[src*="/head/"]{outline:1px solid rgba(255,255,255,.14);outline-offset:-1px}
