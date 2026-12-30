@@ -365,7 +365,7 @@ public final class WardrobeScreen extends Screen {
     private static final float SKY = 0.6f;
 
     private void tray(int x, int y, int w, int h) {
-        Paint.rect(kit.ctx, x - 2, y - 2, x + w + 2, y + h + 2, Tokens.R_SM + 2, Theme.alpha(Tokens.N100, 0.72f));
+        Paint.rect(kit.ctx, x - 2, y - 2, x + w + 2, y + h + 2, Tokens.R_SM + 2, Theme.alpha(Tokens.N100, 0.9f));
         Paint.ring(kit.ctx, x - 2, y - 2, x + w + 2, y + h + 2, Tokens.R_SM + 2, Theme.alpha(Tokens.LINE, 0.08f), 1);
     }
 
