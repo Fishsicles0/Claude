@@ -156,7 +156,8 @@ final class ApolloWaypointsTest {
         ctx.runOnClient(c -> setting(wp).set(true));
         step(ctx, null, "Spawn");
         leave(ctx);
-        check(ctx.computeOnClient(c -> names()).isEmpty(), "Apollo live: nothing left after leaving");
+        String left = ctx.computeOnClient(c -> names() + (c.getConnection() == null ? "" : " (still connected)"));
+        check(left.isEmpty(), "Apollo live: nothing left after leaving " + left);
         join(ctx, address);
         step(ctx, null, "Spawn");
         leave(ctx);

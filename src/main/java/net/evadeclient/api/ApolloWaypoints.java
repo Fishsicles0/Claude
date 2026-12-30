@@ -60,22 +60,24 @@ public final class ApolloWaypoints {
         }
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(ApiWaypoints::newConnection));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            announcedOn.set(null);
-            ApiWaypoints.newConnection();
-        }));
     }
 
     /** Announces the channel, or takes it back, whenever the setting and this connection don't match. */
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         ClientPacketListener on = mc.getConnection();
+        if (on == null && announcedOn.get() != null) { // left: here, because the game can drop tasks queued by the disconnect event
+            announcedOn.set(null);
+            ApiWaypoints.newConnection();
+        }
         if (!usable || on == null || mc.player == null) return;
         boolean want = Waypoints.wantsOtherServerWaypoints(), have = announcedOn.get() == on;
         if (want == have) return;
         try {
             if (want) {
-                ClientPlayNetworking.registerReceiver(ApolloPayload.ID, (payload, ctx) -> ctx.client().execute(() -> handle(payload.body())));
+                ClientPlayNetworking.registerReceiver(ApolloPayload.ID, (payload, ctx) -> ctx.client().execute(() -> {
+                    if (announcedOn.get() == on) handle(payload.body()); // not one still queued when the player left
+                }));
                 announcedOn.set(on);
             } else {
                 announcedOn.set(null);
