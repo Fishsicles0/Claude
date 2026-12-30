@@ -56,6 +56,9 @@ public final class ProfilesPage {
     /** Tests: the next Profiles page drawn opens comparing with this profile. */
     public static String compareNext;
 
+    /** The name field never gets narrower than this. */
+    private static final int FIELD_MIN = 96;
+
     /** Open (or close) the settings history; for the menu and tests. */
     public void showHistory(boolean on) {
         // Most changes are saved when the menu closes: save now so the ones made since it opened are listed too.
@@ -79,7 +82,7 @@ public final class ProfilesPage {
         List<String> list = profiles.list();
         String active = profiles.active();
         MenuScroll scroll = host.scroll();
-        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 40, ch);
+        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 18 + starterHeight(list), ch);
         int si = scroll.px();
         k.ctx.enableScissor(cx - 12, cy, cx + cw + 12, cy + ch);
         scroll.push(k.ctx);
@@ -89,7 +92,9 @@ public final class ProfilesPage {
                 if (y + ROW_H < cy || y > cy + ch) continue;
                 row(k, list.get(i), list.get(i).equals(active), list.size(), cx, y, cw);
             }
-            dropZone(k, cx, cy + list.size() * (ROW_H + GAP) - si, cw);
+            int dy = cy + list.size() * (ROW_H + GAP) - si;
+            dropZone(k, cx, dy, cw);
+            starters(k, cx, dy + ROW_H + 18 + 16, cw, list);
         } finally {
             scroll.pop(k.ctx);
             k.ctx.disableScissor();
@@ -100,8 +105,6 @@ public final class ProfilesPage {
                 Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
 
         // Header: title and count, then the name field, Import and Create.
-        k.textCentredY("Loadout Profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
-        Badge.draw(k, cx + k.width("Loadout Profiles", Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         int right = host.headerRight();
         int cwid = Button.width(k, "Create", Button.Size.MD, "plus", false);
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
@@ -110,12 +113,20 @@ public final class ProfilesPage {
             profiles.importAny(Minecraft.getInstance().keyboardHandler.getClipboard());
         });
         k.tooltip("import", "Import a loadout code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
-        int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false);
-        Button.draw(k, "prof#history", right - cwid - 6 - iw - 6 - hw, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
+        // On a small window the name field shrinks first, then History keeps only its clock, then the title shortens.
+        int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false), titleW = k.width("Loadout Profiles", Role.HEADLINE);
+        int room = right - cwid - 6 - iw - 6 - 6 - (cx + titleW + 10 + Badge.width(k, String.valueOf(list.size())) + 14);
+        boolean clockOnly = room - hw < FIELD_MIN;
+        if (clockOnly) hw = 24;
+        int fw = Math.max(FIELD_MIN, Math.min(200, room - hw)), hx = right - cwid - 6 - iw - 6 - hw, fx = hx - 6 - fw;
+        if (clockOnly) Button.icon(k, "prof#history", hx, top + 4, hw, "hub:clock", null, true, () -> showHistory(true));
+        else Button.draw(k, "prof#history", hx, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
         k.tooltip("prof#history", "Settings history", "Every change you made, with Undo, and how this profile was at the start of each day",
-                right - cwid - 6 - iw - 6 - hw, top + 4, right - cwid - 6 - iw - 6, top + 28);
-        int fw = 200;
-        SearchField.draw(k, FIELD, right - cwid - iw - hw - 18 - fw, top + 4, fw, "New profile name…", null, false);
+                hx, top + 4, hx + hw, top + 28);
+        SearchField.draw(k, FIELD, fx, top + 4, fw, "New profile name…", null, false);
+        String title = k.ellipsize("Loadout Profiles", Role.HEADLINE, Math.max(40, fx - 14 - Badge.width(k, String.valueOf(list.size())) - 10 - cx));
+        k.textCentredY(title, cx, top + 16, Tokens.N950, Role.HEADLINE);
+        Badge.draw(k, cx + k.width(title, Role.HEADLINE) + 10, top + 10, String.valueOf(list.size()), Badge.Tone.NEUTRAL);
         Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(Tokens.LINE, 0.06f));
     }
 
@@ -146,6 +157,42 @@ public final class ProfilesPage {
             k.focus(FIELD, true);
         });
         k.tooltip(id, "Click to import a copied code", "With nothing copied, type a name above and press Create", x, y, x + w, y + h);
+    }
+
+    private static final int STARTER_H = 74;
+
+    /** The ready-made section: its gap, its label and one row of cards. */
+    private static int starterHeight(List<String> made) { return starters(made).isEmpty() ? 22 : 16 + 18 + STARTER_H + 8; }
+
+    /** The ready-made profiles you don't have yet: once made they're in the list like any other. */
+    private static List<net.evadeclient.gui.FirstRun.Starter> starters(List<String> made) {
+        return net.evadeclient.gui.FirstRun.STARTERS.stream().filter(s -> !made.contains(s.profile())).toList();
+    }
+
+    /** One card for each ready-made profile you don't have yet: a click makes it and switches to it. */
+    private void starters(Kit k, int x, int y, int w, List<String> made) {
+        var all = starters(made);
+        if (all.isEmpty()) return;
+        k.textCentredY("Ready-made", x, y + 6, Tokens.N700, Role.LABEL);
+        y += 18;
+        int gap = 8, of = net.evadeclient.gui.FirstRun.STARTERS.size(), cw = (w - gap * (of - 1)) / of;
+        for (int i = 0; i < all.size(); i++) {
+            var s = all.get(i);
+            int x1 = x + i * (cw + gap), x2 = x1 + cw, y2 = y + STARTER_H;
+            String id = "prof#starter" + i;
+            int st = k.state(id, x1, y, x2, y2, true);
+            float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Paint.surface(k.ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E2.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), 0, Float.NaN);
+            k.textCentredY(host.fit(s.label(), Role.STRONG, cw - 24), x1 + 12, y + 15, Tokens.N950, Role.STRONG);
+            var lines = k.wrap(s.blurb(), Role.SMALL, cw - 24, 2);
+            for (int l = 0; l < Math.min(2, lines.size()); l++) k.textCentredY(lines.get(l), x1 + 12, y + 30 + l * 11, Tokens.N700, Role.SMALL);
+            k.textCentredY("Use it", x1 + 12, y + 61, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x1, y, x2, y2, Tokens.R_MD, Tokens.FOCUS_RING);
+            k.hit(id, x1, y, x2, y2, () -> {
+                if (net.evadeclient.gui.FirstRun.use(s))
+                    net.evadeclient.util.Notifications.push("Loadout profile", net.evadeclient.util.Lang.fmt("{0} is on. Your other profiles are unchanged.", s.label()), true);
+            });
+        }
     }
 
     /** Create a profile from the field (or "Profile N" when it is blank) and switch to it. */

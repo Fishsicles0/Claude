@@ -111,10 +111,14 @@ public class NoRender extends Module {
     public void onTick() {
         if (!vignetteMoved) return;
         vignetteMoved = false;
+        //#if MC12110
+        //$$ // no Vignette option in this version
+        //#else
         var vignette = mc.options.vignette();
         if (!vignette.get()) return;
         vignette.set(false);
         mc.options.save();
         Notifications.push("No Render", "Vignette is now in Video Settings", true);
+        //#endif
     }
 }

@@ -262,11 +262,12 @@ public class EvadeMenu extends Screen implements MenuHost {
         String f = filter.toLowerCase(Locale.ROOT);
         for (Module mod : EvadeClient.modules.all()) {
             if (mod.getCategory() == Category.CLIENT) continue;
-            if (p.category != null && mod.getCategory() != p.category) continue;
+            if (!p.lists(mod)) continue;
             if (p == MenuPage.PINNED && !net.evadeclient.config.MenuState.isPinned(mod)) continue;
             if (!f.isBlank() && !matches(mod, f)) continue;
             out.add(mod);
         }
+        if (p == MenuPage.PVP) out.sort(java.util.Comparator.comparingInt(MenuPage::fightingOrder));
         return out;
     }
 

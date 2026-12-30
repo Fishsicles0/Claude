@@ -141,7 +141,14 @@ final class LauncherApp implements LauncherView.Actions {
         view.clips = app;
         app.onNotice((title, body, error) -> SwingUtilities.invokeLater(() -> view.notice(title, body, error)));
         app.screenshotSources = () -> ContentPage.screenshotSources(view);
-        app.engine.onStatus(st -> SwingUtilities.invokeLater(view::repaint));
+        // Clips reports four times a second; the window only shows its state and the recording's length
+        Object[] shown = new Object[1];
+        app.engine.onStatus(st -> SwingUtilities.invokeLater(() -> {
+            Object now = List.of(st.state(), st.recording(), st.recording() ? (int) st.recordingSeconds() : 0, app.settings.replayEnabled, String.valueOf(st.message()));
+            if (now.equals(shown[0])) return;
+            shown[0] = now;
+            view.repaint();
+        }));
         clips.window = frame;
         clips.openEditor = c -> SwingUtilities.invokeLater(() -> {
             addClipsPages();

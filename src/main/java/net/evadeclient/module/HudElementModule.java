@@ -50,6 +50,8 @@ public abstract class HudElementModule extends Module {
      * elements stacked on this one at their default spots close the gap. Preview renders always count as shown.
      */
     protected boolean empty;
+    /** Whether the last {@link #renderScaled} had nothing to draw (never after a preview one). */
+    public boolean drewNothing() { return empty; }
 
     public final NumberSetting scale = add(new NumberSetting("Scale", 1.0, 0.5, 2.5, 0.05)
             .describe("How big the widget is drawn. You can also scroll over it in the HUD editor to resize it."));

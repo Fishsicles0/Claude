@@ -79,7 +79,7 @@ public class InventoryHud extends HudElementModule {
     protected int extraPad() { return 2; }
 
     public InventoryHud() {
-        super("Inventory Viewer", "Your inventory on screen.", 4, -1);
+        super("Inventory Viewer", "Your inventory on screen.", 4, CENTER);
         Arrays.fill(snapshot, ItemStack.EMPTY);
     }
 

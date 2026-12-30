@@ -45,7 +45,11 @@ public final class ChatCoordinates {
         if (mc.gui == null || mc.level == null) return null;
         Probe probe = new Probe(tr, (float) mx, (float) my);
         try {
+            //#if MC12110
+            //$$ probe.read(mc);
+            //#else
             mc.gui.getChat().captureClickableText(probe, mc.getWindow().getGuiScaledHeight(), mc.gui.getGuiTicks(), true);
+            //#endif
         } catch (RuntimeException e) {
             return null;
         }
@@ -120,6 +124,41 @@ public final class ChatCoordinates {
         return true;
     }
 
+    //#if MC12110
+    //$$ /** Asks the chat which line the mouse is on, and works out where that line is drawn. */
+    //$$ private static final class Probe {
+    //$$     private final Font tr;
+    //$$     private final float mx, my;
+    //$$     FormattedCharSequence text;
+    //$$     Matrix3x2fc pose;
+    //$$     int lineX, lineY;
+    //$$     float localX;
+    //$$
+    //$$     Probe(Font tr, float mx, float my) {
+    //$$         this.tr = tr;
+    //$$         this.mx = mx;
+    //$$         this.my = my;
+    //$$     }
+    //$$
+    //$$     void read(Minecraft mc) {
+    //$$         var chat = mc.gui.getChat();
+    //$$         var lines = (net.evadeclient.mixin.ChatLinesAccessor) chat;
+    //$$         double cx = lines.evade$chatX(mx);
+    //$$         int i = lines.evade$lineAt(cx, lines.evade$chatY(my));
+    //$$         if (i < 0 || i >= lines.evade$lines().size()) return;
+    //$$         FormattedCharSequence line = lines.evade$lines().get(i).content();
+    //$$         if (cx < 0 || cx >= tr.width(line)) return;
+    //$$         float scale = (float) chat.getScale();
+    //$$         double spacing = mc.options.chatLineSpacing().get();
+    //$$         int bottom = (int) Math.floor((mc.getWindow().getGuiScaledHeight() - 40) / scale) - (i - lines.evade$scroll()) * lines.evade$lineHeight();
+    //$$         text = line;
+    //$$         pose = new Matrix3x2f().scale(scale, scale).translate(4f, 0f);
+    //$$         lineX = 0;
+    //$$         lineY = bottom + (int) Math.round(-8.0 * (spacing + 1.0) + 4.0 * spacing);
+    //$$         localX = (float) cx;
+    //$$     }
+    //$$ }
+    //#else
     /** Finds which chat line the mouse is on, the way the game's own click handler walks the lines. */
     private static final class Probe implements ActiveTextCollector {
         private final Font tr;
@@ -161,4 +200,5 @@ public final class ChatCoordinates {
         @Override
         public void acceptScrolling(Component text, int x, int left, int right, int top, int bottom, Parameters t) {}
     }
+    //#endif
 }

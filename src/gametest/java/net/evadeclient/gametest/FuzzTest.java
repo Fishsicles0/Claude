@@ -53,6 +53,8 @@ final class FuzzTest {
         String[] config = new String[1];
         int[] scale = new int[1];
         ctx.runOnClient(c -> { config[0] = EvadeClient.config.current(); scale[0] = c.options.guiScale().get(); });
+        String profile = ctx.computeOnClient(c -> { EvadeClient.config.save(); return EvadeClient.profiles.active(); });
+        List<String> profiles = ctx.computeOnClient(c -> List.copyOf(EvadeClient.profiles.list()));
         try {
             settings(ctx);
         } finally {
@@ -61,18 +63,26 @@ final class FuzzTest {
         try {
             monkey(ctx);
         } finally {
-            ctx.runOnClient(c -> c.setScreen(null));
+            // The monkey also clicks ready-made profiles, sorts the server list and stars things: the suites after this one start clean.
+            ctx.runOnClient(c -> {
+                c.setScreen(null);
+                if (!EvadeClient.profiles.active().equals(profile)) EvadeClient.profiles.switchTo(profile);
+                for (String p : List.copyOf(EvadeClient.profiles.list())) if (!profiles.contains(p)) EvadeClient.profiles.delete(p);
+                ServerBrowserScreen.sortForTest("Your order");
+            });
             restore(ctx, config[0]);
             size(ctx, 1920, 1080, scale[0]);
         }
     }
 
-    private static void restore(ClientGameTestContext ctx, String config) {
+    /** Every mod and setting back to {@code config} (see ConfigManager.current). */
+    static void restore(ClientGameTestContext ctx, String config) {
         ctx.runOnClient(c -> {
             try {
                 Path p = Files.createTempFile("evade-fuzz", ".json");
                 Files.writeString(p, config);
                 EvadeClient.config.loadFrom(p);
+                EvadeClient.config.save();
                 Files.deleteIfExists(p);
             } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         });

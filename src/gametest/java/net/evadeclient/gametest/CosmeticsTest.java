@@ -753,6 +753,25 @@ public final class CosmeticsTest {
             }
         });
         check(tampered.equals("safe"), "Cosmetics: a cached file that doesn't match its sha256 is never used (" + tampered + ")");
+        // once a good copy can be had (the internet is back), the item that failed loads after all
+        if (ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED)) {
+            String again = ctx.computeOnClient(c -> {
+                try {
+                    Files.write(CosmeticAssets.cacheDir().resolve("tampered_cape").resolve("model.json"), readBundled("ember_mantle", "model.json"));
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    boolean notYet = CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED;
+                    CosmeticAssets.retryForTest(0);
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    CosmeticAssets.retryForTest(-1);
+                    return "" + notYet;
+                } catch (Exception e) {
+                    return e.toString();
+                }
+            });
+            ctx.waitFor(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) != CosmeticAssets.State.LOADING, 600);
+            check(again.equals("true") && ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.READY),
+                    "Cosmetics: a download that failed is tried again after a while and then loads (" + again + ")");
+        }
     }
 
     /**
@@ -763,6 +782,7 @@ public final class CosmeticsTest {
     /** -Devade.cosmeticsmemory=true: only the whole catalogue's loading and the memory limit. */
     static void memoryOnly(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> { CosmeticsCatalog.loadBundled(); CosmeticAssets.keepAllForTest(true); CosmeticAssets.preloadBundled(); });
+        testDownloadCache(ctx);
         loadSiteItems(ctx);
     }
 

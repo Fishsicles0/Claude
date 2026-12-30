@@ -728,7 +728,7 @@ public class Clips extends Module {
         if (entry == null) return "Singleplayer";
         // Clip titles are what people share: with Streamer Mode hiding addresses, use the server's name in your list.
         if (!StreamerMode.hidesServerAddress()) return entry.ip;
-        return entry.name == null || entry.name.isBlank() || entry.name.strip().equalsIgnoreCase(entry.ip) ? "Multiplayer" : entry.name.strip();
+        return StreamerMode.serverName(entry, "Multiplayer");
     }
 
     /**

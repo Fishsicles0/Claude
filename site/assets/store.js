@@ -148,12 +148,13 @@ function openBundle(store, cols, id) {
     dlg.id = "sfBundle";
     dlg.className = "sf-dialog";
     document.body.append(dlg);
+    dlg.addEventListener("close", () => { if (window.evadeLock) evadeLock(false); });
     dlg.addEventListener("click", e => {
       if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
       const it = e.target.closest("[data-item]");
       if (it && window.evadeShop) { dlg.close(); window.evadeShop.openItem(it.dataset.item); }
       const all = e.target.closest("[data-all]");
-      if (all && window.evadeShop) { dlg.close(); window.evadeShop.show(b.name, b.items); }
+      if (all && window.evadeShop) { dlg.close(); setTimeout(() => window.evadeShop.show(b.name, b.items), 40); } // after the page is let go again
     });
   }
   dlg.innerHTML = `<div class="sf-sheet">
@@ -170,6 +171,7 @@ function openBundle(store, cols, id) {
       <button class="btn btn-ghost" type="button" data-all>Show these in the grid</button>
     </div></div>`;
   wireArt(dlg);
+  if (window.evadeLock) evadeLock(true);
   dlg.showModal();
 }
 

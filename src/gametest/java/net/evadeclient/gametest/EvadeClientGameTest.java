@@ -35,6 +35,8 @@ import java.util.Locale;
 public class EvadeClientGameTest implements FabricClientGameTest {
     /** True once the run is past ReliabilityV25Test, for {@code -Devade.half=1|2}. */
     private static boolean secondHalf;
+    /** Every setting as the game started, before any suite changed it. */
+    static String freshConfig;
     private static final java.util.Set<String> ASKED = new java.util.HashSet<>();
 
     /**
@@ -51,6 +53,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        freshConfig = ctx.computeOnClient(c -> EvadeClient.config.current());
         runAll(ctx);
         if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass
             for (String name : System.getProperty("evade.suites").split(","))
@@ -1909,10 +1912,19 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             var h = EvadeClient.modules.get(net.evadeclient.module.visuals.Hitboxes.class);
             h.items.set(false);
             var item = new net.minecraft.world.entity.item.ItemEntity(c.level, 0, -60, 0, Items.STONE.getDefaultInstance());
+            //#if MC12110
+            //$$ boolean ok = !h.shows(item) && h.shows(c.player);
+            //$$ var white = h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 1f, 1f));
+            //$$ int want = h.boxColor.get();
+            //$$ ok &= Math.round(white.red() * 255) == (want >> 16 & 255) && Math.round(white.green() * 255) == (want >> 8 & 255) && Math.round(white.blue() * 255) == (want & 255);
+            //$$ h.eyeLine.set(false);
+            //$$ ok &= h.restyle(new net.minecraft.client.renderer.entity.state.HitboxRenderState(0, 0, 0, 1, 1, 1, 1f, 0f, 0f)) == null;
+            //#else
             boolean ok = !h.shows(item) && h.shows(c.player)
                     && h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_BOX).stroke() == h.boxColor.get();
             h.eyeLine.set(false);
             ok &= !h.restyle(net.evadeclient.module.visuals.Hitboxes.VANILLA_EYE).hasStroke();
+            //#endif
             h.items.reset();
             h.eyeLine.reset();
             return ok;
@@ -3267,6 +3279,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             }
             return s;
         });
+        // An earlier part may still be reloading resources: its loading screen covers the editor, so nothing is measured.
+        ctx.waitFor(c -> c.getOverlay() == null, 400);
         ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
         ctx.waitTicks(5);
         String problems = ctx.computeOnClient(c -> {
@@ -3616,7 +3630,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String[] style = ctx.computeOnClient(c -> {
             String probed = HudElementModule.STYLE_PROBE.get("FPS");
             HudElementModule.STYLE_PROBE = null;
-            setMode(fpsMod, "Background Style", "Evade");
+            setMode(fpsMod, "Background Style", "Obsidian");
             fpsMod.setEnabled(fpsWas);
             return new String[]{String.valueOf(probed), net.evadeclient.util.Theme.hudStyle};
         });
@@ -3735,7 +3749,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.setCursorPos(800, 280);
             in.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             for (int i = 0; i < 16; i++) frame.run();
-            in.setCursorPos(504, 88); // Back
+            point(ctx, "back");
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 16; i++) frame.run();
@@ -3746,7 +3760,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 12; i++) frame.run();
-            in.setCursorPos(1724, 264);
+            point(ctx, "half#0"); // Settings; the page opens on whichever half was used last
+            in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            for (int i = 0; i < 12; i++) frame.run();
+            String key = "key:Client Settings/Menu Key";
+            in.setCursorPos(560, 640); // over the rows' labels, so the wheel scrolls the list
+            for (int n = 0; n < 60 && !SettingsFixesTest.inList(ctx, key); n++) {
+                in.scroll(-1);
+                for (int i = 0; i < 4; i++) frame.run();
+            }
+            point(ctx, key);
             for (int i = 0; i < 6; i++) frame.run();
             in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 30; i++) frame.run(); // listening: the border breathes, the dots count
