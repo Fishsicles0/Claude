@@ -136,6 +136,9 @@ float sdShape(vec2 p) {
         float k = clamp(2.0 * length(shapeM.xy), 1e-3, max(shapeM.z, 1e-3));
         float h = max(k - abs(d - d2), 0.0) / k;
         d = min(d, d2) - h * h * k * 0.25;
+        // And never outside the pill around both copies: the blend would bulge past the quad and be cut off flat.
+        vec2 m = p - shapeM.xy * 0.5;
+        d = max(d, sdBox(m, shapeA.xy + abs(shapeM.xy) * 0.5, cornerRadius(m, shapeR)));
     }
     return d;
 }
