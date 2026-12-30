@@ -1,7 +1,6 @@
 package net.evadeclient.gui.title;
 
 import net.evadeclient.EvadeClient;
-import net.evadeclient.cosmetics.CosmeticAssets;
 import net.evadeclient.cosmetics.Loadout;
 import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.module.misc.Cosmetics;
@@ -17,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class WardrobeTeaser {
     private WardrobeTeaser() {}
 
-    private static boolean preloaded;
     /** Frames in which the 3D preview failed (it stops trying after a few, and the card shows only its text). */
     private static int failures;
 
@@ -70,14 +68,6 @@ public final class WardrobeTeaser {
     public static void figure(GuiGraphics ctx, net.minecraft.world.entity.player.PlayerSkin skin, int x1, int y1, int x2, int y2,
                               boolean turn, float alpha) {
         if (alpha <= 0.01f || x2 - x1 < 8 || y2 - y1 < 16) return;
-        if (!preloaded) {
-            preloaded = true;
-            try {
-                CosmeticAssets.preloadBundled();
-            } catch (RuntimeException e) {
-                EvadeClient.LOG.warn("Title Screen: couldn’t preload cosmetics", e);
-            }
-        }
         if (alpha < 0.99f) return; // the model can't fade or slide: it appears once the card has arrived
         // Still (Light effects, Reduce Motion): one fixed moment, so the picture is rendered once and kept.
         float time = turn ? (float) (Intro.now() / 1000.0) : 2f;

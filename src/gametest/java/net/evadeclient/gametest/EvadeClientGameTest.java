@@ -289,6 +289,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("testIcons")) testIcons(ctx, sp);
             if (want("testCustomization")) testCustomization(ctx);
             if (want("testConfigRobustness")) testConfigRobustness(ctx);
+            if (want("DesignTest")) DesignTest.run(ctx, sp); // the menu and HUD redesign
 
             List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
             check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
