@@ -1,17 +1,17 @@
 {
-  "version": "3.9.1",
+  "version": "3.9.2",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "16094 KB",
-  "sha256": "4ba70dc2eff4fdef4474e95083375ee8784af91ff255a2c047fc70424dcf02e1",
+  "size": "16095 KB",
+  "sha256": "aa9d8c61923f649e323cccc6a598188abaebf35c93d23ca128cd164b6fc0d5da",
   "versions": {
-    "26.4.1": { "version": "3.9.1", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16126 KB", "sha256": "15d268105a05463405779b252aff221b80e417cdf099e0ba3a97b2d541d85ad8" },
-    "26.3": { "version": "3.9.1", "file": "downloads/evade-client-26.3-latest.jar", "size": "16109 KB", "sha256": "80c67cdf49d04c9ef390141583e56c0c2bf79c6ba33026b89e4eefb29d287b60" },
-    "1.21.10": { "version": "3.9.1", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16094 KB", "sha256": "7fdb9cbda2c2f9bdb478f5d1320403b35183ffed313ef76b0e2fbe5ada7aa41e" },
-    "1.21.8": { "version": "3.9.1", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16108 KB", "sha256": "d90926210837aa8ac4164c99b16594036bea019f1ee8afe3bd9ed42eb2ec6030" },
-    "1.21.5": { "version": "3.9.1", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16139 KB", "sha256": "d3c73866c6c1f0a98246a9a5dab7545d1f4108cef46b2836304e2fcf5d6ab332" },
-    "1.8.9": { "version": "3.9.1", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "a0577adb60dd901565f66e7c5660cc4c689a33a346df587a7f33bf39f2a418ea" }
+    "26.4.1": { "version": "3.9.2", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16127 KB", "sha256": "47504df0e7f14ad40091a4d70d12914ed8f6332bf4b31f5f1632c899f278f750" },
+    "26.3": { "version": "3.9.2", "file": "downloads/evade-client-26.3-latest.jar", "size": "16110 KB", "sha256": "90ea67f83726158b58ea84be6fd6717213d0879d72d6bb7b54fd8ba23cfd3754" },
+    "1.21.10": { "version": "3.9.2", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16095 KB", "sha256": "c56d134ed3c4ba0b3abaf82f935acd829ec86ee940aa1df6795ec1c4b5975f7a" },
+    "1.21.8": { "version": "3.9.2", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16113 KB", "sha256": "bbf5f11aef6049e9bc8b624446c87dfd1c1e6fcb75937975f4a1c880ae1b77fc" },
+    "1.21.5": { "version": "3.9.2", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16144 KB", "sha256": "f3387145e16e89bc599e9d2376a599abd26e937b52b30601208a6cfb183a33a1" },
+    "1.8.9": { "version": "3.9.2", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "2f4b7f7d0ce078e1fe085532726506214ac9113ad6486417eefcbceb1f87ca05" }
   },
   "installer": {
     "version": "2.17.1",
@@ -26,7 +26,7 @@
   },
   "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "89 KB", "sha256": "447c935955460e6aa69153740a6ba31931551cdfaa530e31c33f71e9b4e1d031" },
   "shaders": {
-    "evade": { "file": "downloads/EvadeShaders.zip", "version": "3.0", "size": "772 KB", "sha256": "906791f7735f6b15edb507a439487cdc36cc504e21536cf2e4521047eacc5205" }
+    "evade": { "file": "downloads/EvadeShaders.zip", "version": "3.1", "size": "774 KB", "sha256": "8c941b5152e9fca8134080dae28a78030ce562dbedb9ad3984741d88849d452c" }
   },
   "testedMods": {"1.21.10": {"badoptimizations": "3.0.3", "cloth-config": "20.0.168+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.10-fabric", "fastquit": "3.1.2+mc1.21.10", "ferrite-core": "8.1.0-fabric", "immediatelyfast": "1.13.7+1.21.10-fabric", "iris": "1.9.7+1.21.10-fabric", "krypton": "0.2.10", "lithium": "mc1.21.10-0.20.1-fabric", "moreculling": "1.5.0-beta2", "simple-voice-chat": "fabric-1.21.10-2.6.22", "sodium": "mc1.21.10-0.7.3-fabric", "sodium-extra": "mc1.21.10-0.7.1+fabric"}, "1.21.11": {"badoptimizations": "2.4.1", "cloth-config": "21.11.153+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc1.21.11-fabric", "fastquit": "3.1.3+mc1.21.11", "ferrite-core": "8.2.0-fabric", "immediatelyfast": "1.14.3+1.21.11-fabric", "iris": "1.10.8+1.21.11-fabric", "krypton": "0.2.10", "lithium": "mc1.21.11-0.21.4-fabric", "moreculling": "1.6.2", "simple-voice-chat": "fabric-1.21.11-2.6.22", "sodium": "mc1.21.11-0.8.14-fabric", "sodium-extra": "mc1.21.11-0.9.5+fabric"}, "1.21.5": {"badoptimizations": "3.0.3", "cloth-config": "18.0.145+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.5-fabric", "fastquit": "3.0.0+1.21.4", "ferrite-core": "8.0.4-fabric", "immediatelyfast": "1.9.7+1.21.5-fabric", "iris": "1.8.11+1.21.5-fabric", "krypton": "0.2.9", "lithium": "mc1.21.5-0.16.3-fabric", "moreculling": "1.3.1", "simple-voice-chat": "fabric-1.21.5-2.6.22", "sodium": "mc1.21.5-0.6.12-fabric", "sodium-extra": "mc1.21.5-0.6.3+fabric"}, "1.21.8": {"badoptimizations": "3.0.3", "cloth-config": "19.0.167+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.8-fabric", "fastquit": "3.1.1+mc1.21.6", "ferrite-core": "8.0.4-fabric", "immediatelyfast": "1.12.6+1.21.8-fabric", "iris": "1.9.6+1.21.8-fabric", "krypton": "0.2.9", "lithium": "mc1.21.8-0.18.1-fabric", "moreculling": "1.4.0-beta.2", "simple-voice-chat": "fabric-1.21.8-2.6.22", "sodium": "mc1.21.8-0.7.2-fabric", "sodium-extra": "mc1.21.8-0.7.0+fabric"}, "26.3": {"badoptimizations": "3.0.1", "cloth-config": "26.3.161+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc26.3", "fastquit": "3.1.5+mc26.2", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.17.1+26.3-fabric", "iris": "1.12.3+26.3-fabric", "krypton": "0.3.2", "lithium": "mc26.3-0.26.6-fabric", "moreculling": "1.9.2", "simple-voice-chat": "fabric-2.6.27+26.3", "sodium": "mc26.3-0.9.3-fabric", "sodium-extra": "mc26.3-0.9.6+fabric"}, "26.4.1": {"badoptimizations": "3.0.2", "cloth-config": "26.4.173+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc26.4", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.18.1+26.4.1-fabric", "iris": "1.12.5+26.4.1-fabric", "lithium": "mc26.4-0.27.1-fabric", "moreculling": "1.10.0-beta.1", "simple-voice-chat": "fabric-2.6.28+26.4.1", "sodium": "mc26.4-0.9.4-fabric", "sodium-extra": "mc26.4.1-0.9.10+fabric"}},
   "date": "2026-12-30"

@@ -4,7 +4,7 @@
 
 - Evade Client is not a cheat client. It has no aim help, extra reach, movement tricks or x-ray, and it is not related to the Roblox game Evade.
 - Freelook switches itself off on servers that forbid it. Server owners can switch off any Evade mod with the Evade Server API plugin. Each server sets its own rules.
-- Current version: 3.9.1 (2026-12-30). It needs Minecraft: Java Edition and Java 21.
+- Current version: 3.9.2 (2026-12-30). It needs Minecraft: Java Edition and Java 21.
 - The only official download is https://evadeclient.com/download. Every file has a SHA-256 checksum there. The Windows installer isn't code-signed yet, so Windows may show a warning.
 - Evade Client is made by the Evade Team. It is not an official Minecraft product and is not associated with Mojang or Microsoft.
 
