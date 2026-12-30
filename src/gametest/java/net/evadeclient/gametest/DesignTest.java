@@ -100,14 +100,16 @@ final class DesignTest {
             ctx.waitTicks(20);
             shot(ctx, "studio-day");
             press(ctx, "tint:5");
-            press(ctx, "finish:METAL");
+            // Finishes need a shader Minecraft 26 can't run yet: there the row is dimmed and the cape keeps its own.
+            boolean finishes = net.evadeclient.cosmetics.CosmeticFinish.available();
+            if (finishes) press(ctx, "finish:METAL");
             var worn = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
-            check(worn != null && worn.color() == 0x3B82F6 && worn.finish() == net.evadeclient.cosmetics.CosmeticFinish.METAL,
-                    "Wardrobe studio: one tap colours the cape blue, one more makes it metallic (" + worn + ")");
+            check(worn != null && worn.color() == 0x3B82F6 && worn.finish() == (finishes ? net.evadeclient.cosmetics.CosmeticFinish.METAL : net.evadeclient.cosmetics.CosmeticFinish.STANDARD),
+                    "Wardrobe studio: one tap colours the cape blue" + (finishes ? ", one more makes it metallic (" : " (finishes are off here, ") + worn + ")");
             ctx.waitTicks(10);
             shot(ctx, "studio-metal");
             boolean saved = ctx.computeOnClient(c -> { try { return java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade/wardrobe.json")).contains("metal"); } catch (java.io.IOException e) { return false; } });
-            check(saved, "Wardrobe studio: the finish is saved with what you wear");
+            if (finishes) check(saved, "Wardrobe studio: the finish is saved with what you wear");
             press(ctx, "unmake");
             var plain = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped().get(net.evadeclient.cosmetics.Slot.CAPE));
             check(plain != null && plain.finish() == net.evadeclient.cosmetics.CosmeticFinish.STANDARD && plain.color() == 0xE11D2E, "Wardrobe studio: Reset puts it back as it was made (" + plain + ")");

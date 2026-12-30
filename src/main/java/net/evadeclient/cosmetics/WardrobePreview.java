@@ -155,13 +155,21 @@ public final class WardrobePreview {
             Minecraft mc = Minecraft.getInstance();
             mc.gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             int k = mc.getWindow().getGuiScale();
+            //#if MC26
+            //$$ // The figure is queued here and drawn later, after any model-view change is undone: move its own pose instead.
+            //$$ org.joml.Matrix4f view = new org.joml.Matrix4f();
+            //#else
             Matrix4fStack view = RenderSystem.getModelViewStack();
             view.pushMatrix();
+            //#endif
             float f = st.scale() * k;
             // The figure stands on the picture's bottom edge: lift it by what the picture reaches below its feet, and
             // tilt it about the same point of its body however far the picture reaches.
             view.translate(0f, -st.below() * k, 0f);
             view.rotateAround(Axis.XP.rotationDegrees(st.pitch()), 0f, f * 1.0625f + (st.above() + st.below()) * k, 0f);
+            //#if MC26
+            //$$ m.last().pose().mulLocal(view);
+            //#endif
             m.mulPose(Axis.YP.rotationDegrees(-st.yaw()));
             // Centred: the smaller scale (see headroom) leaves room above the hat or pet and keeps the feet in view.
             m.translate(0f, -1.601f + st.lift(), 0f);
@@ -179,7 +187,10 @@ public final class WardrobePreview {
                 bufferSource.endBatch();
                 //#endif
             } finally {
+                //#if MC26
+                //#else
                 view.popMatrix();
+                //#endif
                 CosmeticsPerf.add(System.nanoTime() - t0);
             }
         }
