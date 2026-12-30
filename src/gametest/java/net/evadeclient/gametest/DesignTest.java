@@ -89,6 +89,7 @@ final class DesignTest {
             net.evadeclient.cosmetics.Wardrobe.resetForTest();
             net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
             net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+            net.evadeclient.cosmetics.CosmeticAssets.preloadBundled();
         });
         CosmeticsTest.loadSiteItems(ctx);
         try {
@@ -164,6 +165,9 @@ final class DesignTest {
             size(ctx, 1920, 1080, 2);
             ctx.setScreen(() -> null);
             ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.resetForTest());
+        }
+    }
+
     /** Every menu page in a very small window, in English and in the two languages with the longest words. */
     private static void small(ClientGameTestContext ctx) {
         try {

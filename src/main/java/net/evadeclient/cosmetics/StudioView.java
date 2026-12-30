@@ -35,7 +35,7 @@ public final class StudioView {
 
     /** One-tap camera angles: yaw in degrees, zoom, and the height (blocks) brought to the middle. */
     public enum Angle {
-        FRONT("Front", 0f, 1f, 0f), SIDE("Side", 90f, 1f, 0f), BACK("Back", 180f, 1f, 0f), CAPE("Cape", 180f, 1.55f, 0.12f), HEAD("Head", 25f, 2.1f, 0.62f);
+        FRONT("Front", 0f, 1f, 0f), SIDE("Side", 90f, 1f, 0f), BACK("Back", 180f, 1f, 0f), CAPE("Cape", 180f, 1.55f, 0.42f), HEAD("Head", 25f, 2.1f, 1.12f);
 
         public final String label;
         final float yaw, zoom, lift;

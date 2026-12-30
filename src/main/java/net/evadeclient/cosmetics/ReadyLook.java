@@ -10,7 +10,7 @@ import java.util.List;
 public record ReadyLook(String id, String name, String purpose, List<String> items) {
     public static final List<ReadyLook> ALL = List.of(
             new ReadyLook("ranked", "Ranked Sweat", "One flat cape, nothing that moves near your model", List.of("chevron_standard")),
-            new ReadyLook("tournament", "Tournament Clean", "All black, easy to read on stream", List.of("smls_cape", "spirit_headband")),
+            new ReadyLook("tournament", "Tournament Clean", "Black cape and a headband, easy to read on stream", List.of("smls_cape", "spirit_headband")),
             new ReadyLook("showcase", "Full Showcase", "Everything on, one colour family",
                     List.of("event_horizon_cape", "nebula_wings", "star_halo", "galaxy_swirl", "pocket_comet")),
             new ReadyLook("redline", "Redline", "Every Evade Redline piece",

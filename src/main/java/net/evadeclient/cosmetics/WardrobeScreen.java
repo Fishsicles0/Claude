@@ -298,7 +298,8 @@ public final class WardrobeScreen extends Screen {
         // about the feet.
         float ph = (py2 - py1) * pop, pw = (px2 - px1) * pop;
         WardrobePreview.draw(ctx, shown, previewEmote, studio, pitch, time,
-                Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs), null);
+                Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs),
+                Math.max(0, Math.round((cx - pw / 2 - x1 - 1) * vs)), Math.max(0, Math.round((py2 - ph - y1 - 1) * vs)), Math.max(0, Math.round((y2 - 1 - py2) * vs)));
         studioControls(x1, y1, x2, y2);
         // While something is previewed, the chip owns the top centre (12 from the top) and the rarity drops below
         // it if the two would touch; "Drag to turn" gives way.
@@ -319,7 +320,7 @@ public final class WardrobeScreen extends Screen {
         if (lit != null) {
             String r = lit.partner != null ? lit.partner : lit.rarity.label;
             if (x1 + 12 + Badge.width(kit, r) + 6 > chipX1) rarityY += 22;
-            Badge.draw(kit, x1 + 12, rarityY, r, lit.rarity == Rarity.REGULAR ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
+            Badge.draw(kit, x1 + 12, rarityY, r, Badge.Tone.NEUTRAL);
         }
     }
 
@@ -532,6 +533,7 @@ public final class WardrobeScreen extends Screen {
     public void applyFinish(Slot s, CosmeticFinish f) {
         Loadout.Worn w = Wardrobe.equipped().get(s);
         if (w != null) Wardrobe.equip(s, w.id(), w.color(), f);
+        showWorn();
     }
 
     /** Puts what you wear in {@code s} back to its own colour and finish. */
@@ -539,6 +541,13 @@ public final class WardrobeScreen extends Screen {
         Loadout.Worn w = Wardrobe.equipped().get(s);
         CosmeticItem it = w == null ? null : CosmeticsCatalog.get(w.id());
         if (it != null) Wardrobe.equip(s, w.id(), it.defaultColor, CosmeticFinish.STANDARD);
+        showWorn();
+    }
+
+    /** Back from trying something on to what you wear, so a new colour or finish is seen at once. */
+    private void showWorn() {
+        trying = null;
+        focus = null;
     }
 
     private CosmeticItem wornIn(Slot s) {
@@ -1160,6 +1169,7 @@ public final class WardrobeScreen extends Screen {
     public void applyColour(Slot s, int rgb) {
         Loadout.Worn w = Wardrobe.equipped().get(s);
         if (w != null) Wardrobe.equip(s, w.id(), rgb & 0xFFFFFF, w.finish());
+        showWorn();
     }
 
     private void closePicker() {
