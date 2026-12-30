@@ -196,7 +196,7 @@ const bool shadowHardwareFiltering0 = true;
 #define METAL_ID 20
 #define POLISHED_ID 21
 #if defined PUDDLES || defined SHINY_BLOCKS
-    #define GLOSS_ON                     // opaque pixels carry a shine amount in colortex4 (g) for composite.fsh
+    #define GLOSS_ON                     // opaque pixels carry a shine amount in colortex4 (g) for composite1.fsh
 #endif
 
 #endif

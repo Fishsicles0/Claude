@@ -1,7 +1,7 @@
 /* Evade Shaders - shared code for the lit geometry programs (forward lighting).
  * Each gbuffers_*.vsh/.fsh defines VERTEX or FRAGMENT plus one PROG_* switch, then includes this file:
  *   PROG_TERRAIN   opaque/cutout blocks (waving plants, emissive blocks)
- *   PROG_WATER     translucent blocks: water writes surface data for composite.fsh, glass/ice are lit here
+ *   PROG_WATER     translucent blocks: water writes surface data for composite1.fsh, glass/ice are lit here
  *   PROG_ENTITIES  mobs, players, item frames... (hurt flash)
  *   PROG_HAND      first-person hand and held items
  *   PROG_TEXTURED  particles and other simple textured geometry (lightmap only, no shadow lookups)
@@ -140,7 +140,7 @@ layout(location = 2) out vec4 outWater;   // rgb: water tint, a: sky light level
 #elif defined PROG_HAND
 /* RENDERTARGETS: 0,1 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outSurface; // cleared so composite never treats the hand as water
+layout(location = 1) out vec4 outSurface; // cleared so composite1 never treats the hand as water
 #elif (defined PROG_TERRAIN || defined PROG_ENTITIES) && (AMBIENT_OCCLUSION > 0 || defined GLOSS_ON)
 /* RENDERTARGETS: 0,4 */
 layout(location = 0) out vec4 outColor;
@@ -201,7 +201,7 @@ void main() {
 
 #ifdef PROG_WATER
     if (matId == WATER_ID) {
-        // The water itself is composed in composite.fsh (absorption, refraction, reflections) from this data.
+        // The water itself is composed in composite1.fsh (absorption, refraction, reflections) from this data.
         vec3 wn = n;
     #ifdef WATER_WAVES
         if (n.y > 0.5) wn = waterWaveNormal(playerPos.xz + cameraPosition.xz, frameTimeCounter, length(playerPos));
@@ -257,7 +257,7 @@ void main() {
     li.shadow = shadowVisibility(NdotL, foliage);
 #ifdef WATER_CAUSTICS
     if (isEyeInWater == 1 && isOverworld()) {
-        // Rippling lines of light while the camera is underwater (seen from above, composite.fsh adds them).
+        // Rippling lines of light while the camera is underwater (seen from above, composite1.fsh adds them).
         vec3 wp = playerPos + cameraPosition;
         li.shadow *= waterCaustics(wp.xz - wp.y * lightDirWorld().xz / max(lightDirWorld().y, 0.3), frameTimeCounter);
     }

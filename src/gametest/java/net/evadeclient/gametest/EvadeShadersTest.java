@@ -392,6 +392,19 @@ final class EvadeShadersTest {
             Files.write(out.resolve("timings.txt"), timings);
         }
 
+        /** "LOW+CLOUD_MODE=2+!TAA": a profile with a few options changed (for tracking down a problem). */
+        static Properties options(Map<String, Properties> profiles, String wanted) {
+            String[] parts = wanted.split("\\+");
+            Properties opts = new Properties();
+            opts.putAll(profiles.get(parts[0]));
+            for (int i = 1; i < parts.length; i++) {
+                if (parts[i].startsWith("!")) opts.setProperty(parts[i].substring(1), "false");
+                else if (parts[i].contains("=")) opts.setProperty(parts[i].split("=")[0], parts[i].split("=")[1]);
+                else opts.setProperty(parts[i], "true");
+            }
+            return opts;
+        }
+
         void run() throws IOException {
             // -Devade.shadershots.size=1920x1080: shoot at that window size (the website's hero picture), not the test default
             String size = System.getProperty("evade.shadershots.size", "");
@@ -417,7 +430,7 @@ final class EvadeShadersTest {
                 for (String prof : profilesWanted.split(",")) for (int round = 0; round < Integer.getInteger("evade.shadershots.rounds", 1); round++) {
                     for (boolean before : new boolean[]{true, false}) {
                         String err = prof.equals("OFF") ? apply(ctx, null, null) : apply(ctx, before ? "Evade Shaders (before).zip" : PACK_FILE,
-                                (before ? oldProfiles : profiles).get(prof));
+                                options(before ? oldProfiles : profiles, prof));
                         freshPipeline = true;
                         System.out.println("[shadershots] " + (before ? "before " : "after ") + prof + " " + err);
                         shoot((before ? "BEFORE-" : "AFTER-") + prof, chosen, true);
@@ -430,15 +443,7 @@ final class EvadeShadersTest {
                 String err;
                 if (prof.equals("OFF")) err = apply(ctx, null, null);
                 else {
-                    // "LOW+CLOUD_MODE=2+!TAA": a profile with a few options changed (for tracking down a problem).
-                    String[] parts = prof.split("\\+");
-                    Properties opts = new Properties();
-                    opts.putAll(profiles.get(parts[0]));
-                    for (int i = 1; i < parts.length; i++) {
-                        if (parts[i].startsWith("!")) opts.setProperty(parts[i].substring(1), "false");
-                        else if (parts[i].contains("=")) opts.setProperty(parts[i].split("=")[0], parts[i].split("=")[1]);
-                        else opts.setProperty(parts[i], "true");
-                    }
+                    Properties opts = options(profiles, prof);
                     err = apply(ctx, PACK_FILE, opts);
                 }
                 freshPipeline = true;

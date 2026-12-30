@@ -1,6 +1,6 @@
 #version 330 compatibility
 /* Evade Shaders - deferred: marches the 3D clouds at half resolution (scale.deferred) into colortex3, which
- * composite1 reuses later for light shafts. deferred1.fsh lays them over the sky. Off for flat or no clouds. */
+ * composite reuses later for light shafts. deferred1.fsh lays them over the sky. Off for flat or no clouds. */
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
