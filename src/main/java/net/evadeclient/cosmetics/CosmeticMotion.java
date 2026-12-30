@@ -69,6 +69,11 @@ public final class CosmeticMotion {
         d.rippleClock += dt * (0.45f + 2.4f * d.speed);
         if (d.rippleClock > 10_000f) d.rippleClock -= 10_000f;
 
+        if (CosmeticsEngine.clothCapes()) {
+            if (d.cloth == null) d.cloth = new CapeCloth();
+            d.cloth.step(dt, d.speed, (float) -my, d.capeSwingV, d.rippleClock, stiff);
+        } else d.cloth = null;
+
         // ---- dangling parts: a bouncy pendulum. Running swings them back, jumping and landing kick them up and down,
         // turning your head flings them sideways; they always settle back to hanging straight
         float headYawNow = s.bodyRot + s.yRot;

@@ -14,9 +14,9 @@
 //                                                     priceCents (null: not priced yet, not for sale; 0: free for
 //                                                     every Evade player, never sold: every cape), currency,
 //                                                     partner: null|{id, name}, assets: {base, files: {name: sha256}}}]}
-//   GET  /api/cosmetics/players?uuids=a,b          -> {players: {uuid: {equipped: {SLOT: {id, color?}}}}} (64 at most)
-//   GET  /api/cosmetics/me            (Bearer)     -> {uuid, owned: [id], equipped: {SLOT: {id, color?}}, shop: {open, mode}}
-//   POST /api/cosmetics/equip {slot, id|null, color?: "#rrggbb"} (Bearer) -> {ok, equipped}  (free items: no
+//   GET  /api/cosmetics/players?uuids=a,b          -> {players: {uuid: {equipped: {SLOT: {id, color?, finish?}}}}} (64 at most)
+//   GET  /api/cosmetics/me            (Bearer)     -> {uuid, owned: [id], equipped: {SLOT: {id, color?, finish?}}, shop: {open, mode}}
+//   POST /api/cosmetics/equip {slot, id|null, color?: "#rrggbb", finish?: "metal"...} (Bearer) -> {ok, equipped}  (free items: no
 //                                                     ownership needed; others see them like owned ones)
 //   POST /api/cosmetics/redeem {code}  (Bearer)   -> {ok, granted: [id], owned: [id]}
 //   GET  /api/cosmetics/link-code      (Bearer)   -> {code, expiresIn}  (6 characters, 10 minutes: links the website)
@@ -59,6 +59,8 @@ const ITEM_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const SLOT = /^[A-Z][A-Z0-9_]{0,23}$/;
 const PARTNER_ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
+/** Material finishes a worn item can have (CosmeticFinish in the client; no finish = the item as it was made). */
+const FINISHES = new Set(["matte", "metal", "glow", "glass", "holo"]);
 const ORDER_ID = /^[\x21-\x7e]{1,128}$/;
 const NONCE = /^[A-Za-z0-9_-]{8,64}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -226,6 +228,14 @@ const forSale = (it) => it && Number.isSafeInteger(it.priceCents) && it.priceCen
 /** Free for every Evade player (every cape): never sold, worn without owning, seen by others like owned items. */
 export const isFree = (it) => !!it && it.priceCents === 0;
 const freeIds = (cat) => cat.items.filter(isFree).map((i) => i.id);
+
+/** A cos_equipped row as it is sent: {id, color?, finish?}. */
+function worn(r) {
+  const w = { id: r.item };
+  if (r.color) w.color = r.color;
+  if (r.finish) w.finish = r.finish;
+  return w;
+}
 
 /** Only equipped items that are still in the catalog, in the slot the catalog says. */
 function filterEquipped(equipped, cat) {
@@ -404,7 +414,7 @@ async function cosmeticsApi(req, env, url, store, op) {
       const slot = String(a.slot || "").toUpperCase();
       if (!SLOT.test(slot)) throw new CosError(400, "bad slot");
       let id = a.id === undefined ? null : a.id;
-      let color = null;
+      let color = null, finish = null;
       if (id !== null) {
         const it = cat.byId.get(String(id));
         if (!it) throw new CosError(404, "No such item");
@@ -415,8 +425,12 @@ async function cosmeticsApi(req, env, url, store, op) {
             ? "#" + a.color.toString(16).padStart(6, "0") : String(a.color).toLowerCase();
           if (!COLOR.test(color)) throw new CosError(400, "color must be \"#rrggbb\"");
         }
+        if (a.finish !== undefined && a.finish !== null) {
+          if (!FINISHES.has(a.finish)) throw new CosError(400, "finish is one of " + [...FINISHES].join(", "));
+          finish = a.finish;
+        }
       }
-      const r = await call(env, "equip", { uuid, slot, id, color, free: id !== null && isFree(cat.byId.get(id)) });
+      const r = await call(env, "equip", { uuid, slot, id, color, finish, free: id !== null && isFree(cat.byId.get(id)) });
       return json({ ok: true, equipped: filterEquipped(r.equipped, cat) });
     }
     case "redeem": {
@@ -657,6 +671,10 @@ export class CosmeticsStore {
               CREATE TABLE IF NOT EXISTS cos_nonces (partner TEXT NOT NULL, nonce TEXT NOT NULL, at INTEGER NOT NULL,
                 PRIMARY KEY (partner, nonce));
               CREATE TABLE IF NOT EXISTS cos_rate (k TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL);`);
+    // Databases made before finishes existed get the column once.
+    if (!/\bfinish\b/.test(sql.exec("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cos_equipped'").toArray()[0].sql)) {
+      sql.exec("ALTER TABLE cos_equipped ADD COLUMN finish TEXT");
+    }
     /** Per-address request counts for the players lookup (memory only). */
     this.lookups = new Map();
   }
@@ -683,8 +701,8 @@ export class CosmeticsStore {
         else {
           // free items (every cape): any signed-in player may wear them; the worker checked the catalog
           if (!a.free && !this.owns(a.uuid, a.id)) throw new CosError(403, "You don't own that item");
-          this.sql.exec("INSERT OR REPLACE INTO cos_equipped (uuid, slot, item, color, updated) VALUES (?, ?, ?, ?, ?)",
-            a.uuid, a.slot, a.id, a.color, now);
+          this.sql.exec("INSERT OR REPLACE INTO cos_equipped (uuid, slot, item, color, finish, updated) VALUES (?, ?, ?, ?, ?, ?)",
+            a.uuid, a.slot, a.id, a.color, a.finish ?? null, now);
         }
         return { equipped: this.equipped(a.uuid) };
       }
@@ -697,12 +715,12 @@ export class CosmeticsStore {
         if (uuids.length) {
           // owned items, and free ones for anyone. Free items are checked here rather than bound into the query:
           // Durable Object SQLite takes at most 100 bound parameters, and with every item free the list is long.
-          const rows = this.sql.exec(`SELECT e.uuid, e.slot, e.item, e.color,
+          const rows = this.sql.exec(`SELECT e.uuid, e.slot, e.item, e.color, e.finish,
               EXISTS (SELECT 1 FROM cos_owned o WHERE o.uuid = e.uuid AND o.item = e.item) AS owned
               FROM cos_equipped e WHERE e.uuid IN (${uuids.map(() => "?").join(",")})`, ...uuids).toArray();
           for (const r of rows) {
             if (!r.owned && !free.has(r.item)) continue;
-            (players[r.uuid] ||= {})[r.slot] = r.color ? { id: r.item, color: r.color } : { id: r.item };
+            (players[r.uuid] ||= {})[r.slot] = worn(r);
           }
         }
         return { players };
@@ -870,8 +888,8 @@ export class CosmeticsStore {
 
   equipped(uuid) {
     const out = {};
-    for (const r of this.sql.exec("SELECT slot, item, color FROM cos_equipped WHERE uuid = ?", uuid).toArray()) {
-      out[r.slot] = r.color ? { id: r.item, color: r.color } : { id: r.item };
+    for (const r of this.sql.exec("SELECT slot, item, color, finish FROM cos_equipped WHERE uuid = ?", uuid).toArray()) {
+      out[r.slot] = worn(r);
     }
     return out;
   }

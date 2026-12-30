@@ -105,6 +105,7 @@ public final class Emotes {
         stop();
         lastStop = "";
         current = new Playing(item, item.emote(), clock());
+        CosmeticSync.sendEmote(item);
         startPos = mc.player.position();
         if (moveCamera && mc.options.getCameraType() == CameraType.FIRST_PERSON) {
             savedPerspective = mc.options.getCameraType();
@@ -117,6 +118,8 @@ public final class Emotes {
     /** Stops the emote (if any) and puts the camera back. */
     public static void stop() {
         if (current == null) return;
+        // one that ran to its end has ended on the others' screens too: only an early stop needs telling
+        if (current.time(clock()) >= 0) CosmeticSync.sendEmote(null);
         current = null;
         Minecraft mc = Minecraft.getInstance();
         if (switchedCamera && savedPerspective != null && mc.options != null) mc.options.setCameraType(savedPerspective);

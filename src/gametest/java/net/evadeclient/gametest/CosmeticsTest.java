@@ -153,8 +153,13 @@ public final class CosmeticsTest {
 
         // ---- each item, on you and on the bot (both drawn), with a screenshot
         // every item: the starter set in the jar and the website-hosted ones loaded above
+        CosmeticSystemTest.run(ctx, sp, BOT, BOT_ID);
+        // -Devade.cosmeticsystem=true: only the detail levels, finishes and crowd checks
+        if (Boolean.getBoolean("evade.cosmeticsystem")) return;
         List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled || i.base != null)
-                .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id).toList());
+                .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id)
+                // -Devade.cosmeticids=a,b wears only those (a quick look at a few items)
+                .filter(i -> System.getProperty("evade.cosmeticids") == null || List.of(System.getProperty("evade.cosmeticids").split(",")).contains(i)).toList());
         for (String id : ids) {
             Slot slot = ctx.computeOnClient(c -> CosmeticsCatalog.get(id).slot);
             ctx.runOnClient(c -> {
@@ -253,7 +258,7 @@ public final class CosmeticsTest {
         }
         ctx.runOnClient(c -> dropTestGrants());
         int wins = ctx.computeOnClient(c -> CosmeticFx.winEffects);
-        check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
+        if (System.getProperty("evade.cosmeticids") == null) check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
 
         // ---- Take off all: one press takes every cosmetic off, the next puts them all back
         ctx.runOnClient(c -> {
