@@ -123,7 +123,7 @@ public class EvadeTitleScreen extends Screen {
     private int logoX, logoY, markSize;
     /** The side columns: left (you, what's new) and right (your look), both cardsW wide. */
     private int leftX, rightX, cardsW;
-    private int accountY = -1, accountH, newsY = -1, newsH, teaserY = -1, teaserH;
+    private int friendsY = -1, newsY = -1, newsH, teaserY = -1, teaserH;
     /** The quick-join strip under everything, from leftX to the right column's edge. */
     private int stripY = -1;
     /** A tall narrow window: the side cards become chips under the column. */
@@ -137,6 +137,9 @@ public class EvadeTitleScreen extends Screen {
     /** The newest release's headline, wrapped to the left column. */
     private final List<String> newsLines = new ArrayList<>(4);
     private String playerName = "", accountNote = "";
+    private boolean microsoft;
+    /** The account pill in the top right corner, when there is room for it. */
+    private TitleButton pill;
 
     // ---- tooltip
     private AbstractWidget tipFor, tipShown;
@@ -300,6 +303,7 @@ public class EvadeTitleScreen extends Screen {
         // ---- the side columns and the strip, or (tall narrow windows) the same things as chips under the column
         if (wide) addSideWidgets(recent, mpDisabled);
         else if (chips) addChips(recent, mpDisabled, colBottom + CHIP_GAP, d + 90);
+        addAccountPill();
 
         // ---- footer, on the card columns' edges: language, accessibility, wardrobe (28 px plates), What's new as a
         // chip when it has no card, the version, and the copyright notice
@@ -390,7 +394,7 @@ public class EvadeTitleScreen extends Screen {
         gridRows = mods ? 3 : 2;
         footerCy = H - 18;
         margin = Math.round(Math.max(16, Math.min(64, W * 0.05f)));
-        accountY = newsY = teaserY = stripY = -1;
+        friendsY = newsY = teaserY = stripY = -1;
         friends = false;
         newsLines.clear();
         boolean sides = mod == null || mod.sidePanels.get();
@@ -400,7 +404,7 @@ public class EvadeTitleScreen extends Screen {
             Metrics k = metrics(false);
             if (placeFull(mod, k)) return k;
             wide = false;
-            accountY = newsY = teaserY = stripY = -1;
+            friendsY = newsY = teaserY = stripY = -1;
             friends = false;
         }
         chips = sides && H >= 420 && H >= W * 1.2f;
@@ -445,16 +449,13 @@ public class EvadeTitleScreen extends Screen {
         int capY = logoY + Math.round(markSize * (80f / 512f)), baseY = logoY + block;
         stripY = baseY + gap;
 
-        // Left: you at the top, what's new at the foot.
+        // Left: friends online at the top, what's new at the foot (you are the pill in the top right corner).
         friends = (mod == null || mod.friendsOnline.get()) && FriendsStrip.available();
-        accountY = capY;
-        accountH = 28 + (friends ? 6 + FRIENDS_H : 0);
+        friendsY = capY;
         wrap(WhatsNew.HEADLINE, cardsW, Role.STRONG, newsLines, 4);
         newsH = 16 + newsLines.size() * 13 + 8 + 10;
         newsY = baseY - newsH;
-        if (newsY < accountY + accountH + 10) newsY = -1; // a short window: the changelog stays on the website
-        playerName = TitleArt.ellipsize(minecraft.getUser().getName(), cardsW - 40, Role.STRONG);
-        accountNote = minecraft.getUser().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
+        if (friends && newsY < friendsY + FRIENDS_H + 10) newsY = -1; // a short window: the changelog stays on the website
 
         // Right: you, standing on the same line as the last button, the Wardrobe button under your feet.
         if ((mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available()) {
@@ -472,7 +473,7 @@ public class EvadeTitleScreen extends Screen {
     private void addSideWidgets(RecentServers recent, Component mpDisabled) {
         double d = 120;
         if (friends) {
-            add(new FriendsStrip(leftX, accountY + 28 + 6, cardsW, FRIENDS_H, this::openFriends, intro, d + 40)
+            add(new FriendsStrip(leftX, friendsY, cardsW, FRIENDS_H, this::openFriends, intro, d + 40)
                     .plane(P_CARDS)).tip("Open Friends in the Evade menu");
         }
         if (newsY >= 0) {
@@ -904,7 +905,6 @@ public class EvadeTitleScreen extends Screen {
     private void tooltipFor(GuiGraphics ctx, AbstractWidget w, float a) {
         List<int[]> avoid = new ArrayList<>(16);
         int heavy = 6;
-        if (accountY >= 0) avoid.add(new int[]{leftX, accountY, leftX + cardsW, accountY + accountH, heavy});
         if (newsY >= 0) avoid.add(new int[]{leftX, newsY, leftX + cardsW, newsY + newsH, heavy});
         if (teaserY >= 0) avoid.add(new int[]{rightX, teaserY, rightX + cardsW, teaserY + teaserH, heavy});
         int lw = TitleArt.lockupWidth(markSize);
@@ -968,7 +968,6 @@ public class EvadeTitleScreen extends Screen {
         if (in <= 0.001f) return;
         float base = begin(ctx, in, -8, 0);
         try {
-            drawAccount(ctx);
             if (newsY >= 0) drawNews(ctx);
         } finally {
             end(ctx, base);
@@ -1011,13 +1010,36 @@ public class EvadeTitleScreen extends Screen {
         ctx.pose().translate(Theme.snap(ctx, TitleScene.planeX(P_CARDS)), Theme.snap(ctx, TitleScene.planeY(P_CARDS)));
     }
 
-    /** Who you are: your face, your name and the kind of account. */
-    private void drawAccount(GuiGraphics ctx) {
-        int fs = 28, x = leftX, y = accountY, tx = x + fs + 12;
-        if (skin != null) PlayerFaceRenderer.draw(ctx, skin.get(), x, y, fs, Theme.fa(0xFFFFFFFF));
-        if (!TitleArt.classic()) Theme.hairline(ctx, x, y, x + fs, y + fs, 0x26FFFFFF, 2);
-        TitleArt.textMid(ctx, playerName, tx, y + 8, TitleArt.onDark(Tokens.N950), Role.STRONG);
-        TitleArt.textMid(ctx, accountNote, tx, y + 21, TitleArt.onDark(Tokens.N700), Role.SMALL);
+    private static final int PILL_H = 28;
+
+    /**
+     * Who you are, in the top right corner: your face, your name and whether it's a Microsoft account. A click opens the
+     * account window. Left out where it would touch the logo, and where the chips under the column already show it.
+     */
+    private void addAccountPill() {
+        pill = null;
+        if (chips) return;
+        microsoft = minecraft.getUser().getXuid().isPresent();
+        accountNote = microsoft ? "Microsoft" : "Offline";
+        playerName = TitleArt.ellipsize(minecraft.getUser().getName(), 110, Role.STRONG);
+        int noteW = TitleArt.width(accountNote, Role.SMALL), nameW = TitleArt.width(playerName, Role.STRONG);
+        int w = 5 + 18 + 8 + nameW + 12 + 5 + 5 + noteW + 12;
+        int right = wide ? rightX + cardsW : W - 8, y = wide ? Math.max(8, Math.min(20, logoY - PILL_H - 8)) : 8;
+        if (logoX + TitleArt.lockupWidth(markSize) + 8 > right - w && logoY < y + PILL_H + 6) return;
+        if (wide && teaserY >= 0 && teaserY < y + PILL_H + 6 && figX2 > right - w) return;
+        pill = new TitleButton(right - w, y, w, PILL_H, Component.literal(minecraft.getUser().getName() + ", " + accountNote), Style.CHIP, null,
+                () -> minecraft.setScreen(new AccountScreen(this, skin))).content(this::drawAccount).intro(intro, 120, 0, -6).plane(P_CARDS);
+        add(pill).tip("Your account");
+    }
+
+    private void drawAccount(GuiGraphics ctx, int x1, int y1, int x2, int y2, float h) {
+        int fs = 18, x = x1 + 5, cy = (y1 + y2) / 2;
+        if (skin != null) PlayerFaceRenderer.draw(ctx, skin.get(), x, cy - fs / 2, fs, Theme.fa(0xFFFFFFFF));
+        x += fs + 8;
+        TitleArt.textMid(ctx, playerName, x, cy, TitleArt.onDark(Tokens.N950), Role.STRONG);
+        x += TitleArt.width(playerName, Role.STRONG) + 12;
+        Theme.disc(ctx, x, cy - 2, 5, microsoft ? Tokens.OK : Tokens.N600);
+        TitleArt.textMid(ctx, accountNote, x + 10, cy, TitleArt.onDark(Theme.lerpColor(Tokens.N700, Tokens.N900, h)), Role.SMALL);
     }
 
     /** What's new: the version, and the newest release in one sentence. */
@@ -1094,7 +1116,6 @@ public class EvadeTitleScreen extends Screen {
         Map<String, int[]> out = new LinkedHashMap<>();
         int z = zoom;
         out.put("logo", new int[]{logoX * z, logoY * z, (logoX + TitleArt.lockupWidth(markSize)) * z, (logoY + markSize) * z});
-        if (accountY >= 0) out.put("card:account", new int[]{leftX * z, accountY * z, (leftX + cardsW) * z, (accountY + accountH) * z});
         if (newsY >= 0) out.put("card:news", new int[]{leftX * z, newsY * z, (leftX + cardsW) * z, (newsY + newsH) * z});
         if (teaserY >= 0) out.put("card:teaser", new int[]{rightX * z, teaserY * z, (rightX + cardsW) * z, (teaserY + teaserH) * z});
         if (stripY >= 0) out.put("card:servers", new int[]{leftX * z, stripY * z, (rightX + cardsW) * z, (stripY + STRIP_LABEL + STRIP_H) * z});

@@ -308,6 +308,9 @@ public final class Notifications {
             // The title screens keep their copyright and version line along the bottom: the lane stops above it.
             boolean titleScreen = mc.screen instanceof net.evadeclient.gui.EvadeTitleScreen || mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
             if (bottomLane) top = sh - (titleScreen ? 40 : 16) - stackH + GAP - (live.size() > shown ? 20 : 0);
+            // Too narrow for a toast beside the title's buttons: it goes over the logo instead of covering one of them.
+            if (titleScreen && bottomLane) for (int i = live.size() - shown; i < live.size(); i++)
+                if (laneRight - ws[i] < (sw + TITLE_COLUMN) / 2) top = sh < 300 ? 8 : 44;
             // Docked to the bottom of the open panel: the stack ends 16 px above the window's bottom edge.
             if (menu && screenBottomInset >= 0) top = Math.round(screenBottomInset / k) - 16 - stackH + GAP - (live.size() > shown ? 20 : 0);
             CARDS.clear();
@@ -421,6 +424,9 @@ public final class Notifications {
             m.popMatrix();
         }
     }
+
+    /** The width of the title screen's column of buttons, with a little air. */
+    private static final int TITLE_COLUMN = 264;
 
     /** The body role this frame (the legibility floor steps it up at a small device scale): measure with what is drawn. */
     private static Role measureRole = Role.SMALL;

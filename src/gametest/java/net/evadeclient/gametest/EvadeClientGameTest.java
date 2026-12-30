@@ -3266,6 +3266,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             }
             return s;
         });
+        // An earlier part may still be reloading resources: its loading screen covers the editor, so nothing is measured.
+        ctx.waitFor(c -> c.getOverlay() == null, 400);
         ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
         ctx.waitTicks(5);
         String problems = ctx.computeOnClient(c -> {
@@ -3615,7 +3617,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         String[] style = ctx.computeOnClient(c -> {
             String probed = HudElementModule.STYLE_PROBE.get("FPS");
             HudElementModule.STYLE_PROBE = null;
-            setMode(fpsMod, "Background Style", "Evade");
+            setMode(fpsMod, "Background Style", "Obsidian");
             fpsMod.setEnabled(fpsWas);
             return new String[]{String.valueOf(probed), net.evadeclient.util.Theme.hudStyle};
         });

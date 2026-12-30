@@ -55,7 +55,7 @@ public class CoordsHud extends TextHudModule {
             .describe("Colour of the X, Y and Z labels. The numbers use Text Color."));
     private final BooleanSetting axisColors = add(new BooleanSetting("Axis Colors", false)
             .describe("Red X, green Y and blue Z labels instead of Label Color."));
-    private final ColorSetting extraLineColor = add(new ColorSetting("Extra Line Color", 0xFFA3A6B2)
+    private final ColorSetting extraLineColor = add(new ColorSetting("Extra Line Color", 0xFFA1A1AA)
             .describe("Colour of the lines under your position: direction, biome, chunk and so on."));
     private final BooleanSetting direction = add(new BooleanSetting("Direction", true)
             .describe("Adds the direction you’re facing, like North."));

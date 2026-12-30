@@ -336,18 +336,6 @@ public final class Paint {
     }
 
     /**
-     * The selected-item edge light: a 2 px accent bar on the left edge of a card or row, centred vertically and at
-     * most {@code 22} px tall, with the Evade slant. Kept short so the slant stays inside the item on tall cards
-     * (a full-height slanted bar leans out of them).
-     */
-    public static void edgeLight(GuiGraphics ctx, float x, float y1, float y2, int color) {
-        float h = Math.min(22f, y2 - y1 - 12f);
-        if (h <= 2f) return;
-        float cy = (y1 + y2) / 2f;
-        slant(ctx, x + 3, cy - h / 2f, x + 5, cy + h / 2f, color);
-    }
-
-    /**
      * The outline of an empty slot: dashed on small ones (a key chip with no key, an empty recent colour), and on big
      * ones (a card, a drawer's header) a quiet rounded ring with no fill, since a square dashed box fits nothing here.
      */

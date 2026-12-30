@@ -439,7 +439,7 @@ public final class GuiKitTest {
         check(hudHits.isEmpty(), "HUD at 854x480 (PvP preset): no two widgets overlap after the layout pass (" + hudHits + ")");
 
         // 10. The tokens behind it all (Modern theme, Red accent).
-        boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF0D0F15; });
+        boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF121215; });
         check(tokens, "Tokens: the Obsidian neutral and red ramps are loaded (cards #15171D, accent text red 400 #FF5566)");
     }
 
