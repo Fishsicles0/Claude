@@ -97,7 +97,7 @@ final class SelfTest {
             Thread.sleep(2500);
             CaptureEngine.testFreeBytes = 800_000_000L;
             boolean stopped = waitFor(() -> !engine.isRecording(), 12_000);
-            boolean saved = waitFor(() -> lib.all().size() == before + 1, 5_000);
+            boolean saved = waitFor(() -> lib.all().size() == before + 1 && !told.isEmpty(), 10_000); // the notice follows the saved clip
             check(stopped && saved && engine.isLive() && told.size() == 1 && told.get(0).contains("Recording stopped and saved"),
                     "a nearly full disk stops and saves the recording while replay keeps running (" + (told.isEmpty() ? "no notice" : told.get(0)) + ")");
             CaptureEngine.testFreeBytes = 300_000_000L;
