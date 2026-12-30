@@ -1,0 +1,15 @@
+{
+ "id": "cat_carrier",
+ "name": "Cat Carrier",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A backpack with a round window and a ginger cat inside, looking about and swishing its tail out of the top.",
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": true
+ }
+}
