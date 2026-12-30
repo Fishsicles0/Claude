@@ -115,7 +115,7 @@ const Arena: React.FC<{a: string; i: number}> = ({a, i}) => {
   const tall = useTall();
   return (
     <AbsoluteFill>
-      <Shot name={a} /><Shade />
+      <Shot name={a} start={30} /><Shade />
       <div style={{position: 'absolute', left: tall ? 72 : 96, bottom: tall ? 450 : 76}}>
         <span className="font-mono" style={{fontSize: 54, fontWeight: 600, color: '#fff', letterSpacing: '-.05em'}}>{String(i + 1).padStart(2, '0')}<span style={{opacity: .5}}>/10</span></span>
         <Display size={tall ? 176 : 250} weight={860} style={{marginTop: 12}}><Slam at={0} from={1.12}>{Name(a)}</Slam></Display>

@@ -2,12 +2,14 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
 import {brand} from '../brandConfig';
 import {beat, clamp, mix, useSpring} from '../lib/motion';
-import {Captions, Cuts, EndCard, Pic, SAFE, Take, Track} from '../ui/Short';
+import {Captions, Cuts, EndCard, Pic, Push, SAFE, Take, Track} from '../ui/Short';
 import {Display, Slam} from '../ui/Type';
 
 const SRC = 'crystal_v.mp4';
 /** The frame of the take where the crystal goes off. */
-export const POP = 198;
+export const POP = 334;
+/** Frames where a sword hit lands: one up close, one with a clear view. */
+const HIT = {zoom: 393, hit: 237, slow: POP};
 const V = {w: 1080, h: 1920};
 const Shade: React.FC<{k?: number}> = ({k = 1}) => <AbsoluteFill style={{opacity: k, background: 'linear-gradient(180deg, rgba(9,9,11,.62) 0%, rgba(9,9,11,0) 38%)'}} />;
 
@@ -74,7 +76,7 @@ const Fx: React.FC<{kind: 'slow' | 'zoom' | 'hit'; label: string}> = ({kind, lab
   const p = beat(1.5);
   const zoom = kind === 'zoom' ? 1 + 0.32 * interpolate(frame, [p, p + 4, p + 40], [0, 1, 0.55], clamp) : 1;
   const shake = kind === 'zoom' ? Math.sin(frame * 2.3) * 15 * interpolate(frame, [p, p + 3, p + 22], [0, 1, 0], clamp) : 0;
-  const at = kind === 'slow' ? POP - 22 + frame * 0.35 : POP - p + frame;
+  const at = kind === 'slow' ? POP - 14 + frame * 0.35 : HIT[kind] - p + frame;
   const h = interpolate(frame, [p, p + 3, p + 22], [0, 1, 0], clamp);
   return (
     <>
@@ -97,7 +99,7 @@ const Vertical: React.FC = () => {
   return (
     <AbsoluteFill style={{background: brand.color.bg}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: y, height: h, overflow: 'hidden'}}>
-        <div style={{position: 'absolute', left: 0, top: -y, width: 1080, height: 1920}}><Take src={SRC} {...V} start={POP + 40} /></div>
+        <div style={{position: 'absolute', left: 0, top: -y, width: 1080, height: 1920}}><Take src={SRC} {...V} start={POP + 6} /></div>
       </div>
       <Shade />
       <Captions top={220} shade list={[{at: 0, text: <>Make it<br />vertical.</>, size: 190}]} />
@@ -123,11 +125,11 @@ export const ShortClips: React.FC = () => (
   <AbsoluteFill style={{background: brand.color.bg}}>
     <Cuts at={[0, 6, 9, 13, 17, 21, 24, 27, 30, 34, 39, SHORT_CLIPS]}>
       {[
-        <Play key="p" />, <Rewind key="r" />, <Key key="k" />,
+        <Play key="p" />, <Rewind key="r" />, <Push key="k"><Key /></Push>,
         <App key="l" src="ui/clips-library.webp" cap="Every play, kept." x0={40} x1={-420} />,
         <App key="e" src="ui/clips-editor-effects.webp" cap="Edit it here." x0={-200} x1={-620} />,
         <Fx key="s" kind="slow" label="Slow it." />, <Fx key="z" kind="zoom" label="Punch in." />, <Fx key="h" kind="hit" label="Hitmarker." />,
-        <Vertical key="v" />, <Share key="sh" />, <EndCard key="end" line="No watermark. Free." />,
+        <Vertical key="v" />, <Push key="sh"><Share /></Push>, <EndCard key="end" line="No watermark. Free." />,
       ]}
     </Cuts>
     <Track name="short_clips" />
