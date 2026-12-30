@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 /** While a benchmark runs: times the parts of each frame, so slow frames can be put down to what took so long. */
 @Mixin(Minecraft.class)
 public abstract class FramePhasesMixin {
+    //#if MC1218
+    //#else
     @WrapOperation(method = "runTick(Z)V", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/network/PacketProcessor;processQueuedPackets()V"))
     private void evade$packets(PacketProcessor processor, Operation<Void> original) {
@@ -24,6 +26,7 @@ public abstract class FramePhasesMixin {
         original.call(processor);
         Benchmark.phaseEnd(Benchmark.SERVER, t);
     }
+    //#endif
 
     @WrapOperation(method = "runTick(Z)V", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;runAllTasks()V"))

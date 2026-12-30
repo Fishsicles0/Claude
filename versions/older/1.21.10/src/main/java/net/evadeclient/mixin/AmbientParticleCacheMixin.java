@@ -1,0 +1,59 @@
+package net.evadeclient.mixin;
+
+import net.evadeclient.module.mods.Performance;
+import net.evadeclient.util.AmbientScan;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Performance: every game tick the client picks about 1,300 random blocks around the player for ambient effects
+ * (dripping water, nether ash, spore blossoms...). For each one vanilla finds the block, then its fluid.
+ * {@link AmbientScan} finds each chunk section once per tick, and the fluid comes from the block already found. The
+ * effects are identical (checked against vanilla in AllContentTest).
+ */
+@Mixin(ClientLevel.class)
+public abstract class AmbientParticleCacheMixin {
+    /** The block at the position being looked at; null outside a round this mixin handles. */
+    @Unique private BlockState evade$state;
+    @Unique private boolean evade$scanning;
+
+    @Inject(method = "animateTick", at = @At("HEAD"), require = 0)
+    private void evade$newTick(int x, int y, int z, CallbackInfo ci) {
+        evade$scanning = Performance.active() != null && Minecraft.getInstance().isSameThread();
+        if (evade$scanning) AmbientScan.begin();
+    }
+
+    @Inject(method = "animateTick", at = @At("RETURN"), require = 0)
+    private void evade$endTick(int x, int y, int z, CallbackInfo ci) {
+        if (evade$scanning) AmbientScan.end();
+        evade$scanning = false;
+        evade$state = null;
+    }
+
+    @Redirect(method = "doAnimateTick", at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"),
+            require = 0)
+    private BlockState evade$block(ClientLevel level, BlockPos pos) {
+        if (!evade$scanning) return level.getBlockState(pos);
+        return evade$state = AmbientScan.block(level, pos);
+    }
+
+    @Redirect(method = "doAnimateTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"),
+            require = 0)
+    private FluidState evade$fluid(ClientLevel level, BlockPos pos) {
+        BlockState state = evade$state;
+        if (state == null || !AmbientScan.enabled) return level.getFluidState(pos);
+        Performance.ambientLookupsReused++;
+        return state.getFluidState();
+    }
+}

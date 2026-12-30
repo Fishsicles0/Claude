@@ -380,8 +380,12 @@ public class Crosshair extends Module {
     private boolean attackReady(float progress) {
         if (!(mc.crosshairPickEntity instanceof LivingEntity) || progress < 1.0F) return false;
         boolean full = mc.player.getCurrentItemAttackStrengthDelay() > 5.0F && mc.crosshairPickEntity.isAlive();
+        //#if MC12110
+        //$$ return full;
+        //#else
         AttackRange range = mc.player.getActiveItem().get(DataComponents.ATTACK_RANGE);
         return full && (range == null || (mc.hitResult != null && range.isInRange(mc.player, mc.hitResult.getLocation())));
+        //#endif
     }
 
     // ------------------------------------------------------------------ shape

@@ -111,8 +111,8 @@ public class Fullbright extends Module {
      */
     private float adaptiveFactor(Level world, Camera camera) {
         BlockPos p = BlockPos.containing(camera.position());
-        float sky = world.getBrightness(LightLayer.SKY, p)
-                * camera.attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, 1f);
+        float sky = world.getBrightness(LightLayer.SKY, p) *
+                camera.attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, 1f);
         float light = Math.max(world.getBrightness(LightLayer.BLOCK, p), sky);
         float full = threshold.getFloat();
         if (light <= full) return 1f;

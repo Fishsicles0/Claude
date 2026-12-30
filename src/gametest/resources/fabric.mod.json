@@ -6,6 +6,7 @@
   "environment": "client",
   "entrypoints": {
     "fabric-client-gametest": ["net.evadeclient.gametest.EvadeClientGameTest"],
+    "preLaunch": ["net.evadeclient.gametest.MixinAudit"],
     "evade": ["net.evadeclient.gametest.addon.ExampleEvadeAddon"]
   },
   "mixins": ["evade-gametest.mixins.json"],
