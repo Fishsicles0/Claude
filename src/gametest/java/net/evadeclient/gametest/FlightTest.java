@@ -144,7 +144,12 @@ public final class FlightTest {
     private static FrameEvent current;
 
     private static void markFrames() {
-        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.START_MAIN.register(w -> {
+        //#if MC26
+        //$$ net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+        //#else
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
+        //#endif
+                .START_MAIN.register(w -> {
             if (current != null) current.commit();
             current = new FrameEvent();
             current.begin();

@@ -53,12 +53,12 @@ public final class WorkSkipTest {
             });
             ctx.waitTicks(120);
             scan(ctx, "overworld");
-            glow(ctx, sp);
+            if (!TestCompat.MC26) glow(ctx, sp); // Minecraft 26 leaves the pass out itself
             s.runCommand("execute in minecraft:the_nether run tp @a 0 60 0 0 0");
             ctx.waitTicks(200);
             scan(ctx, "Nether");
         } finally {
-            ctx.runOnClient(c -> { Performance.skipEmptyOutlines = true; AmbientScan.enabled = true; c.options.hideGui = false; });
+            ctx.runOnClient(c -> { Performance.skipEmptyOutlines = true; AmbientScan.enabled = true; net.evadeclient.util.GameUi.setHudHidden(false); });
         }
     }
 
@@ -122,7 +122,7 @@ public final class WorkSkipTest {
         s.runCommand("summon minecraft:pig 0 200 7 {NoAI:1b,Silent:1b,Tags:[\"glowtest\"],Rotation:[40f,0f]}");
         ctx.waitTicks(40);
         s.runCommand("tick freeze");
-        ctx.runOnClient(c -> { c.options.hideGui = true; c.particleEngine.clearParticles(); });
+        ctx.runOnClient(c -> { net.evadeclient.util.GameUi.setHudHidden(true); c.particleEngine.clearParticles(); });
         ctx.waitTicks(20);
         var p = ctx.computeOnClient(c -> EvadeClient.modules.get(Performance.class));
         boolean dynamic = ctx.computeOnClient(c -> p.dynamicResolution.get());
@@ -139,7 +139,7 @@ public final class WorkSkipTest {
             pictures(ctx, "after the glow ends, " + percent + "% scale", "after" + percent, false);
         }
         if (Boolean.getBoolean("evade.workskiponly")) abFrames(ctx);
-        ctx.runOnClient(c -> { p.dynamicResolution.set(dynamic); p.renderScale.set(scale); c.options.hideGui = false; });
+        ctx.runOnClient(c -> { p.dynamicResolution.set(dynamic); p.renderScale.set(scale); net.evadeclient.util.GameUi.setHudHidden(false); });
         s.runCommand("tick unfreeze");
         s.runCommand("kill @e[tag=glowtest]");
         ctx.waitTicks(5);
