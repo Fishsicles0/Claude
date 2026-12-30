@@ -69,6 +69,8 @@ final class DesignTest {
         if (part("themes")) themes(ctx);
         size(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
+        // The run has to end on the game's own title screen.
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).setEnabled(false));
     }
 
     /** Every menu page in a very small window, in English and in the two languages with the longest words. */
@@ -351,6 +353,18 @@ final class DesignTest {
         ctx.waitTicks(8);
     }
 
+    /** Every widget that is switched on (one that is off only keeps the size it was last drawn with). */
+    private static void sizes(ClientGameTestContext ctx, String where) {
+        List<String> huge = ctx.computeOnClient(c -> {
+            List<String> out = new ArrayList<>();
+            for (var h : EvadeClient.modules.hudElements())
+                if (h.isEnabled() && (h.scaledWidth() > c.getWindow().getGuiScaledWidth() * 2 / 3 || h.scaledHeight() > c.getWindow().getGuiScaledHeight() * 2 / 3))
+                    out.add(h.getName() + " " + h.scaledWidth() + "x" + h.scaledHeight());
+            return out;
+        });
+        check(huge.isEmpty(), where + ": no HUD widget measures most of the screen (" + huge + ")");
+    }
+
     private static void menu(ClientGameTestContext ctx) {
         String styleWas = ctx.computeOnClient(c -> cs().guiStyle.get()), themeWas = ctx.computeOnClient(c -> cs().theme.get());
         Zoom zoom = ctx.computeOnClient(c -> EvadeClient.modules.get(Zoom.class));
@@ -364,14 +378,7 @@ final class DesignTest {
                     "nav:HUD", "nav:Visuals", "nav:Controls", "nav:Server-facing", "nav:Misc", "search", "filter", "view:List"})
                 check(centre(ctx, id) != null, "Menu: " + id + " is on screen at 1080p");
 
-            List<String> huge = ctx.computeOnClient(c -> {
-                List<String> out = new ArrayList<>();
-                for (var h : EvadeClient.modules.hudElements())
-                    if (h.scaledWidth() > c.getWindow().getGuiScaledWidth() * 2 / 3 || h.scaledHeight() > c.getWindow().getGuiScaledHeight() * 2 / 3)
-                        out.add(h.getName() + " " + h.scaledWidth() + "x" + h.scaledHeight());
-                return out;
-            });
-            check(huge.isEmpty(), "Menu: no HUD widget measures most of the screen (" + huge + ")");
+            sizes(ctx, "Menu");
             click(ctx, "nav:HUD");
             check(ctx.computeOnClient(c -> EvadeMenu.pageForTest() == MenuPage.HUD), "Menu: the HUD tab shows the HUD mods");
             shot(ctx, "menu-hud-tab");
@@ -751,6 +758,7 @@ final class DesignTest {
                 for (String w : WIDGETS) on(w, true); });
             ctx.waitTicks(20);
             shot(ctx, "hud-everything");
+        sizes(ctx, "HUD with every widget");
             for (int[] s : new int[][]{{1280, 720, 1}, {1280, 720, 3}, {854, 480, 0}, {2560, 1440, 4}, {3840, 2160, 0}}) {
                 size(ctx, s[0], s[1], s[2]);
                 ctx.waitTicks(10);

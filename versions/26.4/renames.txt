@@ -45,6 +45,7 @@ re: \bnew oshi\.SystemInfo\(\) => oshi.spi.SystemInfoFactory.create()
 @ServerHud.java re: textures\.register\(ICON_ID, texture\) => net.evadeclient.render.tex.DynamicTexture.register(textures, ICON_ID, texture)
 @BetterTooltips.java re: dye\.getTextureDiffuseColor\(\) => net.evadeclient.util.DyeColors.diffuse(dye)
 @EnchantGlint.java re: \btex\.getTexture\(\) => tex.textureView().texture()
+@CosmeticsTest.java re: \.getTexture\(id\)\.getTexture\(\) => .getTexture(id).textureView().texture()
 @EnchantGlint.java re: device\.createCommandEncoder\(\)\.writeToTexture\(gpu, buffer\) => buffer.writeToGpuTexture(device.createCommandEncoder(), gpu)
 @HitColor.java re: \(\(OverlayTextureAccessor\) overlay\)\.evade\$texture\(\) => net.evadeclient.util.OverlayPixels.of(overlay)
 @SkinLayers3D.java re: ^(\s*)(Optional<net\.minecraft\.server\.packs\.resources\.Resource> r = ) => $1NativeImage kept = net.evadeclient.util.SkinPixels.copy(tex); if (kept != null) return new Skin(kept, true); $2

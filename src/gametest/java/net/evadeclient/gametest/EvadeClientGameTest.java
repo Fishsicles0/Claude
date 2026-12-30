@@ -513,6 +513,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         });
         check(toggled && !withF3, "Keybinds toggle in game, never as part of F3 + key (" + toggled + ", " + withF3 + ")");
 
+        //#if MC1218
+        //#else
         // A pinned F3 entry (FPS: Always) leaves Evade's HUD in place; only the full F3 screen hides it.
         Object fpsVisibility = ctx.computeOnClient(c -> {
             var was = c.debugEntries.getStatus(net.minecraft.client.gui.components.debug.DebugScreenEntries.FPS);
@@ -530,6 +532,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             return p == null ? 0L : p.getOrDefault("__frames", 0L);
         });
         check(frames > 0, "Evade's HUD stays up with a pinned F3 entry (" + frames + " HUD frames)");
+        //#endif
     }
 
     // ---- quality of life: Toggle Sprint, Zoom, Freelook, clicks -----------------------------------------

@@ -9,6 +9,10 @@ $live = 'https://evadeclient.com'
 $listener = New-Object Net.HttpListener
 $listener.Prefixes.Add("$base/")
 $listener.Start()
+# Your Evade settings as they were before the first preview start, in case you go back to the released version.
+$settings = Join-Path $env:APPDATA '.minecraft\evade\config\evade'
+$backup = Join-Path $PSScriptRoot 'settings-backup'
+if ((Test-Path $settings) -and -not (Test-Path $backup)) { Copy-Item $settings $backup -Recurse }
 if (-not $NoLaunch) {
     $env:JAVA_TOOL_OPTIONS = "-Devade.siteBase=$base"
     Start-Process -FilePath (Join-Path $root 'downloads\Evade-Installer.exe')
