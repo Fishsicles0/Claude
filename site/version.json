@@ -2,6 +2,7 @@
   "version": "3.10.1",
   "minecraft": "1.21.11",
   "loader": "Fabric",
+  "microsoftSignIn": true,
   "file": "downloads/evade-client-latest.jar",
   "size": "16257 KB",
   "sha256": "f9ed9dee00ea6ba1dd185bbcbd4f83565cfb4439661ff53a0c5ffd17ead38d20",

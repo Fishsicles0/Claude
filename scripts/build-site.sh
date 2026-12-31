@@ -98,6 +98,7 @@ cat > site/version.json <<JSON
   "version": "${VERSION}",
   "minecraft": "${MC}",
   "loader": "Fabric",
+  "microsoftSignIn": true,
   "file": "downloads/evade-client-latest.jar",
   "size": "$(kb "$JAR")",
   "sha256": "$(sha "$JAR")",${VERSIONS_JSON}
