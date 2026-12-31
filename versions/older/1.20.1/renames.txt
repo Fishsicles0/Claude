@@ -119,6 +119,7 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @FeaturesV25Test.java re: getRecentChat\(\)\.peekLast\(\) => getRecentChat().stream().reduce((a, b) -> b).orElse(null)
 @FuzzTest.java re: s\.mouseScrolled\(x, y, 0, => s.mouseScrolled(x, y,
 @GlassTest.java re: @Override public void renderBackground\(GuiGraphics ctx, int mx, int my, float d\) => @Override public void renderBackground(GuiGraphics ctx)
+@GlassTest.java re: (@Override public void render\(GuiGraphics ctx, int mx, int my, float d\) \{) => $1 renderBackground(ctx); // screens draw their own background here
 @CreateWorldScreenMixin.java re: resolve\("level\.dat"\)\) => resolve("level.dat").toFile())
 @MinecraftClientMixin.java re: getInstance\(\)\.disconnect\( => getInstance().clearLevel(
 @TestServerConnectionImpl.java,TestSingleplayerContextImpl.java re: client\.disconnect\( => client.clearLevel(
