@@ -658,7 +658,7 @@ final class GapModsTest {
         String[] walls = {"27 -60 41 33 -55 41 blue", "20 -60 28 20 -55 34 yellow", "27 -60 21 33 -55 21 red", "41 -60 28 41 -55 34 lime"};
         for (String w : walls) s.runCommand("fill " + w + "_concrete");
         on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, true);
-        ctx.waitTicks(20);
+        ctx.waitTicks(60); // the clouds of the horse and mobs before this are gone
         var title = net.evadeclient.module.misc.TitleScreenModule.class;
         ctx.runOnClient(c -> { c.player.setXRot(20); c.player.setYRot(0); mod(title).background.set("Panorama"); c.setScreen(new net.evadeclient.gui.EvadeTitleScreen()); });
         ctx.waitTicks(20);
