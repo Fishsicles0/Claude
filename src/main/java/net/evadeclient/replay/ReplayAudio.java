@@ -67,8 +67,9 @@ public final class ReplayAudio {
         }
     }
 
-    /** The game's context attributes plus the output format a loopback device needs. */
+    /** The game's context attributes (null on Minecraft 1.20.1, which has none) plus the output format a loopback device needs. */
     public static IntBuffer attributes(MemoryStack stack, IntBuffer game) {
+        if (game == null) game = stack.callocInt(0);
         IntBuffer out = stack.callocInt(game.limit() + 8);
         for (int i = 0; i + 1 < game.limit() && game.get(i) != 0; i += 2) out.put(game.get(i)).put(game.get(i + 1));
         out.put(SOFTLoopback.ALC_FORMAT_CHANNELS_SOFT).put(SOFTLoopback.ALC_STEREO_SOFT)
