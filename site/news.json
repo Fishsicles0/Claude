@@ -29,6 +29,7 @@
     "Replays: rendering a video with a depth map could crash the game after a larger video or screenshot. On Minecraft 26.3, videos made after one with a depth map are no longer black. The notice from one video no longer shows up in the next.",
     "Server rules and welcome messages: some were lost when you joined a server.",
     "Server Menus: a menu the game couldn't draw now closes instead of closing the game.",
+    "Mod Browser: a fast double-click in the sort or category list could crash the game.",
     "Streamer Mode: its tag no longer covers the Evade logo.",
     "Damage Tint: no more hard line near the corners of the screen.",
     "PvP Essentials pack: Minecraft no longer lists it in red as made for another version.",
