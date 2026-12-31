@@ -99,6 +99,17 @@ final class HudFight {
             moment(ctx, new float[]{3.5f, 11, 0, 20}, 100, true);
             ctx.waitTicks(25);
             ctx.takeScreenshot("hudfight-" + name + "-danger");
+            // What the two widgets cost to draw, in this fight (compare builds on one machine only).
+            ctx.runOnClient(c -> { net.evadeclient.util.HudCache.forceOff = true; net.evadeclient.hud.Hud.PROFILE = new java.util.HashMap<>(); });
+            ctx.waitTicks(150);
+            ctx.runOnClient(c -> {
+                var cost = net.evadeclient.hud.Hud.PROFILE;
+                net.evadeclient.hud.Hud.PROFILE = null;
+                net.evadeclient.util.HudCache.forceOff = false;
+                double n = Math.max(1, cost.getOrDefault("__frames", 1L)) * 1000.0;
+                net.evadeclient.EvadeClient.LOG.info("[gametest] HUDFIGHT {} Team HUD {} us, Energy Bar {} us a frame", name,
+                        Math.round(cost.getOrDefault("Team HUD", 0L) / n), Math.round(cost.getOrDefault("Energy Bar", 0L) / n));
+            });
             extra(ctx, name);
             ctx.runOnClient(c -> {
                 for (RemotePlayer r : ALL) c.level.removeEntity(r.getId(), Entity.RemovalReason.DISCARDED);
