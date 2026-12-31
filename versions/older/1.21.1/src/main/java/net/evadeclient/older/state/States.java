@@ -19,8 +19,14 @@ public final class States {
     private States() {}
 
     // One of each is enough: the game draws one mob after the other.
-    private static final LivingEntityRenderState LIVING = new LivingEntityRenderState();
-    private static final PlayerRenderState PLAYER = new PlayerRenderState();
+    private static LivingEntityRenderState LIVING = new LivingEntityRenderState();
+    private static PlayerRenderState PLAYER = new PlayerRenderState();
+
+    /** You left the world: the last mob drawn would keep all of it in memory. */
+    public static void forget() {
+        LIVING = new LivingEntityRenderState();
+        PLAYER = new PlayerRenderState();
+    }
 
     /** The state of the mob that is about to be drawn; the next one drawn reuses it. */
     public static LivingEntityRenderState of(LivingEntity e, float tick) {
