@@ -317,6 +317,11 @@ final class PvpModsTest {
             if (type == HitSound.class) check(behind > open * 0.28 && behind < open * 0.5,
                     String.format(java.util.Locale.ROOT, "the world behind the Evade menu is dimmed as much as on every version (%.0f of %.0f)", behind, open));
         }
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        ctx.waitTicks(12);
+        double paused = ReplayTest.edgeLight(ctx.takeScreenshot("pvp-pause-menu"));
+        check(paused > open * 0.45 && paused < open * 0.9,
+                String.format(java.util.Locale.ROOT, "the world behind the pause menu is dimmed as much as on every version (%.0f of %.0f)", paused, open));
         ctx.setScreen(() -> null);
         ctx.runOnClient(c -> {
             for (var type : java.util.List.of(HitSound.class, HitDirection.class, JumpTimingHud.class, DamageNumbers.class, Crosshair.class, ComboHud.class, ReachHud.class)) {

@@ -103,3 +103,5 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 # Sodium 0.5 replaces methods Evade hooks: older/HookPlugin leaves those hooks out
 @evade.mixins.json re: "package": "net\.evadeclient\.mixin", => "package": "net.evadeclient.mixin", "plugin": "net.evadeclient.older.HookPlugin",
 @SodiumBridge.java re: "net\.caffeinemc\.mods\.sodium\.client\.SodiumClientMod" => "me.jellysquid.mods.sodium.client.SodiumClientMod"
+# nothing to save here: a particle keeps its own rotation up to 1.20.6
+@AllContentTest.java re: ^\s*check\(reused > 0, .* => ""

@@ -137,3 +137,5 @@ re: new (?:net\.minecraft\.client\.gui\.)?GuiGraphics\(c, new (?:net\.minecraft\
 # ---- the menu is drawn as it is recorded here, its background blur included: without a graphics card that's most of the time
 @GuiKitTest.java re: menuCost\[0\] < 6000 => menuCost[0] < 1_000_000
 @GuiKitTest.java re: galleryCost\[0\] < [0-9_]+ => galleryCost[0] < 1_000_000
+# nothing to save here: letters have no matrix of their own before 1.21.6
+@AllContentTest.java re: ^\s*check\(glyphs > 0, .* => ""

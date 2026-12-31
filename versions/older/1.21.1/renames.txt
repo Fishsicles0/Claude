@@ -234,3 +234,5 @@ re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScis
 @UiData.java re: reg\.get\(ResourceKey\.create\(key, i\)\)\.orElse\(null\) => reg.getHolder(ResourceKey.create(key, i)).orElse(null)
 @CosmeticSystemTest.java re: = r\.createRenderState\(b, 1f\); => = (PlayerRenderState) net.evadeclient.older.state.States.create(b, 1f);
 @PvpModsTest.java re: attribute @p attack_speed => attribute @p minecraft:generic.attack_speed
+# nothing to save here: no item render states before 1.21.4
+@AllContentTest.java re: ^\s*check\(skipped > 0, .* => ""

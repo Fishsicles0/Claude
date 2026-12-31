@@ -1,10 +1,12 @@
 package net.evadeclient.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.evadeclient.gui.PauseMenu;
 import net.evadeclient.module.visuals.MenuBlur;
 import net.evadeclient.util.Guard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +48,8 @@ public abstract class MenuBlurScreenMixin {
      */
     @Inject(method = "renderTransparentBackground", at = @At("HEAD"), cancellable = true)
     private void evade$menuBlur(GuiGraphics ctx, CallbackInfo ci) {
-        if (evade$own()) {
+        boolean pause = (Object) this instanceof PauseScreen && PauseMenu.styled(); // the pause menu in Evade's look
+        if (evade$own() || pause) {
             net.evadeclient.older.GuiDraw.blur(ctx); // Evade's menus always have it, as on later versions
             ctx.fill(0, 0, width, height, 0x40000000);
             ci.cancel();
