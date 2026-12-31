@@ -55,7 +55,7 @@
    "title": "Safer bases, and something to do every day in KitPvP",
    "home": [
     "/today shows your quests, rewards and next event on one page",
-    "KitPvP seasons start on January 1, free for everyone",
+    "KitPvP seasons are coming, free for everyone",
     "Safer bases on HCF"
    ],
    "groups": [
@@ -84,7 +84,7 @@
      "name": "KitPvP every day",
      "items": [
       "<b>/today</b> puts your daily reward, quests, season and the next arena event on one page.",
-      "Seasons start on January 1, one each month, free for everyone. There are 30 tiers with coins, keys, a title, a kill message and a trail. The looks are yours for good. See it now with <b>/season</b>.",
+      "Seasons are coming, one each month, free for everyone. There are 30 tiers with coins, keys, a title, a kill message and a trail. The looks are yours for good. See it now with <b>/season</b>.",
       "Each day has one fight quest, one you can do alone and one mixed. You can swap one a day and one a week.",
       "Your first kill and first duel win of the day each pay 25 extra coins and 25 XP.",
       "Once a week, missing a day doesn't end your streak. There are 9 new achievements too."
