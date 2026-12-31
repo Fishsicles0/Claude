@@ -960,18 +960,18 @@ gWwOywyyOwWg
 .ww.........
 wwwW........
 .wW.........""",
-'scholar': """.....ee.....
-.....ee.....
-....eeEE....
-....ewEE....
-eeeeewEEEEEE
-.eewwwwEEEE.
-..eewwEEEE..
-...eeEEEE...
-..eeEEEEEf..
-..eEEffEEf..
-.eEEf..fEEf.
-.Ef......ff.""",
+'scholar': """....eyyE....
+..eeyywyEE..
+.eeywwwyyEE.
+.eyywwyyyEE.
+eeyyyyyyEEEE
+eEyyyyyEEEEf
+.EEEyEEEEEf.
+.EEEEEEEEff.
+..EEEEEfff..
+yw...ff...yw
+yE........EE
+............""",
 'soft-landing': """..........ww
 ........wwwW
 ......wwwWW.

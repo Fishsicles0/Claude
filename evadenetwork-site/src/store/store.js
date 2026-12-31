@@ -1,11 +1,11 @@
 /* Store page. Prices, limits and balances always come from the server; nothing here decides what anything costs. */
 (()=>{
-const $=s=>document.getElementById(s), el=(t,p={},...k)=>{const n=document.createElement(t);for(const a in p){if(a==='class')n.className=p[a];else if(a.startsWith('on'))n.addEventListener(a.slice(2),p[a]);else if(a in n&&a!=='list')n[a]=p[a];else n.setAttribute(a,p[a])}n.append(...k.flat().filter(x=>x!=null&&x!==false));return n};
+const $=s=>document.getElementById(s), el=(t,p={},...k)=>{const n=document.createElement(t);for(const a in p){if(a==='class')n.className=p[a];else if(a.startsWith('on'))n.addEventListener(a.slice(2),p[a]);else if(a in n&&a!=='list')n[a]=p[a];else n.setAttribute(a,p[a])}n.append(...k.flat(9).filter(x=>x!=null&&x!==false));return n};
 const ICONS='{{ICONS}}'.split(','), KIND={ability:'Ability items',book:'Enchant books',key:'Keys',kit:'Kits',crate:'Crates',look:'Looks',cosmetic:'Looks',title:'Titles',tag:'Tags',trail:'Trails',cape:'Capes'};
 const BY={snowball:'switcher',fishing_rod:'grappling-hook',bone:'anti-build-bone',nether_star:'ninja-star',clock:'time-warp',firework_rocket:'rocket',ender_pearl:'second-chance',ender_eye:'second-chance',cobweb:'web-bomb',beacon:'anti-trap-beacon',turtle_scute:'guard-shell',shield:'guard-shell',tripwire_hook:'key',trial_key:'key',chest:'crate',ender_chest:'crate',name_tag:'tag',enchanted_book:'book',blaze_powder:'look',cosmetic:'look',title:'tag',trail:'look'};
 const ART={package:'crate','kill-firework':'fireworks','trail-hearts':'heart','trail-notes':'pocket-bard','trail-flame':'look','trail-crimson':'feather','tag-og':'crown'};
 const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const pic=i=>{const id=slug(i.id),all=[ART[id],slug(i.name),(i.kind==='book'||i.kind==='key')&&i.kind+'-'+i.rarity,id,id.replace(/^(kill|trail)-/,''),BY[String(i.icon||'').toLowerCase()],slug(i.icon),BY[i.kind],slug(i.kind),'gem'],n=all.find(x=>x&&ICONS.includes(x));return el('i',{class:'px','aria-hidden':'true',style:`background-position-x:calc(var(--s,96px)*-${ICONS.indexOf(n)})`})};
+const pic=i=>{const id=slug(i.id),all=[ART[id],slug(i.name),(i.kind==='book'||i.kind==='key')&&i.kind+'-'+i.rarity,id,id.replace(/^(kill|trail)-/,''),BY[String(i.icon||'').toLowerCase()],slug(i.icon),BY[i.kind],slug(i.kind),'gem'],n=all.find(x=>x&&ICONS.includes(x));return el('i',{class:'px','aria-hidden':'true',style:`--n:${ICONS.indexOf(n)};--d:-${Math.round(performance.now()%6000)}ms`})};
 const head=(u,s)=>`https://mc-heads.net/avatar/${encodeURIComponent(u)}/${s}`, num=n=>Number(n).toLocaleString('en-US'), cr=n=>num(n)+' credit';
 let cat={open:false,items:[],wins:[]}, view=null, code='', to='', kind='', sure=false, busy=false, req='', msg='', done='', loaded=false, seen=false, all=new Set(), first=true;const mq=matchMedia('(min-width:760px)');let wide=mq.matches;mq.addEventListener('change',()=>{wide=mq.matches;draw()});
 const bask=new Map(), item=id=>cat.items.find(i=>i.id===id), who=()=>view&&(view.to.find(p=>p.uuid===to)||view.to[0]);
@@ -45,36 +45,55 @@ function show(v){view=v;const g=$('gc'),im=$('gc-h');$('code-form').hidden=!!v;$
 /* ---- items ---- */
 function step(i,small){const q=bask.get(i.id)||0;return el('div',{class:'qt',role:'group','aria-label':`Amount of ${i.name}`},
   el('button',{type:'button','aria-label':`One less ${i.name}`,'data-k':'-'+i.id+(small?'b':''),onclick:()=>set(i,q-1)},'\u2212'),el('output',{},String(q)),
-  el('button',{type:'button','aria-label':`One more ${i.name}`,'data-k':'+'+i.id+(small?'b':''),disabled:left(i)<1||q>63,onclick:()=>set(i,q+1)},'+'))}
-function set(i,q){if(i.rank&&q>0)for(const id of [...bask.keys()])if(item(id)?.rank)bask.delete(id);q<1?bask.delete(i.id):bask.set(i.id,q);sure=false;req='';msg='';done='';draw()}
+  el('button',{type:'button','aria-label':`One more ${i.name}`,'data-k':'+'+i.id+(small?'b':''),disabled:left(i)<1||q>63||need(i)>0,onclick:()=>set(i,q+1)},'+'))}
+function set(i,q){const was=bask.get(i.id)||0;if(i.rank&&q>0)for(const id of [...bask.keys()])if(item(id)?.rank)bask.delete(id);q<1?bask.delete(i.id):bask.set(i.id,q);sure=false;req='';msg='';done='';draw();if(q>was)hop(i.id)}
+/* the picture jumps once when it goes in the basket */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function hop(id){if(calm.matches)return;const b=document.querySelector(`#grid [data-k="${CSS.escape('+'+id)}"],#rank-list [data-k="${CSS.escape('+'+id)}"]`),x=b&&b.closest('.it,.rk').querySelector('.px');
+  x&&x.animate([{transform:'none'},{transform:'translateY(3px) scale(1.06,.92)',offset:.18},{transform:'translateY(-14px) scale(.97,1.05)',offset:.5},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:320,easing:'ease-out'});
+  $('bar-t').animate([{transform:'scale(1.06)'},{transform:'none'}],{duration:180,easing:'ease-out'})}
 /* between two maps only looks are on sale */
 const gear=()=>cat.items.some(i=>i.kind!=='look'&&!i.rank);
 /* drop what the chosen player can't get (already owned, over the daily limit, gone from the store) */
 function trim(){let cut=[],gone=false;for(const [id,q] of [...bask]){const i=item(id);if(!i){bask.delete(id);gone=true;continue}const over=-left(i);if(over>0){q-over>0?bask.set(id,q-over):bask.delete(id);cut.push(i.name)}}if(gone){req='';sure=false;msg='Something in your basket is no longer on sale, so we took it out.'+(cat.map&&!gear()?' It will be sold again when the next map starts.':'')}if(cut.length){req='';sure=false;msg=`We took ${cut.join(', ')} down to what ${who().name} can still get.`}}
 /* what a shared limit counts, in words: "ability items", "legendary enchant books" */
 const shares=(i,lim,grp)=>{const g=cat.items.filter(o=>o[lim]&&o[grp]===i[grp]);if(g.length<2)return'';const one=k=>g.every(o=>o[k]===i[k]);return one('kind')?` ${one('rarity')&&i.rarity&&cat.items.some(o=>o.kind===i.kind&&o.rarity!==i.rarity)?i.rarity+' ':''}${(KIND[i.kind]||i.kind).toLowerCase()}`:' of these items'};
-function limits(i){const p=who(),out=[];if(i.once)out.push(p&&p.has.includes(i.id)?`${p.name} already has this`:'You can get this once');
+const has=i=>i.once&&who()?.has.includes(i.id);
+/* credit still missing for one more of this, after what is in the basket */
+const need=i=>view?Math.max(0,cost(i)-(view.balance-total())):0;
+function limits(i){const p=who(),out=[];if(i.once)out.push(has(i)?`${p.name} already has this`:'You can get this once');
   if(soon(i))out.push(`Opens ${when(i.opensAt)}`);
   for(const [lim,grp,n,per,now] of [['mapLimit','mapGroup',map(i),'per map','this map'],['dayLimit','group',day(i),'a day','today']])if(i[lim]){const nm=shares(i,lim,grp);
     out.push(!p?`Up to ${i[lim]}${nm} ${per}`:n>0?`${n}${nm} left ${now}`:`No more${nm} ${now} for ${p.name}`)}
   return out}
 const TIER=[['legendary','Legendary'],['rare','Rare'],['common','Common'],['','Other items']];
-function card(i){const q=bask.get(i.id)||0,nm=i.kind==='book'?i.name.replace(/^(common|rare|legendary) /i,''):i.name;
-  return el('li',{class:'card it'},el('div',{class:'it-p'},pic(i)),el('div',{class:'it-t'},el('h4',{},(i.qty>1?i.qty+' x ':'')+nm),...(i.text||'').split('\n').filter(Boolean).map((t,n)=>el('p',{class:n?'it-m':''},t)),limits(i).map(l=>el('p',{class:'it-l'},l))),
-    el('div',{class:'it-b'},el('span',{class:'it-c'},num(i.price),el('small',{},' credit')),q?step(i):el('button',{type:'button',class:'add','data-k':'+'+i.id,disabled:left(i)<1||!cat.open,'aria-label':`Add ${i.name}`,onclick:()=>set(i,1)},el('span',{},'Add'))))}
+function card(i,skip){const q=bask.get(i.id)||0,n=!q&&!has(i)&&cat.open?need(i):0,nm=i.kind==='book'?i.name.replace(/^(common|rare|legendary) /i,''):i.name;
+  return el('li',{class:'card it'},el('div',{class:'it-p'},pic(i)),el('div',{class:'it-t'},el('h4',{},(i.qty>1?i.qty+' x ':'')+nm),...(i.text||'').split('\n').filter(Boolean).map((t,n)=>el('p',{class:n?'it-m':''},t)),limits(i).filter(l=>!skip.includes(l)).map(l=>el('p',{class:'it-l'},l)),n>0&&el('p',{class:'it-l it-n'},`You need ${num(n)} more credit`)),
+    el('div',{class:'it-b'},el('span',{class:'it-c'},num(i.price),el('small',{},' credit')),q?step(i):el('button',{type:'button',class:'add','data-k':'+'+i.id,disabled:left(i)<1||n>0||!cat.open,'aria-label':`Add ${i.name}`,onclick:()=>set(i,1)},el('span',{},'Add'))))}
+/* how a rank looks in game: colors and lines as EvadeHCF writes them */
+const G=[['#FFD23B','#FF5E3B'],['#55FFFF','#4F8CFF'],['#D0FF5A','#35C46A'],['#FF9AE8','#A874FF'],['#FF5B4A','#FFC04A'],['#FFFFFF','#7FC4FF']],mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const tx=(t,c,b)=>el(b?'b':'span',{style:'color:'+c},t), fade=n=>[...n].map((c,i)=>tx(c,mix(G[0][0],G[0][1],n.length>1?i/(n.length-1):0)));
+const LOOK={'rank-outlaw':{pick:['#FFB347','#FF7A9C','#7CC8FF','#7DF0B4','#C9A0FF','#F0DCA0'],lines:n=>[['In chat',tx('[OUTLAW]','#FFAA00',1),' <',tx(n,'#FFB347'),'> gg']]},
+  'rank-warlord':{pick:G,lines:n=>[['In chat',tx('[WARLORD]','#FF55FF',1),' <',fade(n),'> gg'],['When you join',tx('[WARLORD]','#FF55FF',1),` ${n} `,tx('is back for more','#AAAAAA')]]},
+  'rank-evader':{lines:n=>[['In chat',tx('[','#FFE27A',1),tx('E','#FF9A4D',1),tx('VADER]','#FF4A4A',1),' <',fade(n),'> gg'],['On Tab',fade(n),' ',el('b',{class:'tabtag'},[...'[EVADER]'].map((c,i)=>el('i',{style:`--i:${i}`},c)))],['Your death message',tx(`Alex was sent home by ${n} using Diamond Sword.`,'#FFFFFF')]]}};
+function look(i){const L=LOOK[i.id];if(!L)return null;const n=view?view.name:'Steve';
+  return el('div',{class:'mc'},L.lines(n).map(([t,...k])=>[el('small',{},t),el('p',{},...k)]),L.pick&&[el('small',{},L.pick[0].map?'Name gradients to pick from':'Name colors to pick from'),el('div',{class:'picks','aria-hidden':'true'},L.pick.map(c=>el('i',{style:'background:'+(c.map?`linear-gradient(90deg,${c})`:c)})))])}
 function drawRanks(){const R=cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.rank),o=own(),p=who();$('ranks').hidden=!R.length;
-  $('rank-list').replaceChildren(...R.map((i,n)=>{const prev=R[n-1],has=o&&o.rank>=i.rank,up=o&&!has,inB=bask.has(i.id);
-    return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name)),
-      prev&&el('p',{class:'rk-i'},`Everything in ${prev.name}, plus:`),el('ul',{},i.perks.map(t=>el('li',{},t))),
+  $('rank-list').replaceChildren(...R.map((i,n)=>{const prev=R[n-1],has=o&&o.rank>=i.rank,up=o&&!has,inB=bask.has(i.id),miss=!has&&!inB&&cat.open?need(i):0;
+    return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name)),look(i),
+      el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.map(t=>el('li',{},t))),
       el('div',{class:'rk-b'},has?el('p',{class:'rk-h'},o.id===i.id?`${p.name} has this rank`:`Included in ${o.name}`):[el('p',{class:'rk-c'},num(cost(i)),el('small',{},' credit')),
-        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'You can upgrade later and pay the difference')],
+        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'You can upgrade later and pay the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
       !has&&(inB?el('div',{class:'rk-in'},el('a',{class:'sbtn',href:'#basket','data-k':'+'+i.id},el('span',{},'See basket')),el('button',{class:'quiet',type:'button','data-k':'-'+i.id,onclick:()=>set(i,0)},'Take it out')):
-        el('button',{class:n===R.length-1?'sbtn':'ghost-btn',type:'button','data-k':'+'+i.id,disabled:!cat.open||soon(i),onclick:()=>set(i,1)},el('span',{},up?`Upgrade to ${i.name}`:`Get ${i.name}`)))))}))}
+        el('button',{class:n===R.length-1?'sbtn':'ghost-btn',type:'button','data-k':'+'+i.id,disabled:!cat.open||soon(i)||miss>0,onclick:()=>set(i,1)},el('span',{},up?`Upgrade to ${i.name}`:`Get ${i.name}`)))))}))}
 function drawItems(){const things=cat.items.filter(i=>!i.rank),kinds=[...new Set(things.map(i=>KIND[i.kind]||i.kind))],k=$('kinds');k.hidden=kinds.length<2;if(first&&kinds.length){first=false;if(things.length>30)kind=kinds[0]}if(kind&&!kinds.includes(kind))kind='';
   k.replaceChildren(...[...kinds,''].map(n=>el('button',{type:'button','aria-pressed':String(kind===n),'data-k':'k'+n,onclick:()=>{kind=n;all.clear();draw()}},el('span',{},n?n[0].toUpperCase()+n.slice(1):'Everything'))));
-  const list=things.filter(i=>!kind||(KIND[i.kind]||i.kind)===kind),G=TIER.map(([t,n])=>[t,n,list.filter(i=>(i.rarity||'')===t).sort((a,b)=>b.price-a.price)]).filter(g=>g[2].length);
+  const list=things.filter(i=>!kind||(KIND[i.kind]||i.kind)===kind),G=TIER.map(([t,n])=>[t,n,list.filter(i=>(i.rarity||'')===t).sort((a,b)=>things.findIndex(o=>o.kind===a.kind)-things.findIndex(o=>o.kind===b.kind)||b.price-a.price)]).filter(g=>g[2].length);
+  /* a line that is the same on every card is said once, above them */
+  const every=list.length>2?limits(list.find(i=>!has(i))||list[0]).filter(l=>list.every(i=>has(i)&&l.startsWith('You can get')||limits(i).includes(l))):[],lim=$('kind-note');
+  lim.hidden=!every.length;lim.textContent=every.map(l=>l==='You can get this once'?'You can get each of these once, and you keep it.':l+'.').join(' ');
   $('grid').replaceChildren(...G.map(([t,n,L])=>{const cut=!wide&&list.length>10&&!all.has(t)&&L.length>(t==='legendary'?8:5)?(t==='legendary'?6:4):L.length;
-    return el('section',{class:'rg'+(t?' r-'+t:''),'aria-label':n},t||G.length>1?el('h3',{class:'rg-h'},n,el('small',{},L.length===1?'1 item':L.length+' items')):el('h3',{class:'sr'},kind||'All items'),el('ul',{class:'st-grid'},L.slice(0,cut).map(card)),
+    return el('section',{class:'rg'+(t?' r-'+t:''),'aria-label':n},t||G.length>1?el('h3',{class:'rg-h'},n,el('small',{},L.length===1?'1 item':L.length+' items')):el('h3',{class:'sr'},kind||'All items'),el('ul',{class:'st-grid'},L.slice(0,cut).map(i=>card(i,every))),
       cut<L.length&&el('button',{class:'ghost-btn st-more',type:'button',onclick:()=>{all.add(t);draw();const b=document.querySelector(`.rg${t?'.r-'+t:':not([class*=r-])'} li:nth-child(${cut+1}) button`);b&&b.focus({preventScroll:true})}},el('span',{},`Show all ${L.length}${t?' '+t:''}`)))}));
   const e=$('grid-empty');e.hidden=!!list.length;if(loaded&&!list.length)e.textContent='There are no items here yet.'}
 
