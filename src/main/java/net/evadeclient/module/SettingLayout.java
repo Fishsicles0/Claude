@@ -311,7 +311,8 @@ public final class SettingLayout {
                 Alternative FOV: Alt FOV Mode, Alt FOV, Third Person FOV Offset
                 """);
         mod("Performance", """
-                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS, Smooth Pacing
+                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS
+                Input delay: Instant Swing, Low Latency, Smooth Pacing
                 Resolution: Render Distance Cap, Render Scale %, Upscale, Sharpen, Render Scale Now
                 Culling: Entity Culling, Entity Distance<Entity Culling, Item Distance<Entity Culling, Decoration Distance<Entity Culling, Cull Projectiles & XP, Projectile & XP Distance<Cull Projectiles & XP, Always Show Players, Block Entity Culling, Block Entity Distance<Block Entity Culling, Culled Right Now, Render One Item Per Stack
                 Particles: Particles Kept %, Particle Distance, Max Particles, Hide Ambient Particles, Hide Lava Drips, Less Block Break Dust, Hide Rain Splashes, Hide Fire On Mobs, Hide Rain & Snow

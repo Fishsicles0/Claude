@@ -86,6 +86,7 @@ public abstract class HeldItemRendererMixin {
     @ModifyExpressionValue(method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getAttackAnim(F)F"))
     private float evade$visualSwing(float real) {
+        real = net.evadeclient.util.InputDelay.swing(real);
         ItemView iv = ItemView.active();
         LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
         if (iv == null || player == null) return real;

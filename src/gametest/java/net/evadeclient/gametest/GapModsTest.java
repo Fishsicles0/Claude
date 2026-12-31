@@ -68,6 +68,7 @@ final class GapModsTest {
         if (part.isEmpty() || part.equals("poses")) animations(ctx, sp);
         if (part.isEmpty() || part.equals("body")) body(ctx, sp);
         if (part.isEmpty() || part.equals("panorama")) panorama(ctx, sp);
+        if (part.isEmpty() || part.equals("input")) inputDelay(ctx, sp);
         sp.getServer().runCommand("time set day");
         sp.getServer().runCommand("clear @a");
         sp.getServer().runCommand("gamemode creative @a");
@@ -339,6 +340,100 @@ final class GapModsTest {
     }
 
     // ------------------------------------------------------------------ first-person body
+
+    /** Clicks at 40 random moments between ticks: how long until the arm moves, by the game's swing and on screen. */
+    private static double[] clicks(ClientGameTestContext ctx, java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping> key, int n) {
+        var rnd = new java.util.Random(7);
+        double[] sum = new double[4];
+        for (int i = 0; i < n; i++) {
+            long[] at = new long[1];
+            long wait = rnd.nextInt(50_000_000);
+            ctx.runOnClient(c -> {
+                net.evadeclient.util.InputDelay.gameMoved = net.evadeclient.util.InputDelay.drawnMoved = 0;
+                Thread t = new Thread(() -> {
+                    java.util.concurrent.locks.LockSupport.parkNanos(wait);
+                    c.execute(() -> {
+                        at[0] = System.nanoTime();
+                        net.minecraft.client.KeyMapping.click(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(key.apply(c.options)));
+                    });
+                });
+                t.setDaemon(true);
+                t.start();
+            });
+            ctx.waitTicks(16);
+            double game = (net.evadeclient.util.InputDelay.gameMoved - at[0]) / 1e6, drawn = (net.evadeclient.util.InputDelay.drawnMoved - at[0]) / 1e6;
+            if (at[0] == 0 || game < 0 || drawn < 0) { sum[3]++; continue; }
+            sum[0] += game;
+            sum[1] += drawn;
+            sum[2] = Math.max(sum[2], drawn);
+        }
+        sum[0] /= n - sum[3];
+        sum[1] /= n - sum[3];
+        return sum;
+    }
+
+    private static void inputDelay(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("tp @a 30.5 -60 31.5 0 -40");
+        s.runCommand("clear @a");
+        s.runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+        ctx.runOnClient(c -> {
+            c.options.setCameraType(CameraType.FIRST_PERSON);
+            var p = EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class);
+            p.setEnabled(true);
+            p.instantSwing.set(true);
+        });
+        ctx.waitTicks(20);
+        double[] a = clicks(ctx, o -> o.keyAttack, 40);
+        EvadeClient.LOG.info(String.format(Locale.ROOT, "[gametest] INPUT click to arm moving: game %.1f ms, Instant Swing %.1f ms (worst %.1f), missed %.0f", a[0], a[1], a[2], a[3]));
+        check(a[3] == 0 && a[1] < a[0] / 2, String.format(Locale.ROOT, "Instant Swing: the arm moves %.1f ms after a click, not %.1f", a[1], a[0]));
+        s.runCommand("item replace entity @a weapon.mainhand with snowball 16");
+        ctx.waitTicks(20);
+        double[] t = clicks(ctx, o -> o.keyUse, 12);
+        check(t[3] == 0 && t[1] < t[0] / 2, String.format(Locale.ROOT, "Instant Swing: throwing moves it %.1f ms after the click, not %.1f", t[1], t[0]));
+        // Something that doesn't swing when used: left alone.
+        s.runCommand("item replace entity @a weapon.mainhand with bread");
+        ctx.waitTicks(20);
+        int before = net.evadeclient.util.InputDelay.shown;
+        ctx.runOnClient(c -> net.minecraft.client.KeyMapping.click(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(c.options.keyUse)));
+        ctx.waitTicks(5);
+        check(net.evadeclient.util.InputDelay.shown == before, "Instant Swing: eating and blocking don't swing");
+        // The swing on screen ends at rest and gives the arm back to the game.
+        check(ctx.computeOnClient(c -> net.evadeclient.util.InputDelay.swing(0f)) == 0f, "Instant Swing: the arm comes back to rest");
+        //#if MC26
+        //#else
+        // Smooth Pacing: input is read after the wait. (Before, it was as old as the wait was long.)
+        double[] ages = new double[2];
+        ctx.runOnClient(c -> {
+            var p = EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class);
+            c.options.enableVsync().set(false);
+            p.smoothPacing.set(true);
+            try {
+                var f = com.mojang.blaze3d.systems.RenderSystem.class.getDeclaredField("pollEventsWaitStart");
+                f.setAccessible(true);
+                var polled = (java.util.concurrent.atomic.AtomicLong) f.get(null);
+                for (int i = 0; i < 30; i++) {
+                    com.mojang.blaze3d.systems.RenderSystem.limitDisplayFPS(60);
+                    ages[0] += net.evadeclient.util.FramePacer.lastWait / 30e6;
+                    ages[1] += (net.minecraft.util.Util.getMillis() - polled.get()) / 30.0;
+                }
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            p.smoothPacing.set(false);
+        });
+        check(ages[0] > 8 && ages[1] < 2, String.format(Locale.ROOT, "Smooth Pacing: at 60 FPS the mouse is read %.1f ms before the frame starts, not %.1f", ages[1], ages[0]));
+        // Low Latency: works with the graphics driver and frames keep coming.
+        int f0 = fps(ctx);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class).lowLatency.set(true));
+        int f1 = fps(ctx);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class).lowLatency.set(false));
+        check(f1 > f0 / 2, "Low Latency: frames keep coming (" + f0 + " FPS without, " + f1 + " with, software renderer)");
+        //#endif
+    }
+
+    private static int fps(ClientGameTestContext ctx) {
+        ctx.waitTicks(60);
+        return ctx.computeOnClient(Minecraft::getFps);
+    }
 
     private static void body(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var s = sp.getServer();

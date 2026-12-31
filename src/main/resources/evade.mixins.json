@@ -187,6 +187,8 @@
     "OwnPanoramaMixin",
     "PlainTextOrderMixin",
     "SodiumSerializerMixin",
+    "AttackKeyMixin",
+    "LowLatencyMixin",
     "SodiumItemStackMixin",
     "CosmeticsEmotePoseMixin",
     "CosmeticsHeldItemMixin",
