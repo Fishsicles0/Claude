@@ -58,6 +58,14 @@ public final class EvadeApi {
         return i != null && i.hasFeature(feature);
     }
 
+    /**
+     * Whether the player's client showed that it is a build published on evadeclient.com. A hint for your own rules, not
+     * proof: someone who rewrites their client can fake it, and a development build isn't {@link BuildCheck#OFFICIAL}.
+     */
+    public static BuildCheck buildCheck(Player player) {
+        return player == null ? BuildCheck.NOT_ASKED : plugin().proofs().result(player.getUniqueId());
+    }
+
     /** The online players using Evade Client. */
     public static List<Player> players() {
         return plugin().evadePlayers();
@@ -196,6 +204,57 @@ public final class EvadeApi {
     public static boolean clearTeam(Player viewer) {
         return plugin().send(viewer, Json.message("team.clear"));
     }
+
+    /**
+     * One team mate for {@link #setTeamStatus}. Leave out what you don't want to share: {@code health} and {@code ping}
+     * below 0, {@code at} null (no distance, arrow or map dot). Health 0 shows them as dead. {@code note} is a short
+     * word after the name, such as a class ("Bard"); null for none.
+     */
+    public record TeamMate(UUID id, String name, double health, double maxHealth, double absorption, int ping, String note, Location at) {
+        /** Everything about an online player, as they are now. */
+        public static TeamMate of(Player p, String note) {
+            var max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+            return new TeamMate(p.getUniqueId(), p.getName(), p.isDead() ? 0 : p.getHealth(), max == null ? 20 : max.getValue(),
+                    p.getAbsorptionAmount(), p.getPing(), note, p.getLocation());
+        }
+    }
+
+    /**
+     * Shows the viewer's own team mates in their Team HUD, on the Minimap and on the World Map: health, ping, distance and
+     * direction (Evade 3.10+, feature {@code "teamstatus"}). Send it again about once a second while it should show; the
+     * client drops a list that is over 10 seconds old. Up to 16 team mates; an empty list removes it. Only ever send
+     * players who are on the viewer's own team.
+     */
+    public static boolean setTeamStatus(Player viewer, Collection<TeamMate> mates, int color) {
+        if (!hasFeature(viewer, "teamstatus")) return false;
+        JsonArray list = new JsonArray();
+        for (TeamMate t : mates) {
+            JsonObject m = new JsonObject();
+            m.addProperty("id", t.id().toString());
+            m.addProperty("name", t.name());
+            if (t.health() >= 0) {
+                m.addProperty("health", tenth(t.health()));
+                m.addProperty("max", tenth(t.maxHealth()));
+                if (t.absorption() > 0) m.addProperty("absorption", tenth(t.absorption()));
+            }
+            if (t.ping() >= 0) m.addProperty("ping", t.ping());
+            if (t.note() != null && !t.note().isEmpty()) m.addProperty("note", t.note());
+            Location at = t.at();
+            if (at != null && at.getWorld() != null) {
+                m.addProperty("x", tenth(at.getX()));
+                m.addProperty("y", tenth(at.getY()));
+                m.addProperty("z", tenth(at.getZ()));
+                m.addProperty("dimension", dimension(at.getWorld()));
+            }
+            list.add(m);
+        }
+        JsonObject o = Json.message("team.status");
+        o.add("members", list);
+        o.addProperty("color", Json.color(color));
+        return plugin().send(viewer, o);
+    }
+
+    private static double tenth(double d) { return Math.round(d * 10) / 10.0; }
 
     /** Draws a rectangular border (block coordinates) in {@code color}. Replaces the previous border. */
     public static boolean setBorder(Player player, double minX, double minZ, double maxX, double maxZ, int color) {
@@ -365,6 +424,30 @@ public final class EvadeApi {
     /** Removes a timer ({@code id} null: all of them). */
     public static boolean clearTimer(Player player, String id) {
         JsonObject m = Json.message("timer.clear");
+        if (id != null) m.addProperty("id", id);
+        return plugin().send(player, m);
+    }
+
+    /**
+     * A bar on the player's HUD that fills or drains by itself, such as a class's energy: {@code value} of {@code max},
+     * changing by {@code perSecond}. Send it again only when that changes (energy spent, class taken off). Up to 4
+     * (Evade 3.10+, feature {@code "meter"}).
+     */
+    public static boolean setMeter(Player player, String id, String label, double value, double max, double perSecond, int color) {
+        if (!hasFeature(player, "meter")) return false;
+        JsonObject m = Json.message("meter.set");
+        m.addProperty("id", id);
+        m.addProperty("label", label);
+        m.addProperty("value", value);
+        m.addProperty("max", max);
+        m.addProperty("perSecond", perSecond);
+        m.addProperty("color", Json.color(color));
+        return plugin().send(player, m);
+    }
+
+    /** Removes a meter ({@code id} null: all of them). */
+    public static boolean clearMeter(Player player, String id) {
+        JsonObject m = Json.message("meter.clear");
         if (id != null) m.addProperty("id", id);
         return plugin().send(player, m);
     }

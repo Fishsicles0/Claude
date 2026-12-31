@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 
 public class EvadeClient implements ClientModInitializer {
     public static final String NAME = "Evade";
-    public static final String VERSION = "3.9.2";
+    public static final String VERSION = "3.10.0";
     public static final Logger LOG = LoggerFactory.getLogger(NAME);
 
     public static ModuleManager modules;
@@ -55,7 +55,7 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.PvpPack.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; net.evadeclient.util.UiFont.tick(); modules.onTick(); net.evadeclient.cosmetics.CosmeticAssets.tick(); });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { net.evadeclient.util.FpsDoctor.tick(); net.evadeclient.util.FpsWatch.tick(); net.evadeclient.util.AwayRecap.tick(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> { net.evadeclient.gui.title.OwnPanorama.tick(client); net.evadeclient.util.FpsDoctor.tick(); net.evadeclient.util.FpsWatch.tick(); net.evadeclient.util.AwayRecap.tick(); });
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));
         // Toasts go over everything in game; while a screen is open they are drawn over the screen instead (below).

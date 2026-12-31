@@ -21,7 +21,7 @@ import java.util.Map;
 /**
  * Small HUD widgets a server can show: balances ({@code economy.set / clear}, e.g. "Coins 1,250") and timers
  * ({@code timer.set / clear}, counting down to an event or up from a start). Text the server chooses, drawn on the
- * right side of the screen; nothing here reads the game.
+ * right side of the screen, and bars ({@code meter.set / clear}, a class's energy); nothing here reads the game.
  */
 public final class ApiWidgets {
     /** A balance line. */
@@ -34,10 +34,16 @@ public final class ApiWidgets {
         }
     }
 
+    /** A bar that fills or drains by itself, such as a class's energy: {@code perSecond} on top of the value last sent. */
+    public record Meter(String id, String label, double value, double max, double perSecond, long at, int color) {
+        public double now(long now) { return Math.max(0, Math.min(max, value + perSecond * (now - at) / 1000.0)); }
+    }
+
     static final int MAX = 4;
     static final double MAX_SECONDS = 24 * 3600;
     private static final Map<String, Balance> balances = new LinkedHashMap<>();
     private static final Map<String, Timer> timers = new LinkedHashMap<>();
+    private static final Map<String, Meter> meters = new LinkedHashMap<>();
 
     private ApiWidgets() {}
 
@@ -80,6 +86,19 @@ public final class ApiWidgets {
                 if (id == null) timers.clear(); else timers.remove(id);
                 return true;
             }
+            case "meter.set" -> {
+                if (id == null) return false;
+                double max = ApiJson.num(o, "max", 100);
+                if (!(max > 0) || max > 1e9) return false;
+                if (!meters.containsKey(id) && meters.size() >= MAX) return false;
+                meters.put(id, new Meter(id, ApiJson.str(o, "label", "", 24), Math.max(0, Math.min(max, ApiJson.num(o, "value", 0))), max,
+                        Math.max(-max, Math.min(max, ApiJson.num(o, "perSecond", 0))), System.currentTimeMillis(), ApiJson.color(o, "color", 0xFFFFD866)));
+                return true;
+            }
+            case "meter.clear" -> {
+                if (id == null) meters.clear(); else meters.remove(id);
+                return true;
+            }
             default -> { return false; }
         }
     }
@@ -87,6 +106,8 @@ public final class ApiWidgets {
     public static List<Balance> balances() { return new ArrayList<>(balances.values()); }
 
     public static List<Timer> timers() { return new ArrayList<>(timers.values()); }
+
+    public static List<Meter> meters() { return new ArrayList<>(meters.values()); }
 
     /** "4:05", "1:02:03". */
     public static String clock(long s) {
@@ -96,7 +117,7 @@ public final class ApiWidgets {
 
     /** Draws the widgets on the right, a little above the middle. Countdowns that reached zero stay at 0:00 for 3 s. */
     static void render(GuiGraphics ctx) {
-        if (balances.isEmpty() && timers.isEmpty()) return;
+        if (balances.isEmpty() && timers.isEmpty() && meters.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         timers.values().removeIf(t -> !t.up() && now > t.end() + 3000);
@@ -104,11 +125,14 @@ public final class ApiWidgets {
         List<Integer> colors = new ArrayList<>();
         for (Balance b : balances.values()) { rows.add(new String[]{b.label(), b.value()}); colors.add(b.color()); }
         for (Timer t : timers.values()) { rows.add(new String[]{t.label(), clock(t.seconds(now))}); colors.add(t.color()); }
+        List<Meter> bars = meters();
+        for (Meter m : bars) { rows.add(new String[]{m.label(), String.valueOf((long) m.now(now))}); colors.add(m.color()); }
+        int firstBar = rows.size() - bars.size();
         var font = HudElementModule.hudFont(ctx);
-        int w = 0;
+        int w = bars.isEmpty() ? 0 : 70;
         for (String[] r : rows) w = Math.max(w, mc.font.width(label(r[0], font)) + (r[0].isEmpty() ? 0 : 10) + HudDraw.numWidth(r[1], true));
-        int h = rows.size() * 12 + 6, x2 = ctx.guiWidth() - 6, x1 = x2 - w - 12;
-        int y = top(ctx.guiHeight(), h, x1);
+        int h = rows.size() * 12 + bars.size() * 5 + 6, x2 = ctx.guiWidth() - 6, x1 = x2 - w - 12;
+        int y = top(ctx.guiWidth(), ctx.guiHeight(), h, x1);
         String style = Theme.hudStyle;
         try {
             Theme.hudStyle = "Obsidian"; // the look of Evade's own HUD cards
@@ -118,26 +142,50 @@ public final class ApiWidgets {
         }
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
-            int ty = y + 5 + i * 12;
+            int ty = y + 5 + i * 12 + Math.max(0, i - firstBar) * 5;
             if (!r[0].isEmpty()) HudDraw.text(ctx, mc.font, label(r[0], font), x1 + 6, ty, 0xFFB4BAC6, false);
+            if (i >= firstBar) {
+                Meter m = bars.get(i - firstBar);
+                HudDraw.bar(ctx, x1 + 6, ty + 11, x2 - x1 - 12, 3, (float) (m.now(now) / m.max()), m.color());
+            }
             HudDraw.text(ctx, mc.font, HudDraw.num(r[1], true), x2 - 6 - HudDraw.numWidth(r[1], true), ty, colors.get(i), false);
         }
     }
 
     private static Component label(String s, Style font) { return Component.literal(s).setStyle(font); }
 
-    /** A little above the middle, or right above (else below) the server's sidebar when that is in the way: it hid them. */
-    private static int top(int screenH, int h, int x1) {
+    /**
+     * A little above the middle; where the server's sidebar or one of the player's own widgets (a Minimap on the right)
+     * already is, right above or else below them.
+     */
+    private static int top(int screenW, int screenH, int h, int x1) {
         int y = Math.max(2, screenH / 2 - 34 - h / 2);
-        var board = EvadeClient.modules == null ? null : EvadeClient.modules.get(Scoreboard.class);
+        if (EvadeClient.modules == null) return lastTop = y;
+        float k = Hud.scale();
+        int hudW = Math.round(screenW / k), hudH = Math.round(screenH / k);
+        List<int[]> taken = new ArrayList<>(); // top and bottom of everything in this column
+        var board = EvadeClient.modules.get(Scoreboard.class);
         int[] o = board == null ? null : board.flowObstacle();
-        lastTop = y;
-        if (o != null) {
-            float k = Hud.scale();
-            int left = Math.round(o[0] * k), top = Math.round(o[1] * k), right = Math.round((o[0] + o[2]) * k), bottom = Math.round((o[1] + o[3]) * k);
-            if (right > x1 && bottom + 4 > y && top - 4 < y + h) lastTop = top - 4 - h >= 2 ? top - 4 - h : bottom + 4;
+        if (o != null && Math.round((o[0] + o[2]) * k) > x1) taken.add(new int[]{Math.round(o[1] * k), Math.round((o[1] + o[3]) * k)});
+        for (HudElementModule e : EvadeClient.modules.hudElements()) {
+            if (e == board || !e.isShowing() || e.drewNothing()) continue;
+            int left = e.resolveX(hudW) + e.flowDx, t = e.resolveY(hudH) + e.flowDy;
+            if (Math.round((left + e.scaledWidth()) * k) > x1) taken.add(new int[]{Math.round(t * k), Math.round((t + e.scaledHeight()) * k)});
         }
-        return lastTop;
+        return lastTop = freeSpot(y, h, screenH, taken);
+    }
+
+    /** The free place for {@code h} units nearest to {@code y}, or {@code y} itself when the column is full. */
+    static int freeSpot(int y, int h, int screenH, List<int[]> taken) {
+        int best = -1;
+        for (int i = -1; i < taken.size() * 2; i++) {
+            int at = i < 0 ? y : (i & 1) == 0 ? taken.get(i / 2)[0] - 4 - h : taken.get(i / 2)[1] + 4;
+            if (at < 2 || at + h > screenH - 2 || best >= 0 && Math.abs(at - y) >= Math.abs(best - y)) continue;
+            boolean free = true;
+            for (int[] t : taken) if (at < t[1] + 4 && at + h > t[0] - 4) { free = false; break; }
+            if (free) best = at;
+        }
+        return best < 0 ? y : best;
     }
 
     private static int lastTop;
@@ -148,5 +196,6 @@ public final class ApiWidgets {
     static void clear() {
         balances.clear();
         timers.clear();
+        meters.clear();
     }
 }

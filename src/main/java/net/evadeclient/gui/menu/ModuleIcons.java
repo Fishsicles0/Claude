@@ -119,7 +119,7 @@ public final class ModuleIcons {
         put("hub:bars", "Ping", "Ping Graph");
         put("hub:ruler", "Reach Display");
         put("hub:apple", "Saturation");
-        put("hub:heart", "Mount HUD");
+        put("hub:heart", "Team HUD", "Mount HUD");
         put("hub:chest", "Pickup Feed");
         put("keyboard", "Hotbar Keys");
         put("hub:ruler", "Height Limit");
@@ -132,7 +132,10 @@ public final class ModuleIcons {
         put("profiles", "Profile Game Settings");
         put("hub:wedge", "Minimal Mode");
         put("hub:trophy", "Hypixel Stats");
-        put("hub:bulb", "Light Overlay");
+        put("hub:bulb", "Light Overlay", "Dynamic Lights");
+        put("hub:face", "AFK Timer");
+        put("hub:person", "Player Animations", "First-Person Body");
+        put("hub:motion", "Smooth Hotbar");
         put("profiles", "Nick Hider");
         put("hub:bell", "Notifier");
         put("hub:badge", "Request Popups");

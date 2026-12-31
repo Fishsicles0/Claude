@@ -66,6 +66,20 @@ public final class SettingLayout {
                 Game time: Game Time, Game Time Style, Show Day, Sleep Indicator
                 Alarm: Alarm, Alarm Hour<Alarm, Alarm Minute<Alarm, Alarm Sound<Alarm, Hourly Chime, Next Alarm
                 """);
+        mod("Player Animations", """
+                Movements: Eating & Drinking, Holding Maps, Rowing, Climbing
+                """);
+        mod("First-Person Body", """
+                Place: Distance Behind
+                """);
+        mod("AFK Timer", """
+                Counting: Start After (s), Show What Happened
+                Alerts: Damage Alert, Welcome Back, Disconnect Time
+                """);
+        mod("Smooth Hotbar", """
+                Selection: Glide, Glide Time (ms)<Glide, Jump At The Ends<Glide
+                Item name: Item Details
+                """);
         mod("Combo Counter", """
                 Counting: Count, Count Projectiles, Players Only, Reset After, Reset When Hurt, Reset On Target Switch
                 Display: Format, When Idle, Show Best, Highlight At, Highlight Color, Timer Bar
@@ -144,6 +158,9 @@ public final class SettingLayout {
                 What to show: Show Icon, Show Name, Show Level, Level Style<Show Level, Show Duration, Name Color
                 Expiring: Blink When Expiring, Blink Below<Blink When Expiring
                 Filters: Hide Permanent, Hide Beacon Effects
+                """);
+        mod("Team HUD", """
+                List: Sort By, Team Mates Shown, Show Health, Show Distance, Show Ping
                 """);
         mod("Target HUD", """
                 Card: Show Distance, Show Armor, Show Server Health, Keep For
@@ -253,7 +270,7 @@ public final class SettingLayout {
                 """);
         mod("Title Screen", """
                 Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version, Evade Pause Menu
-                Background: Background, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
+                Background: Background, Take My Panorama, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
                 Accessibility: Reduce Motion
                 """);
         mod("Sound Tweaks", """
@@ -278,6 +295,10 @@ public final class SettingLayout {
                 Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Crit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
                 More: Show In 3rd Person
                 """);
+        mod("Dynamic Lights", """
+                What glows: Held Items, Other Players’ Items<Held Items, Dropped Items, Fire & Glowing Mobs, Water Puts Out Torches
+                Look & speed: Brightness %, Updates
+                """);
         mod("Hit Sound", """
                 Sound: Sound, Volume, Pitch, Higher On Crits, Rising Pitch
                 When: Players Only, Projectile Hits
@@ -293,14 +314,19 @@ public final class SettingLayout {
                 Alternative FOV: Alt FOV Mode, Alt FOV, Third Person FOV Offset
                 """);
         mod("Performance", """
-                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS, Smooth Pacing
+                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS
+                Input delay: Instant Swing, Low Latency, Smooth Pacing
                 Resolution: Render Distance Cap, Render Scale %, Upscale, Sharpen, Render Scale Now
                 Culling: Entity Culling, Entity Distance<Entity Culling, Item Distance<Entity Culling, Decoration Distance<Entity Culling, Cull Projectiles & XP, Projectile & XP Distance<Cull Projectiles & XP, Always Show Players, Block Entity Culling, Block Entity Distance<Block Entity Culling, Culled Right Now, Render One Item Per Stack
                 Particles: Particles Kept %, Particle Distance, Max Particles, Hide Ambient Particles, Hide Lava Drips, Less Block Break Dust, Hide Rain Splashes, Hide Fire On Mobs, Hide Rain & Snow
                 In the background: Low FPS When Tabbed Out, Tabbed Out FPS<Low FPS When Tabbed Out, Minimised FPS<Low FPS When Tabbed Out, Volume When Tabbed Out %, Low FPS When AFK, AFK After (s)<Low FPS When AFK, AFK FPS<Low FPS When AFK, Battery FPS Cap, Power Now
                 Graphics: Shaders, Shaders Now, PvP Essentials Pack, Lighter Video Settings, Low-End PC Mode, Sharper Distant Textures, Borderless Fullscreen, Graphics, HUD Refresh, HUD Cache Now
                 Other FPS mods: FPS Mods Installed, Tune Sodium Too, Also Changed In Sodium
-                """);
+                """
+                //#if MC26
+                //$$ .replace("Low Latency, ", "") // 26.x paces frames itself
+                //#endif
+        );
         mod("Freelook", """
                 Looking: Mode, Stay Active In Screens, Perspective, Camera Distance, Yaw Limit
                 Mouse: Sensitivity, Invert Yaw, Invert Pitch
@@ -334,7 +360,8 @@ public final class SettingLayout {
                 Durability: Durability, Durability Format<Durability, Only When Damaged<Durability, Unbreaking Estimate<Durability, Low Warning %<Durability
                 Food: Food Display, Show Saturation, Show Effects
                 Previews: Map Preview, Map Preview Size<Map Preview, Book Preview, Banner Preview
-                More: Anvil Cost, Fuel Time, Details Need Shift
+                Enchantments: Enchantment Info, Anvil Cost
+                More: Fuel Time, Scroll Long Tooltips, Details Need Shift
                 """);
         mod("Camera Distance", """
                 Distance: Distance, Front Distance, Follow Player Scale, Wall Mode
@@ -385,6 +412,7 @@ public final class SettingLayout {
         mod("No Render", """
                 Overlays: Fire Overlay, Fire: Only When Immune<Fire Overlay, Pumpkin Blur, Nausea & Portal, Screen Wobble
                 Totem: Totem Animation, Totem Size %
+                World: Spawner Mobs
                 Toasts: Advancement Toasts, Recipe Toasts, Tutorial Toasts
                 """);
         mod("1.7 Animations", """

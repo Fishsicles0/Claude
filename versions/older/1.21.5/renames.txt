@@ -139,3 +139,11 @@ re: new (?:net\.minecraft\.client\.gui\.)?GuiGraphics\(c, new (?:net\.minecraft\
 @GuiKitTest.java re: galleryCost\[0\] < [0-9_]+ => galleryCost[0] < 1_000_000
 # nothing to save here: letters have no matrix of their own before 1.21.6
 @AllContentTest.java re: ^\s*check\(glyphs > 0, .* => ""
+
+# The panorama's six pictures are plain textures here: loading each again is enough
+@OwnPanorama.java re: mc\.gameRenderer\.getPanorama\(\)\.registerTextures\(mc\.getTextureManager\(\)\); => // nothing to register again
+@GapModsTest.java re: c\.gameRenderer\.getPanorama\(\) => net.evadeclient.older.Panorama.get()
+@TooltipScrollMixin.java re: method = "renderTooltip" => method = "renderTooltipInternal"
+@SmoothHotbarMixin.java re: Lcom/mojang/blaze3d/pipeline/RenderPipeline; => Ljava/util/function/Function;
+@SmoothHotbarMixin.java re: RenderPipeline pipeline, => java.util.function.Function<ResourceLocation, net.minecraft.client.renderer.RenderType> pipeline,
+@SmoothHotbarMixin.java re: ^import .*\.RenderPipeline; => ""

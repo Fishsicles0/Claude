@@ -44,13 +44,17 @@ public abstract class MouseMixin {
     }
 
     /**
-     * The mouse wheel in game: Zoom's scroll-to-zoom first (while zooming), then Camera Distance's Scroll To Adjust
+     * The mouse wheel: a tooltip too tall for the screen first (Better Tooltips), then in game Zoom's scroll-to-zoom (while zooming), then Camera Distance's Scroll To Adjust
      * (in third person). Either one that uses the scroll skips vanilla's hotbar scroll.
      */
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void evade$scrollZoom(long window, double horizontal, double vertical, CallbackInfo ci) {
         if (EvadeClient.modules == null || vertical == 0) return;
         if (window != Minecraft.getInstance().getWindow().handle()) return;
+        if (net.evadeclient.util.TooltipScroll.wheel(vertical)) {
+            ci.cancel();
+            return;
+        }
         Zoom zoom = EvadeClient.modules.get(Zoom.class);
         if (zoom != null && zoom.onScroll(vertical)) {
             ci.cancel();

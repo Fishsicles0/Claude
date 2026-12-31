@@ -832,9 +832,16 @@ public final class Library {
         return Math.max(0, Math.min(at, Math.max(0, c.duration - 0.1)));
     }
 
+    /** Never makes the clips folder itself: with its drive away, that would leave a fake one where the drive belongs. */
+    private void openThumbs(Clip c) throws IOException {
+        Path video = c.path(root()).normalize();
+        if (!Files.exists(video)) throw new java.nio.file.NoSuchFileException(video.toString(), null, "the clip isn't there");
+        Files.createDirectories(thumbsDir());
+    }
+
     /** The 480×270 library thumbnail (written next to its final name first, so it's never read half-written). */
     void makeCover(Clip c) throws IOException {
-        Files.createDirectories(thumbsDir());
+        openThumbs(c);
         int gen = coverGen.getOrDefault(c.id, 0);
         Path tmp = thumbsDir().resolve(c.id + "-cover-" + System.nanoTime() + ".tmp.jpg");
         try {
@@ -866,7 +873,7 @@ public final class Library {
     /** {@link #STRIP_FRAMES} frames side by side for hover-scrubbing. */
     void makeStrip(Clip c) throws IOException {
         if (c.duration <= 0.5) return;
-        Files.createDirectories(thumbsDir());
+        openThumbs(c);
         Path tmp = thumbsDir().resolve(c.id + "-strip-" + System.nanoTime() + ".tmp.jpg");
         try {
             double rate = STRIP_FRAMES / c.duration;

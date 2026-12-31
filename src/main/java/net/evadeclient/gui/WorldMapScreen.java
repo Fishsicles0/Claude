@@ -263,6 +263,10 @@ public final class WorldMapScreen extends Screen {
 
     /** Team mates the server shared, only those already loaded near you (as on the Minimap). */
     private void drawTeammates(GuiGraphics ctx, float td) {
+        for (var m : net.evadeclient.api.ApiTeamStatus.mates()) {
+            var at = net.evadeclient.api.ApiTeamStatus.position(m, td);
+            if (at != null && m.health() != 0) drawPoint(ctx, Mth.floor(at.x), Mth.floor(at.z), net.evadeclient.api.ApiTeamStatus.color(), m.name(), false, true);
+        }
         if (!ApiTeams.any()) return;
         for (ApiTeams.Member m : ApiTeams.loaded()) {
             var o = m.player();

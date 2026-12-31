@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FramerateLimitTracker.class)
-public abstract class InactivityFpsLimiterMixin {
+public abstract class InactivityFpsLimiterMixin implements net.evadeclient.util.IdleClock {
     @Shadow private long latestInputTime;
     @Shadow private int framerateLimit;
     @Shadow @Final private Options options;
@@ -68,6 +68,9 @@ public abstract class InactivityFpsLimiterMixin {
         }
         if (fps != vanilla) cir.setReturnValue(fps);
     }
+
+    @Override
+    public long evade$idleMs() { return Util.getMillis() - latestInputTime; }
 
     /** Test hook: pretend the last input was {@code ms} ago. */
     public void evade$pretendIdle(long ms) { latestInputTime = Util.getMillis() - ms; }

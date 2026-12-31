@@ -114,3 +114,13 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @CosmeticLayers.java re: getCompiledPipelineNullable\(pipeline\(finish\)\) => getCompiledPipelineNullable(pipeline(finish), net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH.subpass(0))
 @FontPagesMixin.java re: Supplier<String> label, GlyphRenderTypes => net.minecraft.client.renderer.texture.TextureManager manager, Identifier page, GlyphRenderTypes
 @FontPagesMixin.java re: original\.call\(label, => original.call(manager, page,
+# My Panorama: pictures load through providers, and registering one again is enough to load it afresh
+@OwnPanoramaMixin.java net.minecraft.server.packs.resources.ResourceManager -> net.minecraft.server.packs.resources.ResourceProvider
+@OwnPanoramaMixin.java ResourceManager -> ResourceProvider
+@OwnPanorama.java re: if \(mc\.getTextureManager\(\)\.getTexture\(id\) instanceof ReloadableTexture t\) .* => mc.getTextureManager().getTexture(id);
+@OwnPanorama.java re: import net\.minecraft\.client\.renderer\.texture\.ReloadableTexture; => ""
+# Reading text has a length limit
+@Fast.java re: FormattedText\.STOP_ITERATION, Style\.EMPTY\) => FormattedText.STOP_ITERATION, net.minecraft.util.Unit.INSTANCE, Style.EMPTY)
+@BetterTooltips.java re: \bpart\.getString\(\) => part.getString(1024)
+@SmoothHotbarMixin.java re: Lcom/mojang/(?:blaze3d|renderpearl/api)/pipeline/RenderPipeline; => Lnet/minecraft/client/gui/GuiPipeline;
+@SmoothHotbarMixin.java re: \bRenderPipeline pipeline\b => net.minecraft.client.gui.GuiPipeline pipeline

@@ -116,7 +116,7 @@ public final class ApiPrompts {
         send(r);
     }
 
-    private static void send(JsonObject r) {
+    static void send(JsonObject r) {
         lastReply = r.toString();
         try {
             if (ClientPlayNetworking.canSend(ReplyPayload.ID)) ClientPlayNetworking.send(new ReplyPayload(lastReply.getBytes(StandardCharsets.UTF_8)));

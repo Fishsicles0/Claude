@@ -81,12 +81,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
+        if (System.getProperty("evade.serverapilive") != null) { ServerApiLive.run(ctx, System.getProperty("evade.serverapilive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // team HUD and energy bar on a real server
         if (System.getProperty("evade.serveruilive") != null) { ServerUiLive.run(ctx, System.getProperty("evade.serveruilive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server menus on a real EvadeHCF server
         if (System.getProperty("evade.apollolive") != null) { ApolloWaypointsTest.live(ctx, System.getProperty("evade.apollolive")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // waypoints from a real Apollo server
         if (System.getProperty("evade.oldserver") != null) { OldServerLive.run(ctx, System.getProperty("evade.oldserver")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // the PvP mods on a real 1.8 or 1.12 server
         if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
         if (Boolean.getBoolean("evade.replaytest")) {
             ReplayTest.run(ctx);
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
             return;
@@ -312,6 +314,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (want("BestTest")) BestTest.run(ctx, sp); // the "best client in every category" rounds
             if (want("AuditDec30Test")) AuditDec30Test.run(ctx, sp); // loadout codes and the Dec 30 audit's fixes
             if (want("PvpModsTest")) PvpModsTest.run(ctx, sp); // hit sound, hit direction, jump timing and confirmed hits
+            if (want("GapModsTest")) GapModsTest.run(ctx, sp); // dynamic lights, tooltips, AFK timer, smooth hotbar, player animations
             if (want("FuzzTest")) FuzzTest.run(ctx, sp); // nonsense settings and a monkey on every screen
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             if (want("testPhase1")) testPhase1(ctx, sp);
@@ -1329,6 +1332,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             for (var el : EvadeClient.modules.hudElements()) {
                 if (!(el instanceof net.evadeclient.module.TextHudModule t) || el instanceof net.evadeclient.module.mods.ToggleSprint
                         || el instanceof net.evadeclient.module.hud.BedWarsHud // only shows during a BedWars game
+                        || el instanceof net.evadeclient.module.hud.AfkTimerHud // only shows while you are away
                         || el instanceof net.evadeclient.module.hud.ConnectionWatchHud // only shows when the server goes quiet
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach
                         || el instanceof net.evadeclient.module.hud.SchematicMaterialsHud // only shows with a schematic loaded

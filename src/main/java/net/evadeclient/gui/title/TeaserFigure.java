@@ -9,7 +9,6 @@ import net.evadeclient.cosmetics.CosmeticsEngine;
 import net.evadeclient.cosmetics.Loadout;
 import net.evadeclient.cosmetics.RenderData;
 import net.evadeclient.mixin.DrawContextStateAccessor;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -85,7 +84,7 @@ public final class TeaserFigure {
         d.loadout = loadout;
         d.time = t;
         d.self = true;
-        ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
+        ((net.evadeclient.util.EntityVisualsDuck) ps).evade$setCosmetics(d);
         Identifier tex = skin.body().texturePath();
         int ready = 0; // a downloaded cosmetic arrives a moment later: the kept picture must be drawn again with it
         for (var worn : loadout.all().values()) {

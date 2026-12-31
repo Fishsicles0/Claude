@@ -480,7 +480,7 @@ public final class NewModsTest {
     }
 
     /** A fake player starts with every outer layer hidden (no client settings sent): show them all, as players do. */
-    private static void showAllSkinParts(RemotePlayer bot) {
+    static void showAllSkinParts(RemotePlayer bot) {
         // Avatar's two synced bytes are the shown-parts mask (0 on a fresh player) and the main hand (1 = right);
         // field names are obfuscated at run time, so pick by type and starting value.
         try {

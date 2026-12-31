@@ -742,9 +742,12 @@ public class EvadeTitleScreen extends Screen {
         boolean parallax = (mod == null || mod.parallax.get()) && !light && !underSplash();
         SCENE.update(mouseX, mouseY, GW, GH, parallax, motion);
         String bg = mod == null ? "Panorama" : mod.backgroundMode();
-        boolean panorama = bg.equals("Panorama");
+        net.evadeclient.gui.title.OwnPanorama.sync();
+        boolean own = bg.equals("My Panorama") && net.evadeclient.gui.title.OwnPanorama.takenAt() > 0;
+        boolean panorama = own || bg.equals("Panorama") || bg.equals("My Panorama");
         if (panorama) {
-            if (layer(L_PANORAMA)) SCENE.panorama(ctx, GW, GH, motion, false, panoramaTurn);
+            // The game's is held at its best side; yours turns all the way round.
+            if (layer(L_PANORAMA)) SCENE.panorama(ctx, GW, GH, motion, false, own ? Float.NaN : panoramaTurn);
         } else {
             switch (bg) {
                 case "Evade Animated" -> TitleBackground.animated(ctx, GW, GH);

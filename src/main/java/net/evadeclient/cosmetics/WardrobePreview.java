@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.evadeclient.mixin.DrawContextStateAccessor;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -89,7 +88,7 @@ public final class WardrobePreview {
         d.self = true;
         d.emote = emote;
         if (view != null) view.apply(ps, d);
-        ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
+        ((net.evadeclient.util.EntityVisualsDuck) ps).evade$setCosmetics(d);
         // Fit the player plus what sticks out above the head: tall hats, pets beside/above it, arched wings.
         float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout)) * zoom;
         x1 -= beside; x2 += beside; y1 -= above; y2 += below;

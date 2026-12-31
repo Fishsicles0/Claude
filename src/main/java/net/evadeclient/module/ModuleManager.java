@@ -50,6 +50,7 @@ public class ModuleManager {
         register(new Waypoints());
         register(new net.evadeclient.module.visuals.WorldMap());
         register(new Fullbright());
+        register(new DynamicLights());
         register(new DamageTint());
         register(new ClearWater());
         register(new Particles());
@@ -64,6 +65,8 @@ public class ModuleManager {
         register(new HitColor());
         register(new Nametags());
         register(new OldAnimations());
+        register(new PlayerAnimations());
+        register(new FirstPersonBody());
         register(new ItemPhysics());
         register(new ShinyPots());
         register(new EnchantGlint());
@@ -127,6 +130,7 @@ public class ModuleManager {
         register(new CoordsHud());
         register(new PotionHud());
         register(new net.evadeclient.module.hud.TargetHud());
+        register(new net.evadeclient.module.hud.TeamHud());
         register(new CompassHud());
         register(new ClockHud());
         register(new ServerHud());
@@ -146,10 +150,12 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.MountHud());
         register(new net.evadeclient.module.hud.PickupFeedHud());
         register(new net.evadeclient.module.hud.HotbarKeys());
+        register(new net.evadeclient.module.hud.SmoothHotbar());
         register(new net.evadeclient.module.hud.HeightLimitHud());
         register(new net.evadeclient.module.hud.NowPlayingHud());
         register(new DayCounterHud());
         register(new net.evadeclient.module.hud.PlaytimeHud());
+        register(new net.evadeclient.module.hud.AfkTimerHud());
         register(new net.evadeclient.module.hud.BedWarsHud());
         for (int i = 1; i <= net.evadeclient.module.hud.CustomTextHud.COUNT; i++) register(new net.evadeclient.module.hud.CustomTextHud(i));
         register(new net.evadeclient.module.hud.TitlesHud());

@@ -40,11 +40,13 @@ import java.util.Locale;
  * {@code hologram.add/remove}, {@code rules}, {@code discord} and {@code reset}; since v2.5 also {@code prompt.input},
  * {@code prompt.transfer} (answered on {@code evade:reply}, see {@link ApiPrompts}), {@code economy.set/clear},
  * {@code timer.set/clear} ({@link ApiWidgets}) and {@code interaction.add/remove/clear} (player-card entries,
- * {@link ApiInteractions}). Everything is forgotten when the player disconnects or the network moves them to another
+ * {@link ApiInteractions}); since v3.10 {@code team.status} ({@link ApiTeamStatus}), {@code meter.set/clear} (a bar such
+ * as a class's energy) and {@code challenge} ({@link net.evadeclient.guard.BuildProof}). Everything is forgotten when the player disconnects or the network moves them to another
  * server.
  *
  * <p>Nothing here can show more than the player could see for themselves: team markers and holograms need a clear
- * line of sight, the minimap only shows team mates the client already has loaded, and no message can switch a mod on.
+ * line of sight, the minimap only shows team mates the client already has loaded or the server itself placed for their
+ * own team, and no message can switch a mod on.
  */
 public final class ServerApi {
     public static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("evade", "api");
@@ -53,7 +55,7 @@ public final class ServerApi {
     public static final int API_VERSION = 1;
     /** What this client understands, as sent in the hello. */
     public static final List<String> FEATURES = List.of("waypoint", "cooldown", "notification", "title", "team",
-            "border", "beam", "hologram", "rules", "settings", "discord", "prompt", "transfer", "economy", "timer", "interaction", "paste");
+            "border", "beam", "hologram", "rules", "settings", "discord", "prompt", "transfer", "economy", "timer", "interaction", "paste", "teamstatus", "meter", "proof");
     /** Most messages handled from one plugin message (an array). */
     static final int MAX_BATCH = 128;
     /** Server notifications: at most this many in {@link #NOTIFY_WINDOW_MS}. */
@@ -80,6 +82,8 @@ public final class ServerApi {
 
     /** The connection the hello went out on (one hello per connection, however often channels are registered). */
     private static final net.evadeclient.util.Held<ClientPacketListener> helloSentOn = new net.evadeclient.util.Held<>();
+    /** A hello is to be sent on the next tick. */
+    private static boolean helloDue;
     /** Server-provided Discord status, for a Discord presence mod to read; null when the server sent none. */
     private static String discordText, discordDetails;
     private static final ArrayDeque<Long> recentNotifications = new ArrayDeque<>();
@@ -105,17 +109,24 @@ public final class ServerApi {
         // A new play connection (a join, or the network moving you to another server) starts clean and says hello.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
             clear();
-            sendHello(handler);
+            helloDue = true;
         }));
         // Servers often register their channels just after the join: say hello then (still only once).
         C2SPlayChannelEvents.REGISTER.register((handler, sender, client, channels) -> {
-            if (channels.contains(HELLO_CHANNEL)) client.execute(() -> sendHello(handler));
+            if (channels.contains(HELLO_CHANNEL)) client.execute(() -> helloDue = true);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             clear();
+            helloDue = false;
             helloSentOn.set(null);
         }));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Not from the events themselves: they run before the game tells the server which channels Evade listens
+            // on, and what a server sent straight back (its rules, the build check, a welcome) was dropped there.
+            if (helloDue && client.player != null) {
+                helloDue = false;
+                sendHello(client.getConnection());
+            }
             try {
                 ApiTeams.tick();
                 ApiHolograms.tick();
@@ -238,6 +249,8 @@ public final class ServerApi {
                 case "waypoint.add", "waypoint.remove", "waypoint.clear" -> ApiWaypoints.handle(type, o);
                 case "cooldown.set", "cooldown.clear" -> ApiCooldowns.handle(type, o);
                 case "team.set", "team.clear" -> ApiTeams.handle(type, o);
+                case "team.status" -> ApiTeamStatus.handle(o);
+                case "challenge" -> net.evadeclient.guard.BuildProof.handle(o, ApiPrompts::send);
                 case "border.set", "border.clear" -> ApiBorder.handle(type, o);
                 case "beam.add", "beam.remove" -> ApiBeams.handle(type, o);
                 case "hologram.add", "hologram.remove" -> ApiHolograms.handle(type, o);
@@ -246,7 +259,7 @@ public final class ServerApi {
                 case "rules" -> rules(o);
                 case "discord" -> discord(o);
                 case "prompt.input", "prompt.transfer" -> ApiPrompts.handle(type, o);
-                case "economy.set", "economy.clear", "timer.set", "timer.clear" -> ApiWidgets.handle(type, o);
+                case "economy.set", "economy.clear", "timer.set", "timer.clear", "meter.set", "meter.clear" -> ApiWidgets.handle(type, o);
                 case "interaction.add", "interaction.remove", "interaction.clear" -> ApiInteractions.handle(type, o);
                 case "paste.allowed", "paste.status" -> ApiPaste.handle(type, o);
                 case "reset" -> { clear(); yield true; }
@@ -332,6 +345,7 @@ public final class ServerApi {
         ApiWaypoints.clear();
         ApiCooldowns.clear();
         ApiTeams.clear();
+        ApiTeamStatus.clear();
         ApiBorder.clear();
         ApiBeams.clear();
         ApiHolograms.clear();

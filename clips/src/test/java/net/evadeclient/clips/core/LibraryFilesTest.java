@@ -182,6 +182,8 @@ class LibraryFilesTest {
         Path away = dir.resolve("unplugged");
         Files.move(lib.root(), away);
         lib.rescan();
+        assertThrows(java.io.IOException.class, () -> lib.makeCover(c));
+        assertThrows(java.io.IOException.class, () -> lib.makeStrip(c));
         assertFalse(Files.exists(lib.root()), "wrote something where the drive used to be");
         Files.move(away, lib.root());
         lib.save();

@@ -30,4 +30,12 @@ public abstract class BlockEntityRenderManagerMixin {
             if (p.cullBlockEntity(be.getBlockPos(), renderer.getViewDistance())) ci.cancel();
         });
     }
+
+    /** No Render, Spawner Mobs: the mob spinning in a spawner is its block entity's only drawing. */
+    @Inject(method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V",
+            at = @At("HEAD"), cancellable = true)
+    private <E extends BlockEntity> void evade$hideSpawnerMob(E be, float tickDelta, PoseStack pose, MultiBufferSource buffers, CallbackInfo ci) {
+        if ((be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity || be instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity)
+                && net.evadeclient.module.visuals.NoRender.hide(nr -> nr.spawnerMobs)) ci.cancel();
+    }
 }

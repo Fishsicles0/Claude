@@ -9,6 +9,8 @@ public final class RenderData {
     public Loadout loadout = Loadout.EMPTY;
     public float alpha = 1f;
     public boolean self;
+    /** You through your own eyes (First-Person Body): only what sits on your chest and legs. */
+    public boolean bodyOnly;
     /** Multiplies everything but emissive parts (RGB): the Wardrobe's light presets. White in the world. */
     public int light = 0xFFFFFF;
     /** Bit per {@link Slot#ordinal()} that is not drawn this frame. */

@@ -78,7 +78,7 @@ public class PlaytimeHud extends TextHudModule {
             if (nextReminderSec <= 0) nextReminderSec = every;
             long session = sessionSeconds();
             if (session >= nextReminderSec) {
-                Notifications.push("Playtime", "You've played for " + text(session, "1h 05m") + ". Time for a short break?", false);
+                Notifications.push("Playtime", net.evadeclient.util.Lang.fmt("You’ve played for {0}. Time for a short break?", text(session, "1h 05m")), false);
                 nextReminderSec = session + every;
             }
         }

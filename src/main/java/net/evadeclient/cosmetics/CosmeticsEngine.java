@@ -6,9 +6,7 @@ import net.evadeclient.util.Combat;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -41,7 +39,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  */
 public final class CosmeticsEngine {
-    public static final RenderStateDataKey<RenderData> KEY = RenderStateDataKey.create(() -> "evade:cosmetics");
     private static Cosmetics module;
     private static final Map<UUID, RenderData> DATA = new ConcurrentHashMap<>();
     private static boolean registered;
@@ -124,7 +121,7 @@ public final class CosmeticsEngine {
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("Cosmetics: skipped a player", e);
         }
-        ((FabricRenderState) s).setData(KEY, d);
+        ((net.evadeclient.util.EntityVisualsDuck) s).evade$setCosmetics(d);
         if (d != null && d.shows(Slot.CAPE)) s.showCape = false;
         CosmeticsPerf.add(System.nanoTime() - t0);
     }
@@ -152,6 +149,7 @@ public final class CosmeticsEngine {
         d.alpha = alpha;
         d.self = self;
         d.hidden = 0;
+        d.bodyOnly = false;
         d.lod = self ? CosmeticLod.FULL : CosmeticLod.of(d.lod, dist, wearers());
         if (d.lod != CosmeticLod.FROZEN) d.time = s.ageInTicks / 20f;
         if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
@@ -224,7 +222,7 @@ public final class CosmeticsEngine {
     }
 
     public static RenderData data(AvatarRenderState s) {
-        return ((FabricRenderState) s).getData(KEY);
+        return (RenderData) ((net.evadeclient.util.EntityVisualsDuck) s).evade$cosmetics();
     }
 
     /** The cosmetics layer on every player renderer. */
