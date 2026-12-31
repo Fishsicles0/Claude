@@ -149,3 +149,11 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @CosmeticSystemTest.java re: @Override public void renderBackground\(net\.minecraft\.client\.gui\.GuiGraphics g, int mx, int my, float dt\) => @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g)
 # primed TNT's fuse is spelt with a capital up to 1.20.2
 @EvadeClientGameTest.java,StabilityTest.java,RaidScene.java re: (summon (?:minecraft:)?tnt .*)\{fuse: => $1{Fuse:
+
+# ---- 3.10.0
+@SmoothHotbarMixin.java re: blitSprite\(Lnet/minecraft/resources/ResourceLocation;IIII\)V => blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V
+@SmoothHotbarMixin.java re: int x, int y, int w, int h, Operation => int x, int y, int u, int v, int w, int h, Operation
+@SmoothHotbarMixin.java re: sprite, x, y, w, h\) => sprite, x, y, u, v, w, h)
+@BlockEntityRenderManagerMixin.java re: \s*\|\| be instanceof net\.minecraft\.world\.level\.block\.entity\.TrialSpawnerBlockEntity => ""
+@ServerApiLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
+@TeamFight.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)

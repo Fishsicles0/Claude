@@ -116,7 +116,8 @@ afterEvaluate {
 configurations { prodTestMods { transitive = false } }
 dependencies {
     prodTestMods "net.fabricmc.fabric-api:fabric-api:${fabricApi_}"
-    prodTestMods fabricApi.module("fabric-client-gametest-api-v1", fabricApi_)
+    // Below 1.21.4 the test API has no release of its own: its source is part of the tests there.
+    if (!(mc in ["1.21.1", "1.20.6", "1.20.4", "1.20.1"])) prodTestMods fabricApi.module("fabric-client-gametest-api-v1", fabricApi_)
 }
 tasks.register("gametestDevJar", Jar) {
     from sourceSets.gametest.output

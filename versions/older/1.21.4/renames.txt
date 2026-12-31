@@ -25,7 +25,7 @@ re: addToFrame\((.*), targets, null\) => addToFrame($1, targets)
 @ReplayRender.java re: if \(!\(t instanceof com\.mojang\.blaze3d\.opengl\.GlTexture gt\)\).* => var gt = t;
 com.mojang.blaze3d.opengl.GlStateManager -> com.mojang.blaze3d.platform.GlStateManager
 re: "TextureModesAccessor", => ""
-"FramebufferCacheMixin", -> "NativeImageAccessor", "ShaderReloadMixin", "ItemLayersAccessor", "ItemLayerModelAccessor",
+"FramebufferCacheMixin", -> "NativeImageAccessor", "ShaderReloadMixin", "IndigoLightMixin", "ItemLayersAccessor", "ItemLayerModelAccessor",
 
 # ---- saved data: a missing entry reads as empty, there are no "or" getters
 re: \.getCompoundOrEmpty\( => .getCompound(
@@ -113,4 +113,10 @@ re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older
 @CosmeticSystemTest.java re: b\.moveOrInterpolateTo\(new net\.minecraft\.world\.phys\.Vec3\((.*?), b\.getY\(\), b\.getZ\(\)\), 270f, 0f\) => b.lerpTo($1, b.getY(), b.getZ(), 270f, 0f, 3)
 @CosmeticSystemTest.java re: < 256, "Cosmetics: posing => < 4096, "Cosmetics: posing
 @PvpModsTest.java re: fallDistance = fall; => fallDistance = (float) fall;
-@NewModsTest.java re: equipment:\{saddle:(\{id:.*?\})\} => SaddleItem:$1
+@NewModsTest.java,GapModsTest.java re: equipment:\{saddle:(\{id:.*?\})\} => SaddleItem:$1
+
+# 3.10.0: the light a block is drawn with has no reader of its own yet, and nothing hides a line of the tooltip by name.
+@LevelLightColorMixin.java re: Lnet/minecraft/client/renderer/LevelRenderer\$BrightnessGetter; => ""
+@LevelLightColorMixin.java re: LevelRenderer\.BrightnessGetter getter,  => ""
+@SmoothHotbar.java re: stack\.getOrDefault\(DataComponents\.TOOLTIP_DISPLAY, [\w.]+\.TooltipDisplay\.DEFAULT\) => net.evadeclient.older.TooltipDisplay.of(stack)
+@GapModsTest.java re: "\\"Line "\)\.append\(i\)\.append\("\\""\) => "'\\"Line ").append(i).append("\\"'")

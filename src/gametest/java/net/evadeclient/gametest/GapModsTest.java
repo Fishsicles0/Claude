@@ -176,6 +176,14 @@ final class GapModsTest {
         sp.getClientWorld().waitForChunksRender();
         double lit = brightness(ctx.takeScreenshot("dynamic-lights-torch"));
         check(lit > dark + 8, String.format(Locale.ROOT, "Dynamic Lights: a torch in your hand lights a dark room (brightness %.1f, %.1f without)", lit, dark));
+        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(false); c.levelRenderer.allChanged(); });
+        ctx.waitTicks(20);
+        sp.getClientWorld().waitForChunksRender();
+        double flat = brightness(ctx.takeScreenshot("dynamic-lights-no-smooth-lighting"));
+        check(flat > dark + 8, String.format(Locale.ROOT, "Dynamic Lights: the same without smooth lighting (brightness %.1f)", flat));
+        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(true); c.levelRenderer.allChanged(); });
+        ctx.waitTicks(20);
+        sp.getClientWorld().waitForChunksRender();
         int[] l = ctx.computeOnClient(c -> new int[]{
                 DynamicLights.at(new BlockPos(46, -60, 48)), DynamicLights.at(new BlockPos(51, -59, 46)), DynamicLights.at(new BlockPos(53, -59, 46)),
                 c.level.getBrightness(LightLayer.BLOCK, new BlockPos(46, -60, 48))});

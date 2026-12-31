@@ -17,7 +17,13 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
+import net.minecraft.client.renderer.entity.layers.Deadmau5EarsLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.ParrotOnShoulderLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.layers.SpinAttackEffectLayer;
+import net.minecraft.client.renderer.entity.layers.StuckInBodyLayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -110,6 +116,8 @@ public abstract class LivingEntityRendererMixin {
         if (s != null && FarDetail.skip(layer, s)) return;
         if (s != null && layer instanceof net.minecraft.client.renderer.entity.layers.ElytraLayer
                 && net.evadeclient.cosmetics.CosmeticsEngine.drawsElytra(s)) return;   // the wings carry your cape's art
+        if (s != null && s.evade$bodyOnly() && (layer instanceof ItemInHandLayer || layer instanceof CustomHeadLayer || layer instanceof ParrotOnShoulderLayer
+                || layer instanceof Deadmau5EarsLayer || layer instanceof StuckInBodyLayer || layer instanceof SpinAttackEffectLayer)) return;   // First-Person Body
         original.call(layer, pose, buffers, light, who, walk, speed, tick, age, yRot, xRot);
     }
 }

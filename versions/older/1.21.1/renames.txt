@@ -136,7 +136,7 @@ re: \b(fb|scaled|outline|old|target)\.resize\((\w+), (\w+)\) => $1.resize($2, $3
 @GameRendererMixin.java re: target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget\(\)Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1\) => target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0)
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)", => ""
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)"$ => ""
-"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "GuiStateMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin", "NauseaOverlayMixin",
+"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "GuiStateMixin", "HudLayersMixin", "CapeHideMixin", "OwnBodyFireMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin", "NauseaOverlayMixin",
 @EntityRenderManagerMixin.java,EntityHitboxDebugRendererMixin.java re: Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;\)V => Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
 @EntityRenderManagerMixin.java re: value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;displayFireAnimation:Z" => value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;displayFireAnimation()Z"
 @EntityHitboxDebugRendererMixin.java re: ShapeRenderer;renderLineBox => LevelRenderer;renderLineBox
@@ -239,3 +239,25 @@ re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScis
 # the height limit is the first block you can't place here, the last you can on later versions
 re: \.getMaxBuildHeight\(\) => .getMaxBuildHeight() - 1
 @NewModsTest.java re: minecraft:(max_health|movement_speed|jump_strength)\b => minecraft:generic.$1
+
+# ---- 3.10.0
+@LevelLightColorMixin.java,IndigoLightMixin.java re: \.isSolidRender\(\) => .isSolidRender(level, pos)
+@DynamicLights.java re: \.isSolidRender\(\) => .isSolidRender(level, at)
+@IdleClock.java re: \(\(IdleClock\) Minecraft\.getInstance\(\)\.getFramerateLimitTracker\(\)\)\.evade\$idleMs\(\) => net.evadeclient.older.FrameLimit.idleMs()
+@OwnPanorama.java re: if \(mc\.getTextureManager\(\)\.getTexture\(id\) instanceof ReloadableTexture t\) mc\.getTextureManager\(\)\.registerAndLoad\(id, t\); => mc.getTextureManager().register(id, new net.minecraft.client.renderer.texture.SimpleTexture(id));
+@OwnPanorama.java re: ^import .*\.ReloadableTexture; => ""
+@FirstPersonBody.java re: ^\s*s\.(headItem|wornHeadType|heldOnHead|rightHandItemState|leftHandItemState|parrotOnLeftShoulder|displayFireAnimation)\b.* => ""
+@FirstPersonBody.java re: s\.nameTag = s\.scoreText = null; => s.nameTag = null;
+@SmoothHotbarMixin.java re: Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation; => Lnet/minecraft/resources/ResourceLocation;
+@SmoothHotbarMixin.java re: java\.util\.function\.Function<ResourceLocation, net\.minecraft\.client\.renderer\.RenderType> pipeline, => ""
+@SmoothHotbarMixin.java re: original\.call\(g, pipeline, => original.call(g,
+@LowLatencyMixin.java re: \(Lcom/mojang/blaze3d/TracyFrameCapture;\)V => ()V
+@PlayerAnimations.java re: \bnet\.minecraft\.world\.entity\.vehicle\.boat\.AbstractBoat\b => net.minecraft.world.entity.vehicle.Boat
+@PlayerAnimations.java re: \bAbstractBoat\b => Boat
+@InputDelay.java re: isOnCooldown\(held\) => isOnCooldown(held.getItem())
+@TeamFight.java re: ^\s*c\.options\.inactivityFpsLimit\(\)\.set\(.*\); => ""
+@GapModsTest.java re: ENCHANTMENT\)\.listElements\(\) => ENCHANTMENT).holders()
+@GapModsTest.java re: c\.getFramerateLimitTracker\(\) => TestCompat.limiter(c)
+@GapModsTest.java re: s\.runCommand\("rotate @p 0 55"\); => ctx.waitTicks(5); ctx.runOnClient(c -> { c.player.setYRot(0f); c.player.setXRot(55f); });
+@GapModsTest.java re: oak_boat => boat
+@DynamicLights.java re: level\.getSkyDarken\(\) => net.evadeclient.older.Night.darken(level)

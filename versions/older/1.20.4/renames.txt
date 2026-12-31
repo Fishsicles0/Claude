@@ -207,3 +207,24 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @PvpModsTest.java re: = (c\.level\.damageSources\(\)\.[\w.()]+\.typeHolder\(\)); => = Old1204.typeId($1);
 @NewModsTest.java re: minecraft:generic\.jump_strength => minecraft:horse.jump_strength
 @NewModsTest.java re: \bcount:(\d+)\} => Count:$1b}
+
+# ---- 3.10.0
+@SmoothHotbar.java,BetterTooltips.java re: ^import net\.minecraft\.world\.item\.enchantment\.ItemEnchantments; => import net.evadeclient.older.data.ItemEnchantments;
+@SmoothHotbar.java,BetterTooltips.java re: (all = |List\.of\(stored, )stack\.getEnchantments\(\) => $1ItemEnchantments.of(stack)
+@SmoothHotbar.java,BetterTooltips.java re: e\.getKey\(\)\.value\(\)\.getFullname\((?:e\.getIntValue|e\.getValue)\(\)\) => e.getKey().getFullname(e.getValue())
+@EnchantmentInfo.java re: \bHolder<Enchantment> => Enchantment
+@EnchantmentInfo.java re: enchantment\.unwrapKey\(\)\.orElse\(null\) => net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.getKey(enchantment)
+@EnchantmentInfo.java re: key\.location\(\) => key
+@EnchantmentInfo.java re: Map\.entry\("sweeping_edge" => Map.entry("sweeping"
+@SmoothHotbarMixin.java re: "renderItemHotbar" => "renderHotbar"
+@InputDelay.java re: && i != Items\.WIND_CHARGE => ""
+@GapModsTest.java re: enchanted_book\[stored_enchantments=\{mending:1,\\"swift_sneak\\":3\}\] => enchanted_book{StoredEnchantments:[{id:mending,lvl:1s},{id:swift_sneak,lvl:3s}]}
+@GapModsTest.java re: diamond_sword\[enchantments=\{sharpness:5,looting:3\},damage=300\] => diamond_sword{Enchantments:[{id:sharpness,lvl:5s},{id:looting,lvl:3s}],Damage:300}
+@GapModsTest.java re: paper\[lore=\[" \+ lore \+ "\]\] => paper{display:{Lore:[" + lore + "]}}
+@GapModsTest.java re: \bcount:(\d+)\} => Count:$1b}
+@TeamFight.java re: (\w+)\.set\(DataComponents\.ENCHANTMENT_GLINT_OVERRIDE, true\) => net.evadeclient.older.ItemData.glint($1)
+@TeamFight.java re: ^import .*\.DataComponents; => ""
+@ServerApiLive.java re: \.getFirst\(\) => .get(0)
+@ServerApiLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\)), false\) => c.disconnect($1)
+@GapModsTest.java re: net\.minecraft\.world\.item\.Item\.TooltipContext\.of\(c\.level\), => ""
+@GapModsTest.java re: EnchantmentInfo\.of\(e\) => EnchantmentInfo.of(e.value())

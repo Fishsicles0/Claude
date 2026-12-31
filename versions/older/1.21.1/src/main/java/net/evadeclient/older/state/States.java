@@ -3,6 +3,7 @@ package net.evadeclient.older.state;
 import net.evadeclient.cosmetics.CosmeticsEngine;
 import net.evadeclient.module.visuals.HitColor;
 import net.evadeclient.module.visuals.PackTweaks;
+import net.evadeclient.module.visuals.PlayerAnimations;
 import net.evadeclient.module.visuals.SkinLayers3D;
 import net.evadeclient.util.Guard;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,8 @@ public final class States {
         Minecraft mc = Minecraft.getInstance();
         s.entity = e;
         s.evade$setHurtFade(1f);
+        s.evade$setPose(null);
+        s.evade$setBodyOnly(false);
         s.ageInTicks = e.tickCount + tick;
         s.boundingBoxWidth = e.getBbWidth();
         s.boundingBoxHeight = e.getBbHeight();
@@ -91,6 +94,7 @@ public final class States {
         s.showRightSleeve = p.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
         s.showLeftPants = p.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
         s.showRightPants = p.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+        Guard.run(PlayerAnimations.class, "extract", () -> PlayerAnimations.extract(p, s, tick));
         cape(p, s, tick);
         CosmeticsEngine.extract(p, s);
         elytra(p, s);

@@ -58,6 +58,8 @@ public final class DataComponents {
     });
     public static final DataComponentType<Integer> DAMAGE = new DataComponentType<>(s -> s.isDamageableItem() ? s.getDamageValue() : null);
     public static final DataComponentType<Integer> REPAIR_COST = new DataComponentType<>(ItemStack::getBaseRepairCost);
+    public static final DataComponentType<ItemEnchantments> ENCHANTMENTS = new DataComponentType<>(ItemEnchantments::of);
+    public static final DataComponentType<ItemEnchantments> STORED_ENCHANTMENTS = new DataComponentType<>(ItemEnchantments::stored);
     /** Hiding the whole tooltip came later; servers here can only hide parts of it. */
     public static final DataComponentType<Boolean> HIDE_TOOLTIP = new DataComponentType<>(s -> null);
     public static final DataComponentType<Boolean> HIDE_ADDITIONAL_TOOLTIP = new DataComponentType<>(s ->

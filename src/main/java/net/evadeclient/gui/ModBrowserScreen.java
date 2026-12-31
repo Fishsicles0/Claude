@@ -976,6 +976,7 @@ public class ModBrowserScreen extends Screen {
                 if (on) Icons.draw(ctx, "check", ox + 6, oy + 6, 10, Tokens.A400);
                 text(ctx, o[0], ox + 22, oy + 7, on ? Tokens.N950 : Tokens.N800, Role.BODY);
                 hot(ox, oy, ox + colW, oy + 22, () -> {
+                    if (popup == null) return; // a second click before the closed list is drawn away
                     if (popup.equals("sortdd")) {
                         Sort ns = Sort.valueOf(o[1]);
                         if (ns != sort) { sort = ns; search(false); }

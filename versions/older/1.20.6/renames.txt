@@ -110,3 +110,10 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @NewModsTest.java re: attributes:\[\{id => Attributes:[{Name
 @NewModsTest.java re: ,base:([0-9.]+d\}),\{id: => ,Base:$1,{Name:
 @NewModsTest.java re: ,base:([0-9.]+d\}\]) => ,Base:$1
+
+# ---- 3.10.0
+@SmoothHotbar.java,BetterTooltips.java re: \bEnchantment\.getFullname\(e\.getKey\(\), e\.getIntValue\(\)\) => e.getKey().value().getFullname(e.getIntValue())
+@SodiumItemStackMixin.java re: net\.caffeinemc\.mods\.sodium\.client => me.jellysquid.mods.sodium.client
+@SodiumSerializerMixin.java re: net\.caffeinemc\.mods\.sodium\.client => me.jellysquid.mods.sodium.client
+@SodiumLightMixin.java re: net\.caffeinemc\.mods\.sodium\.client\.world\.LevelSlice => me.jellysquid.mods.sodium.client.world.WorldSlice
+@GapModsTest.java re: try \(var memory = new com\.mojang\.blaze3d\.vertex\.ByteBufferBuilder\(65536\)\) \{ => { var memory = new com.mojang.blaze3d.vertex.BufferBuilder(65536);
