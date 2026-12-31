@@ -11,7 +11,7 @@
     "Team HUD: your team mates' health, distance and direction, on servers that send them. They show on the Minimap and World Map too.",
     "Energy bars: servers can show a bar for a class or ability that fills by itself.",
     "Instant Swing: your arm moves the moment you click. It only changes what you see: your hits reach the server at the same time as before.",
-    "Low Latency: keeps finished frames from queueing up at the graphics card. It's off by default, because it can cost some FPS.",
+    "Low Latency: keeps finished frames from queueing up at the graphics card. It's off by default, because it can cost some FPS. Not on Minecraft 26, which paces frames itself.",
     "Smooth Pacing: it reads your mouse and keys right before each frame instead of before its wait.",
     "Team fights: the game has less work to do for each frame when many players are close together.",
     "Dynamic Lights: torches, lanterns and lava buckets light up the world around whoever holds them. Off by default.",
