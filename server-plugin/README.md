@@ -227,6 +227,9 @@ Server to client, `evade:api`, one object per message with a `type`:
 | `notification` | `title`, `text`, `seconds`, `level` |
 | `title` | `title`, `subtitle`, `fadeIn`, `stay`, `fadeOut` (ticks) |
 | `team.set` / `team.clear` | `players` (UUID strings), `color` / - |
+| `team.status` | `members`: a list of `id` (UUID), `name`, `health`?, `max`?, `absorption`?, `ping`?, `note`?, `x`?, `y`?, `z`?, `dimension`?; `color`. The viewer's own team only; repeat about once a second (dropped after 10 s) |
+| `meter.set` / `meter.clear` | `id`, `label`, `value`, `max`, `perSecond`?, `color` / `id`? (up to 4) |
+| `challenge` | `nonce` (64 hex digits); answered on `evade:reply`, see Build check |
 | `border.set` / `border.clear` | `minX`, `minZ`, `maxX`, `maxZ`, `color` / - |
 | `beam.add` / `beam.remove` | `id`, `x`, `y`, `z`, `color` / `id` |
 | `hologram.add` / `hologram.remove` | `id`, `x`, `y`, `z`, `lines` / `id` |
@@ -249,6 +252,15 @@ Client to server, `evade:reply` (Evade 2.5+), the answer to a prompt:
 The plugin only passes on answers to prompts it sent (and not yet answered), to the callback and as an
 `EvadePromptReplyEvent`. A prompt shows when the player has no other screen open and can always be cancelled; a
 client shows at most 3 waiting and 6 a minute.
+
+### Build check
+
+After the hello of a client that lists `proof`, the plugin sends `{"type": "challenge", "nonce": "..."}` with 32 random
+bytes. The client answers `{"type": "proof", "nonce": "...", "guard": true, "mac": "..."}`, where `mac` is HMAC-SHA256,
+keyed with the SHA-256 of the client's own jar, over these lines joined with `\n`: `evade-proof-1`, the nonce, the
+player's UUID, the client's version, and `guard` or `no-guard`. The server compares it with every jar listed in
+`https://evadeclient.com/version.json`. `EvadeApi.buildCheck(player)` gives the result. An answer can't be replayed or
+borrowed from another player. It is still not proof: whoever rewrites their client can fake it, so it never kicks.
 
 Older clients also accept `{"disable": [...]}` on `evade:rules`.
 

@@ -159,6 +159,9 @@ public final class SettingLayout {
                 Expiring: Blink When Expiring, Blink Below<Blink When Expiring
                 Filters: Hide Permanent, Hide Beacon Effects
                 """);
+        mod("Team HUD", """
+                List: Sort By, Team Mates Shown, Show Health, Show Distance, Show Ping
+                """);
         mod("Target HUD", """
                 Card: Show Distance, Show Armor, Show Server Health, Keep For
                 """);

@@ -528,11 +528,20 @@ public class MinimapHud extends HudElementModule {
     /**
      * Team mates a server shared through the Evade Server API, as small rimmed dots in their team colour: only
      * players in the client's loaded entity list that the server listed, and only while they're on the map (never
-     * pinned to the edge).
+     * pinned to the edge), unless the server also sends where they are ({@code team.status}).
      */
     private void drawTeammates(GuiGraphics ctx, LocalPlayer p, float td, float cx, float cy, float r, boolean circle) {
-        if (!ApiTeams.any()) return;
         double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
+        for (var m : net.evadeclient.api.ApiTeamStatus.mates()) { // placed by the server for their own team: pinned to the edge when far
+            var at = net.evadeclient.api.ApiTeamStatus.position(m, td);
+            if (at == null || m.health() == 0) continue;
+            project(at.x - px, at.z - pz);
+            boolean edge = clampToEdge(r, circle, 3f);
+            int d = 4, x = Math.round(cx + tmp.x - d / 2f), y = Math.round(cy + tmp.y - d / 2f);
+            Theme.disc(ctx, x - 1, y - 1, d + 2, 0xC0000000);
+            Theme.disc(ctx, x, y, d, edge ? Theme.alpha(net.evadeclient.api.ApiTeamStatus.color(), 0.8f) : net.evadeclient.api.ApiTeamStatus.color());
+        }
+        if (!ApiTeams.any()) return;
         for (ApiTeams.Member m : ApiTeams.loaded()) {
             var o = m.player();
             project(Mth.lerp(td, o.xo, o.getX()) - px, Mth.lerp(td, o.zo, o.getZ()) - pz);

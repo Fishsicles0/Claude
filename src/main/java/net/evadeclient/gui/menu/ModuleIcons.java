@@ -119,7 +119,7 @@ public final class ModuleIcons {
         put("hub:bars", "Ping", "Ping Graph");
         put("hub:ruler", "Reach Display");
         put("hub:apple", "Saturation");
-        put("hub:heart", "Mount HUD");
+        put("hub:heart", "Team HUD", "Mount HUD");
         put("hub:chest", "Pickup Feed");
         put("keyboard", "Hotbar Keys");
         put("hub:ruler", "Height Limit");

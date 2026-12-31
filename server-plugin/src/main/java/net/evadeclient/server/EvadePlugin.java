@@ -66,6 +66,9 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
     private final Set<UUID> legacy = ConcurrentHashMap.newKeySet();
     private volatile PluginConfig config;
     private ServerPaste paste;
+    private final BuildProofs proofs = new BuildProofs();
+
+    BuildProofs proofs() { return proofs; }
 
     PluginConfig config() { return config; }
     private OwnerMenu menu;
@@ -94,6 +97,9 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
         menu = new OwnerMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
 
+        // The published builds, at start and twice a day (off the main thread).
+        getServer().getScheduler().runTaskTimerAsynchronously(this, this::refreshBuilds, 20L, 12 * 3600 * 20L);
+
         PluginCommand command = getCommand("evade");
         if (command != null) {
             EvadeCommand executor = new EvadeCommand(this);
@@ -112,6 +118,15 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
         playerRules.clear();
         legacy.clear();
         instance = null;
+    }
+
+    private void refreshBuilds() {
+        if (!config.buildCheck) return;
+        try {
+            proofs.refresh(getDataFolder().toPath().resolve("builds.txt"), config.cosmeticsApiUrl);
+        } catch (Exception e) {
+            getLogger().fine("Couldn't download the list of Evade builds: " + e);
+        }
     }
 
     /** Re-reads config.yml. */
@@ -237,6 +252,7 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
             getLogger().info(player.getName() + " is using Evade Client " + info.version() + " (API " + info.api() + ", features " + info.features() + ")");
 
         sendRules(player);
+        if (first && config.buildCheck && info.hasFeature("proof")) send(player, proofs.challenge(player.getUniqueId(), info.version()));
         paste.announce(player, info);
         if (first && config.welcomeEnabled)
             EvadeApi.notify(player, config.welcomeTitle, config.welcomeText, config.welcomeSeconds, config.welcomeLevel);
@@ -277,6 +293,14 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
             JsonObject o = root.getAsJsonObject();
             String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString() : "";
             String id = o.has("id") && o.get("id").isJsonPrimitive() ? o.get("id").getAsString() : "";
+            if (type.equals("proof")) {
+                BuildCheck r = proofs.answer(player.getUniqueId(), o);
+                if (r == BuildCheck.OTHER && config.buildLog) {
+                    EvadeClientInfo i = clients.get(player.getUniqueId());
+                    getLogger().info(player.getName() + "'s Evade Client " + (i == null ? "" : i.version() + " ") + "isn't a build published on evadeclient.com");
+                }
+                return;
+            }
             Pending pending = prompts.remove(player.getUniqueId() + "/" + type + "/" + id);
             if (pending == null || System.currentTimeMillis() - pending.at() > PROMPT_MS) return;
             String value = null;
@@ -353,6 +377,7 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
         playerRules.remove(id);
         prompts.keySet().removeIf(k -> k.startsWith(id + "/"));
         legacy.remove(id);
+        proofs.forget(id);
         if (paste != null) paste.quit(id);
     }
 

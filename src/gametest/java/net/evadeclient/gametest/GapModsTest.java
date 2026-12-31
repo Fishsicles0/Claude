@@ -69,6 +69,7 @@ final class GapModsTest {
         if (part.isEmpty() || part.equals("body")) body(ctx, sp);
         if (part.isEmpty() || part.equals("panorama")) panorama(ctx, sp);
         if (part.isEmpty() || part.equals("input")) inputDelay(ctx, sp);
+        if (part.isEmpty() || part.equals("team")) teamHud(ctx, sp);
         sp.getServer().runCommand("time set day");
         sp.getServer().runCommand("clear @a");
         sp.getServer().runCommand("gamemode creative @a");
@@ -340,6 +341,77 @@ final class GapModsTest {
     }
 
     // ------------------------------------------------------------------ first-person body
+
+    /** Team HUD, energy meters and the build check, as a server sends them. */
+    private static void teamHud(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("tp @a 30.5 -60 31.5 0 10");
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.waitTicks(20);
+        ctx.runOnClient(c -> { c.gui.getChat().clearMessages(false); Notifications.clear(); });
+        var hud = ctx.computeOnClient(c -> { c.options.setCameraType(CameraType.FIRST_PERSON); return mod(net.evadeclient.module.hud.TeamHud.class); });
+        check(ctx.computeOnClient(c -> { net.evadeclient.api.ServerApi.clear(); hud.setEnabled(true); return hud.shown().isEmpty(); }), "Team HUD: empty until a server shares your team");
+        String team = """
+                {"type":"team.status","color":"#3BE37A","members":[
+                {"id":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Notch","health":18.5,"max":20,"absorption":4,"ping":31,"note":"Bard","x":30.5,"y":-60,"z":151.5,"dimension":"overworld"},
+                {"id":"853c80ef-3c37-49fd-aa49-938b674adae6","name":"jeb_","health":4.2,"max":20,"ping":88,"x":-9.5,"y":-60,"z":31.5,"dimension":"overworld"},
+                {"id":"61699b2e-d327-4a01-9f1e-0ea8c3f06bc6","name":"Dinnerbone","health":9,"max":20,"ping":12,"x":10,"y":70,"z":10,"dimension":"nether"},
+                {"id":"e6b5c088-0680-44df-9e1b-9bf11792291b","name":"Grumm","health":0,"max":20,"ping":45,"note":"Dead"},
+                {"id":"not-a-player","name":"X","health":1}]}""";
+        String order = ctx.computeOnClient(c -> {
+            check(net.evadeclient.api.ServerApi.handle(team) == 1, "Team HUD: the message is taken");
+            net.evadeclient.api.ServerApi.handle("""
+                    [{"type":"meter.set","id":"energy","label":"Bard Energy","value":40,"max":100,"perSecond":10,"color":"gold"},
+                     {"type":"timer.set","id":"koth","label":"KOTH Ruins","seconds":245,"color":"#5B8CFF"}]""");
+            return String.join(" ", hud.shown().stream().map(net.evadeclient.api.ApiTeamStatus.Mate::name).toList());
+        });
+        check(order.equals("jeb_ Dinnerbone Notch Grumm"), "Team HUD: the lowest health first, the dead last, no made-up players (" + order + ")");
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("team-hud");
+        double energy = ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).now(System.currentTimeMillis()));
+        check(energy > 45 && energy < 65, String.format(Locale.ROOT, "Meter: energy fills by itself (%.0f of 100 after a second from 40)", energy));
+        ctx.runOnClient(c -> { hud.showPing.set(true); hud.scale.set(2.0); });
+        s.runCommand("tp @a 30.5 -60 31.5 90 10");
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> net.evadeclient.api.ServerApi.handle(team));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("team-hud-ping-big");
+        ctx.runOnClient(c -> hud.compact.set(true));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("team-hud-compact");
+        ctx.runOnClient(c -> { hud.compact.set(false); hud.showPing.set(false); hud.scale.set(1.0); mod(net.evadeclient.module.hud.MinimapHud.class).setEnabled(true); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("team-minimap");
+        ctx.runOnClient(c -> { mod(net.evadeclient.module.hud.MinimapHud.class).setEnabled(false); net.evadeclient.gui.WorldMapScreen.open(null); });
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> net.evadeclient.api.ServerApi.handle(team));
+        ctx.takeScreenshot("team-world-map");
+        ctx.runOnClient(c -> c.setScreen(null));
+        // A server that stops sending: gone after 10 seconds.
+        ctx.waitTicks(210);
+        check(ctx.computeOnClient(c -> hud.shown().isEmpty()), "Team HUD: gone when the server stops sending it");
+        ctx.runOnClient(c -> net.evadeclient.api.ServerApi.clear());
+        check(ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().isEmpty()), "Meter: gone after leaving");
+        // The build check: the same answer as the server plugin's own test, and an answer to a real question.
+        ctx.runOnClient(c -> {
+            try {
+                byte[] jar = new byte[32];
+                java.util.Arrays.fill(jar, (byte) 0x11);
+                String mac = net.evadeclient.guard.BuildProof.answer(jar, "ab".repeat(32), java.util.UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "3.10.0", true);
+                check(mac.equals("9b248726a5cbd1b4339c3b9576bece868bf0d830a69007416cfbc59e43a0c35a"), "Build check: the client and the server plugin work out the same answer");
+            } catch (Exception e) { throw new AssertionError(e); }
+        });
+        java.util.concurrent.atomic.AtomicReference<String> got = new java.util.concurrent.atomic.AtomicReference<>();
+        check(ctx.computeOnClient(c -> {
+            var o = new com.google.gson.JsonObject();
+            o.addProperty("nonce", "XYZ");
+            boolean bad = net.evadeclient.guard.BuildProof.handle(o, r -> {});
+            o.addProperty("nonce", "0f".repeat(32));
+            return !bad && net.evadeclient.guard.BuildProof.handle(o, r -> got.set(r.toString()));
+        }), "Build check: only a proper question is taken");
+        ctx.waitFor(c -> got.get() != null, 100);
+        check(got.get().contains("\"type\":\"proof\"") && got.get().contains("0f0f"), "Build check: answered (" + got.get() + ")");
+    }
 
     /** Clicks at 40 random moments between ticks: how long until the arm moves, by the game's swing and on screen. */
     private static double[] clicks(ClientGameTestContext ctx, java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping> key, int n) {

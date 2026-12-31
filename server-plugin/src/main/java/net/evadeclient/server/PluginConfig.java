@@ -41,6 +41,10 @@ final class PluginConfig {
     final int pasteTickMs;
     final boolean pasteLog;
 
+    /** Build check: ask clients to show they run a published build, and log the ones that don't. Never kicks. */
+    final boolean buildCheck;
+    final boolean buildLog;
+
     final boolean guardKick;
     final boolean guardLog;
     final String guardKickMessage;
@@ -80,6 +84,8 @@ final class PluginConfig {
         pasteMaxBlocks = Math.max(1, Math.min(50_000_000L, c.getLong("paste.max-blocks", 10_000_000L)));
         pasteTickMs = Math.max(1, Math.min(45, c.getInt("paste.tick-budget-ms", 25)));
         pasteLog = c.getBoolean("paste.log", true);
+        buildCheck = c.getBoolean("build-check.enabled", true);
+        buildLog = c.getBoolean("build-check.log", true);
         guardKick = c.getBoolean("guard.kick", true);
         guardLog = c.getBoolean("guard.log", true);
         String km = c.getString("guard.kick-message", "Evade Client found a cheat tool on your PC. Remove it to play.");
