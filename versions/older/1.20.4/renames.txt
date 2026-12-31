@@ -205,3 +205,5 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @OldServerLive.java re: s\.getEnchantments\(\) => s.getEnchantmentTags()
 @OldServerLive.java re: getMainHandItem\(\)\.getComponents\(\) => getMainHandItem().getTag()
 @PvpModsTest.java re: = (c\.level\.damageSources\(\)\.[\w.()]+\.typeHolder\(\)); => = Old1204.typeId($1);
+@NewModsTest.java re: minecraft:generic\.jump_strength => minecraft:horse.jump_strength
+@NewModsTest.java re: \bcount:(\d+)\} => Count:$1b}

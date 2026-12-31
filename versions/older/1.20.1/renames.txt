@@ -147,3 +147,5 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @CosmeticSystemTest.java re: (b\.lerpTo\(.*), 3\); => $1, 3, false);
 @CosmeticSystemTest.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)
 @CosmeticSystemTest.java re: @Override public void renderBackground\(net\.minecraft\.client\.gui\.GuiGraphics g, int mx, int my, float dt\) => @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g)
+# primed TNT's fuse is spelt with a capital up to 1.20.2
+@EvadeClientGameTest.java,StabilityTest.java,RaidScene.java re: (summon (?:minecraft:)?tnt .*)\{fuse: => $1{Fuse:

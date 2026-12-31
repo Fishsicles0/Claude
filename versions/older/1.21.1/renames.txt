@@ -236,3 +236,6 @@ re: \b((?:k\.)?ctx)\.enableScissor\( => net.evadeclient.older.GuiDraw.enableScis
 @PvpModsTest.java re: attribute @p attack_speed => attribute @p minecraft:generic.attack_speed
 # nothing to save here: no item render states before 1.21.4
 @AllContentTest.java re: ^\s*check\(skipped > 0, .* => ""
+# the height limit is the first block you can't place here, the last you can on later versions
+re: \.getMaxBuildHeight\(\) => .getMaxBuildHeight() - 1
+@NewModsTest.java re: minecraft:(max_health|movement_speed|jump_strength)\b => minecraft:generic.$1

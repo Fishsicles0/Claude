@@ -113,3 +113,4 @@ re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older
 @CosmeticSystemTest.java re: b\.moveOrInterpolateTo\(new net\.minecraft\.world\.phys\.Vec3\((.*?), b\.getY\(\), b\.getZ\(\)\), 270f, 0f\) => b.lerpTo($1, b.getY(), b.getZ(), 270f, 0f, 3)
 @CosmeticSystemTest.java re: < 256, "Cosmetics: posing => < 4096, "Cosmetics: posing
 @PvpModsTest.java re: fallDistance = fall; => fallDistance = (float) fall;
+@NewModsTest.java re: equipment:\{saddle:(\{id:.*?\})\} => SaddleItem:$1

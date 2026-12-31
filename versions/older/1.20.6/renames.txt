@@ -107,3 +107,6 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @AllContentTest.java re: ^\s*check\(reused > 0, .* => ""
 # the camera's rotation looks along +Z up to 1.20.6 and along -Z after it: half a turn about its own up axis
 @Projection.java re: ^(\s*)cam\.rotation\(\)\.conjugate\(new Quaternionf\(\)\)\.transform\(v\); => $1cam.rotation().conjugate(new Quaternionf()).transform(v).mul(-1f, 1f, -1f);
+@NewModsTest.java re: attributes:\[\{id => Attributes:[{Name
+@NewModsTest.java re: ,base:([0-9.]+d\}),\{id: => ,Base:$1,{Name:
+@NewModsTest.java re: ,base:([0-9.]+d\}\]) => ,Base:$1
