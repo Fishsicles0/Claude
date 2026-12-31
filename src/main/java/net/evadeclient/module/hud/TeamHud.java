@@ -30,9 +30,9 @@ import java.util.UUID;
 public class TeamHud extends HudElementModule {
     private static final int ROW = 22, FACE = 16, PAD = 5;
 
-    public final BooleanSetting showHealth = add(new BooleanSetting("Show Health", true).describe("Each team mate's health, as a bar and a number."));
+    public final BooleanSetting showHealth = add(new BooleanSetting("Show Health", true).describe("Each team mate’s health, as a bar and a number."));
     public final BooleanSetting showDistance = add(new BooleanSetting("Show Distance", true).describe("How far away they are, with an arrow pointing to them."));
-    public final BooleanSetting showPing = add(new BooleanSetting("Show Ping", false).describe("Each team mate's ping."));
+    public final BooleanSetting showPing = add(new BooleanSetting("Show Ping", false).describe("Each team mate’s ping."));
     public final ModeSetting sort = add(new ModeSetting("Sort By", "Lowest Health", "Lowest Health", "Nearest", "Name")
             .describe("Who is at the top of the list."));
     public final NumberSetting most = add(new NumberSetting("Team Mates Shown", 8, 1, 16, 1).describe("The most team mates listed at once."));
@@ -43,7 +43,7 @@ public class TeamHud extends HudElementModule {
             new Mate(new UUID(0, 3), "Efe", 20, 20, 4, 61, "", new Vec3(3, 0, -160), null));
 
     public TeamHud() {
-        super("Team HUD", "Your team mates' health, ping, distance and direction, on servers that share them.", 4, 150);
+        super("Team HUD", "Your team mates’ health, ping, distance and direction, on servers that share them.", 4, 150);
         setEnabled(true);
     }
 
