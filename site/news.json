@@ -2,6 +2,21 @@
  "version": "3.10.1",
  "entries": [
   {
+   "id": "more-versions",
+   "title": "Five more Minecraft versions",
+   "date": "2026-12-31",
+   "dateText": "31 Dec 2026",
+   "summary": "Evade now runs on Minecraft 1.21.4, 1.21.1, 1.20.6, 1.20.4 and 1.20.1. It comes with Evade Launcher 2.18.0. If you play on another version, nothing changes for you.",
+   "items": [
+    "Minecraft 1.21.4, 1.21.1, 1.20.6, 1.20.4 and 1.20.1: every module, the HUD editor, cosmetics, Clips, replays and Evade Shaders. Pick one on the launcher's Versions page.",
+    "FPS mods for each one: the launcher installs the builds we tested with that version. They keep their own instance, so your other versions stay as they are.",
+    "Neighbouring servers: the 1.21.1 build also joins 1.21 servers, 1.20.6 joins 1.20.5, 1.20.4 joins 1.20.3 and 1.20.1 joins 1.20.",
+    "Not on these versions: the Wardrobe's metal, glass and holographic materials need Minecraft 1.21.11 or newer.",
+    "Launcher 2.18.0: the Versions page has room for all twelve versions."
+   ],
+   "url": "https://evadeclient.com/changelog#more-versions"
+  },
+  {
    "id": "v3.10.1",
    "title": "Evade 3.10.1",
    "date": "2026-12-31",
@@ -120,20 +135,6 @@
     "On your phone: the page stays still behind the open menu and search, the photos at the top of each page are sharp, the mod and cosmetics lists open a page at a time, and the cosmetics page downloads far less."
    ],
    "url": "https://evadeclient.com/changelog#new-website"
-  },
-  {
-   "id": "v3.8.10",
-   "title": "Evade 3.8.10",
-   "date": "2026-12-21",
-   "dateText": "21 Dec 2026",
-   "summary": "Craft a whole inventory with one button. This covers 3.8.7 to 3.8.10 and Evade Launcher 2.16.2.",
-   "items": [
-    "Faster Craft: a new mod that puts a Craft All button above crafting tables and your inventory. It repeats the recipe until you run out of ingredients or room, at a speed you set from 2 to 20 clicks a second.",
-    "Craft Item: pick an item in Faster Craft's settings and Craft All makes it on any crafting table, without laying out the recipe first.",
-    "Drop When Full: when your inventory is full, Faster Craft keeps going and drops the rest at your feet. It's on by default and you can switch it off.",
-    "Launcher 2.16.2: we now count how often the launcher is opened and how many players are on each day, as plain totals with no names or IDs. The privacy page lists exactly what is counted."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.8.10"
   }
  ]
 }
