@@ -217,3 +217,5 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @CosmeticsFreeTest.java re: ctx\.waitTicks\(5\); => ctx.waitTicks(20);
 # the shown skin parts are synced by Player itself here
 @NewModsTest.java re: \bnet\.minecraft\.client\.player\.AbstractClientPlayer\.class\.getDeclaredFields => net.minecraft.world.entity.player.Player.class.getDeclaredFields
+# before 1.21.9 the frame asks for a second projection, for what is in view, which knows no zoom
+@GameRendererMixin.java re: getProjectionMatrix\(F\)Lorg/joml/Matrix4f;"\) => getProjectionMatrix(F)Lorg/joml/Matrix4f;", ordinal = 0)

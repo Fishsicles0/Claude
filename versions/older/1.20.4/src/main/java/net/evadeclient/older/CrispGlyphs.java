@@ -23,6 +23,9 @@ public final class CrispGlyphs {
     private static final float MAX_BOOST = 1.7f;
     private static final Map<Long, CrispGlyphs> FONTS = new ConcurrentHashMap<>();
 
+    /** Set on a thread that only checks which letters exist (FontFinishMixin). */
+    public static final ThreadLocal<Boolean> ASKING = new ThreadLocal<>();
+
     private final float scale;
     private final float boost;
     private final Int2FloatOpenHashMap shifts = new Int2FloatOpenHashMap();
@@ -48,7 +51,7 @@ public final class CrispGlyphs {
     /** How far to move the letter to the right, or {@code otherwise} for a font that isn't Evade's. */
     public static float shift(STBTTFontinfo font, int glyph, float otherwise) {
         CrispGlyphs f = FONTS.get(font.address());
-        return f == null ? otherwise : f.shift(font, glyph);
+        return f == null || ASKING.get() != null ? otherwise : f.shift(font, glyph);
     }
 
     /** Draws the letter's box ({@code w} x {@code h} in a picture {@code row} wide) stronger if its font asks for it. */

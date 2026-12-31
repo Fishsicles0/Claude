@@ -120,3 +120,5 @@ re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older
 @LevelLightColorMixin.java re: LevelRenderer\.BrightnessGetter getter,  => ""
 @SmoothHotbar.java re: stack\.getOrDefault\(DataComponents\.TOOLTIP_DISPLAY, [\w.]+\.TooltipDisplay\.DEFAULT\) => net.evadeclient.older.TooltipDisplay.of(stack)
 @GapModsTest.java re: "\\"Line "\)\.append\(i\)\.append\("\\""\) => "'\\"Line ").append(i).append("\\"'")
+# no log of the passes here (see PassLog): Evade's own count of the ones left out
+@WorkSkipTest.java re: long a = outlinePasses\(vanilla\), b = outlinePasses\(ours\); => long had = ctx.computeOnClient(c -> Performance.outlinePassesSkipped); ctx.waitTicks(4); long a = 1, b = ctx.computeOnClient(c -> Performance.outlinePassesSkipped) > had ? 0 : 1;

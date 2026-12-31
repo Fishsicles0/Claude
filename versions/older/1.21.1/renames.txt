@@ -175,7 +175,7 @@ re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDa
 @GameRendererMixin.java re: AbstractClientPlayer player, boolean firstPerson, float effectScale, Operation<Float> => AbstractClientPlayer player, Operation<Float>
 @GameRendererMixin.java re: m\.multiplier\(player, firstPerson, effectScale\) : original\.call\(player, firstPerson, effectScale\) => m.multiplier(player, net.minecraft.client.Minecraft.getInstance().options.getCameraType().isFirstPerson(), net.minecraft.client.Minecraft.getInstance().options.fovEffectScale().get().floatValue()) : original.call(player)
 @GameRendererMixin.java re: private float evade\$zoom\(float fov, @Local\(argsOnly = true\) boolean changingFov\) \{ => private double evade\$zoom(double full, @Local(argsOnly = true) boolean changingFov) { float fov = (float) full;
-@GameRendererMixin.java re: getProjectionMatrix\(F\)Lorg/joml/Matrix4f;"\) => getProjectionMatrix(D)Lorg/joml/Matrix4f;", ordinal = 0)
+@GameRendererMixin.java re: getProjectionMatrix\(F\)Lorg/joml/Matrix4f;", ordinal = 0\) => getProjectionMatrix(D)Lorg/joml/Matrix4f;", ordinal = 0)
 @GameRendererMixin.java re: private float evade\$captureFov\(float fov\) => private double evade\$captureFov(double fov)
 @GameRendererMixin.java re: Projection\.fov = fov; => Projection.fov = (float) fov;
 @GameRendererMixin.java re: LevelRenderer;tickParticles\( => LevelRenderer;tickRain(

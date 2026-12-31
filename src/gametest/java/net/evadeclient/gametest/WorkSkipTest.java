@@ -83,7 +83,8 @@ public final class WorkSkipTest {
                 for (int i = 0; i < 1334; i++) {
                     BlockPos p = at.offset(r.nextInt(32) - r.nextInt(32), r.nextInt(32) - r.nextInt(32), r.nextInt(32) - r.nextInt(32));
                     var block = AmbientScan.block(level, p);
-                    if (block != level.getBlockState(p)) return "block differs at " + p.toShortString();
+                    var real = level.getBlockState(p); // a chunk that isn't here yet: "void air" there, plain air here, both empty
+                    if (block != real && !(block.isAir() && real.isAir())) return "block differs at " + p.toShortString();
                     if (block.getFluidState() != level.getFluidState(p)) return "fluid differs at " + p.toShortString();
                     Object v = AmbientScan.ambient(level, system, attr, p);
                     if (!v.equals(system.getValue(attr, p))) return "particles differ at " + p.toShortString();
