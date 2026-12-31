@@ -534,6 +534,9 @@ public class ModBrowserScreen extends Screen {
         var win = minecraft.getWindow();
         double gs = Math.max(1, win.getGuiScale());
         double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
+        // The window is laid out from the space there is, so a little less than the design still draws at 1: shrunk to
+        // 95 % (Minecraft's own 854 x 480), small letters lost strokes ("Install" without its I).
+        if (fit < 1) fit = Math.min(1, Math.min(win.getWidth() / (double) PanelFit.MIN_W, win.getHeight() / (double) PanelFit.MIN_H));
         double k = Math.min(gs, PanelFit.step(fit));
         vs = (float) (k / gs);
         menuPx = k;
