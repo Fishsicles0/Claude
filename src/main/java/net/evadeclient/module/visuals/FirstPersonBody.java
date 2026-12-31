@@ -60,7 +60,11 @@ public class FirstPersonBody extends Module {
         s.rightHandItemState.clear();
         s.leftHandItemState.clear();
         s.parrotOnLeftShoulder = s.parrotOnRightShoulder = null;
-        s.showCape = s.showHat = s.showLeftSleeve = s.showRightSleeve = s.showExtraEars = false;
+        s.showCape = s.showHat = s.showLeftSleeve = s.showRightSleeve = false;
+        //#if MC1218
+        //#else
+        s.showExtraEars = false;
+        //#endif
         s.arrowCount = s.stingerCount = 0;
         s.nameTag = s.scoreText = null;
         s.displayFireAnimation = false; // the game already shows flames on your screen

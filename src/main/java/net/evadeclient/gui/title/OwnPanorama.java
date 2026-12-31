@@ -2,6 +2,7 @@ package net.evadeclient.gui.title;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.misc.TitleScreenModule;
+import net.evadeclient.util.GameUi;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -25,8 +26,13 @@ public final class OwnPanorama {
     /** Side of each picture, in pixels (the game draws them four times as big and scales them down). */
     public static final int SIZE = 1024;
     private static final String GAME = "textures/gui/title/background/panorama_";
+    //#if MC1215
+    //$$ /** What the game keeps its panorama under: a texture for each side. */
+    //$$ private static final String[] LOADED = {GAME + "0.png", GAME + "1.png", GAME + "2.png", GAME + "3.png", GAME + "4.png", GAME + "5.png"};
+    //#else
     /** What the game keeps its panorama under: one texture with all six sides. */
     private static final String[] LOADED = {"textures/gui/title/background/panorama"};
+    //#endif
 
     /** Ticks until the pictures are taken (the settings close first), or until saving them is given up. */
     private static int countdown, saving;
@@ -76,19 +82,23 @@ public final class OwnPanorama {
     }
 
     private static void capture(Minecraft mc) {
-        boolean hud = mc.options.hideGui;
+        boolean hud = GameUi.hudHidden();
         try {
             for (int i = 0; i < 6; i++) Files.deleteIfExists(fresh().resolve("panorama_" + i + ".png"));
             Files.createDirectories(fresh());
             taking = true;
-            mc.options.hideGui = true; // no hand and no name tags
+            GameUi.setHudHidden(true); // no hand and no name tags
+            //#if MC1215
+            //$$ mc.grabPanoramixScreenshot(dir().toFile(), SIZE, SIZE);
+            //#else
             mc.grabPanoramixScreenshot(dir().toFile());
+            //#endif
             saving = 600;
         } catch (IOException | RuntimeException e) {
             failed(e);
         } finally {
             taking = false;
-            mc.options.hideGui = hud;
+            GameUi.setHudHidden(hud);
         }
     }
 

@@ -88,7 +88,12 @@ public final class InputDelay {
     }
 
     private static void start(LocalPlayer p) {
+        //#if MC26
+        //$$ var anim = p.getMainHandItem().get(net.minecraft.core.component.DataComponents.ATTACK_ANIMATION);
+        //$$ int ticks = ((LivingEntitySwingInvoker) p).evade$swingDuration(anim != null ? anim : net.minecraft.world.item.component.SwingAnimation.DEFAULT);
+        //#else
         int ticks = ((LivingEntitySwingInvoker) p).evade$swingDuration();
+        //#endif
         long now = System.nanoTime(), dur = Math.max(1, ticks) * 50_000_000L;
         // As the game: a swing that isn't half over yet carries on.
         if (started != 0 ? now - started < dur / 2 : Swing.active(p) && Swing.ticks(p) >= 0 && Swing.ticks(p) < ticks / 2) return;

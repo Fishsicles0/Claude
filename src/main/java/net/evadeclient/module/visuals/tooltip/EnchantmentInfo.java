@@ -65,7 +65,7 @@ public final class EnchantmentInfo {
         if (key == null) return null;
         var id = key.identifier();
         String packText = "enchantment." + id.getNamespace() + "." + id.getPath().replace('/', '.') + ".desc";
-        if (I18n.exists(packText)) return I18n.get(packText);
+        if (net.minecraft.locale.Language.getInstance().has(packText)) return I18n.get(packText);
         String text = id.getNamespace().equals("minecraft") ? TEXT.get(id.getPath()) : null;
         return text == null ? null : Lang.tr(text);
     }

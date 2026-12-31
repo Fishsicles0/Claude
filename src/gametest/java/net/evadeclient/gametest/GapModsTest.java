@@ -567,7 +567,7 @@ final class GapModsTest {
         long before = net.evadeclient.gui.title.OwnPanorama.takenAt();
         ctx.runOnClient(c -> mod(title).takePanorama.clickAction().run());
         ctx.waitFor(c -> mod(title).background.is("My Panorama") && net.evadeclient.gui.title.OwnPanorama.takenAt() > before, 800);
-        check(ctx.computeOnClient(c -> Math.abs(c.player.getXRot() - 20) < 0.1 && !c.options.hideGui && c.getMainRenderTarget().width == c.getWindow().getWidth()),
+        check(ctx.computeOnClient(c -> Math.abs(c.player.getXRot() - 20) < 0.1 && !net.evadeclient.util.GameUi.hudHidden() && c.getMainRenderTarget().width == c.getWindow().getWidth()),
                 "My Panorama: your view and the window are as they were after taking one");
         ctx.takeScreenshot("panorama-taken");
         Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade/panorama");

@@ -114,3 +114,8 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @CosmeticLayers.java re: getCompiledPipelineNullable\(pipeline\(finish\)\) => getCompiledPipelineNullable(pipeline(finish), net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH.subpass(0))
 @FontPagesMixin.java re: Supplier<String> label, GlyphRenderTypes => net.minecraft.client.renderer.texture.TextureManager manager, Identifier page, GlyphRenderTypes
 @FontPagesMixin.java re: original\.call\(label, => original.call(manager, page,
+# My Panorama: pictures load through providers, and registering one again is enough to load it afresh
+@OwnPanoramaMixin.java net.minecraft.server.packs.resources.ResourceManager -> net.minecraft.server.packs.resources.ResourceProvider
+@OwnPanoramaMixin.java ResourceManager -> ResourceProvider
+@OwnPanorama.java re: if \(mc\.getTextureManager\(\)\.getTexture\(id\) instanceof ReloadableTexture t\) .* => mc.getTextureManager().getTexture(id);
+@OwnPanorama.java re: import net\.minecraft\.client\.renderer\.texture\.ReloadableTexture; => ""

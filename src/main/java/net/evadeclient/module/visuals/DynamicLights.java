@@ -256,7 +256,11 @@ public class DynamicLights extends Module {
 
     private void rebuild(LongOpenHashSet dirty) {
         rebuilt += dirty.size();
+        //#if MC26
+        //$$ dirty.forEach(s -> mc.level.setSectionRangeDirty(SectionPos.x(s), SectionPos.y(s), SectionPos.z(s), SectionPos.x(s), SectionPos.y(s), SectionPos.z(s)));
+        //#else
         dirty.forEach(s -> mc.levelRenderer.setSectionDirty(SectionPos.x(s), SectionPos.y(s), SectionPos.z(s)));
+        //#endif
     }
 
     /** Takes every moving light away and draws the places they lit as they really are. */

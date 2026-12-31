@@ -90,6 +90,7 @@ public abstract class HeldItemRendererMixin {
     @ModifyExpressionValue(method = "submitHandsWithItems", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;swingAnimation:F"))
     private float evade$visualSwing(float real) {
+        real = net.evadeclient.util.InputDelay.swing(real);
         ItemView iv = ItemView.active();
         LocalPlayer player = Minecraft.getInstance().player;
         if (iv == null || player == null) return real;

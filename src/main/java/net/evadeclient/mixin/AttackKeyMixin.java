@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.module.mods.Performance;
 import net.evadeclient.util.Guard;
 import net.evadeclient.util.InputDelay;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,9 +18,9 @@ public abstract class AttackKeyMixin {
     private static void evade$attack(InputConstants.Key key, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.options == null) return;
-        if (key.equals(KeyBindingHelper.getBoundKeyOf(mc.options.keyAttack)))
+        if (key.equals(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mc.options.keyAttack)))
             Guard.run(Performance.class, "instant swing", InputDelay::attackPressed);
-        else if (key.equals(KeyBindingHelper.getBoundKeyOf(mc.options.keyUse)))
+        else if (key.equals(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mc.options.keyUse)))
             Guard.run(Performance.class, "instant swing", InputDelay::usePressed);
     }
 }

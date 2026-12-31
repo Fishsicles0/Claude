@@ -105,7 +105,11 @@ public class AfkTimerHud extends TextHudModule {
         if (damageAlert.is("Off") || now - lastAlert < ALERT_EVERY_MS) return;
         lastAlert = now;
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2f, 1f));
+        //#if MC26
+        //$$ if (damageAlert.is("Sound & Taskbar") && !mc.isWindowActive()) org.lwjgl.sdl.SDLVideo.SDL_FlashWindow(mc.getWindow().handle(), org.lwjgl.sdl.SDLVideo.SDL_FLASH_UNTIL_FOCUSED);
+        //#else
         if (damageAlert.is("Sound & Taskbar") && !mc.isWindowActive()) GLFW.glfwRequestWindowAttention(mc.getWindow().handle());
+        //#endif
     }
 
     /** Leaving on purpose takes a click, so a world that goes while you're away is the server dropping you. */
