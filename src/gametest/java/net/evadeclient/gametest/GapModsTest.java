@@ -156,6 +156,10 @@ final class GapModsTest {
         s.runCommand("kill @e[type=!player]");
         s.runCommand("gamemode creative @a");
         s.runCommand("clear @a");
+        // Go there first: an earlier test may have ended far away, and nothing can be built where the world isn't loaded.
+        s.runCommand("tp @a 46.5 -60 46.5 0 20");
+        ctx.waitFor(c -> c.player.distanceToSqr(46.5, -60, 46.5) < 4, 200);
+        sp.getClientWorld().waitForChunksRender();
         // Two dark rooms with a wall between them.
         s.runCommand("fill 40 -60 40 62 -52 56 minecraft:stone");
         s.runCommand("fill 41 -60 41 51 -54 55 minecraft:air");

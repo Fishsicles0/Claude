@@ -1,17 +1,17 @@
 {
-  "version": "3.9.2",
+  "version": "3.10.0",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "16106 KB",
-  "sha256": "dcf8867c081812657d633b30af01827eb71b990c8a8a2a4fb3b8cadf4ee3f22d",
+  "size": "16235 KB",
+  "sha256": "2997e0536da8c5eadeabb9e0d834650a84a243d51807c8228ecec181d376c790",
   "versions": {
-    "26.4.1": { "version": "3.9.2", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16139 KB", "sha256": "2fd884e5d0ad5ea4ab0f921959fa067cb7a7d0348045efa031efadb94c5124c3" },
-    "26.3": { "version": "3.9.2", "file": "downloads/evade-client-26.3-latest.jar", "size": "16122 KB", "sha256": "a20b891dce58dc682a7e42993f05e68d35bd76a9b13d2face2a6b1058c2ce33b" },
-    "1.21.10": { "version": "3.9.2", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16106 KB", "sha256": "685c7f61dc24faa8985c5cd9a288d2a5717639b743c3f36cd2fdddad456784ac" },
-    "1.21.8": { "version": "3.9.2", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16124 KB", "sha256": "9f4aa3d7eb084761c86a66575d3bd3648602917a4bdf9c77cbc68858b46fc32c" },
-    "1.21.5": { "version": "3.9.2", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16155 KB", "sha256": "eceea90be93d7e72d3a8e18b92365f04e0c2cb7a18e01ef26e6b766516ed9058" },
-    "1.8.9": { "version": "3.9.2", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "2f4b7f7d0ce078e1fe085532726506214ac9113ad6486417eefcbceb1f87ca05" }
+    "26.4.1": { "version": "3.10.0", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16268 KB", "sha256": "47c953b5aa3e9ff01f407f66481f770cfdc3be9e9dae28c11192700481192554" },
+    "26.3": { "version": "3.10.0", "file": "downloads/evade-client-26.3-latest.jar", "size": "16251 KB", "sha256": "2c783ff19c3170cfccdf444fdefad0e01c9ad59b057285ade65375218ce52212" },
+    "1.21.10": { "version": "3.10.0", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16235 KB", "sha256": "60be9827e0d8a20c37ecf4f5ab2faea763cb3223c2159980fb75a4600ce71e60" },
+    "1.21.8": { "version": "3.10.0", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16253 KB", "sha256": "4915e8ac1481605fa499e6944209cfdaf1165d6f5e82f9bb849973d3ab2e4112" },
+    "1.21.5": { "version": "3.10.0", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16284 KB", "sha256": "b91bbb57b6038b9faad961f3adde5ff86a929ef58a0aef6e8b496543b79268a4" },
+    "1.8.9": { "version": "3.10.0", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "e1c6c3b085260271ea3872e8c77bff1f857fe9d1cc919e2712e3f5493a879f8d" }
   },
   "installer": {
     "version": "2.17.1",
@@ -24,10 +24,10 @@
     "jar": { "file": "downloads/EvadeClips.jar", "size": "4401 KB", "sha256": "405c817df6fe89835569ab282faf00f4ec70c007e9e35790aa74338459ee78a2" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
-  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "89 KB", "sha256": "447c935955460e6aa69153740a6ba31931551cdfaa530e31c33f71e9b4e1d031" },
+  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "100 KB", "sha256": "1f7b0410474ba6097e390510776e2450ffdf16975808238c6858f2abe33565f8" },
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "3.1", "size": "774 KB", "sha256": "8c941b5152e9fca8134080dae28a78030ce562dbedb9ad3984741d88849d452c" }
   },
   "testedMods": {"1.21.10": {"badoptimizations": "3.0.3", "cloth-config": "20.0.168+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.10-fabric", "fastquit": "3.1.2+mc1.21.10", "ferrite-core": "8.1.0-fabric", "immediatelyfast": "1.13.7+1.21.10-fabric", "iris": "1.9.7+1.21.10-fabric", "krypton": "0.2.10", "lithium": "mc1.21.10-0.20.1-fabric", "moreculling": "1.5.0-beta2", "simple-voice-chat": "fabric-1.21.10-2.6.22", "sodium": "mc1.21.10-0.7.3-fabric", "sodium-extra": "mc1.21.10-0.7.1+fabric"}, "1.21.11": {"badoptimizations": "2.4.1", "cloth-config": "21.11.153+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc1.21.11-fabric", "fastquit": "3.1.3+mc1.21.11", "ferrite-core": "8.2.0-fabric", "immediatelyfast": "1.14.3+1.21.11-fabric", "iris": "1.10.8+1.21.11-fabric", "krypton": "0.2.10", "lithium": "mc1.21.11-0.21.4-fabric", "moreculling": "1.6.2", "simple-voice-chat": "fabric-1.21.11-2.6.22", "sodium": "mc1.21.11-0.8.14-fabric", "sodium-extra": "mc1.21.11-0.9.5+fabric"}, "1.21.5": {"badoptimizations": "3.0.3", "cloth-config": "18.0.145+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.5-fabric", "fastquit": "3.0.0+1.21.4", "ferrite-core": "8.0.4-fabric", "immediatelyfast": "1.9.7+1.21.5-fabric", "iris": "1.8.11+1.21.5-fabric", "krypton": "0.2.9", "lithium": "mc1.21.5-0.16.3-fabric", "moreculling": "1.3.1", "simple-voice-chat": "fabric-1.21.5-2.6.22", "sodium": "mc1.21.5-0.6.12-fabric", "sodium-extra": "mc1.21.5-0.6.3+fabric"}, "1.21.8": {"badoptimizations": "3.0.3", "cloth-config": "19.0.167+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc1.21.8-fabric", "fastquit": "3.1.1+mc1.21.6", "ferrite-core": "8.0.4-fabric", "immediatelyfast": "1.12.6+1.21.8-fabric", "iris": "1.9.6+1.21.8-fabric", "krypton": "0.2.9", "lithium": "mc1.21.8-0.18.1-fabric", "moreculling": "1.4.0-beta.2", "simple-voice-chat": "fabric-1.21.8-2.6.22", "sodium": "mc1.21.8-0.7.2-fabric", "sodium-extra": "mc1.21.8-0.7.0+fabric"}, "26.3": {"badoptimizations": "3.0.1", "cloth-config": "26.3.161+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc26.3", "fastquit": "3.1.5+mc26.2", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.17.1+26.3-fabric", "iris": "1.12.3+26.3-fabric", "krypton": "0.3.2", "lithium": "mc26.3-0.26.6-fabric", "moreculling": "1.9.2", "simple-voice-chat": "fabric-2.6.27+26.3", "sodium": "mc26.3-0.9.3-fabric", "sodium-extra": "mc26.3-0.9.6+fabric"}, "26.4.1": {"badoptimizations": "3.0.2", "cloth-config": "26.4.173+fabric", "entityculling": "1.12.3", "fast-ip-ping": "v1.0.13-mc26.4", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.18.1+26.4.1-fabric", "iris": "1.12.5+26.4.1-fabric", "lithium": "mc26.4-0.27.1-fabric", "moreculling": "1.10.0-beta.1", "simple-voice-chat": "fabric-2.6.28+26.4.1", "sodium": "mc26.4-0.9.4-fabric", "sodium-extra": "mc26.4.1-0.9.10+fabric"}},
-  "date": "2026-12-30"
+  "date": "2026-12-31"
 }

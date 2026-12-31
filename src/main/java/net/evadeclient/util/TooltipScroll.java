@@ -15,8 +15,8 @@ public final class TooltipScroll {
     /** Kept free above and below, so the tooltip's own border shows. */
     private static final int MARGIN = 6;
     private static final int STEP = 20;
-    /** A tooltip drawn this recently is still the one under the mouse. */
-    private static final long SHOWN_MS = 120;
+    /** A tooltip drawn this recently is still the one under the mouse. Long enough that a stutter doesn't scroll it back up. */
+    private static final long SHOWN_MS = 400;
 
     private static int width, height, scroll, max;
     private static long drawnAt;
