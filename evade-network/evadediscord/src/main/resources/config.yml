@@ -40,6 +40,7 @@ roles:
   giveaways: "1582087719675232267"   # @Giveaways ping role
   sync-staff: "1582242852346536077"
   linked: "1582242864174338179"      # @Linked: everyone with a linked Minecraft account (1.7.0)
+  member: "1582087709244129521"      # @Member: everyone except Admins, Owners and bots (1.8.3). Empty = off
   events: "1582087717661970669"      # @Events ping role (opt-in)
   duels: "1582087726537117838"       # @Duels Pings role (opt-in)
 

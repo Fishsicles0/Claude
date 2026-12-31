@@ -64,7 +64,10 @@ ROLES = [
     {"key": "bot", "name": "Bot", "color": 0x95A5A6, "hoist": True,
      "perms": ["view_channel", "send_messages", "embed_links", "attach_files", "read_message_history",
                "add_reactions", "use_external_emojis"]},
-    {"key": "member", "name": "Player", "color": 0x99AAB5, "perms": _BASE},
+    # Discord's own role for boosters. Only its place in the order is ours: right above Member.
+    {"key": "booster", "name": "Server Booster", "managed": True},
+    # Everyone except Admins and Owners has this, from the moment they join (the join question gives it).
+    {"key": "member", "name": "Member", "color": 0x99AAB5, "perms": _BASE},
     # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
     {"key": "game-chat", "name": "Game Chat", "color": 0xC92A2A},
     # Given by DiscordSRV when someone links their Minecraft account (/discord link in game).
@@ -256,10 +259,10 @@ ONBOARDING = {
                 "general", "off-topic", "media", "bot-commands", "lounge", "link", "milestones"],
     "prompts": [
         {"title": "Which realms do you play?", "required": True, "options": [
-            {"title": "HCF", "description": "Factions, raiding and KOTHs", "emoji": "⚔️", "roles": ["ping-hcf"],
+            {"title": "HCF", "description": "Factions, raiding and KOTHs", "emoji": "⚔️", "roles": ["member", "ping-hcf"],
              "channels": ["hcf-announcements", "hcf-info", "hcf-general", "faction-recruitment",
                           "hcf-1", "hcf-2", "hcf-3"]},
-            {"title": "Kit PvP", "description": "Grab a kit, fight and duel", "emoji": "🗡️", "roles": ["ping-kitpvp"],
+            {"title": "Kit PvP", "description": "Grab a kit, fight and duel", "emoji": "🗡️", "roles": ["member", "ping-kitpvp"],
              "channels": ["kitpvp-info", "kitpvp-general", "duels", "duos", "duel-1", "duel-2"]},
         ]},
         {"title": "What do you want to be pinged for?", "options": [

@@ -99,6 +99,8 @@ class Setup:
             body = {"name": spec["name"], "permissions": str(perms), "color": spec.get("color", 0),
                     "hoist": spec.get("hoist", False), "mentionable": False}
             role = existing.get(str(self.state["roles"].get(spec["key"]))) or by_name.get(spec["name"])
+            if role is None and spec.get("managed"):
+                continue  # Discord makes this one itself
             if role is None:
                 role = self.api("POST", f"/guilds/{self.gid}/roles", body)
                 self.log(f"+ role @{role['name']}")
@@ -107,6 +109,7 @@ class Setup:
                 if role["position"] >= self.my_top:
                     self.warn(f"left @{role['name']} alone: it's above the bot's role")
                 else:
+                    del body["color"]  # colors are set in Discord (gradients); don't paint over them
                     role = self.api("PATCH", f"/guilds/{self.gid}/roles/{role['id']}", body)
                     self.log(f"~ role @{role['name']}")
                     self.changes += 1
@@ -127,8 +130,9 @@ class Setup:
         current = {r["id"]: r["position"] for r in roles_now}
         member = self.api("GET", f"/guilds/{self.gid}/members/{self.me['id']}")
         self.my_top = max(current[r] for r in member["roles"])
-        order = [self.roles[s["key"]] for s in layout.ROLES if current[self.roles[s["key"]]] < self.my_top]
-        skipped = [s["name"] for s in layout.ROLES if current[self.roles[s["key"]]] >= self.my_top]
+        ours = [s for s in layout.ROLES if s["key"] in self.roles]
+        order = [self.roles[s["key"]] for s in ours if current[self.roles[s["key"]]] < self.my_top]
+        skipped = [s["name"] for s in ours if current[self.roles[s["key"]]] >= self.my_top]
         if skipped:
             self.warn(f"{', '.join(skipped)} sit above the bot's role; drag them into place by hand if needed")
         # With more roles than free positions the lowest ones share position 1, which is fine: they're cosmetic. (This

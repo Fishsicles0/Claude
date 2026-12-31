@@ -79,6 +79,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     EventFeed eventFeed; // 1.7.0: events, winners and leaderboards from the game
     Lfg lfg;
     Linking linking;
+    private MemberRole memberRole;
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -100,6 +101,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         eventFeed = new EventFeed(this);
         lfg = new Lfg(this);
         linking = new Linking(this);
+        memberRole = new MemberRole(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.subscribe(linking);
@@ -129,7 +131,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
-        DiscordUtil.getJda().addEventListener(tickets, reports, giveaways, community, lfg);
+        DiscordUtil.getJda().addEventListener(tickets, reports, giveaways, community, lfg, memberRole);
         tickets.ensurePanel();
         changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
