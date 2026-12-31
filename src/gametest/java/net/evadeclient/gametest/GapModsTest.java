@@ -176,12 +176,12 @@ final class GapModsTest {
         sp.getClientWorld().waitForChunksRender();
         double lit = brightness(ctx.takeScreenshot("dynamic-lights-torch"));
         check(lit > dark + 8, String.format(Locale.ROOT, "Dynamic Lights: a torch in your hand lights a dark room (brightness %.1f, %.1f without)", lit, dark));
-        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(false); c.levelRenderer.allChanged(); });
+        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(false); redrawWorld(c); });
         ctx.waitTicks(20);
         sp.getClientWorld().waitForChunksRender();
         double flat = brightness(ctx.takeScreenshot("dynamic-lights-no-smooth-lighting"));
         check(flat > dark + 8, String.format(Locale.ROOT, "Dynamic Lights: the same without smooth lighting (brightness %.1f)", flat));
-        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(true); c.levelRenderer.allChanged(); });
+        ctx.runOnClient(c -> { c.options.ambientOcclusion().set(true); redrawWorld(c); });
         ctx.waitTicks(20);
         sp.getClientWorld().waitForChunksRender();
         int[] l = ctx.computeOnClient(c -> new int[]{
@@ -435,6 +435,15 @@ final class GapModsTest {
         s.runCommand("kill @e[type=!player]");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(x -> x.contains("Player Animations"))), "Player Animations: no movement fails");
         on(ctx, PlayerAnimations.class, false);
+    }
+
+    /** Builds every loaded piece of the world again. */
+    private static void redrawWorld(net.minecraft.client.Minecraft c) {
+        //#if MC26
+        //$$ c.levelRenderer.invalidateCompiledGeometry(c.level, c.options, c.gameRenderer.mainCamera(), c.getBlockColors());
+        //#else
+        c.levelRenderer.allChanged();
+        //#endif
     }
 
     // ------------------------------------------------------------------ first-person body
