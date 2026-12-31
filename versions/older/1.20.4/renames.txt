@@ -222,7 +222,7 @@ re: currentThread\(\)\.threadId\(\) => currentThread().getId()
 @GapModsTest.java re: diamond_sword\[enchantments=\{sharpness:5,looting:3\},damage=300\] => diamond_sword{Enchantments:[{id:sharpness,lvl:5s},{id:looting,lvl:3s}],Damage:300}
 @GapModsTest.java re: paper\[lore=\[" \+ lore \+ "\]\] => paper{display:{Lore:[" + lore + "]}}
 @GapModsTest.java re: \bcount:(\d+)\} => Count:$1b}
-@TeamFight.java re: (\w+)\.set\(DataComponents\.ENCHANTMENT_GLINT_OVERRIDE, true\) => net.evadeclient.older.ItemData.glint($1)
+@TeamFight.java,HudFight.java re: (\w+)\.set\(DataComponents\.ENCHANTMENT_GLINT_OVERRIDE, true\) => net.evadeclient.older.ItemData.glint($1)
 @TeamFight.java re: ^import .*\.DataComponents; => ""
 @ServerApiLive.java re: \.getFirst\(\) => .get(0)
 @ServerApiLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\)), false\) => c.disconnect($1)

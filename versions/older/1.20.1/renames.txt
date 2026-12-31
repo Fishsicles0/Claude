@@ -157,4 +157,4 @@ re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.net
 @SmoothHotbarMixin.java re: sprite, x, y, w, h\) => sprite, x, y, u, v, w, h)
 @BlockEntityRenderManagerMixin.java re: \s*\|\| be instanceof net\.minecraft\.world\.level\.block\.entity\.TrialSpawnerBlockEntity => ""
 @ServerApiLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
-@TeamFight.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)
+@TeamFight.java,HudFight.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)
