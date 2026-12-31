@@ -122,3 +122,5 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 # Reading text has a length limit
 @Fast.java re: FormattedText\.STOP_ITERATION, Style\.EMPTY\) => FormattedText.STOP_ITERATION, net.minecraft.util.Unit.INSTANCE, Style.EMPTY)
 @BetterTooltips.java re: \bpart\.getString\(\) => part.getString(1024)
+@SmoothHotbarMixin.java re: Lcom/mojang/(?:blaze3d|renderpearl/api)/pipeline/RenderPipeline; => Lnet/minecraft/client/gui/GuiPipeline;
+@SmoothHotbarMixin.java re: \bRenderPipeline pipeline\b => net.minecraft.client.gui.GuiPipeline pipeline
