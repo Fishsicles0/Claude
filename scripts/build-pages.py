@@ -140,18 +140,32 @@ def mc_list(ver):
     return " and ".join([", ".join(allv[:-1]), allv[-1]]) if len(allv) > 1 else allv[0]
 
 
+def mc_range(ver):
+    """The same versions in a few words, for lines where the whole list is too long to read: "1.20.1 to 26.4.1"."""
+    v = re.split(r", | and ", mc_list(ver))
+    return f"{v[-1]} to {v[0]}" if len(v) > 2 else mc_list(ver)
+
+
+def mod_jars(ver):
+    """The download page's "Just the mod" links: one small button per Minecraft version, newest first, the smaller 1.8.9 last."""
+    jars = [(mc, b["file"], b.get("size", ""), bool(b.get("lite"))) for mc, b in (ver.get("versions") or {}).items()]
+    jars.append((ver["minecraft"], "downloads/evade-client-latest.jar", ver["size"], False))
+    jars.sort(key=lambda j: [int(x) for x in j[0].split(".")], reverse=True)
+    return "".join(f'<li><a href="/{f}" download><b><span class="sr-only">Evade for Minecraft </span>{mc}</b><span>{mb(size)}</span></a></li>'
+                   for mc, f, size, lite in jars)
+
+
 def mod_rows(ver, lite=False):
-    """Download-page rows and checksum lines for the builds of Evade for other Minecraft versions ("versions")."""
-    rows, sums = [], []
+    """Checksum lines for the builds of Evade for other Minecraft versions ("versions")."""
+    sums = []
     for mc, b in sorted((ver.get("versions") or {}).items(), key=lambda kv: [int(x) for x in kv[0].split(".")], reverse=True):
         if bool(b.get("lite")) != lite:
             continue  # the smaller builds stand below the full ones
         f = b["file"]; name = f.rsplit("/", 1)[-1]; sid = "sha-mod-" + mc.replace(".", "-")
-        how = (f'The smaller Evade: menu, HUD and PvP mods. Needs Legacy Fabric, and no other mod.' if b.get("lite")
-               else f'Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.')
-        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>{how}</small></div><span class="size">{mb(b.get("size", ""))}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
         sums.append(f'    <div class="sum"><b>{name}<small>Evade Client v{b["version"]} for Minecraft {mc}</small></b><code id="{sid}">{b["sha256"]}</code><button class="copy" data-copy="#{sid}">Copy</button></div>')
-    return "".join(r + "\n" for r in rows), "".join(r + "\n" for r in sums)
+    return "".join(r + "\n" for r in sums)
+
+
 
 def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     nav = meta.get("nav", "home")
@@ -166,7 +180,7 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
         for key, href, label in NAV if key != "download")
     path = "/" if name == "index" else f"/{name}"
     title = meta["title"] if name == "index" else f'{meta["title"]} · Evade Client'
-    og_alt = f'Evade Client: free, server-safe quality of life for Minecraft {mc_list(ver)}'
+    og_alt = f'Evade Client: free, server-safe quality of life for Minecraft {mc_range(ver)}'
     # The error page must not be indexed or claim a canonical URL of its own; every other page names its address.
     index_meta = ('<meta name="robots" content="noindex">' if name == "404"
                   else f'<link rel="canonical" href="{SITE + path}">')
@@ -188,7 +202,7 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     page_css = "".join(f'\n<link rel="stylesheet" href="/assets/{f}?v={file_key(OUT / "assets" / f)}">' for f in meta.get("css", "").split())
     return LAYOUT.format(index_meta=index_meta, page_css=page_css, og_img=og_img, og_type=og_type,
         title=html.escape(title), description=html.escape(meta["description"]), url=SITE + path, site=SITE,
-        nav=nav, logo=LOGO, links=links, mobile_links=mobile, dl_current=' aria-current="page"' if nav == "download" else "", version=ver["version"], mc=mc_list(ver),
+        nav=nav, logo=LOGO, links=links, mobile_links=mobile, dl_current=' aria-current="page"' if nav == "download" else "", version=ver["version"], mc=mc_range(ver),
         og_alt=html.escape(og_alt), body=body.strip(),
         robots=f'<meta name="robots" content="{html.escape(meta["robots"])}">\n' if meta.get("robots") else "", **keys)
 
@@ -830,7 +844,7 @@ def software_ld(ver: dict, url: str = SITE + "/") -> str:
         "operatingSystem": "Windows, macOS, Linux", "softwareRequirements": "Minecraft: Java Edition, Java 21",
         "softwareVersion": ver["version"], "datePublished": ver["date"], "url": url,
         "downloadUrl": SITE + "/download", "image": SITE + "/assets/og.png",
-        "description": f"A free, server-safe Fabric client for Minecraft {mc_list(ver)} Java Edition.",
+        "description": f"A free, server-safe Fabric client for Minecraft: Java Edition {mc_range(ver)}.",
         "isAccessibleForFree": True,
     }
     return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
@@ -1116,8 +1130,8 @@ def main() -> None:
         "{{MC_PILLS}}": "".join(f'<li class="mono">{html.escape(v)}</li>' for v in re.split(r", | and ", mc_list(ver))),
         "{{LATEST}}": latest_releases(),
         "{{MCS_SHORT}}": mc_list(ver).replace(" and ", " + "),
-        "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_ROWS_LITE}}": mod_rows(ver, True)[0],
-        "{{MOD_SUMS}}": mod_rows(ver)[1] + mod_rows(ver, True)[1],
+        "{{MCR}}": mc_range(ver), "{{MC_COUNT}}": str(len(re.split(r", | and ", mc_list(ver)))),
+        "{{MOD_JARS}}": mod_jars(ver), "{{MOD_SUMS}}": mod_rows(ver) + mod_rows(ver, True),
         "{{SIZE_MOD}}": mb(ver["size"]), "{{SHA_MOD}}": ver["sha256"],
         "{{SIZE_EXE}}": mb(ver["installer"]["windows"]["size"]), "{{SHA_EXE}}": ver["installer"]["windows"]["sha256"],
         "{{SIZE_IJAR}}": mb(ver["installer"]["jar"]["size"]), "{{SHA_IJAR}}": ver["installer"]["jar"]["sha256"],
@@ -1373,7 +1387,7 @@ def hero_img(src: str) -> str:
 
 def mod_meta_desc(m: dict, n: int, ver: dict, limit: int = 158) -> str:
     """A mod page's meta description, short enough that search results show all of it."""
-    base = f'{m["name"]} for Minecraft {mc_list(ver)}: {m["desc"].strip()}'
+    base = f'{m["name"]} for Minecraft {mc_range(ver)}: {m["desc"].strip()}'
     if not base.endswith((".", "!", "?")):
         base += "."
     tails = [(f' {n} setting{"s" if n != 1 else ""}. ' if n else " ") + "Free and server-safe in Evade Client.",
@@ -1431,7 +1445,7 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     <div class="detail-body">
       <section class="card detail-sec">
         <h2>What does {esc(m["name"])} do?</h2>
-        <p>{esc(m["desc"])} It's in the <b>{esc(m["cat"])}</b> group of Evade Client, free for Minecraft {mc_list(ver)}, and server-safe: quality of life, not a cheat.</p>
+        <p>{esc(m["desc"])} It's in the <b>{esc(m["cat"])}</b> group of Evade Client, free for Minecraft {mc_range(ver)}, and server-safe: quality of life, not a cheat.</p>
       </section>
       <section class="card detail-sec">
         <h2>How do I turn {esc(m["name"])} on?</h2>

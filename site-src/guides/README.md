@@ -13,4 +13,4 @@ Each `*.html` here becomes `/guides/<name>` (scripts/build-pages.py, `write_guid
 Every `<section class="doc-sec" id="...">` with an `<h2>` gets a line in the side menu.
 
 Rules: no other client's name, no server names, no prices. FPS numbers come from `{{FPS_TABLE}}` (site-src/bench.json) only.
-Tokens such as `{{MCS}}`, `{{TOTAL}}` and `{{COS_TOTAL}}` work here too.
+Tokens such as `{{MCR}}` (1.20.1 to 26.4.1), `{{MCS}}` (every version, long), `{{TOTAL}}` and `{{COS_TOTAL}}` work here too.

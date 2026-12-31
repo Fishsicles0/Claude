@@ -13,6 +13,7 @@ nav: docs
       <a href="#launcher">The launcher</a>
       <a href="#game">Game page &amp; crash help</a>
       <a href="#content">Mods, packs &amp; worlds</a>
+      <a href="#versions">Minecraft versions</a>
       <a href="#safe-start">Safe Start</a>
       <a href="#menu">The menu</a>
       <a href="#keybinds">Keybinds page</a>
@@ -30,7 +31,9 @@ nav: docs
       <a href="#hud">HUD editor</a>
       <a href="#custom-text">Custom Text</a>
       <a href="#waypoints">Waypoints &amp; World Map</a>
+      <a href="#server-look">Servers that work with Evade</a>
       <a href="#visuals">Item View &amp; Damage Numbers</a>
+      <a href="#world-look">Lights, body &amp; panorama</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#config">Config files</a>
       <a href="#addons">For mod developers</a>
@@ -64,6 +67,24 @@ nav: docs
           <li><b>Modpacks &amp; sharing:</b> import a Modrinth <span class="mono">.mrpack</span> (Fabric {{MC}}) or an instance code (they start with <span class="mono">EVI1-</span>) into a new instance, or export this one. Instance codes list Modrinth projects, never files.</li>
         </ul>
         <p><b>Drag and drop</b> a file onto the launcher window: a Fabric mod goes into <span class="mono">mods</span>, a resource or shader pack into its folder, and a <span class="mono">.mrpack</span> or exported instance zip becomes a new instance. Each file is checked first (a Forge mod or one for another Minecraft version is refused with the reason) and looked up on Modrinth so it gets update checks too.</p>
+      </div>
+
+      <div class="doc-sec rv" id="versions">
+        <h2>Minecraft versions</h2>
+        <p>Open <b>Versions</b> in the launcher's sidebar, pick the Minecraft your server runs and press <b>Play</b>. The first time, the launcher sets up an instance for it with the Evade, Fabric API and FPS mods built for that version. Your other instances stay as they are.</p>
+        <div class="table">
+          <div><span>26.4.1 and 26.3</span><span>Servers on the same version.</span></div>
+          <div><span>1.21.11</span><span>1.21.11 servers. The one you start with.</span></div>
+          <div><span>1.21.10</span><span>Also joins 1.21.9.</span></div>
+          <div><span>1.21.8</span><span>Also joins 1.21.7.</span></div>
+          <div><span>1.21.5 and 1.21.4</span><span>Servers on the same version.</span></div>
+          <div><span>1.21.1</span><span>Also joins 1.21.</span></div>
+          <div><span>1.20.6</span><span>Also joins 1.20.5.</span></div>
+          <div><span>1.20.4</span><span>Also joins 1.20.3.</span></div>
+          <div><span>1.20.1</span><span>Also joins 1.20.</span></div>
+          <div><span>1.8.9</span><span>A smaller Evade: the menu, the HUD and the PvP mods, without replays, cosmetics or shaders.</span></div>
+        </div>
+        <p>Many servers let in more versions than their own, so check the server's site if yours isn't listed. The Wardrobe's metal, glass and holographic materials need 1.21.11 or newer.</p>
       </div>
 
       <div class="doc-sec rv" id="safe-start">
@@ -301,10 +322,34 @@ nav: docs
         <p>The <b>World Map</b> (Visuals, on by default) opens with <span class="kbd">J</span> or <span class="mono">.map</span>: a full-screen map of the ground you've explored, saved per server and world and shared with the Minimap. Drag to move, scroll to zoom, click to add a waypoint, and right-click a waypoint to edit it, target it or delete it. It only shows surface terrain your game has actually loaded: nothing underground, no other players, and no coordinates where a server hides them from F3. <b>Memory Limit</b> caps how much map stays in memory; older areas are saved and reloaded when you look at them.</p>
       </div>
 
+      <div class="doc-sec rv" id="server-look">
+        <h2>Servers that work with Evade</h2>
+        <p>A server can send Evade its waypoints, its menus, its timers and how your team is doing. Waypoints show right away. Everything else starts off, so the game looks the way you know it until you choose:</p>
+        <ul>
+          <li><b>Server Menus</b> (Performance &amp; Settings): kits, shops, crates and other chest menus open in Evade's design. Off shows the server's own chests.</li>
+          <li><b>Server Timers</b> (Performance &amp; Settings): timers and balances in one Evade box on the right.</li>
+          <li><b>Team HUD</b> (HUD): your team mates' health in hearts, class, distance and direction.</li>
+          <li><b>Energy Bar</b> (HUD): your class's energy above the hotbar, with a mark for each ability.</li>
+        </ul>
+        <p>The first server that sends any of it shows one tip, with a <b>Turn on</b> button that switches on all four. <b>Evade Pause Menu</b>, in Title Screen's settings, is your choice too and works everywhere. Run a server? See <a href="/servers#api">what you can send</a>.</p>
+      </div>
+
       <div class="doc-sec rv" id="visuals">
         <h2>Item View &amp; Damage Numbers</h2>
         <p><b>Item View</b> (Visuals) moves, tilts, turns and resizes the item in each hand, changes how fast the swing animation looks (attack timing is untouched), and can hide your shield when you aren't blocking. <b>1.7 Animations</b> brings back the old sword-block pose, red armour when hurt, the old hurt tilt, sneak camera and heart flash.</p>
         <p><b>Damage Numbers</b> (Visuals) shows a floating number, or a hit marker, on things you hit, and only once the server confirms the hit was yours. The number is your own swing: weapon, enchantments, Strength, a mace's fall and critical hits, before the target's armour. It never shows anyone's health.</p>
+      </div>
+
+      <div class="doc-sec rv" id="world-look">
+        <h2>Lights, body &amp; panorama</h2>
+        <p>These change only what you see, and start off:</p>
+        <ul>
+          <li><b>Dynamic Lights</b> (Visuals): torches, lanterns and lava buckets light the world around whoever holds them. Dropped items and burning mobs glow too, and water puts a torch out. If you notice a dip in FPS, set <b>Updates</b> to Low.</li>
+          <li><b>First-Person Body</b> (Visuals): look down and see your own legs, armour and outfit.</li>
+          <li><b>Player Animations</b> (Visuals): other players are seen eating, reading maps, rowing and climbing.</li>
+          <li><b>Smooth Hotbar</b> (HUD): the selection box glides from slot to slot.</li>
+          <li><b>My Panorama:</b> stand somewhere you like, open <b>Title Screen</b>'s settings and click <b>Take My Panorama</b>. That place turns slowly behind your main menu.</li>
+        </ul>
       </div>
 
       <div class="doc-sec rv" id="screenshots">

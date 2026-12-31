@@ -36,12 +36,18 @@ if (tabs.length) {
 
 const form = one("#logFind"); if (!form) return;
 const q = one("#logQ"), count = one("#logCount"), none = one("#logNone"), rels = all("article.rel");
-// The newest three releases are open; the others show their summary with the list one click away.
+// The newest three releases are open (a long one shows its first eight changes); the others show their summary with the list one click away.
 rels.slice(3).forEach(a => {
   const ul = one(":scope > ul", a); if (!ul) return;
   const d = document.createElement("details"), n = ul.children.length; d.className = "rel-more";
   d.innerHTML = `<summary>${n === 1 ? "Show the change" : "Show all " + n + " changes"}</summary>`;
   ul.replaceWith(d); d.append(ul);
+});
+rels.slice(0, 3).forEach(a => {
+  const ul = one(":scope > ul", a), rest = ul ? [...ul.children].slice(8) : []; if (rest.length < 3) return;
+  const d = document.createElement("details"), more = document.createElement("ul"); d.className = "rel-more";
+  d.innerHTML = `<summary>Show ${rest.length} more changes</summary>`;
+  more.append(...rest); d.append(more); ul.after(d);
 });
 const fold = a => one(":scope > details", a);
 const openHash = () => { const a = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (a && fold(a)) { fold(a).open = true; a.scrollIntoView({ behavior: "instant" }); } };
