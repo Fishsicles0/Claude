@@ -322,7 +322,11 @@ public final class SettingLayout {
                 In the background: Low FPS When Tabbed Out, Tabbed Out FPS<Low FPS When Tabbed Out, Minimised FPS<Low FPS When Tabbed Out, Volume When Tabbed Out %, Low FPS When AFK, AFK After (s)<Low FPS When AFK, AFK FPS<Low FPS When AFK, Battery FPS Cap, Power Now
                 Graphics: Shaders, Shaders Now, PvP Essentials Pack, Lighter Video Settings, Low-End PC Mode, Sharper Distant Textures, Borderless Fullscreen, Graphics, HUD Refresh, HUD Cache Now
                 Other FPS mods: FPS Mods Installed, Tune Sodium Too, Also Changed In Sodium
-                """);
+                """
+                //#if MC26
+                //$$ .replace("Low Latency, ", "") // 26.x paces frames itself
+                //#endif
+        );
         mod("Freelook", """
                 Looking: Mode, Stay Active In Screens, Perspective, Camera Distance, Yaw Limit
                 Mouse: Sensitivity, Invert Yaw, Invert Pitch
