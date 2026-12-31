@@ -5,8 +5,8 @@
     python sync_site.py --dry-run  # say what would change, touch nothing
 
 It compares every bot post (download, changelog, FAQ, guides...) with what it should say given
-the live version.json and changelog, edits only the ones that differ, and posts an announcement
-for each new release (pinging only the people who picked Update Pings), plus one question a week in
+the live version.json and changelog, edits only the ones that differ, and posts a short line in
+#changelog for each bigger release (pinging only the people who picked Update Pings), plus one question a week in
 #general (WEEKLY in the layout). It keeps no state of its own: what's already in Discord is the record.
 Prints one line per change, or "No changes." Exits 1 if the website or Discord can't be reached.
 """
@@ -105,17 +105,18 @@ class Sync:
                     self.write(f"updated #{key} ({spec['title'][:40]})", "PATCH", f"/channels/{ch}/messages/{old['id']}", {"embeds": [want]})
 
     def announce(self, entries: list[dict]) -> None:
-        ch = self.channels.get("announcements")
+        """A short "it's out" line for each bigger release, in #changelog only (John, Dec 31 2026)."""
+        ch = self.channels.get("changelog")
         if not ch:
             return
+        # Releases up to 3.10.0 were posted in #announcements, so look there too or 3.10.0 would be posted again.
+        old = [m for c in (ch, self.channels.get("announcements")) if c for m in self.api("GET", f"/channels/{c}/messages?limit=100")]
         posted = set(re.findall(rf"{MARKER}release:(\S+)",
                                 " ".join(((m.get("embeds") or [{}])[0].get("footer") or {}).get("text", "")
-                                         for m in self.api("GET", f"/channels/{ch}/messages?limit=100")
-                                         if m["author"]["id"] == self.me)))
+                                         for m in old if m["author"]["id"] == self.me)))
         newest_posted = max((vkey(v) for v in posted), default=None)
-        # Only bigger releases (x.y.0) get an announcement; patch releases (x.y.1+) just update
-        # #download and #changelog, so the channel isn't flooded with hourly hotfixes.
-        # Client releases have ids like "v3.8.0"; launcher, Clips and website entries never get an announcement.
+        # Only bigger releases (x.y.0) get the line and the ping; patch releases (x.y.1+) just update the
+        # notes and #download. Client releases have ids like "v3.8.0"; launcher, Clips and website entries get none.
         big = [e for e in entries[:10] if re.match(r"v\d+\.\d+", e["id"]) and is_big(e["version"])]
         if newest_posted is None:
             todo = big[:1]   # first run: only announce the latest one, not the whole history
@@ -123,7 +124,7 @@ class Sync:
             todo = [e for e in big if e["id"] not in posted and vkey(e["version"]) > newest_posted]
         for e in reversed(todo):
             spec = site_content.announcement(e)
-            embed = self.embed("announcements", 0, spec)
+            embed = self.embed("changelog", 0, spec)
             embed["footer"]["text"] = f"{NAME} · {MARKER}release:{e['id']}"
             embed["url"] = f"{site_content.SITE}/changelog#{e['id']}"
             body = {"embeds": [embed], "components": [{"type": 1, "components": [
@@ -135,7 +136,7 @@ class Sync:
                 body.update(content=f"<@&{role}>", allowed_mentions={"roles": [str(role)]})
             msg = self.write(f"announced {e['version']}", "POST", f"/channels/{ch}/messages", body)
             if msg:
-                try:  # publish to following servers when #announcements is an announcement channel
+                try:  # publish to following servers when #changelog is an announcement channel
                     self.api("POST", f"/channels/{ch}/messages/{msg['id']}/crosspost")
                 except RuntimeError:
                     pass
