@@ -475,8 +475,14 @@ final class GapModsTest {
         });
         check(ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).marks()).equals(java.util.List.of(30.0, 45.0)), "Meter: ability marks in order, without doubles or ones outside the bar");
         check(order.equals("jeb_ Dinnerbone Notch Grumm"), "Team HUD: the lowest health first, the dead last, no made-up players (" + order + ")");
+        check(ctx.computeOnClient(c -> String.join(" ", hud.shown().stream().map(m -> net.evadeclient.module.hud.TeamHud.hp(m, true) + "=" + net.evadeclient.module.hud.TeamHud.hp(m, false)).toList()))
+                .equals("2.5=5 4.5=9 11.5=23 0=0"), "Team HUD: health in hearts, golden ones added, or out of 20");
+        var compass = ctx.computeOnClient(c -> mod(net.evadeclient.module.hud.CompassHud.class));
+        ctx.runOnClient(c -> compass.setEnabled(true));
         ctx.waitTicks(20);
         ctx.takeScreenshot("team-hud");
+        int ahead = ctx.computeOnClient(c -> compass.teamOnStrip());
+        check(ahead == 1, "Compass: the one team mate in front has their face on it, not the dead or the ones in another dimension (" + ahead + ")");
         check(ctx.computeOnClient(c -> {
             var bar = mod(net.evadeclient.module.hud.EnergyBarHud.class);
             var card = mod(net.evadeclient.module.hud.TargetHud.class);
@@ -504,6 +510,7 @@ final class GapModsTest {
         ctx.runOnClient(c -> c.setScreen(null));
         // A server that stops sending: gone after 10 seconds.
         ctx.waitTicks(210);
+        check(ctx.computeOnClient(c -> { int n = compass.teamOnStrip(); compass.setEnabled(false); return n == 0; }), "Compass: the faces go with the Team HUD");
         check(ctx.computeOnClient(c -> hud.shown().isEmpty()), "Team HUD: gone when the server stops sending it");
         ctx.runOnClient(c -> net.evadeclient.api.ServerApi.clear());
         check(ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().isEmpty()), "Meter: gone after leaving");

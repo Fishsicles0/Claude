@@ -84,6 +84,7 @@ final class HudFight {
             try { sp.getClientWorld().waitForChunksRender(); } catch (Throwable ignored) {}
             base = new Vec3(x + 0.5, y, z + 0.5);
             ctx.runOnClient(HudFight::spawn);
+            ctx.runOnClient(c -> net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.hud.CompassHud.class).setEnabled(true));
             ClientTickEvents.START_CLIENT_TICK.register(HudFight::move);
             ctx.waitTicks(120); // the toasts of the armour go
             ctx.runOnClient(c -> { c.gui.getChat().clearMessages(false); c.getToastManager().clear(); net.evadeclient.util.Notifications.clear(); });
