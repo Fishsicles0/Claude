@@ -40,13 +40,15 @@ class EventPlanTest {
         run(TWO_PM - 60 * MIN, 5, List.of());
         Out a = run(TWO_PM - 15 * MIN, 3, List.of(soon("koth", TWO_PM)));
         assertEquals(1, a.steps().size());
-        assertTrue(a.steps().get(0).isNew() && a.steps().get(0).ping());
+        assertTrue(a.steps().get(0).isNew());
+        assertFalse(a.steps().get(0).ping()); // 3 of the 6 it needs
         Post p = a.steps().get(0).post();
         assertEquals(Stage.SOON, p.stage);
         assertTrue(run(TWO_PM - 14 * MIN, 3, List.of(soon("koth", TWO_PM))).steps().isEmpty());
         Out b = run(TWO_PM, 6, List.of(live("koth")));
         assertSame(p, b.steps().get(0).post());
-        assertFalse(b.steps().get(0).isNew() || b.steps().get(0).ping());
+        assertFalse(b.steps().get(0).isNew());
+        assertTrue(b.steps().get(0).ping());
         assertEquals(Stage.LIVE, p.stage);
         Result r = won("koth", TWO_PM + 10 * MIN);
         Out c = run(TWO_PM + 10 * MIN, 6, List.of(live("koth")), r);
@@ -70,6 +72,40 @@ class EventPlanTest {
         assertTrue(run(TWO_PM + MIN, 4, List.of(soon("koth", next))).steps().isEmpty());
         assertEquals(1, run(TWO_PM + 3 * MIN, 4, List.of(soon("koth", next))).steps().size());
         assertEquals(Stage.SKIPPED, p.stage);
+    }
+
+    @Test
+    void thePingWaitsForEnoughPlayersAndComesOnce() {
+        Post p = run(TWO_PM - 15 * MIN, 3, List.of(soon("koth", TWO_PM))).steps().get(0).post();
+        assertTrue(run(TWO_PM - 10 * MIN, 5, List.of(soon("koth", TWO_PM))).steps().isEmpty());
+        Step six = run(TWO_PM - 5 * MIN, 6, List.of(soon("koth", TWO_PM))).steps().get(0);
+        assertSame(p, six.post());
+        assertTrue(six.ping() && !six.isNew());
+        assertEquals(6, p.online);
+        assertTrue(run(TWO_PM - 4 * MIN, 5, List.of(soon("koth", TWO_PM))).steps().isEmpty());
+        assertTrue(run(TWO_PM - 3 * MIN, 6, List.of(soon("koth", TWO_PM))).steps().isEmpty());
+        assertFalse(run(TWO_PM, 6, List.of(live("koth"))).steps().get(0).ping());
+    }
+
+    @Test
+    void enoughPlayersFromTheStartPingsInThePostItself() {
+        Step a = run(TWO_PM - 15 * MIN, 6, List.of(soon("koth", TWO_PM))).steps().get(0);
+        assertTrue(a.isNew() && a.ping());
+    }
+
+    @Test
+    void anEventThatNeverStartsPingsNobodyAndUsesUpNoPing() {
+        run(TWO_PM - 15 * MIN, 3, List.of(soon("koth", TWO_PM)));
+        assertFalse(run(TWO_PM + 3 * MIN, 3, List.of()).steps().get(0).ping());
+        assertEquals(0, s.lastPing);
+        assertTrue(run(TWO_PM + 5 * MIN, 6, List.of(live("citadel"))).steps().get(0).ping());
+    }
+
+    @Test
+    void aPingHeldBackByTheGapDoesNotComeLate() {
+        s.lastPing = TWO_PM - 175 * MIN;
+        run(TWO_PM - 15 * MIN, 6, List.of(soon("koth", TWO_PM)));
+        assertFalse(run(TWO_PM + 10 * MIN, 6, List.of(live("koth"))).steps().get(0).ping());
     }
 
     @Test

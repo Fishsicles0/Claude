@@ -19,7 +19,8 @@ import java.util.Set;
  * <ul>
  * <li>Only big events get a post, and each gets exactly one: "starts in 15 minutes", which turns into "live now", which turns
  *     into the result. A scheduled one is only announced when enough people are on for it to have a real chance.</li>
- * <li>The opt-in role is pinged at most once per event, never at night and never twice within a few hours.</li>
+ * <li>The opt-in role is only pinged once an event can really start: enough players are on, or it's live. If the post is already
+ *     up by then, the ping is a short reply to it. At most once per event, never at night and never twice within a few hours.</li>
  * <li>Nothing that happened before the bot was first set up is posted.</li>
  * </ul>
  */
@@ -53,10 +54,11 @@ final class EventPlan {
         Stage stage;
         long at, liveAt, goneAt;
         int need, online;
+        boolean pingDone; // the moment to ping has come, whether or not the role could be pinged then
         Result result;
     }
 
-    /** What has to be shown again. ping is only ever true on a first post. */
+    /** What has to be shown again. ping: in the post itself when it's new, otherwise as a reply to it. */
     record Step(Post post, boolean isNew, boolean ping) {
     }
 
@@ -102,14 +104,14 @@ final class EventPlan {
                     p = post(e, Stage.LIVE, now, f.online());
                     p.liveAt = now;
                     s.open.put(e.id(), p);
-                    steps.add(new Step(p, true, ping(now, s, r)));
+                    steps.add(new Step(p, true, ping(p, now, s, r)));
                 } else {
                     p.goneAt = 0;
                     if (p.stage == Stage.SOON) {
                         copy(e, p);
                         p.stage = Stage.LIVE;
                         p.liveAt = now;
-                        steps.add(new Step(p, false, false));
+                        steps.add(new Step(p, false, ping(p, now, s, r)));
                     }
                 }
             } else if (p == null) {
@@ -118,7 +120,10 @@ final class EventPlan {
                 if (left <= MIN || left > r.noticeMinutes() * MIN || f.online() < enough) continue;
                 p = post(e, Stage.SOON, now, f.online());
                 s.open.put(e.id(), p);
-                steps.add(new Step(p, true, ping(now, s, r)));
+                steps.add(new Step(p, true, f.online() >= e.need() && ping(p, now, s, r)));
+            } else if (p.stage == Stage.SOON && !p.pingDone && now < p.at && f.online() >= p.need) {
+                p.online = f.online(); // the post no longer has to ask for players
+                steps.add(new Step(p, false, ping(p, now, s, r)));
             }
         }
 
@@ -141,7 +146,9 @@ final class EventPlan {
         return new Out(steps, wins);
     }
 
-    private static boolean ping(long now, State s, Rules r) {
+    private static boolean ping(Post p, long now, State s, Rules r) {
+        if (p.pingDone) return false;
+        p.pingDone = true;
         if (r.quiet(now) || now - s.lastPing < r.pingGapMs()) return false;
         s.lastPing = now;
         return true;

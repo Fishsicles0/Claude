@@ -49,6 +49,11 @@ final class EventText {
         return e;
     }
 
+    /** What the ping says when the post was already up. */
+    static String ping(EventPlan.Post p) {
+        return "**" + esc(p.name) + "** " + (p.stage == EventPlan.Stage.LIVE ? "is live now." : "has enough players and starts <t:" + p.at / 1000 + ":R>.");
+    }
+
     private static void howPrize(EmbedBuilder e, EventPlan.Post p) {
         if (!p.how.isEmpty()) e.addField(p.id.equals("sotw") || p.id.equals("eotw") ? "What happens" : "How it works", cut(p.how, 1000), false);
         if (!p.prize.isEmpty()) e.addField("Prize", cut(p.prize, 1000), false);

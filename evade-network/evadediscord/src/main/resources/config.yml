@@ -139,7 +139,8 @@ events:
   # These get a post in #events and their result in #showcase. Smaller ones only show on the board.
   big: [koth, conquest, citadel, dragon, tournament, cup, hosttour, sotw, eotw]
   notice-minutes: 15    # how long before a big one starts it's posted (only if at least half the players it needs are on)
-  # The @Events role: at most one ping per this many hours, and none between these hours (ET). Posts still go up.
+  # The @Events role is pinged once enough players are on for the event to start (or when it's live), not before.
+  # At most one ping per this many hours, and none between these hours (ET). Posts still go up.
   ping-gap-hours: 3
   quiet-from: 0
   quiet-to: 9

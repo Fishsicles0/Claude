@@ -1,5 +1,8 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.8.2 | Event pings that count
+- The **Events** ping now only comes when enough players are on for the event to start. The post still goes up early, without a ping.
+
 ## 1.8.1
 
 ## 1.8.0 | Better tickets and reports

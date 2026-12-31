@@ -109,6 +109,10 @@ final class EventFeed {
             }
         } else if (!p.message.isEmpty()) {
             tc.editMessageEmbedsById(p.message, embed).queue(null, err -> { });
+            // an edit can't ping, so the ping is a short reply to the post
+            String role = pl.getConfig().getString("roles.events", "");
+            if (s.ping() && !role.isEmpty()) tc.sendMessage("<@&" + role + "> " + EventText.ping(p)).referenceById(p.message).failOnInvalidReply(false)
+                    .allowedMentions(EnumSet.of(Message.MentionType.ROLE)).queue(null, err -> pl.getLogger().warning("Couldn't ping for " + p.name + " in #events: " + err.getMessage()));
         }
     }
 
