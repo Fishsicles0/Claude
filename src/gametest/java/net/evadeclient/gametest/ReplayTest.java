@@ -5,6 +5,7 @@ import net.evadeclient.replay.ReplayPlayer;
 import net.evadeclient.replay.ReplayProject;
 import net.evadeclient.replay.ReplayRecorder;
 import net.evadeclient.replay.ReplayRender;
+import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -298,8 +299,11 @@ final class ReplayTest {
             p.project.speeds.add(new ReplayProject.SpeedKey(start, 0.5));
             p.project.render.from = start + soundAt - 4;
             p.project.render.to = start + soundAt + 56;
+            Notifications.push("Render done", "The render before this one", true); // still up when the next render starts
             ReplayRender.start();
         });
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(c -> ReplayRender.rendering() && Notifications.cardsForTest().isEmpty()), "a notification on the screen stays out of the video");
         ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
         Path slow = ReplayRender.lastResult;
         check(slow != null, "slow-motion render finished: " + (slow == null ? ReplayRender.lastError : slow.getFileName()));

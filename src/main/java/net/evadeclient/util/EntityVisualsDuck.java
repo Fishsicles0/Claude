@@ -19,6 +19,12 @@ public interface EntityVisualsDuck {
     Object evade$pose();
     void evade$setPose(Object pose);
 
+    /** The cosmetics this player shows (RenderData) and the outer skin parts drawn in 3D (SkinLayers3D), or null. */
+    Object evade$cosmetics();
+    void evade$setCosmetics(Object data);
+    Object evade$skinLayers();
+    void evade$setSkinLayers(Object taken);
+
     /** First-Person Body: this is you, seen from your own eyes, so no head or arms. */
     boolean evade$bodyOnly();
     void evade$setBodyOnly(boolean only);

@@ -538,6 +538,7 @@ public final class FpsPassTest {
             var rec = new jdk.jfr.Recording(jdk.jfr.Configuration.getConfiguration("profile"));
             rec.enable("jdk.ExecutionSample").withPeriod(java.time.Duration.ofMillis(5));
             rec.enable("jdk.ObjectAllocationSample").with("throttle", "2000/s");
+            rec.enable("jdk.ObjectAllocationSample").with("throttle", "2000/s");
             rec.start();
             return rec;
         } catch (Exception e) {
