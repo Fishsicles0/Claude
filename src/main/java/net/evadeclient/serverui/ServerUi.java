@@ -86,7 +86,7 @@ public final class ServerUi {
 
     public static boolean enabled() {
         ClientSettings s = EvadeClient.modules == null ? null : EvadeClient.modules.get(ClientSettings.class);
-        return s == null || s.serverMenus.get();
+        return s != null && s.serverMenus.get();
     }
 
     /** Says whether this client draws server menus: once per connection, and again when the setting changes. */
@@ -99,6 +99,7 @@ public final class ServerUi {
         o.addProperty("v", PROTOCOL);
         o.addProperty("ui", on);
         send(C_HELLO, o);
+        if (!on) net.evadeclient.api.ServerLook.offer();
     }
 
     /** The last thing said to the server, its packet id first (for tests). */

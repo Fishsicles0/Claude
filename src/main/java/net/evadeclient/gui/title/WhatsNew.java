@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.10.1", "31 Dec 2026", "Evade 3.10.1: Evade's look in the game is your choice. Only waypoints show by themselves.", List.of(
+                    "Server Menus, Server Timers, the Team HUD, the Energy Bar and Evade's pause menu now start off",
+                    "They were on by themselves before, so this update switches them off once. Turn on the ones you like",
+                    "Waypoints a server sends, such as spawn and events, still show right away")),
             new Release("v3.10.0", "31 Dec 2026", "Evade 3.10: a Team HUD, moving lights, your own body in first person and Evade Shaders 3.1.", List.of(
                     "A Team HUD and an Energy Bar, on servers that send them",
                     "Instant Swing: your arm moves the moment you click",

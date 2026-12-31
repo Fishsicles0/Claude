@@ -65,6 +65,7 @@ public final class ApiTeamStatus {
         color = ApiJson.color(o, "color", 0xFF3BE37A) | 0xFF000000;
         range = Mth.clamp(ApiJson.num(o, "range", 0), 0, 1000);
         at = System.currentTimeMillis();
+        if (!mates.isEmpty()) ServerLook.offer();
         return true;
     }
 

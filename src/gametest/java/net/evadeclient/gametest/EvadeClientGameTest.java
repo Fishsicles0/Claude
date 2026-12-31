@@ -51,8 +51,23 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         return only == null || java.util.List.of(only.split(",")).contains(part);
     }
 
+    /** Server Menus, Server Timers, Team HUD, Energy Bar and the pause menu, on or off; then whether server waypoints show. */
+    static String serverLook() {
+        var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+        var wp = EvadeClient.modules.get(net.evadeclient.module.visuals.Waypoints.class);
+        StringBuilder out = new StringBuilder();
+        for (boolean on : new boolean[]{cs.serverMenus.get(), cs.serverTimers.get(), EvadeClient.modules.get(net.evadeclient.module.hud.TeamHud.class).isEnabled(),
+                EvadeClient.modules.get(net.evadeclient.module.hud.EnergyBarHud.class).isEnabled(), EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.get()})
+            out.append(on ? "on " : "off ");
+        return out + (wp.isEnabled() ? "waypoints" : "no waypoints");
+    }
+
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        String look = ctx.computeOnClient(c -> serverLook());
+        check(look.equals("off off off off off waypoints"), "A fresh install shows none of Evade's in-game look by itself, only waypoints (" + look + ")");
+        // The suites test those screens and widgets, so they run with them picked.
+        ctx.runOnClient(c -> { net.evadeclient.api.ServerLook.all(true); EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.set(true); EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class).serverLookTip.set(false); });
         freshConfig = ctx.computeOnClient(c -> EvadeClient.config.current());
         runAll(ctx);
         if (System.getProperty("evade.suites") != null) // a misspelt name must not look like a pass

@@ -11,6 +11,7 @@ import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.map.MapStore;
 import net.evadeclient.module.hud.FpsHud;
 import net.evadeclient.module.mods.Zoom;
+import net.evadeclient.util.Notifications;
 import net.evadeclient.util.SafeStart;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -34,6 +35,7 @@ final class AuditDec30Test {
         ctx.runOnClient(c -> c.setScreen(null));
         profiles(ctx);
         newDefaults(ctx);
+        lookIsAChoice(ctx);
         loadouts(ctx);
         wardrobe(ctx);
         cloudSync(ctx);
@@ -506,6 +508,50 @@ final class AuditDec30Test {
         });
         check(r.equals("on new Auto boss label/off vanilla Hidden boss label/on vanilla Hidden boss label/off vanilla Hidden boss label/"),
                 "Settings from before 3.9: the new Scoreboard, Boss Bar and label colours come on once, a mod you had set up stays as it was (" + r + ")");
+    }
+
+    /** Settings from 3.10.0 and before: Evade's in-game look goes off once, what is picked afterwards stays, waypoints aren't touched. */
+    private static void lookIsAChoice(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var pm = EvadeClient.profiles;
+            String was = pm.active();
+            EvadeClient.config.save();
+            StringBuilder out = new StringBuilder(EvadeClientGameTest.serverLook()).append('/');
+            try {
+                pm.delete("Before 3101");
+                EvadeClient.config.saveTo(pm.file("Before 3101"));
+                JsonObject o = JsonParser.parseString(Files.readString(pm.file("Before 3101"))).getAsJsonObject();
+                o.addProperty("_format", 4);
+                o.getAsJsonObject("Client Settings").getAsJsonObject("settings").remove("Server Timers");
+                Files.writeString(pm.file("Before 3101"), o.toString());
+                pm.switchTo("Before 3101");
+                out.append(EvadeClientGameTest.serverLook()).append('/');
+                net.evadeclient.api.ServerLook.all(true);
+                EvadeClient.config.save();
+                pm.switchTo(was);
+                pm.switchTo("Before 3101");
+                out.append(EvadeClientGameTest.serverLook());
+            } catch (Exception e) { out.append(e); }
+            pm.switchTo(was);
+            pm.delete("Before 3101");
+            return out.toString();
+        });
+        check(r.equals("on on on on on waypoints/off off off off off waypoints/on on on on off waypoints"),
+                "Settings from before 3.10.1: Evade's in-game look goes off once, and stays on when you pick it (" + r + ")");
+        String tip = ctx.computeOnClient(c -> {
+            var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+            net.evadeclient.api.ServerLook.all(false);
+            cs.serverLookTip.set(true);
+            Notifications.clear();
+            String team = "{\"type\":\"meter.set\",\"id\":\"t\",\"label\":\"Bard Energy\",\"value\":40,\"max\":100}";
+            net.evadeclient.api.ServerApi.handle(team);
+            boolean told = !cs.serverLookTip.get();
+            return told + " " + EvadeClientGameTest.serverLook();
+        });
+        ctx.waitTicks(15);
+        ctx.takeScreenshot("server-look-tip");
+        ctx.runOnClient(c -> { Notifications.clear(); net.evadeclient.api.ServerApi.clear(); net.evadeclient.api.ServerLook.all(true); });
+        check(tip.equals("true off off off off on waypoints"), "A server with something for Evade says so once and switches nothing on (" + tip + ")");
     }
 
     private static void loadouts(ClientGameTestContext ctx) {

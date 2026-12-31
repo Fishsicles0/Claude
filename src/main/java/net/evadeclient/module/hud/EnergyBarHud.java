@@ -39,7 +39,6 @@ public class EnergyBarHud extends HudElementModule {
 
     public EnergyBarHud() {
         super("Energy Bar", "Your class’s energy, such as a Bard’s, on servers that share it.", CENTER, -74);
-        setEnabled(true);
     }
 
     /** At its default spot it stays above the hearts and the game's own messages there, whatever the GUI scale. */

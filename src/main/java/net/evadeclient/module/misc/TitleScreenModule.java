@@ -52,7 +52,7 @@ public class TitleScreenModule extends Module {
             .describe("Pings your recent servers for players online and ping, like the server list does."));
     public final BooleanSetting serverList = add(new BooleanSetting("Evade Server List", true)
             .describe("Multiplayer opens Evade's server list: search, sort by ping or players, favourites on top. Off: the game's list."));
-    public final BooleanSetting pauseMenu = add(new BooleanSetting("Evade Pause Menu", true)
+    public final BooleanSetting pauseMenu = add(new BooleanSetting("Evade Pause Menu", false)
             .describe("The Escape menu in the same look, down the left so the game stays in view. Every button is still there. Off: the game's layout."));
     public final BooleanSetting showVersion = add(new BooleanSetting("Show Version", true)
             .describe("Minecraft and Evade versions in the bottom corner."));

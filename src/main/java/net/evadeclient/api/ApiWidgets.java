@@ -85,6 +85,7 @@ public final class ApiWidgets {
                 // Counting up: "seconds" is how far it has already run.
                 timers.put(id, up ? new Timer(id, label, now - Math.round(secs * 1000), 0, true, ApiJson.color(o, "color", 0xFFFFFFFF))
                         : new Timer(id, label, now, now + Math.round(secs * 1000), false, ApiJson.color(o, "color", 0xFFFFFFFF)));
+                ServerLook.offer();
                 return true;
             }
             case "timer.clear" -> {
@@ -99,6 +100,7 @@ public final class ApiWidgets {
                 meters.put(id, new Meter(id, ApiJson.str(o, "label", "", 24), Math.max(0, Math.min(max, ApiJson.num(o, "value", 0))), max,
                         Math.max(-max, Math.min(max, ApiJson.num(o, "perSecond", 0))), System.currentTimeMillis(), ApiJson.color(o, "color", 0xFFFFD866),
                         marks(o, max)));
+                ServerLook.offer();
                 return true;
             }
             case "meter.clear" -> {
@@ -136,7 +138,7 @@ public final class ApiWidgets {
 
     /** Draws the widgets on the right, a little above the middle. Countdowns that reached zero stay at 0:00 for 3 s. */
     static void render(GuiGraphics ctx) {
-        if (balances.isEmpty() && timers.isEmpty()) return;
+        if (balances.isEmpty() && timers.isEmpty() || !ServerLook.timers()) return;
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         timers.values().removeIf(t -> !t.up() && now > t.end() + 3000);
