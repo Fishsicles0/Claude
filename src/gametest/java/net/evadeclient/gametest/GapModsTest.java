@@ -57,6 +57,21 @@ final class GapModsTest {
         }
     }
 
+    /** How much of the ground at your feet (above the hotbar) looks different in the two pictures, 0 to 1. */
+    private static double changedAtFeet(Path a, Path b) {
+        try {
+            BufferedImage p = ImageIO.read(a.toFile()), q = ImageIO.read(b.toFile());
+            int n = 0, changed = 0;
+            for (int y = p.getHeight() * 3 / 4; y < p.getHeight() * 9 / 10; y += 4) for (int x = p.getWidth() * 35 / 100; x < p.getWidth() * 65 / 100; x += 4, n++) {
+                int c = p.getRGB(x, y), d = q.getRGB(x, y);
+                if (Math.abs((c >> 16 & 255) - (d >> 16 & 255)) + Math.abs((c >> 8 & 255) - (d >> 8 & 255)) + Math.abs((c & 255) - (d & 255)) > 60) changed++;
+            }
+            return changed / (double) n;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> { c.setScreen(null); c.options.setCameraType(CameraType.FIRST_PERSON); });
         sp.getServer().runCommand("gamerule send_command_feedback false");
@@ -586,11 +601,11 @@ final class GapModsTest {
         ctx.runOnClient(c -> { c.options.setCameraType(CameraType.FIRST_PERSON); });
         ctx.waitFor(c -> c.player.getXRot() > 70, 60);
         ctx.waitTicks(10);
-        double grass = brightness(ctx.takeScreenshot("body-off"));
+        Path grass = ctx.takeScreenshot("body-off");
         on(ctx, net.evadeclient.module.visuals.FirstPersonBody.class, true);
         ctx.waitTicks(5);
-        double skin = brightness(ctx.takeScreenshot("body-skin"));
-        check(Math.abs(grass - skin) > 5, String.format(Locale.ROOT, "First-Person Body: looking down shows you (brightness %.1f, %.1f without)", skin, grass));
+        double body = changedAtFeet(grass, ctx.takeScreenshot("body-skin"));
+        check(body > 0.3, String.format(Locale.ROOT, "First-Person Body: looking down shows you (%.0f%% of the ground at your feet)", body * 100));
         for (String p : new String[]{"head helmet", "chest chestplate", "legs leggings", "feet boots"})
             s.runCommand("item replace entity @a armor." + p.split(" ")[0] + " with diamond_" + p.split(" ")[1]);
         s.runCommand("item replace entity @a weapon.mainhand with diamond_sword");
