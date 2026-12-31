@@ -15,12 +15,12 @@
   },
   "installer": {
     "version": "2.17.1",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8350 KB", "sha256": "a416e4bd972227b109686ed82de06e01cc6351b72c53c9dc1f4b2b6bdd25e638" },
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8350 KB", "sha256": "e7b5f959ce6f9edb7c167c25c63aa6be76d4dc307392c37e809007fc62cf3256" },
     "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8236 KB", "sha256": "d5bb99e198d33207a9546b0435b0fcd5beb6e7443e97945f71d72447bd90a4e3" }
   },
   "clips": {
     "version": "1.5.0",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4514 KB", "sha256": "c494712fea767fc1614d35dbd6280abf6c2f4c6a9875c562e1346b213ac2f1ae" },
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4514 KB", "sha256": "cbc8c25e85a97335cb058cf32bb1d87a70314ae32b2a50f6a93ee51612b173aa" },
     "jar": { "file": "downloads/EvadeClips.jar", "size": "4401 KB", "sha256": "405c817df6fe89835569ab282faf00f4ec70c007e9e35790aa74338459ee78a2" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
