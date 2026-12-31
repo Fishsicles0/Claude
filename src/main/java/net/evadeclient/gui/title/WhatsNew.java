@@ -15,7 +15,7 @@ public final class WhatsNew {
 
     public static final List<Release> RELEASES = List.of(
             new Release("v3.10.0", "31 Dec 2026", "Evade 3.10: a Team HUD, moving lights, your own body in first person and Evade Shaders 3.1.", List.of(
-                    "Team HUD and energy bars, on servers that send them",
+                    "A Team HUD and an Energy Bar, on servers that send them",
                     "Instant Swing: your arm moves the moment you click",
                     "New mods, off by default: Dynamic Lights, First-Person Body, Player Animations, Smooth Hotbar and AFK Timer",
                     "Evade Shaders 3.1: clear water, moving lava, and Nether fog that hides as much as the plain game does",

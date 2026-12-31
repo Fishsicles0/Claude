@@ -40,6 +40,7 @@ final class ServerApiLive {
         ctx.waitTicks(20);
         check(team.contains("true") && meter.contains("true"), "The server knows this client takes the team list and the energy bar (" + team.strip() + ", " + meter.strip() + ")");
         check(ctx.computeOnClient(c -> ApiTeamStatus.mates().size() == 3 && ApiWidgets.meters().size() == 1), "The team list and the energy bar arrive from a real server");
+        check(ctx.computeOnClient(c -> ApiTeamStatus.range() == 20 && ApiWidgets.meters().getFirst().marks().equals(java.util.List.of(30.0, 40.0, 45.0))), "With the class's range and what its abilities cost");
         ctx.takeScreenshot("server-api-live");
         double first = ctx.computeOnClient(c -> ApiWidgets.meters().getFirst().now(System.currentTimeMillis()));
         ctx.waitTicks(60);

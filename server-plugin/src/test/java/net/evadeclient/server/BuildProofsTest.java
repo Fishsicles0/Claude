@@ -85,6 +85,7 @@ class BuildProofsTest {
         server.getScheduler().performTicks(2);
         assertEquals(BuildCheck.WAITING, EvadeApi.buildCheck(steve));
         assertTrue(EvadeApi.setTeamStatus(steve, List.of(EvadeApi.TeamMate.of(server.addPlayer("Alex"), "Bard")), 0x55FF55));
+        assertTrue(EvadeApi.setTeamStatus(steve, List.of(), 0x55FF55, 20));
         assertFalse(EvadeApi.setMeter(steve, "energy", "Energy", 10, 100, 1, 0xFFD866), "a client without meters gets none");
         plugin.onPluginMessageReceived(EvadePlugin.REPLY_CHANNEL, steve, "{\"type\":\"proof\",\"nonce\":\"00\",\"mac\":\"\"}".getBytes(StandardCharsets.UTF_8));
         assertTrue(steve.isOnline());

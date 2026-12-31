@@ -63,6 +63,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     private void runAll(ClientGameTestContext ctx) {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
+        if (System.getProperty("evade.hudfight") != null) { HudFight.run(ctx, System.getProperty("evade.hudfight")); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // pictures of the Team HUD and energy bar in a fight
         if (Boolean.getBoolean("evade.hcfshots")) { HcfScene.run(ctx); return; } // website Evade Network HCF picture (HcfScene)
         if (Boolean.getBoolean("evade.raidshots")) { RaidScene.run(ctx); return; } // website Evade Network picture (RaidScene)
         if (Boolean.getBoolean("evade.sitescenes")) { SiteScenes.run(ctx); return; } // website feature-row scenes (SiteScenes)

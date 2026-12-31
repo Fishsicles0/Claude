@@ -3,14 +3,14 @@
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "16235 KB",
-  "sha256": "2997e0536da8c5eadeabb9e0d834650a84a243d51807c8228ecec181d376c790",
+  "size": "16247 KB",
+  "sha256": "773778192ead4870ccb6f1311d4c3b576777bd5f0899a6b9c61fdd2a9a105031",
   "versions": {
-    "26.4.1": { "version": "3.10.0", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16268 KB", "sha256": "47c953b5aa3e9ff01f407f66481f770cfdc3be9e9dae28c11192700481192554" },
-    "26.3": { "version": "3.10.0", "file": "downloads/evade-client-26.3-latest.jar", "size": "16251 KB", "sha256": "2c783ff19c3170cfccdf444fdefad0e01c9ad59b057285ade65375218ce52212" },
-    "1.21.10": { "version": "3.10.0", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16235 KB", "sha256": "60be9827e0d8a20c37ecf4f5ab2faea763cb3223c2159980fb75a4600ce71e60" },
-    "1.21.8": { "version": "3.10.0", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16253 KB", "sha256": "4915e8ac1481605fa499e6944209cfdaf1165d6f5e82f9bb849973d3ab2e4112" },
-    "1.21.5": { "version": "3.10.0", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16284 KB", "sha256": "b91bbb57b6038b9faad961f3adde5ff86a929ef58a0aef6e8b496543b79268a4" },
+    "26.4.1": { "version": "3.10.0", "file": "downloads/evade-client-26.4.1-latest.jar", "size": "16281 KB", "sha256": "1b6afdce4a76e3257c08dedfa3a46e23f3876d127a92ec0d1b29e8c74124ee40" },
+    "26.3": { "version": "3.10.0", "file": "downloads/evade-client-26.3-latest.jar", "size": "16264 KB", "sha256": "089aef467c71b50c1a883926a89fa48636f236dc672c51dc162c3d1ae4382151" },
+    "1.21.10": { "version": "3.10.0", "file": "downloads/evade-client-1.21.10-latest.jar", "size": "16247 KB", "sha256": "44722694437259af3229e0f839e3ac496698131ed64b0d3ec6de782948eba3fe" },
+    "1.21.8": { "version": "3.10.0", "file": "downloads/evade-client-1.21.8-latest.jar", "size": "16265 KB", "sha256": "d4a48ed79621e45539101e64553fd6fde8035aa413cf37b2b68a401a27ef2a16" },
+    "1.21.5": { "version": "3.10.0", "file": "downloads/evade-client-1.21.5-latest.jar", "size": "16297 KB", "sha256": "f2c0f469d25aaa3b14903263d165a675cacc9774afbb0f555162b96812b853df" },
     "1.8.9": { "version": "3.10.0", "lite": true, "file": "downloads/evade-client-1.8.9-latest.jar", "size": "566 KB", "sha256": "e1c6c3b085260271ea3872e8c77bff1f857fe9d1cc919e2712e3f5493a879f8d" }
   },
   "installer": {
@@ -24,7 +24,7 @@
     "jar": { "file": "downloads/EvadeClips.jar", "size": "4401 KB", "sha256": "405c817df6fe89835569ab282faf00f4ec70c007e9e35790aa74338459ee78a2" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
-  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "100 KB", "sha256": "1f7b0410474ba6097e390510776e2450ffdf16975808238c6858f2abe33565f8" },
+  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "101 KB", "sha256": "d78d00b96d8e0b64ff110d175283d94ab52658a8a3ffdef33556f81f2ebe051f" },
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "3.1", "size": "774 KB", "sha256": "8c941b5152e9fca8134080dae28a78030ce562dbedb9ad3984741d88849d452c" }
   },

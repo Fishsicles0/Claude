@@ -160,7 +160,11 @@ public final class SettingLayout {
                 Filters: Hide Permanent, Hide Beacon Effects
                 """);
         mod("Team HUD", """
-                List: Sort By, Team Mates Shown, Show Health, Show Distance, Show Ping
+                List: Sort By, Team Mates Shown
+                Each row: Show Health, Class, Show Distance, Show Ping
+                """);
+        mod("Energy Bar", """
+                Bar: Bar Width, Ability Marks
                 """);
         mod("Target HUD", """
                 Card: Show Distance, Show Armor, Show Server Health, Keep For

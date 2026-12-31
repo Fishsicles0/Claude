@@ -8,8 +8,8 @@
    "dateText": "31 Dec 2026",
    "summary": "A Team HUD, new visual mods, faster response to your clicks and Evade Shaders 3.1. Still free.",
    "items": [
-    "Team HUD: your team mates' health, distance and direction, on servers that send them. They show on the Minimap and World Map too.",
-    "Energy bars: servers can show a bar for a class or ability that fills by itself.",
+    "Team HUD: your team mates' health, class, distance and direction, on servers that send them. They show on the Minimap and World Map too.",
+    "Energy Bar: on servers that send it, your class energy fills in a bar over the hotbar, with a mark for each ability. Move it in the HUD Editor.",
     "Instant Swing: your arm moves the moment you click. It only changes what you see: your hits reach the server at the same time as before.",
     "Low Latency: keeps finished frames from queueing up at the graphics card. It's off by default, because it can cost some FPS. Not on Minecraft 26, which paces frames itself.",
     "Smooth Pacing: it reads your mouse and keys right before each frame instead of before its wait.",
@@ -29,6 +29,7 @@
     "Replays: rendering a video with a depth map could crash the game after a larger video or screenshot. On Minecraft 26.3, videos made after one with a depth map are no longer black. The notice from one video no longer shows up in the next.",
     "Server rules and welcome messages: some were lost when you joined a server.",
     "Server Menus: a menu the game couldn't draw now closes instead of closing the game.",
+    "Mod Browser: a fast double-click in the sort or category list could crash the game.",
     "Streamer Mode: its tag no longer covers the Evade logo.",
     "Damage Tint: no more hard line near the corners of the screen.",
     "PvP Essentials pack: Minecraft no longer lists it in red as made for another version.",
