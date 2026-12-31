@@ -20,6 +20,7 @@ const gList = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(x => x !== null 
 const giftCode = v => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), k = c.length === 25 && c.startsWith('EVADE') ? c.slice(5) : c; return GIFT_ABC.test(k) ? k : null; };
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+const GIFT_FMT = 2;                     // raise this when cleanCatalog keeps a new field: the saved list is then asked for again
 function cleanCatalog(c) {
   if (!c || !Array.isArray(c.items) || !gText(String(c.version ?? ''), 80)) return null;
   const items = [], seen = new Set();
@@ -36,7 +37,7 @@ function cleanCatalog(c) {
     items.push(o);
   }
   const wins = gList(c.wins, 40).filter(w => gText(w.name, 80) && gInt(w.amount, 1, 1e6)).map(w => ({ name: gText(w.name, 80), amount: w.amount }));
-  return items.length ? { version: gText(String(c.version), 80), map: gText(String(c.map ?? ''), 40), items, wins } : null;
+  return items.length ? { fmt: GIFT_FMT, version: gText(String(c.version), 80), map: gText(String(c.map ?? ''), 40), items, wins } : null;
 }
 
 // A rank costs the difference to the best rank the player already has. null = has it, or a better one.
@@ -60,7 +61,7 @@ export class GiftVault {
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   meta(k) { const r = this.rows('SELECT v FROM meta WHERE k=?', k)[0]; return r ? r.v : null; }
   setMeta(k, v) { this.sql.exec('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v); }
-  catalog() { const c = this.meta('catalog'); return c ? JSON.parse(c) : null; }
+  catalog() { const c = this.meta('catalog'), o = c ? JSON.parse(c) : null; return o && o.fmt !== GIFT_FMT ? { ...cleanCatalog({ ...o, items: o.items.map(i => ({ ...i, limitGroup: i.group })) }), fmt: 0 } : o; }
   open(now) { return now - (+this.meta('sync') || 0) < GIFT_STALE && !!this.meta('catalog'); }
 
   async fetch(req) {
@@ -145,7 +146,7 @@ export class GiftVault {
   sync(b, now) {
     const out = { ok: true, catalogVersion: null, cards: [], credits: [], confirm: [], refuse: [], balances: {}, orders: [] };
     if (b.catalog) { const c = cleanCatalog(b.catalog); if (c) this.setMeta('catalog', JSON.stringify(c)); else out.catalogError = 'The catalog was not accepted. The old one stays.'; }
-    this.setMeta('sync', String(now)); out.catalogVersion = this.catalog()?.version ?? null;
+    this.setMeta('sync', String(now)); const cur = this.catalog(); out.catalogVersion = cur && cur.fmt === GIFT_FMT ? cur.version : null;
     for (const c of gList(b.cards, 5000)) {
       const u = gUuid(c.uuid), n = gName(c.name), h = typeof c.hash === 'string' ? c.hash.toLowerCase() : ''; if (!u || !n || !GIFT_HASH.test(h)) continue;
       const r = JSON.stringify(gList(c.to, 60).map(t => ({ uuid: gUuid(t.uuid), name: gName(t.name) })).filter(t => t.uuid && t.name));
