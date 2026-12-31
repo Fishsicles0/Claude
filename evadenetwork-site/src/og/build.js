@@ -9,6 +9,7 @@ const P={home:['Old-school HCF.','No pay-to-win.','Factions, KitPvP and 1.8 duel
  join:['Join','Evade.','Free on Minecraft Java 1.8 and newer.','hub-2-island','50% 40%'],
  'what-is-hcf':['What is','HCF?','Hardcore Factions, explained for new players.','hcf-spawn-1-aerial','60% 60%'],
  events:['Event','times.','KOTH, Citadel, Golden Hour and cups, in your time zone.','events-1-citadel','50% 50%'],
+ store:['Evade','store.','Spend the gift card code you won in HCF.','hcf-spawn-2-plaza','50% 50%'],
  updates:['Patch','log.','What changed in HCF, KitPvP and the Hub.','hub-2-island','50% 40%']};
 (async()=>{const b=await chromium.launch();for(const [k,[a,r,t,img,pos]] of Object.entries(P)){if(process.argv[2]&&!process.argv.slice(2).includes(k))continue;
  const pic='data:image/webp;base64,'+Buffer.from(await (await fetch(`https://evadenetwork.com/media/photos/${img}-1920.webp`)).arrayBuffer()).toString('base64');

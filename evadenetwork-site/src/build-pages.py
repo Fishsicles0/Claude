@@ -165,13 +165,23 @@ page('/updates', 'Patch Log: HCF, KitPvP and Network Updates | Evade Network',
      'Every update to Evade Network, newest first: HCF 2.0 with custom enchants, abilities, the Rift and the Map Pass, new KitPvP duel arenas and tournaments.',
      ub, ['guide.css'], [], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')], preload=pre('/media/photos/end-4-outpost'))
 
+# ---------- /store ----------
+import runpy
+icons = ','.join(runpy.run_path(str(SRC/'store/icons.py'))['names']); js = SITE/'assets/store.js'
+js.write_text((SRC/'store/store.js').read_text().replace('{{ICONS}}', icons))
+P = '/media/photos/hcf-spawn-2-plaza'
+page('/store', 'Evade Store: Spend Your HCF Gift Card Code | Evade Network',
+     'Win an HCF map or event on Evade Network, get a gift card code and spend it here on ability items and more. Nothing costs real money.',
+     (SRC/'store-body.html').read_text(), ['guide.css','store.css'], ['store.js'], [crumbs('Store','/store')],
+     preload=f'\n<link rel="preload" as="image" href="{P}-960.webp" media="(max-aspect-ratio: 3/4)" fetchpriority="high"><link rel="preload" as="image" href="{P}-1920.webp" imagesrcset="{P}-720.webp 720w, {P}-1280.webp 1280w, {P}-1920.webp 1920w" imagesizes="(max-aspect-ratio: 1/1) 170vh, 100vw" media="(min-aspect-ratio: 3.001/4)" fetchpriority="high">')
+
 # ---------- /support ----------
 page('/support', 'Help and Support | Evade Network',
      'Get help on Evade Network: open a Discord ticket, report a player or a bug in game, appeal a punishment, or fix a connection problem.',
      src('support'), ['guide.css'], ['guide.js'], [crumbs('Support','/support')], preload=pre('/media/photos/hub-2-island'))
 
 # ---------- /legal/*: DRAFTS until John signs them off, so they stay out of search. Text: src/pages/legal-*.html ----------
-POL = [('terms','Terms'),('refunds','Refunds'),('privacy','Privacy')]
+POL = [('privacy','Privacy')]   # terms and refunds are parked with the paid store
 (SITE/'legal').mkdir(exist_ok=True)
 for k, _ in POL:
     b = (SRC/'pages'/f'legal-{k}.html').read_text(); title = re.search('<h1>(.*?)</h1>', b)[1]; desc = re.search(r'<!--\s*desc:(.*?)-->', b)[1].strip()
@@ -179,7 +189,7 @@ for k, _ in POL:
     def sid(m):
         t = html.unescape(re.sub('<[^>]+>', '', m[1])); i = re.sub(r'[^a-z0-9]+', '-', t.lower()).strip('-'); secs.append((i, m[1])); return f'<h2 id="{i}">{m[1]}</h2>'
     b = re.sub('<h2>(.*?)</h2>', sid, b)
-    tabs = ''.join(f'<a href="/legal/{x}"{" aria-current=page" if x == k else ""}>{n}</a>' for x, n in POL)
+    tabs = ''.join(f'<a href="/legal/{x}"{" aria-current=page" if x == k else ""}>{n}</a>' for x, n in POL if len(POL) > 1)
     toc = '<ul>' + ''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in secs) + '</ul>'
     page(f'/legal/{k}', f'{html.unescape(title)} | Evade Network', desc, f'''<main id="content" class="pol">
 <section class="up-top"><div class="wrap"><h1>{title}<span class="dot">.</span></h1><p class="g-lead">{upd}</p></div></section>

@@ -1,0 +1,72 @@
+<main id="content" class="st">
+<section class="g-hero st-hero" aria-labelledby="g-h">
+  <div class="g-bg" aria-hidden="true"><picture><source media="(max-aspect-ratio: 3/4)" srcset="/media/photos/hcf-spawn-2-plaza-960.webp"><img src="/media/photos/hcf-spawn-2-plaza-1920.webp" srcset="/media/photos/hcf-spawn-2-plaza-720.webp 720w, /media/photos/hcf-spawn-2-plaza-1280.webp 1280w, /media/photos/hcf-spawn-2-plaza-1920.webp 1920w" sizes="(max-aspect-ratio: 1/1) 170vh, 100vw" alt="" width="1920" height="1200" fetchpriority="high"></picture></div>
+  <div class="wrap st-top">
+    <div class="st-in">
+      <h1 id="g-h">Evade <span class="o">store</span><span class="dot">.</span></h1>
+      <p class="g-lead">Win an HCF map or event and you get a gift card code. Spend it here on items for HCF. Nothing in this store costs real money.</p>
+      <form class="st-code" id="code-form" novalidate>
+        <label for="code">Gift card code</label>
+        <div class="st-field"><span aria-hidden="true">EVADE-</span><input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" aria-describedby="code-msg"></div>
+        <button class="sbtn" type="submit"><span>Open my card</span></button>
+        <p class="st-msg" id="code-msg" role="alert"></p>
+      </form>
+      <div class="st-open" id="card-open" hidden>
+        <p class="st-hi" id="card-hi" tabindex="-1"></p>
+        <div class="g-act"><a class="sbtn" href="#items"><span>Pick items</span></a><button class="ghost-btn" type="button" id="card-close"><span>Use another code</span></button></div>
+      </div>
+    </div>
+    <div class="gc" id="gc" aria-hidden="true"><div class="gc-in">
+      <p class="gc-b">Evade <span>Network</span></p>
+      <p class="gc-v"><b id="gc-n">HCF</b><small id="gc-s">gift card</small></p>
+      <p class="gc-f"><img id="gc-h" alt="" width="40" height="40" hidden><span id="gc-w">Won in game, never sold</span></p>
+    </div></div>
+  </div>
+</section>
+
+<p class="st-note wrap" id="shop-note" role="status" hidden></p>
+
+<section class="sec st-shop" id="items" aria-labelledby="items-h"><div class="wrap">
+  <h2 id="items-h">What you can <span class="o">buy</span><span class="dot">.</span></h2>
+  <p class="g-lead">Prices are in store credit. The items arrive on the HCF server.</p>
+  <div class="st-kinds" id="kinds" role="group" aria-label="Show" hidden></div>
+  <div class="st-main">
+    <div>
+      <ul class="st-grid" id="grid"></ul>
+      <p class="st-empty" id="grid-empty">Loading the items.</p>
+      <noscript><p class="st-empty">Turn on JavaScript to see the items and use a code.</p></noscript>
+    </div>
+    <aside class="card st-basket" id="basket" aria-labelledby="basket-h">
+      <h3 class="g-sub" id="basket-h" tabindex="-1">Your basket</h3>
+      <div id="basket-in"></div>
+    </aside>
+  </div>
+</div></section>
+
+<section class="sec" id="orders" aria-labelledby="orders-h" hidden><div class="wrap">
+  <h2 id="orders-h">Your <span class="o">orders</span><span class="dot">.</span></h2>
+  <ul class="st-orders" id="order-list"></ul>
+</div></section>
+
+<section class="sec" id="win" aria-labelledby="win-h"><div class="wrap st-win">
+  <div>
+    <h2 id="win-h">How to win <span class="o">credit</span><span class="dot">.</span></h2>
+    <p class="g-lead">Codes go to team leaders. When a map ends, the leaders of the top three factions each get one. When a team wins an event, its leader gets one.</p>
+    <p class="g-lead">You keep the same code. Later wins add credit to it, and you can send items to anyone on your team.</p>
+    <div class="g-act"><a class="sbtn" href="/events"><span>See event times</span></a><a class="ghost-btn" href="/hcf"><span>Read the HCF guide</span></a></div>
+  </div>
+  <table class="g-tbl st-wins" id="wins" hidden><caption class="sr">Store credit for each win</caption><thead><tr><th scope="col">Win</th><th scope="col" class="num">Credit</th></tr></thead><tbody id="wins-b"></tbody></table>
+</div></section>
+
+<section class="sec" id="questions" aria-labelledby="faq-h"><div class="wrap">
+  <h2 id="faq-h">Good to <span class="o">know</span><span class="dot">.</span></h2>
+  <dl class="g-defs">
+    <div><dt>Keep your code private</dt><dd>Anyone who has it can spend your credit. Staff will never ask you for it.</dd></div>
+    <div><dt>Lost it, or someone saw it?</dt><dd><a class="g-link" href="https://discord.gg/KPJ3TwpQdm" rel="noopener">Open a ticket on Discord</a> and staff can give you a new code. The old one stops working and your credit stays.</dd></div>
+    <div><dt>Daily limits</dt><dd>Some items have a limit per player per day. It resets at midnight Eastern.</dd></div>
+    <div><dt>If an item can't be delivered</dt><dd>You get the credit back, and your order says why.</dd></div>
+    <div><dt>Can I buy credit?</dt><dd>No. Credit only comes from winning, and it can't be turned into money.</dd></div>
+  </dl>
+</div></section>
+<a class="st-bar" id="bar" href="#basket" hidden><span id="bar-t"></span><b>See basket</b></a>
+</main>

@@ -1,11 +1,11 @@
-// Security headers on every page. The CSP only allows this site's own files, plus Minecraft heads (store name box),
+// Security headers on every page. The CSP only allows this site's own files, plus Minecraft heads (store, stats pages),
 // the voice WebSocket and Cloudflare Web Analytics (Cloudflare adds its beacon script to every page). Inline style attributes are allowed (the intro letters use style="--i:n").
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc-heads.net; font-src 'self'; connect-src 'self' wss://evadenetwork.com https://cloudflareinsights.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
 const SEC = {"Strict-Transport-Security":"max-age=31536000; includeSubDomains","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Cross-Origin-Opener-Policy":"same-origin","Content-Security-Policy":CSP};
 const cache = new Map();
 function body(p){ if(!cache.has(p)){ const b=atob(FILES[p][1]); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); cache.set(p,u);} return cache.get(p); }
 // Old or duplicate addresses -> the one real address (so Google only sees one copy of each page).
-const MOVED = {'/store-preview':'/store','/store-preview/':'/store','/store-preview.html':'/store','/store.html':'/store','/index':'/','/index.html':'/'};
+const MOVED = {'/store-preview':'/store','/store-preview/':'/store','/store-preview.html':'/store','/index':'/','/index.html':'/'};
 
 // Big photos and video live in the R2 bucket "evade-network-media" (bound as MEDIA), not in this script.
 // File names never change once uploaded (a new photo gets a new name), so they are cached for a year.
@@ -47,7 +47,7 @@ export default { async fetch(req, env = {}, ctx){
   const url=new URL(req.url);
   // Always send people to the secure https address (and drop www).
   if((url.protocol==='http:'&&url.hostname!=='localhost')||url.hostname==='www.evadenetwork.com'){url.protocol='https:';url.hostname='evadenetwork.com';return new Response(null,{status:301,headers:{Location:url.toString(),'Strict-Transport-Security':'max-age=31536000; includeSubDomains'}});}
-  if(url.pathname.startsWith('/api/store/')) return storeApi(req, env, url);
+  if(url.pathname.startsWith('/api/gift/')) return giftApi(req, env, url);
   if(url.pathname.startsWith('/api/voice/')) return voiceApi(req, env, url);
   if(url.pathname==='/api/status') return status(req, ctx);
   if(url.pathname==='/api/stats/server') return statsPost(req, env);
@@ -61,7 +61,7 @@ export default { async fetch(req, env = {}, ctx){
   if(p.endsWith('.html')&&p!=='/404.html'&&FILES[p]) return new Response(null,{status:301,headers:{Location:p.slice(0,-5)+url.search,...SEC}});
   if(p==='/404.html') p='/nope';
   if(p.length>1&&p.endsWith('/')&&FILES[p.slice(0,-1)+'.html']) return new Response(null,{status:301,headers:{Location:p.slice(0,-1)+url.search}});
-  if(p==='/store')p='/store-preview.html'; if(p==='/')p='/index.html';
+  if(p==='/')p='/index.html';
   if(!FILES[p]&&FILES[p+'.html'])p=p+'.html';
   const found=!!FILES[p]; if(!found)p='/404.html';
   const h=new Headers(SEC);

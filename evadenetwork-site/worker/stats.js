@@ -6,6 +6,7 @@
 //   POST /api/stats/server  (Bearer VOICE_SERVER_KEY) {v:1, at, players:[...], teams:[...]}
 //   GET  /leaderboards, /player/<name>, /players?name=..., /team/<name>, /head/<name>.png
 // Only names and game stats are accepted. Any other field in the body is dropped.
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const STATS_KEY = '_feed/stats.json', STATS_MAX = 3e6;
 const STATS_STALE = 3 * 864e5;          // links are hidden again when the server has sent nothing for 3 days
 const PLAYER_RE = /^[A-Za-z0-9_.]{1,17}$/, TEAM_RE = /^[A-Za-z0-9_]{1,24}$/;

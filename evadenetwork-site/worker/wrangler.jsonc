@@ -3,8 +3,8 @@
   "main": "worker.js",
   "compatibility_date": "2025-06-01",
   "vars": { "VOICE_OPEN": "0" },
-  "durable_objects": { "bindings": [ { "name": "VOICE", "class_name": "VoiceRoom" } ] },
+  "durable_objects": { "bindings": [ { "name": "VOICE", "class_name": "VoiceRoom" }, { "name": "GIFT", "class_name": "GiftVault" } ] },
   "r2_buckets": [ { "binding": "MEDIA", "bucket_name": "evade-network-media" } ],
-  "migrations": [ { "tag": "voice-v1", "new_sqlite_classes": ["VoiceRoom"] } ],
+  "migrations": [ { "tag": "voice-v1", "new_sqlite_classes": ["VoiceRoom"] }, { "tag": "gift-v1", "new_sqlite_classes": ["GiftVault"] } ],
   "routes": [ { "pattern": "evadenetwork.com", "custom_domain": true }, { "pattern": "www.evadenetwork.com", "custom_domain": true } ]
 }
