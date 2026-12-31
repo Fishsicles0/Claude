@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -61,8 +62,8 @@ public class TeamHud extends HudElementModule {
     private final Map<UUID, Row> rows = new HashMap<>();
     private long drawnAt;
 
-    private static final ItemStack BARD = new ItemStack(Items.BLAZE_POWDER), ARCHER = new ItemStack(Items.BOW), ROGUE = new ItemStack(Items.GOLDEN_SWORD),
-            MINER = new ItemStack(Items.IRON_PICKAXE), MAGE = new ItemStack(Items.AMETHYST_SHARD), KNIGHT = new ItemStack(Items.DIAMOND_SWORD);
+    /** Class word to icon, made on first use: 26.x can't make items yet while the mods load. */
+    private static final Map<String, Optional<ItemStack>> ICONS = new HashMap<>();
 
     private static final List<Mate> SAMPLE = List.of(
             new Mate(new UUID(0, 1), "Steve", 7, 20, 0, 38, "", new Vec3(40, 0, 25), null),
@@ -103,15 +104,16 @@ public class TeamHud extends HudElementModule {
 
     /** The item that stands for a class, or null for a word Evade doesn't know. */
     static ItemStack classIcon(String note) {
-        return switch (note.toLowerCase(Locale.ROOT)) {
-            case "bard" -> BARD;
-            case "archer" -> ARCHER;
-            case "rogue" -> ROGUE;
-            case "miner" -> MINER;
-            case "mage" -> MAGE;
-            case "diamond", "knight", "warrior" -> KNIGHT;
+        if (ICONS.size() > 32) ICONS.clear(); // words come from the server
+        return ICONS.computeIfAbsent(note, n -> Optional.ofNullable(switch (n.toLowerCase(Locale.ROOT)) {
+            case "bard" -> Items.BLAZE_POWDER;
+            case "archer" -> Items.BOW;
+            case "rogue" -> Items.GOLDEN_SWORD;
+            case "miner" -> Items.IRON_PICKAXE;
+            case "mage" -> Items.AMETHYST_SHARD;
+            case "diamond", "knight", "warrior" -> Items.DIAMOND_SWORD;
             default -> null;
-        };
+        }).map(ItemStack::new)).orElse(null);
     }
 
     private boolean word(Mate m, boolean small) {
