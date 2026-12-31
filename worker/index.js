@@ -188,6 +188,11 @@ export default {
     if (url.pathname === "/404" || url.pathname === "/404.html") return env.ASSETS.fetch(new Request(new URL("/__evade_not_found__", url), req));
     // security.txt lives at site/security.txt (Wrangler skips hidden folders such as .well-known when it uploads).
     if (url.pathname === "/.well-known/security.txt") return env.ASSETS.fetch(new Request(new URL("/security.txt", url), req));
+    // Shows Discord that the owner of this domain is the owner of the Discord profile it's linked on. Public by design.
+    if (url.pathname === "/.well-known/discord") {
+      return new Response("dh=5e8ec87894070eb4c15a2ae7709557013aefdfd8", { headers: {
+        "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.method === "OPTIONS") {
       return new Response(null, { headers: { ...HEADERS, "access-control-allow-methods": "GET, POST, OPTIONS",
