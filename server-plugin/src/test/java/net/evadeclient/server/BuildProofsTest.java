@@ -80,10 +80,27 @@ class BuildProofsTest {
         plugin.proofs().known(List.of(JAR));
         plugin.onPluginMessageReceived(EvadePlugin.HELLO_CHANNEL, steve,
                 "{\"client\":\"evade\",\"version\":\"3.10.0\",\"api\":1,\"features\":[\"proof\",\"teamstatus\"]}".getBytes(StandardCharsets.UTF_8));
+        assertEquals(BuildCheck.NOT_ASKED, EvadeApi.buildCheck(steve), "he isn't listening yet: the question would be lost");
+        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerRegisterChannelEvent(steve, EvadePlugin.API_CHANNEL));
+        server.getScheduler().performTicks(2);
         assertEquals(BuildCheck.WAITING, EvadeApi.buildCheck(steve));
         assertTrue(EvadeApi.setTeamStatus(steve, List.of(EvadeApi.TeamMate.of(server.addPlayer("Alex"), "Bard")), 0x55FF55));
         assertFalse(EvadeApi.setMeter(steve, "energy", "Energy", 10, 100, 1, 0xFFD866), "a client without meters gets none");
         plugin.onPluginMessageReceived(EvadePlugin.REPLY_CHANNEL, steve, "{\"type\":\"proof\",\"nonce\":\"00\",\"mac\":\"\"}".getBytes(StandardCharsets.UTF_8));
         assertTrue(steve.isOnline());
+    }
+
+    @Test
+    void greetedOnceEvenWhenTheChannelsNeverCome() {
+        PlayerMock steve = server.addPlayer("Steve");
+        int[] hellos = {0};
+        server.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler public void on(EvadeHelloEvent e) { hellos[0]++; }
+        }, plugin);
+        for (int i = 0; i < 2; i++) plugin.onPluginMessageReceived(EvadePlugin.HELLO_CHANNEL, steve,
+                "{\"client\":\"evade\",\"version\":\"3.9.0\",\"api\":2,\"features\":[\"proof\"]}".getBytes(StandardCharsets.UTF_8));
+        server.getScheduler().performTicks(100);
+        assertEquals(BuildCheck.WAITING, EvadeApi.buildCheck(steve));
+        assertEquals(1, hellos[0]);
     }
 }

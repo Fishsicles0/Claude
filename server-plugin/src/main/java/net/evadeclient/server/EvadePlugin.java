@@ -67,6 +67,8 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
     private volatile PluginConfig config;
     private ServerPaste paste;
     private final BuildProofs proofs = new BuildProofs();
+    /** Said hello but aren't listening yet; the value is whether it was their first hello. */
+    private final Map<UUID, Boolean> waiting = new ConcurrentHashMap<>();
 
     BuildProofs proofs() { return proofs; }
 
@@ -251,6 +253,24 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
         if (first && config.logJoins)
             getLogger().info(player.getName() + " is using Evade Client " + info.version() + " (API " + info.api() + ", features " + info.features() + ")");
 
+        // Clients up to 3.9 say hello a moment before the game tells the server which channels they listen on, and a
+        // message sent on a channel nobody listens on is silently dropped: greet them once they listen.
+        if (player.getListeningPluginChannels().contains(API_CHANNEL)) {
+            greet(player, info, first);
+            return;
+        }
+        waiting.merge(player.getUniqueId(), first, Boolean::logicalOr);
+        getServer().getScheduler().runTaskLater(this, () -> greetWaiting(player), 40); // never told us: greet anyway
+    }
+
+    private void greetWaiting(Player player) {
+        Boolean first = waiting.remove(player.getUniqueId());
+        EvadeClientInfo info = clients.get(player.getUniqueId());
+        if (first != null && info != null && player.isOnline()) greet(player, info, first);
+    }
+
+    /** Everything that answers a hello: the rules, the build check, paste, the welcome and other plugins' own. */
+    private void greet(Player player, EvadeClientInfo info, boolean first) {
         sendRules(player);
         if (first && config.buildCheck && info.hasFeature("proof")) send(player, proofs.challenge(player.getUniqueId(), info.version()));
         paste.announce(player, info);
@@ -354,6 +374,9 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
 
     @EventHandler
     public void onRegisterChannel(PlayerRegisterChannelEvent event) {
+        // The channels of one packet come one by one: a tick later all of them are there.
+        if (API_CHANNEL.equals(event.getChannel()) && waiting.containsKey(event.getPlayer().getUniqueId()))
+            getServer().getScheduler().runTask(this, () -> greetWaiting(event.getPlayer()));
         if (!RULES_CHANNEL.equals(event.getChannel()) || !config.legacyRules) return;
         Player p = event.getPlayer();
         // Give a current client time to say hello; only an older one (no hello) gets the legacy message.
@@ -374,6 +397,7 @@ public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageLi
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         clients.remove(id);
+        waiting.remove(id);
         playerRules.remove(id);
         prompts.keySet().removeIf(k -> k.startsWith(id + "/"));
         legacy.remove(id);

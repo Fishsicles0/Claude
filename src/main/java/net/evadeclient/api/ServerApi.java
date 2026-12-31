@@ -82,6 +82,8 @@ public final class ServerApi {
 
     /** The connection the hello went out on (one hello per connection, however often channels are registered). */
     private static final net.evadeclient.util.Held<ClientPacketListener> helloSentOn = new net.evadeclient.util.Held<>();
+    /** A hello is to be sent on the next tick. */
+    private static boolean helloDue;
     /** Server-provided Discord status, for a Discord presence mod to read; null when the server sent none. */
     private static String discordText, discordDetails;
     private static final ArrayDeque<Long> recentNotifications = new ArrayDeque<>();
@@ -107,17 +109,24 @@ public final class ServerApi {
         // A new play connection (a join, or the network moving you to another server) starts clean and says hello.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
             clear();
-            sendHello(handler);
+            helloDue = true;
         }));
         // Servers often register their channels just after the join: say hello then (still only once).
         C2SPlayChannelEvents.REGISTER.register((handler, sender, client, channels) -> {
-            if (channels.contains(HELLO_CHANNEL)) client.execute(() -> sendHello(handler));
+            if (channels.contains(HELLO_CHANNEL)) client.execute(() -> helloDue = true);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             clear();
+            helloDue = false;
             helloSentOn.set(null);
         }));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Not from the events themselves: they run before the game tells the server which channels Evade listens
+            // on, and what a server sent straight back (its rules, the build check, a welcome) was dropped there.
+            if (helloDue && client.player != null) {
+                helloDue = false;
+                sendHello(client.getConnection());
+            }
             try {
                 ApiTeams.tick();
                 ApiHolograms.tick();

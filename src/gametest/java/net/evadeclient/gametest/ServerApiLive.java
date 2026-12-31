@@ -29,8 +29,13 @@ final class ServerApiLive {
         for (int i = 0; i < 1200 && ctx.computeOnClient(c -> c.player == null || c.level == null); i++) ctx.waitTicks(1);
         String me = ctx.computeOnClient(c -> c.player.getGameProfile().name());
         ctx.waitTicks(100);
-        String build = ServerUiLive.rcon("rig build " + me);
+        String build = ServerUiLive.rcon("rig build " + me) + " (answered " + ctx.computeOnClient(c -> net.evadeclient.api.ApiPrompts.lastReplyForTest()) + ")";
         check(build.contains("OTHER") || build.contains("UNKNOWN"), "The server asked for the build check and a development build isn’t a published one (" + build.strip() + ")");
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) { // a finished jar: the server works its answer out from the file
+            String jar = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("evade").orElseThrow().getOrigin().getPaths().getFirst().toAbsolutePath().toString();
+            String proof = ServerUiLive.rcon("rig proof " + me + " " + jar);
+            check(proof.contains("right"), "The finished jar answers the build check right (" + proof.strip() + ")");
+        }
         String team = ServerUiLive.rcon("rig team " + me), meter = ServerUiLive.rcon("rig meter " + me);
         ctx.waitTicks(20);
         check(team.contains("true") && meter.contains("true"), "The server knows this client takes the team list and the energy bar (" + team.strip() + ", " + meter.strip() + ")");
