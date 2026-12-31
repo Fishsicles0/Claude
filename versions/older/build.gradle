@@ -139,9 +139,12 @@ tasks.register("runProdGameTest", net.fabricmc.loom.task.prod.ClientProductionRu
 // The named test game: that cache off, so chests, signs, beds and spawners are drawn as players see them.
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
     doFirst {
+        def mod = fileTree(dir: "libs/test-mods/$mc", include: "BadOptimizations-3*.jar").files.find()
+        if (mod == null) return
+        def template = new java.util.zip.ZipFile(mod).withCloseable { z -> z.getInputStream(z.getEntry("bo-config-template.txt")).getText("UTF-8") }
         def f = file("build/run/clientGameTest/config/badoptimizations.txt") // one run folder for every version
-        def off = "enable_block_entity_renderer_caching: false"
         f.parentFile.mkdirs()
-        f.text = f.exists() ? f.text.replaceAll(/enable_block_entity_renderer_caching: \w+/, off) : "$off\nconfig_version: 6\n"
+        f.text = template.replace("enable_block_entity_renderer_caching: {true}", "enable_block_entity_renderer_caching: false")
+                .replaceAll(/(?m)^(\w+: )\{(\w+)\}/, '$1$2')
     }
 }
