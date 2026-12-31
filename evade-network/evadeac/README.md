@@ -17,7 +17,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.4.3.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.4.4.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
@@ -156,6 +156,15 @@ New in 3.4.3 (`johns-tests/realclient-3.4.3/`):
 | Stuck in stone, sand and glass 12 times, 1.21.1 and 1.21.11 | no alerts |
 | 1.21.11: the fair, movement and combat tests again | 47 of 47 fair tests quiet (one after a fix), 68 of 68 cheats caught, three of them only when repeated. A kill aura that snaps the head only for the hit was caught in 2 of 5 rounds |
 
+New in 3.4.4 (`johns-tests/realclient-3.4.4/`):
+
+| Test | Result |
+| --- | --- |
+| 1.21.11: the fair, movement and combat tests again | 47 of 47 fair tests quiet, 68 of 68 cheats caught, all in the first round |
+| A kill aura that snaps the head only for the hit | 36 of 39 snaps recognised on 1.21.11; about twice as many alerts as 3.4.3 on 1.21.1 and 1.20.6 |
+| Fair play on bad internet, 1.8, 1.12, 1.16.5, 1.20.6 and 1.21.1 | no alerts |
+| 100 light test players in one fight | the movement check takes 6.5% of the main thread's work instead of 9%. Tick time not provably better |
+
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
 ## Build
@@ -164,7 +173,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.4.3.jar`.
+The jar is `target/EvadeAC-3.4.4.jar`.
 
 ## Credits
 

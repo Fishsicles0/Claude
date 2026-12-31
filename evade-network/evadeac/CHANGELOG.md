@@ -1,5 +1,22 @@
 # EvadeAC changelog
 
+## EvadeAC 3.4.4
+
+EvadeAC does less work when many players fight in one spot, and it has a sharper check for kill auras that turn the head only for the hit. No settings to change; everything stays alert only.
+
+### Less work
+With 100 light test players in one fight, EvadeAC's movement check went from about 9% to 6.5% of the main thread's work. The whole server's tick time was too uneven to show a gain.
+
+- **Packets EvadeAC only looks at are passed on as they came.** packetevents writes every packet that a plugin has read back out again, so in a fight each movement sent to each player was encoded twice. EvadeAC never changes a packet, so that work was for nothing.
+- **Effects and attributes of other players are no longer read in full.** The number at the start of the message says whose they are.
+- **Checking who may be pushing a player is about seven times cheaper.** In a crowd this runs for every player against every other one near them, every tick. Arrows, pearls and drops are left out before it starts. The answers are the same.
+
+### Sharper
+- **Aim Snap sees the jump while the mouse keeps moving.** A silent aura adds its turn to what the hand does, so the look doesn't come back to exactly the same spot, and the old rule let some of that pass. The new one looks at the shape: a calm hand, one tick of jump, calm, one tick back, calm. Three of those in a minute alert. The gain is mostly on versions before 1.21.2, which alert about twice as often now; on 1.21.11 it is about the same as before. When the game stutters or the line does, those ticks don't count, because a quick turn looks like a jump there. `checks.aimsnap.sharp-buffer` sets how many it takes.
+
+### Fixed
+- **Suspicion against fair players who jump in the moment they are hit (jump reset).** A sprinter who jumps leaps 0.2 blocks forward, against the knockback, and "Velocity (ping-timed)" took that for missing knockback. It never came to an alert in our tests, but a player who does it all the time could have got there.
+
 ## EvadeAC 3.4.3
 
 Fixes for false alerts that any player could get, also on the newest Minecraft, and proof of a faked ping without waiting for a teleport. No settings to change; everything stays alert only.

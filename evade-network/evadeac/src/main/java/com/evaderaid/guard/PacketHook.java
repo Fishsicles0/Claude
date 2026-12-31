@@ -5,6 +5,8 @@ import org.bukkit.entity.Player;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import com.github.retrooper.packetevents.event.ProtocolPacketEvent;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPong;
@@ -43,6 +45,26 @@ final class PacketHook extends PacketListenerAbstract {
 
     @Override
     public void onPacketReceive(PacketReceiveEvent e) {
+        boolean clean = e.getLastUsedWrapper() == null;
+        int at = clean ? ByteBufHelper.readerIndex(e.getByteBuf()) : 0;
+        try {
+            look(e);
+        } finally {
+            if (clean) unread(e, at);
+        }
+    }
+
+    /**
+     * 3.4.4: we only read packets, never change one. packetevents writes every packet that was read back out again by default, so in a
+     * fight each movement sent to each player was encoded twice. This gives the packet back the way it came. A plugin that
+     * did change it before us keeps its change.
+     */
+    private static void unread(ProtocolPacketEvent e, int at) {
+        if (e.getLastUsedWrapper() != null) e.setLastUsedWrapper(null);
+        ByteBufHelper.readerIndex(e.getByteBuf(), at);
+    }
+
+    private void look(PacketReceiveEvent e) {
         UUID id = e.getUser() == null ? null : e.getUser().getUUID();
         if (id == null) return;
         PData d = g.dataAsync(id);
@@ -183,6 +205,16 @@ final class PacketHook extends PacketListenerAbstract {
     @Override
     public void onPacketSend(PacketSendEvent e) {
         if (e.getUser() == null) return;
+        boolean clean = e.getLastUsedWrapper() == null;
+        int at = clean ? ByteBufHelper.readerIndex(e.getByteBuf()) : 0;
+        try {
+            look(e);
+        } finally {
+            if (clean) unread(e, at);
+        }
+    }
+
+    private void look(PacketSendEvent e) {
         if (g.kit != null) g.kit.send(e);
         if (g.proto != null) g.proto.send(e);
         if (g.sight != null) g.sight.send(e);

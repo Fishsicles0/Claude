@@ -215,22 +215,26 @@ final class Deep implements Listener {
         double vx = got[0], vy = got[1], vz = got[2], dx = got[3], dy = got[4], dz = got[5];
         double vh = Math.hypot(vx, vz);
         if (c("kbverify").getBoolean("log", false))
-            g.getLogger().info(String.format(Locale.ROOT, "kb %s: sent %.3f %.3f %.3f, first move %.3f %.3f %.3f, tp %d ms ago", d.name, vx, vy, vz, dx, dy, dz, now - d.teleportAt));
+            g.getLogger().info(String.format(Locale.ROOT, "kb %s: sent %.3f %.3f %.3f, first move %.3f %.3f %.3f, tp %d ms ago, own hit %d ticks ago", d.name, vx, vy, vz, dx, dy, dz, now - d.teleportAt, d.mTick - d.ksResetTick));
         if (now - d.teleportAt < 400 || now - d.respawnAt < 2000 || p.isInsideVehicle() || p.isGliding() || p.isFlying() || p.isSwimming()
                 || Checks.special(p.getLocation(), p) || p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return;
         String why = null;
+        boolean jump = Math.abs(dy - 0.42) < 0.02 || Math.abs(dy - 0.52) < 0.03; // jump reset (jump boost ~)
         // horizontal: input can only take ~0.13 blocks/tick off it, so legit is never far below 60% of a real hit
         if (vh > 0.3 && !(d.nativeClient && d.mTick - d.ksResetTick <= 2)) { // 3.0.0: their own sprint hit in that tick takes another 40% off
             double ratio = (dx * vx + dz * vz) / (vh * vh);
+            if (jump) ratio += 0.2 / vh; // 3.4.4: a sprinter who jumps in that very tick leaps 0.2 forward, straight against the hit
             Vector dir = new Vector(vx, 0, vz).normalize().multiply(0.5);
             boolean wall = p.getWorld().hasCollisionsIn(p.getBoundingBox().shift(dir.getX(), 0.02, dir.getZ()));
             if (!wall) {
-                d.kbRatios.addLast(ratio);
-                d.kbSizes.addLast(vh);
+                if (!jump) {
+                    d.kbRatios.addLast(ratio);
+                    d.kbSizes.addLast(vh);
+                }
                 while (d.kbRatios.size() > 6) d.kbRatios.pollFirst();
                 while (d.kbSizes.size() > 6) d.kbSizes.pollFirst();
                 if (ratio < c("kbverify").getDouble("min-horizontal", 0.4)) why = "moved " + Math.round(ratio * 100) + "% of the knockback the tick after it arrived (" + f2(Math.hypot(dx, dz)) + " of " + f2(vh) + " blocks)";
-                else if (d.kbRatios.size() == 6) {
+                else if (!jump && d.kbRatios.size() == 6) {
                     double m = 0, s = 0, lo = 9, hi = 0;
                     for (double r : d.kbRatios) m += r;
                     m /= 6;
@@ -253,7 +257,6 @@ final class Deep implements Listener {
         }
         // vertical: nothing but a jump or a ceiling changes the first tick of upward knockback
         if (why == null && vy > 0.2) {
-            boolean jump = Math.abs(dy - 0.42) < 0.02 || Math.abs(dy - 0.52) < 0.03; // jump reset (jump boost ~)
             boolean roof = p.getWorld().hasCollisionsIn(p.getBoundingBox().shift(0, vy + 0.05, 0));
             double r = dy / vy;
             if (!jump && !roof && r < c("kbverify").getDouble("min-vertical", 0.9) && r > -0.5)

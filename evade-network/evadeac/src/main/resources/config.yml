@@ -360,6 +360,8 @@ checks:
     still-degrees: 1.5
     # snaps needed inside 30 s
     buffer: 4
+    # onto the target in one tick and back the next, with a calm hand around it: this many in a minute
+    sharp-buffer: 3
     alert-vl: 2
     decay: 1
   # ---- 1.7.0 combat AI checks (settings for the AI itself are under "ai:" below). Alert only: in freeze.except and

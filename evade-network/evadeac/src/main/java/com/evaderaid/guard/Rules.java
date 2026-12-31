@@ -68,7 +68,8 @@ final class Rules implements Listener {
         int attackTarget = Integer.MIN_VALUE;
         // looks, newest last: {yaw, pitch}; one entry per client tick
         final float[][] looks = new float[6][2];
-        int lookN;
+        final long[] lookNs = new long[6]; // when each of them came in
+        int lookN, flickN = -100, sinceHit = 100; // 3.4.4: looks since their last hit
         long hitNs;
         double hitGap;
         int hitsSeen, hitsEarly;
@@ -341,7 +342,7 @@ final class Rules implements Listener {
             Player p = Bukkit.getPlayer(d.id);
             // these windows are proof on their own, so a check that shares its name with a softer old rule alerts right away
             // (gone already = the server kicked them for this very packet; the network-side rules above said yes)
-            if (p == null ? check.equals("crash") || check.equals("spoof") : !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") || check.equals("autototem") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
+            if (p == null ? check.equals("crash") || check.equals("spoof") : !g.skip(p, d, check)) g.alerts.flag(d, check, text, key.equals("sharp") || check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") || check.equals("autototem") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
 
@@ -450,6 +451,7 @@ final class Rules implements Listener {
                 s.looks[5][0] = f.getLocation().getYaw();
                 s.looks[5][1] = f.getLocation().getPitch();
             }
+            if (!ticks) look(d, s); // 3.4.4: older games send one of these a tick, as long as they move or turn
             if (ticks && d.nativeClient && s.moves % 20 == 0)
                 strike(d, s, "spoof", "te", 2, 30_000, "stopped telling the server when its ticks end (every game since 1.21.2 does; hiding it dodges timer and packet checks)");
             if (ticks && s.tickEnds && s.moves > 1) {
@@ -461,7 +463,7 @@ final class Rules implements Listener {
             return;
         }
         if (t == PacketType.Play.Client.CLIENT_TICK_END) {
-            tickEnd(d, s);
+            tickEnd(d, s, ticks);
             return;
         }
         if (t == PacketType.Play.Client.TELEPORT_CONFIRM) {
@@ -499,6 +501,7 @@ final class Rules implements Listener {
             if (ticks) late(e, d, s, attack ? "a hit" : "a use");
             if (attack) {
                 s.hitTick = s.tickNo;
+                s.sinceHit = 0;
                 if (s.tickEnds && s.moves == 0) {
                     s.hitNs = System.nanoTime();
                     s.hitGap = (s.hitNs - s.tickNs) / 1e6;
@@ -577,16 +580,58 @@ final class Rules implements Listener {
      */
     private void flick(PData d, S s) {
         float[][] l = s.looks;
-        if (s.lookN < 6 || s.tickNo - s.hitTick > 4 || d.legacyClient) return;
+        if (s.lookN < 6 || s.sinceHit > 4) return;
+        if (g.cb("checks.aimsnap.debug", false)) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 1; i < 6; i++) b.append(String.format(Locale.ROOT, " %.1f/%d", angle(l[i - 1], l[i]), (s.lookNs[i] - s.lookNs[i - 1]) / 1_000_000L));
+            g.getLogger().info("[snap] " + d.name + " hit " + s.sinceHit + " ago, degrees/ms:" + b + String.format(Locale.ROOT, " off %.1f %.1f %s", angle(l[1], l[4]), angle(l[2], l[4]), sharp(l, s.lookNs, s.sinceHit)));
+        }
+        if (sharp(l, s.lookNs, s.sinceHit)) strike(d, s, "aimsnap", "sharp", g.ci("checks.aimsnap.sharp-buffer", 3), 60_000,
+                "jumped onto a target in one single tick, hit, and jumped back the next, with a calm hand before, between and after, " + g.ci("checks.aimsnap.sharp-buffer", 3) + " times in a minute");
+        if (d.legacyClient || !s.tickEnds || s.lookN - s.flickN < 6) return;
         for (int back = 2; back <= 3; back++) { // l[5] = now, l[5-back] = before the jump
             float[] a = l[5 - back], b = l[6 - back], c = l[5];
             float out = angle(a, b), in = angle(l[4], c), left = angle(a, c);
             if (out < 20 || in < 20 || left > Math.max(2, out * 0.25)) continue;
-            s.lookN = 0;
+            s.flickN = s.lookN;
             strike(d, s, "aimsnap", "back", g.ci("checks.aimsnap.back-buffer", 3), 30_000,
                     String.format(Locale.ROOT, "turned %.0f° onto a target in one tick, hit, and turned back to the same look within %d ticks, 3 times in 30 s", out, back));
             return;
         }
+    }
+
+    /**
+     * 3.4.4: the same with the mouse still moving underneath: a silent aura adds its jump to what the hand does, so the look
+     * comes back to where the hand is by then. What gives it away is the shape: calm, one tick of jump, calm, one tick back.
+     * A game that stutters shows a quick turn as a jump too, so every one of those ticks has to have come in on time.
+     */
+    static boolean sharp(float[][] l, long[] ns, int sinceHit) {
+        for (int back = 2; back <= 3; back++) { // l[4] = back again, l[a] = before the jump, l[5] = the tick after it all
+            if (sinceHit < 1 || sinceHit > back) continue; // the hit belongs between the two jumps
+            int a = 4 - back;
+            float out = angle(l[a], l[a + 1]), in = angle(l[3], l[4]);
+            if (out < 20 || in < 20 || angle(l[a], l[4]) > out * 0.4f) continue;
+            // the fastest hands need 80-100 ms for such a turn, which shows in the ticks beside it
+            float calm = out * 0.12f;
+            if (angle(l[a - 1], l[a]) > calm || angle(l[4], l[5]) > calm) continue;
+            if (back == 2 ? angle(l[0], l[1]) > calm : angle(l[2], l[3]) > out * 0.3f) continue;
+            boolean onTime = true;
+            for (int i = a; i <= 5; i++) onTime &= ns[i] - ns[i - 1] > 20_000_000L && ns[i] - ns[i - 1] < 95_000_000L;
+            if (onTime) return true;
+        }
+        return false;
+    }
+
+    private void look(PData d, S s) {
+        s.lookNs[5] = System.nanoTime();
+        flick(d, s);
+        for (int i = 0; i < 5; i++) {
+            s.looks[i][0] = s.looks[i + 1][0];
+            s.looks[i][1] = s.looks[i + 1][1];
+            s.lookNs[i] = s.lookNs[i + 1];
+        }
+        s.lookN++;
+        s.sinceHit++;
     }
 
     private static float angle(float[] a, float[] b) {
@@ -773,7 +818,7 @@ final class Rules implements Listener {
         }
     }
 
-    private void tickEnd(PData d, S s) {
+    private void tickEnd(PData d, S s, boolean ticks) {
         if (s.actedAfterSlot && d.nativeClient)
             strike(d, s, "slotswap", "", g.ci("checks.slotswap.buffer", 3), 60_000, "switched slot, used it and switched back in one game tick (attribute swap / silent pot; the game sends one switch a tick)");
         s.tickEnds = true;
@@ -781,12 +826,7 @@ final class Rules implements Listener {
             long seen = g.sight.clockNs(d.id);
             for (long[] c : s.crystals.values()) if (c[1] < 0 && c[0] <= seen) c[1] = s.tickNo;
         }
-        flick(d, s);
-        for (int i = 0; i < 5; i++) {
-            s.looks[i][0] = s.looks[i + 1][0];
-            s.looks[i][1] = s.looks[i + 1][1];
-        }
-        s.lookN++;
+        if (ticks) look(d, s); // for older games ViaVersion makes these up on a clock of its own
         s.tickNo++;
         // holding the use key clicks every 4th tick, and a hand that clicks 20 times a second misses ticks and doubles others
         s.placeRun = s.placed ? s.placeRun + 1 : 0;

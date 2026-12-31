@@ -368,6 +368,15 @@ final class Motion implements org.bukkit.event.Listener  {
             int me = e.getUser().getEntityId();
             var t = e.getPacketType();
             int id;
+            if (e.getLastUsedWrapper() == null && (t == PacketType.Play.Server.UPDATE_ATTRIBUTES || t == PacketType.Play.Server.ENTITY_EFFECT
+                    || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT)) {
+                // 3.4.4: all three start with the entity's id. Nearly all of them are about somebody else, so the rest needn't be read.
+                Object b = e.getByteBuf();
+                int at = com.github.retrooper.packetevents.netty.buffer.ByteBufHelper.readerIndex(b);
+                id = com.github.retrooper.packetevents.netty.buffer.ByteBufHelper.readVarInt(b);
+                com.github.retrooper.packetevents.netty.buffer.ByteBufHelper.readerIndex(b, at);
+                return id == me;
+            }
             if (t == PacketType.Play.Server.UPDATE_ATTRIBUTES) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes(e).getEntityId();
             else if (t == PacketType.Play.Server.ENTITY_EFFECT) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEffect(e).getEntityId();
             else if (t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRemoveEntityEffect(e).getEntityId();
@@ -1296,20 +1305,23 @@ final class Motion implements org.bukkit.event.Listener  {
         long now0 = System.currentTimeMillis();
         double behind = 300 + Math.max(d.pingMax, g.sight == null ? 0 : g.sight.behindMs(d.id));
         double mob = Math.min(2, 0.2 + behind / 50 * 0.12);
-        for (Entity en : w.getNearbyEntities(area.clone().expand(5, 4, 5), x -> x != p)) {
+        // 3.4.4: what never pushes is left out first; a big fight has more arrows, pearls and drops around than people
+        for (Entity en : w.getNearbyEntities(area.clone().expand(5, 4, 5), x -> x != p && !weightless(x))) {
             S os = en instanceof Player o ? all.get(o.getUniqueId()) : null;
             if (os != null && !os.trail.isEmpty()) {
                 if (!passed(os, en, area, now0 - (long) behind)) continue;
             } else if (!en.getBoundingBox().expand(en instanceof org.bukkit.entity.LivingEntity ? mob : 0.1).overlaps(area)) continue;
-            if (en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
-                    || en instanceof org.bukkit.entity.AreaEffectCloud || en instanceof org.bukkit.entity.Display || en instanceof org.bukkit.entity.Interaction
-                    || en instanceof org.bukkit.entity.Marker) continue;
-            if (en instanceof org.bukkit.entity.ArmorStand as && as.isMarker()) continue;
             // 3.0.0: living things push by at most a known amount, so fights are judged with that much slack
             if (en instanceof org.bukkit.entity.LivingEntity && !(en instanceof org.bukkit.entity.Shulker) && ++s.push <= 2) continue;
             return "pushed by " + en.getType().name().toLowerCase(Locale.ROOT);
         }
         return null;
+    }
+
+    private static boolean weightless(Entity en) {
+        return en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
+                || en instanceof org.bukkit.entity.AreaEffectCloud || en instanceof org.bukkit.entity.Display || en instanceof org.bukkit.entity.Interaction
+                || en instanceof org.bukkit.entity.Marker || en instanceof org.bukkit.entity.ArmorStand as && as.isMarker();
     }
 
     /** The game looks at four spots a bit inside the sides of the player, over their whole height. */
@@ -1355,16 +1367,25 @@ final class Motion implements org.bukkit.event.Listener  {
     /** Was this player, at any moment since then, where they could touch the area? Between two spots counts too. */
     private static boolean passed(S o, Entity en, BoundingBox area, long since) {
         BoundingBox b = en.getBoundingBox();
-        double w = b.getWidthX() / 2 + 0.1, h = b.getHeight() + 0.1;
-        double[] prev = null;
-        for (double[] at : o.trail) {
-            double[] a = prev == null ? at : prev;
-            prev = at;
-            if (at[0] < since) continue; // the last spot before then still counts: it is "a" of the next one
-            if (new BoundingBox(Math.min(a[1], at[1]) - w, Math.min(a[2], at[2]) - 0.1, Math.min(a[3], at[3]) - w,
-                    Math.max(a[1], at[1]) + w, Math.max(a[2], at[2]) + h, Math.max(a[3], at[3]) + w).overlaps(area)) return true;
+        return b.clone().expand(0.1).overlaps(area) || passed(o.trail, b.getWidthX() / 2 + 0.1, b.getHeight() + 0.1, area, since);
+    }
+
+    /** 3.4.4: newest first and without building boxes: with 100 players in one spot this runs for each of them against each other, every tick. */
+    static boolean passed(java.util.ArrayDeque<double[]> trail, double w, double h, BoundingBox area, long since) {
+        double x0 = area.getMinX() - w, x1 = area.getMaxX() + w, y0 = area.getMinY() - h, y1 = area.getMaxY() + 0.1, z0 = area.getMinZ() - w, z1 = area.getMaxZ() + w;
+        double[] at = null;
+        for (var it = trail.descendingIterator(); it.hasNext(); ) {
+            double[] a = it.next();
+            if (at != null && touches(a, at, x0, x1, y0, y1, z0, z1)) return true;
+            if (a[0] < since) return false; // the last spot before then still counted, as the start of the next one
+            at = a;
         }
-        return prev != null && b.expand(0.1).overlaps(area);
+        return at != null && touches(at, at, x0, x1, y0, y1, z0, z1);
+    }
+
+    private static boolean touches(double[] a, double[] b, double x0, double x1, double y0, double y1, double z0, double z1) {
+        return Math.min(a[1], b[1]) < x1 && Math.max(a[1], b[1]) > x0 && Math.min(a[3], b[3]) < z1 && Math.max(a[3], b[3]) > z0
+                && Math.min(a[2], b[2]) < y1 && Math.max(a[2], b[2]) > y0;
     }
 
     private static final java.util.EnumSet<Material> SPECIAL = java.util.EnumSet.noneOf(Material.class);
