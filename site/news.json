@@ -1,6 +1,19 @@
 {
- "version": "3.10.0",
+ "version": "3.10.1",
  "entries": [
+  {
+   "id": "v3.10.1",
+   "title": "Evade 3.10.1",
+   "date": "2026-12-31",
+   "dateText": "31 Dec 2026",
+   "summary": "Evade's look in the game is now your choice. Only waypoints show by themselves. Still free.",
+   "items": [
+    "Off until you pick them: Server Menus, Server Timers, the Team HUD, the Energy Bar and Evade's pause menu. They came on by themselves before, so this update switches them off once. Turn on the ones you like in the Evade menu.",
+    "Waypoints: the ones a server sends, such as spawn and events, still show right away.",
+    "One tip: the first server that works with these tells you once, with a button to turn them all on."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.10.1"
+  },
   {
    "id": "v3.10.0",
    "title": "Evade 3.10.0",
@@ -8,7 +21,7 @@
    "dateText": "31 Dec 2026",
    "summary": "A Team HUD, new visual mods, faster response to your clicks and Evade Shaders 3.1. Still free.",
    "items": [
-    "Team HUD: your team mates' health, class, distance and direction, on servers that send them. They show on the Minimap and World Map too.",
+    "Team HUD: your team mates' health in hearts, class, distance and direction, on servers that send them. Their faces show on the Direction HUD's compass, and they're on the Minimap and World Map too.",
     "Energy Bar: on servers that send it, your class energy fills in a bar over the hotbar, with a mark for each ability. Move it in the HUD Editor.",
     "Instant Swing: your arm moves the moment you click. It only changes what you see: your hits reach the server at the same time as before.",
     "Low Latency: keeps finished frames from queueing up at the graphics card. It's off by default, because it can cost some FPS. Not on Minecraft 26, which paces frames itself.",
@@ -121,19 +134,6 @@
     "Launcher 2.16.2: we now count how often the launcher is opened and how many players are on each day, as plain totals with no names or IDs. The privacy page lists exactly what is counted."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.10"
-  },
-  {
-   "id": "v3.8.6",
-   "title": "Evade 3.8.6",
-   "date": "2026-12-12",
-   "dateText": "12 Dec 2026",
-   "summary": "Schematic ghosts near you look like the real blocks, and there are four new free Angel capes.",
-   "items": [
-    "Real ghost blocks: blocks of your schematic that aren't built yet now show as the real block, textured and see-through, within 20 blocks of you, so stairs, slabs, glass and redstone are easy to tell apart. Further away they stay flat colours to keep your FPS up. Pick \"Flat Colours\" under Ghost Style for the old look.",
-    "Hidden layers: when Layers isn't set to All, the Schematic Block Info card tells you a block is in a hidden layer, and the layer keys say which layer you're looking at.",
-    "Four new Angel capes: Angel Skyline, Angel Drift, Angel Heart and Angel Vinyl, free and animated, in the style of the Angel 999 Cape."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.8.6"
   }
  ]
 }
