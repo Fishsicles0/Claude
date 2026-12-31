@@ -99,8 +99,8 @@ def download_post(v: dict) -> dict:
     dl = SITE + "/"
     win, jar = v["installer"]["windows"], v["installer"]["jar"]
     # One mod jar per Minecraft version; the launcher picks the right one by itself.
-    mods = [(v["minecraft"], v)] + sorted((v.get("versions") or {}).items())
-    jars = "\n".join(f"• Minecraft **{mc}**: [{m['file'].split('/')[-1]}]({dl}{m['file']}) · {_size(m['size'])}" for mc, m in mods)
+    by = {**(v.get("versions") or {}), v["minecraft"]: v}
+    jars = " · ".join(f"[{mc}]({dl}{by[mc]['file']})" for mc in mc_versions(v))
     return {
         "raw": True,
         "title": f"⬇️ Download Evade v{v['version']}",
@@ -108,10 +108,10 @@ def download_post(v: dict) -> dict:
             "**Evade Launcher (recommended)**\n"
             f"🪟 **Windows 10/11:** [{win['file'].split('/')[-1]}]({dl}{win['file']}) · {_size(win['size'])}\n"
             f"🍎 **macOS** / 🐧 **Linux:** [{jar['file'].split('/')[-1]}]({dl}{jar['file']}) · {_size(jar['size'])} · needs Java 17+\n\n"
-            "The launcher installs Evade, keeps it up to date and starts it through the official Minecraft Launcher, "
-            "which signs you in. It never sees your password. Evade Clips is built in.\n\n"
+            "The launcher installs Evade and keeps it up to date. Play opens the official Minecraft Launcher, or starts "
+            "Minecraft directly once you sign in with Microsoft. Evade never sees your password. Evade Clips is built in.\n\n"
             "**Just the mod (advanced)**\n"
-            f"{jars}\nPut it in your mods folder with Fabric API for the same Minecraft version.\n\n"
+            f"{jars}\nPut the .jar in your mods folder with Fabric API for the same Minecraft version.\n\n"
             f"Download page: {SITE}/download · Install steps: #install-guide\n\n"
             "⚠️ Only download from evadeclient.com or this channel. If anyone sends you a file anywhere else, don't run it."),
         "fields": [
@@ -120,7 +120,7 @@ def download_post(v: dict) -> dict:
             ("Released", v.get("date", "?"), True),
             ("SHA-256 checksums",
              f"Launcher .exe `{win['sha256']}`\nLauncher .jar `{jar['sha256']}`\n"
-             + "\n".join(f"Mod {mc} `{m['sha256']}`" for mc, m in mods), False),
+             f"Every mod .jar: {SITE}/download#verify", False),   # a field holds 1,024 characters: too few for every version
         ],
     }
 
