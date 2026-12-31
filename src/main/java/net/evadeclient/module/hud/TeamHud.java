@@ -34,17 +34,19 @@ import java.util.UUID;
  * Team HUD: your team mates with their health, class, how far away they are and an arrow towards them, on servers that
  * share it (see {@link ApiTeamStatus}). Only what the server sends about your own team; nothing on other servers.
  *
- * <p>Every row is a health bar with the name on it, so one look at the list says who is in trouble: rows are calm
- * green, amber from half health and red from a quarter, lost health drains away behind the bar, and a row only changes
- * place when its health passes a quarter mark, gliding there instead of jumping.
+ * <p>A row is a face, the name and where they are over a slim bar cut into hearts. Colour is kept for what needs you:
+ * the bar is green, amber from half health and red from a quarter, when the whole row lights up; lost health drains
+ * away behind the bar, and a row only changes place when its health passes a quarter mark, gliding there.
  */
 public class TeamHud extends HudElementModule {
-    private static final int ROW = 16, SMALL_ROW = 10, GAP = 2, PAD = 4;
+    private static final int ROW = 19, SMALL_ROW = 11, FACE = 16, GAP = 6, SMALL_GAP = 2, PAD = 5, BAR = 4, WAY = 13;
     /** How long lost health stays visible before it drains, and how fast things ease (per second). */
     private static final long TRAIL_HOLD_MS = 350;
     private static final float EASE = 12f, TRAIL_EASE = 5f;
+    private static final int GOLD = 0xFFFFD866;
 
     public final BooleanSetting showHealth = add(new BooleanSetting("Show Health", true).describe("Each team mate’s health, as a bar and a number."));
+    public final ModeSetting healthAs = add(new ModeSetting("Health In", "Hearts", "Hearts", "Out Of 20").describe("The number beside the bar: hearts, or the same health out of 20."));
     public final ModeSetting showClass = add(new ModeSetting("Class", "Icon", "Icon", "Word", "Off")
             .describe("The class a server gives each team mate, such as Bard or Archer. A class without an icon shows as a word."));
     public final BooleanSetting showDistance = add(new BooleanSetting("Show Distance", true).describe("How far away they are, with an arrow pointing to them."));
@@ -116,6 +118,18 @@ public class TeamHud extends HudElementModule {
         }).map(ItemStack::new)).orElse(null);
     }
 
+    /** The chip behind a class icon: its own dark colour, so thin items stand out and classes differ at a glance. */
+    private static int classColor(String note) {
+        return switch (note.toLowerCase(Locale.ROOT)) {
+            case "bard" -> 0xFF6B3410;
+            case "archer" -> 0xFF86AD84;
+            case "rogue" -> 0xFF5B2A7A;
+            case "miner" -> 0xFF35507A;
+            case "mage" -> 0xFF2B2350;
+            default -> 0xFF1F5A60;
+        };
+    }
+
     private boolean word(Mate m, boolean small) {
         return !small && !m.note().isEmpty() && m.health() != 0
                 && (showClass.is("Word") || showClass.is("Icon") && classIcon(m.note()) == null);
@@ -132,18 +146,22 @@ public class TeamHud extends HudElementModule {
             return;
         }
         boolean small = compact.get(), bars = showHealth.get(), way = showDistance.get(), ping = showPing.get();
-        int row = small ? SMALL_ROW : ROW, gap = small ? 1 : GAP, pad = small ? 3 : PAD;
+        int row = small ? SMALL_ROW : ROW, gap = small ? SMALL_GAP : GAP, pad = small ? 4 : PAD, face = small ? 8 : FACE;
         int nameW = 0;
         boolean icons = false;
         for (Mate m : list) {
             nameW = Math.max(nameW, mc.font.width(styled(m.name())) + (word(m, small) ? 4 + mc.font.width(styled(m.note())) : 0));
-            icons |= !small && showClass.is("Icon") && classIcon(m.note()) != null;
+            icons |= showClass.is("Icon") && classIcon(m.note()) != null;
         }
         // Fixed columns: names decide the width, numbers never move it.
-        int hpW = Math.max(mc.font.width(styledNum("20")), mc.font.width(styled("Dead"))), wayW = mc.font.width(styledNum("999m")) + 13;
-        int pingW = mc.font.width(styledNum("999ms"));
-        int plateW = 5 + nameW + 8 + (icons ? 20 : 0) + (ping ? pingW + 7 : 0) + (bars ? hpW + 5 : 0) + (way ? wayW + 3 : 0);
-        width = pad * 2 + row + 1 + plateW;
+        boolean hearts = healthAs.is("Hearts");
+        float iconW = iconSize(ctx);
+        int chip = small ? 10 : (int) Math.ceil(iconW) + 2, iconCol = icons ? chip + 4 : 0;
+        int hpW = mc.font.width(styledNum(hearts ? "10.5" : "20")) + 7, wayW = mc.font.width(styledNum("999m")) + WAY;
+        int pingW = mc.font.width(styledNum("999ms")), deadW = mc.font.width(styled("Dead"));
+        int top1 = nameW + iconCol + (ping ? pingW + 8 : 0) + (way ? wayW + 8 : 0);
+        int body = small ? top1 + (bars ? Math.max(hpW, deadW) + 8 : 0) : Math.max(top1, bars ? 60 + 5 + hpW : deadW);
+        width = pad * 2 + face + 5 + body;
         height = pad * 2 + list.size() * (row + gap) - gap;
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
 
@@ -152,38 +170,52 @@ public class TeamHud extends HudElementModule {
         drawnAt = now;
         Motion.Level motion = Motion.level();
         float td = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        int x1 = left + pad + row + 1, x2 = left + width - pad;
+        int x1 = left + pad + face + 5, x2 = left + width - pad;
+        int soft = Theme.alpha(Theme.HUD_TEXT, 0.7f), faint = Tokens.OBSIDIAN[13];
         for (int i = 0; i < list.size(); i++) {
             Mate m = list.get(i);
             Row r = step(m, i * (row + gap), dt, now, motion);
-            boolean dead = m.health() == 0;
+            boolean dead = m.health() == 0, critical = m.health() > 0 && m.part() <= 0.25f;
             var pose = ctx.pose();
             pose.pushMatrix();
-            pose.translate(0, Math.round(r.y));
-            int y = top + pad, ty = y + (row - 8) / 2;
-            face(ctx, m, left + pad, y, row, dead);
-            Theme.round(ctx, x1, y, x2, y + row, background.get() ? 0x66000000 : 0xA6000000, 2, Theme.TR | Theme.BR);
-            if (bars && m.health() > 0) health(ctx, m, r, x1, y, x2, row, now, motion);
+            pose.translate(0, Theme.snap(ctx, r.y));
+            int y = top + pad;
+            // Without the panel each row keeps a light backing: names and numbers have to hold up against the sky.
+            if (!background.get()) Theme.round(ctx, left + 2, y - 1, left + width - 2, y + row + 1, 0x66000000, 3);
+            if (bars && critical) {
+                float pulse = motion == Motion.Level.FULL ? 0.5f + 0.5f * Mth.sin((now % 900) / 900f * Mth.TWO_PI) : 1f;
+                Theme.round(ctx, left + 2, y - 1, left + width - 2, y + row + 1, Theme.alpha(Tokens.DANGER, 0.16f + 0.14f * pulse), 3);
+            }
+            face(ctx, m, left + pad, y + (row - face) / 2, face, dead);
+            int ty = small ? y + 1 : y;
             Component n = styled(m.name());
-            int faint = Tokens.OBSIDIAN[13];
-            HudDraw.shadowed(ctx, mc.font, n, x1 + 5, ty, dead ? faint : Theme.HUD_TEXT);
-            if (word(m, small)) HudDraw.shadowed(ctx, mc.font, styled(m.note()), x1 + 9 + mc.font.width(n), ty, Theme.alpha(Theme.HUD_TEXT, 0.7f));
-            int x = x2 - 3;
+            HudDraw.shadowed(ctx, mc.font, n, x1, ty, dead ? faint : Theme.HUD_TEXT);
+            int nx = x1 + mc.font.width(n) + 4;
+            ItemStack icon = icons && !dead ? classIcon(m.note()) : null;
+            if (icon != null) {
+                Theme.round(ctx, nx, ty + 4 - chip / 2, nx + chip, ty + 4 - chip / 2 + chip, classColor(m.note()), 2);
+                icon(ctx, icon, nx + (chip - iconW) / 2f, ty + 4 - iconW / 2f, iconW);
+            }
+            else if (word(m, small)) HudDraw.shadowed(ctx, mc.font, styled(m.note()), nx, ty, soft);
+            int x = x2;
             if (way) {
                 if (!dead) way(ctx, m, sample, x, ty, td);
-                x -= wayW + 5;
+                x -= wayW + 8;
             }
-            if (bars) {
+            if (small && bars) {
                 if (dead) right(ctx, styled("Dead"), x, ty, Tokens.DANGER);
-                else if (m.health() > 0) right(ctx, styledNum(hp(m)), x, ty, Theme.HUD_TEXT);
-                x -= hpW + 7;
+                else if (m.health() > 0) hp(ctx, m, hearts, x, ty);
+                x -= Math.max(hpW, deadW) + 8;
             }
-            if (ping) {
-                if (m.ping() >= 0) right(ctx, styledNum(m.ping() + "ms"), x, ty, Theme.alpha(Theme.HUD_TEXT, 0.7f));
-                x -= pingW + 7;
+            if (ping && m.ping() >= 0) right(ctx, styledNum(m.ping() + "ms"), x, ty, soft);
+            if (!small && dead) HudDraw.shadowed(ctx, mc.font, styled("Dead"), x1, y + 11, Tokens.DANGER);
+            else if (bars && m.health() > 0) {
+                if (small) health(ctx, m, r, x1, y + row - 1, x2, 1);
+                else {
+                    hp(ctx, m, hearts, x2, y + 11);
+                    health(ctx, m, r, x1, y + 13, x2 - hpW - 5, BAR);
+                }
             }
-            ItemStack icon = icons && !dead ? classIcon(m.note()) : null;
-            if (icon != null) ctx.renderItem(icon, x - 16, y);
             pose.popMatrix();
         }
         if (rows.size() > list.size()) {
@@ -222,30 +254,79 @@ public class TeamHud extends HudElementModule {
         return Math.abs(v - to) < 0.002f ? to : v;
     }
 
-    /** The row's health: a tinted fill behind the text and a bright line under it, stronger the lower it is. */
-    private static void health(GuiGraphics ctx, Mate m, Row r, int x1, int y, int x2, int h, long now, Motion.Level motion) {
-        int w = x2 - x1, end = x1 + Math.max(2, Math.round(w * r.health)), trail = x1 + Math.round(w * r.trail);
-        int color = healthColor(m.part());
-        boolean critical = m.part() <= 0.25f;
-        float pulse = critical && motion == Motion.Level.FULL ? 0.5f + 0.5f * Mth.sin((now % 900) / 900f * Mth.TWO_PI) : 1f;
-        if (critical) Theme.round(ctx, x1, y, x2, y + h, Theme.alpha(color, 0.12f + 0.14f * pulse), 2, Theme.TR | Theme.BR);
-        if (trail > end) Theme.fill(ctx, end, y, trail, y + h, Theme.alpha(Tokens.DANGER, 0.55f));
-        Theme.round(ctx, x1, y, end, y + h, Theme.alpha(color, critical ? 0.60f : m.part() <= 0.5f ? 0.40f : 0.26f), 2, end >= x2 ? Theme.TR | Theme.BR : 0);
-        int line = h > 12 ? 2 : 1;
-        Theme.fill(ctx, x1, y + h - line, end, y + h, color);
-        // Golden hearts, from the left on top of the line.
-        if (m.absorption() > 0) Theme.fill(ctx, x1, y + h - line, x1 + Math.round(w * Math.min(1f, m.absorption() / m.max())), y + h, 0xFFFFD866);
+    /** The health bar: a dark track cut at every heart, what was just lost, what is left, golden hearts on top. */
+    private static void health(GuiGraphics ctx, Mate m, Row r, int x1, int y, int x2, int h) {
+        int w = x2 - x1, color = healthColor(m.part());
+        float end = Math.max(1f, w * r.health), trail = w * r.trail;
+        Theme.round(ctx, x1, y, x2, y + h, 0x8C000000, 1);
+        if (trail > end) strip(ctx, x1, y, end, trail, h, Theme.alpha(0xFFFFFFFF, 0.9f));
+        strip(ctx, x1, y, 0, end, h, color);
+        if (h < 3) return;
+        strip(ctx, x1, y, 0, end, 1, Theme.lerpColor(color, 0xFFFFFFFF, 0.35f));
+        if (m.absorption() > 0) strip(ctx, x1, y, 0, w * Math.min(1f, m.absorption() / m.max()), 2, GOLD);
+        float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
+        int cuts = Math.round(m.max() / 2f);
+        if (cuts > 1 && cuts <= 20) for (int k = 1; k < cuts; k++) {
+            float at = Theme.snap(ctx, w * k / (float) cuts);
+            strip(ctx, x1, y, at, at + px, h, 0xA6000000);
+        }
     }
 
-    /** Health as the hearts bar counts it (rounded up), golden hearts added. */
-    static String hp(Mate m) { return String.valueOf(Mth.ceil(m.health() + m.absorption())); }
+    /** A strip from {@code from} to {@code to} pixels right of x, to the device pixel (whole units would jump on a slim bar). */
+    private static void strip(GuiGraphics ctx, int x, int y, float from, float to, int h, int color) {
+        float k = Math.max(1f, Theme.deviceScale(ctx));
+        int a = Math.round(from * k), b = Math.round(to * k);
+        if (b <= a) return;
+        var pose = ctx.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(1f / k, 1f);
+        Theme.fill(ctx, a, 0, b, h, color);
+        pose.popMatrix();
+    }
+
+    /** Health as the hearts bar counts it (points rounded up), golden hearts added. */
+    public static String hp(Mate m, boolean hearts) {
+        int points = Mth.ceil(m.health() + m.absorption());
+        return !hearts ? String.valueOf(points) : points % 2 == 0 ? String.valueOf(points / 2) : points / 2 + ".5";
+    }
+
+    /** The number and a small heart, both ending at {@code x}. */
+    private void hp(GuiGraphics ctx, Mate m, boolean hearts, int x, int y) {
+        int c = m.absorption() > 0 ? GOLD : healthColor(m.part());
+        heart(ctx, x - 5, y + 2, c);
+        right(ctx, styledNum(hp(m, hearts)), x - 7, y, m.part() <= 0.25f ? Theme.lerpColor(c, 0xFFFFFFFF, 0.45f) : Theme.HUD_TEXT);
+    }
+
+    private static void heart(GuiGraphics ctx, int x, int y, int c) {
+        Theme.fill(ctx, x, y, x + 2, y + 1, c);
+        Theme.fill(ctx, x + 3, y, x + 5, y + 1, c);
+        Theme.fill(ctx, x, y + 1, x + 5, y + 3, c);
+        Theme.fill(ctx, x + 1, y + 3, x + 4, y + 4, c);
+        Theme.fill(ctx, x + 2, y + 4, x + 3, y + 5, c);
+    }
+
+    /** About a line of text high, in whole steps of the item's own 16 pixels so it stays sharp. */
+    static float iconSize(GuiGraphics ctx) {
+        float k = Math.max(1f, Theme.deviceScale(ctx));
+        return k < 1.5f ? 10f : 16f * Math.max(1, Math.round(10f * k / 16f)) / k;
+    }
+
+    static void icon(GuiGraphics ctx, ItemStack item, float x, float y, float size) {
+        var pose = ctx.pose();
+        pose.pushMatrix();
+        pose.translate(Theme.snap(ctx, x), Theme.snap(ctx, y));
+        pose.scale(size / 16f, size / 16f);
+        ctx.renderItem(item, 0, 0);
+        pose.popMatrix();
+    }
 
     private void right(GuiGraphics ctx, Component c, int x, int y, int color) {
         HudDraw.shadowed(ctx, mc.font, c, x - mc.font.width(c), y, color);
     }
 
     /** The face from the tab list; a team mate the client hasn't got a skin for gets the game's default one. */
-    private static void face(GuiGraphics ctx, Mate m, int x, int y, int size, boolean dead) {
+    static void face(GuiGraphics ctx, Mate m, int x, int y, int size, boolean dead) {
         PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(m.id());
         PlayerFaceRenderer.draw(ctx, info != null ? info.getSkin() : DefaultPlayerSkin.get(m.id()), x, y, size);
         if (dead) ctx.fill(x, y, x + size, y + size, 0xA0000000);
@@ -264,7 +345,7 @@ public class TeamHud extends HudElementModule {
         double range = sample ? 0 : ApiTeamStatus.range();
         boolean near = range <= 0 || at.distanceToSqr(me) <= range * range;
         int color = near ? ApiTeamStatus.color() : Theme.alpha(Theme.HUD_TEXT, 0.6f);
-        right(ctx, styledNum(d > 999 ? String.format(Locale.ROOT, "%.1fk", d / 1000.0) : d + "m"), x - 13, y, range > 0 ? color : Theme.HUD_TEXT);
+        right(ctx, styledNum(d > 999 ? String.format(Locale.ROOT, "%.1fk", d / 1000.0) : d + "m"), x - 13, y, range > 0 ? color : Theme.alpha(Theme.HUD_TEXT, 0.85f));
         if (d < 2) return;
         // The angle from where you look, clockwise.
         float yaw = mc.gameRenderer.getMainCamera().yRot() * Mth.DEG_TO_RAD;

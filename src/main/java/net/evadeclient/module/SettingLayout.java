@@ -93,7 +93,7 @@ public final class SettingLayout {
                 Strip: Width, Field Of View, Minor Ticks, Edge Fade, Points, Degree Numbers
                 Colours: North Color, Label Color, Pointer Color
                 Readout: Readout, Readout Position, Heading Source
-                Markers: Waypoint Markers, Death Marker, Spawn Marker, Marker Distance, Pin Off-Screen
+                Markers: Waypoint Markers, Team Mates, Death Marker, Spawn Marker, Marker Distance, Pin Off-Screen
                 """);
         mod("Coordinates", """
                 Layout: Layout, Decimals, Axis Labels, Label Color, Axis Colors, Extra Line Color
@@ -161,7 +161,7 @@ public final class SettingLayout {
                 """);
         mod("Team HUD", """
                 List: Sort By, Team Mates Shown
-                Each row: Show Health, Class, Show Distance, Show Ping
+                Each row: Show Health, Health In<Show Health, Class, Show Distance, Show Ping
                 """);
         mod("Energy Bar", """
                 Bar: Bar Width, Ability Marks
