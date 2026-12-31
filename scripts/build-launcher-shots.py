@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "assets"
-SHOTS = {"04-home.png": "launcher-home", "10-instances.png": "launcher-instances",
+SHOTS = {"04-home.png": "launcher-home", "10-instances.png": "launcher-instances", "10v-versions.png": "launcher-versions",
          "11-instances-new.png": "launcher-templates", "14-mods-browse.png": "launcher-mods"}
 
 

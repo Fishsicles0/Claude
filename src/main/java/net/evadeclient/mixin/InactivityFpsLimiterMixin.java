@@ -14,11 +14,25 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FramerateLimitTracker.class)
-public abstract class InactivityFpsLimiterMixin {
+public abstract class InactivityFpsLimiterMixin implements net.evadeclient.util.IdleClock {
     @Shadow private long latestInputTime;
     @Shadow private int framerateLimit;
     @Shadow @Final private Options options;
     @Shadow @Final private Minecraft minecraft;
+
+    /**
+     * A benchmark flies the camera with nobody touching the keys. The game's own cap (30 FPS after a minute without
+     * input, 10 after ten) would then be what it measures, so a running benchmark counts as somebody playing.
+     */
+    @Inject(method = "getFramerateLimit", at = @At("HEAD"))
+    private void evade$measuring(CallbackInfoReturnable<Integer> cir) {
+        if (evade$benchmarking()) latestInputTime = Util.getMillis();
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean evade$benchmarking() {
+        return net.evadeclient.util.Benchmark.running() || net.evadeclient.util.BenchmarkScene.running();
+    }
 
     /**
      * Performance: idle at a low frame rate while the window isn't focused, or after a while with no input
@@ -40,8 +54,7 @@ public abstract class InactivityFpsLimiterMixin {
         if (minecraft.getWindow().isIconified()) fps = Math.min(fps, p.minimisedCap(minecraft.level != null));
         // A benchmark flies the camera with nobody touching the keys: an AFK or tabbed-out cap there would measure
         // the cap, not the game (a 60 second .bench scene used to drop to the AFK frame rate for its last seconds).
-        boolean measuring = net.evadeclient.util.Benchmark.running() || net.evadeclient.util.BenchmarkScene.running();
-        if (!measuring && options.inactivityFpsLimit().get() == InactivityFpsLimit.AFK) {
+        if (!evade$benchmarking() && options.inactivityFpsLimit().get() == InactivityFpsLimit.AFK) {
             if (p.unfocusedCap.get() && !minecraft.isWindowActive()) fps = Math.min(fps, p.unfocusedFps.getInt());
             if (p.afkCap.get() && Util.getMillis() - latestInputTime > p.afkSeconds.get() * 1000) fps = Math.min(fps, p.afkFps.getInt());
         }
@@ -55,6 +68,9 @@ public abstract class InactivityFpsLimiterMixin {
         }
         if (fps != vanilla) cir.setReturnValue(fps);
     }
+
+    @Override
+    public long evade$idleMs() { return Util.getMillis() - latestInputTime; }
 
     /** Test hook: pretend the last input was {@code ms} ago. */
     public void evade$pretendIdle(long ms) { latestInputTime = Util.getMillis() - ms; }

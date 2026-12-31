@@ -26,7 +26,7 @@ class MrpackTest {
         assertTrue(ok.ok(), ok.problem());
         assertEquals("Pack", ok.name());
         assertEquals(2, ok.files());
-        assertFalse(Mrpack.info(index("1.20.1", "fabric-loader")).ok());
+        assertFalse(Mrpack.info(index("1.19.2", "fabric-loader")).ok());
         assertTrue(Mrpack.info(index(InstallerCore.MC_VERSION, "neoforge")).problem().contains("NeoForge"));
         JsonObject bedrock = index(InstallerCore.MC_VERSION, "fabric-loader");
         bedrock.addProperty("game", "bedrock");

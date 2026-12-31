@@ -1,8 +1,13 @@
 {
  "_note": "Module classes added in the latest feature release (version below). The features page marks them New. At each x.y.0 release, set version to it and list that release's new classes (an empty list is fine): the site build stops while version belongs to an older x.y series.",
- "version": "3.9.0",
+ "version": "3.10.0",
  "classes": [
-  "FasterCraft",
-  "TargetHud"
+  "AfkTimerHud",
+  "DynamicLights",
+  "EnergyBarHud",
+  "FirstPersonBody",
+  "PlayerAnimations",
+  "SmoothHotbar",
+  "TeamHud"
  ]
 }

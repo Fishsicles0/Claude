@@ -1,0 +1,49 @@
+{
+    "vertex": "minecraft:post/blit",
+    "fragment": "evade:post/motion_blur",
+    "samplers": [
+        {
+            "name": "InSampler"
+        },
+        {
+            "name": "PrevSampler"
+        },
+        {
+            "name": "ControlSampler"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "ProjMat",
+            "type": "matrix4x4",
+            "count": 16,
+            "values": [
+                1.0,
+                0,
+                0,
+                0,
+                0,
+                1.0,
+                0,
+                0,
+                0,
+                0,
+                1.0,
+                0,
+                0,
+                0,
+                0,
+                1.0
+            ]
+        },
+        {
+            "name": "OutSize",
+            "type": "float",
+            "count": 2,
+            "values": [
+                1.0,
+                1.0
+            ]
+        }
+    ]
+}

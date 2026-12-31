@@ -1,0 +1,157 @@
+// Evade Client for Minecraft versions older than the shared sources (1.21.11).
+//   ./remap.sh 1.21.10 && ./gradlew build -Pmc=1.21.10     (jar in build/1.21.10/libs)
+// remap.sh rewrites the shared sources into the older version's names. Then one pass per version in
+// versions.properties, newest first, down to the one being built: what changed between it and the version above it is
+// in <version>/renames.txt, <version>/src (files that replace shared ones) and "//#if MC<digits>" blocks in the shared
+// sources (MC12110 = 1.21.10 and older). A fix for 1.21.10 therefore also reaches every version below it.
+plugins { id 'fabric-loom' version '1.14.10' }
+
+def root = file('../..')
+def rootProps = new Properties()
+file("$root/gradle.properties").withInputStream { rootProps.load(it) }
+def mc = project.mc
+def order = [], info = [:]
+file('versions.properties').eachLine { l ->
+    if (!l.trim() || l.startsWith('#')) return
+    def kv = l.split('=', 2); order << kv[0]; info[kv[0]] = kv[1].split(' ', 3)
+}
+if (!order.contains(mc)) throw new GradleException("versions.properties has no $mc")
+def steps = order[0..order.indexOf(mc)]
+def (fabricApi_, javaVer, range) = info[mc]
+
+layout.buildDirectory = file("build/$mc")
+version = rootProps.mod_version + '+mc' + mc
+group = rootProps.maven_group
+base { archivesName = rootProps.archives_base_name }
+repositories { mavenCentral() }
+
+def pp = { String set, String kind ->
+    def prev = null
+    steps.eachWithIndex { v, i ->
+        def before = prev
+        def fromDir = i == 0 ? (kind == 'java' ? file("build/remapped/$mc/$set/java") : file("$root/src/$set/$kind")) : file("build/$mc/pp${i - 1}/$set/$kind")
+        prev = tasks.register("preprocess${set.capitalize()}${kind.capitalize()}$i", PreprocessTask) {
+            if (before != null) dependsOn before
+            from = fromDir
+            overlay = file("$v/src/$set/$kind")
+            renames = file("$v/renames.txt")
+            tag = 'MC' + v.replace('.', '')
+            into = file("build/$mc/pp$i/$set/$kind")
+        }
+    }
+    prev
+}
+def ppMainJava = pp('main', 'java'), ppMainRes = pp('main', 'resources')
+def ppTestJava = pp('gametest', 'java'), ppTestRes = pp('gametest', 'resources')
+sourceSets {
+    svcstub { java.srcDir "$root/src/svcstub/java" }
+    main {
+        java.srcDirs = [ppMainJava.map { it.into }]
+        resources.srcDirs = [ppMainRes.map { it.into }]
+    }
+}
+compileJava.dependsOn ppMainJava
+processResources.dependsOn ppMainRes
+
+dependencies {
+    include(implementation("org.jcodec:jcodec:0.2.5"))
+    minecraft "com.mojang:minecraft:$mc"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApi_"
+    compileOnly sourceSets.svcstub.output.classesDirs
+}
+
+def modJson = ["version": project.version, "minecraft_dep": range, "java_version": javaVer, "fabric_api_min": fabricApi_.split(/\+/)[0]]
+processResources {
+    inputs.properties modJson
+    filesMatching("fabric.mod.json") { expand modJson }
+}
+// 1.20.4 and older run on Java 17, where Mixin refuses a config that asks for Java 21 and the game stops at the start.
+tasks.withType(ProcessResources).configureEach {
+    inputs.property("mixinJava", javaVer)
+    filesMatching("*.mixins.json") { filter { it.replace('"JAVA_21"', "\"JAVA_$javaVer\"") } }
+}
+tasks.withType(JavaCompile).configureEach { it.options.release = javaVer as int; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '9000'] }
+jar { from("$root/LICENSE") { rename { "${it}_${base.archivesName.get()}" } } }
+// Development and test runs stop at a hook that doesn't fit, so we notice. In the jar players get, a hook that another
+// mod has taken over is skipped instead: that one detail is missing, and the game still starts (-PstrictHooks: as in tests).
+jar {
+    inputs.property("strictHooks", project.hasProperty("strictHooks"))
+    if (!project.hasProperty("strictHooks")) filesMatching("evade.mixins.json") { filter { it.replace('"defaultRequire": 1', '"defaultRequire": 0') } }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "evade-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+sourceSets {
+    gametest {
+        java.srcDirs = [ppTestJava.map { it.into }]
+        resources.srcDirs = [ppTestRes.map { it.into }]
+    }
+}
+tasks.named('compileGametestJava') { dependsOn ppTestJava }
+tasks.named('processGametestResources') { dependsOn ppTestRes }
+loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+    vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+}
+afterEvaluate {
+    def testMods = fileTree(dir: "libs/test-mods/$mc", include: '*.jar').files
+    if (!testMods.isEmpty()) {
+        loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+            vmArg "-Dfabric.addMods=${testMods.collect { it.absolutePath }.join(File.pathSeparator)}"
+        }
+    }
+}
+
+// The same in-game tests on the finished jar, in a game with Minecraft's real (intermediary) names, as players run it.
+// Some FPS mods only hook in there: BadOptimizations 3.x leaves chests, signs and beds undrawn in the named test game.
+//   xvfb-run -a ./gradlew runProdGameTest -Pmc=1.21.8
+configurations { prodTestMods { transitive = false } }
+dependencies {
+    prodTestMods "net.fabricmc.fabric-api:fabric-api:${fabricApi_}"
+    // Below 1.21.4 the test API has no release of its own: its source is part of the tests there.
+    if (!(mc in ["1.21.1", "1.20.6", "1.20.4", "1.20.1"])) prodTestMods fabricApi.module("fabric-client-gametest-api-v1", fabricApi_)
+}
+tasks.register("gametestDevJar", Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = "gametest-dev"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+tasks.register("gametestJar", net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = tasks.named("gametestDevJar").flatMap { it.archiveFile }
+    classpath.from sourceSets.gametest.compileClasspath
+    archiveClassifier = "gametest"
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+tasks.register("runProdGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from tasks.named("remapJar").flatMap { it.archiveFile }, tasks.named("gametestJar").flatMap { it.archiveFile }, configurations.prodTestMods
+    mods.from fileTree(dir: "libs/test-mods/$mc", include: "*.jar")
+    jvmArgs.addAll "-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true", "-Xmx4g"
+    runDir = layout.buildDirectory.dir("run/prodGameTest")
+    useXVFB = false
+    doFirst {
+        def d = layout.buildDirectory.dir("run/prodGameTest").get().asFile
+        d.mkdirs()
+        delete new File(d, "config/evade") // every run starts as a fresh install, not with what the last one saved
+        new File(d, "eula.txt").text = "eula=true\n"
+    }
+}
+// The named test game: that cache off, so chests, signs, beds and spawners are drawn as players see them.
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+    doFirst {
+        def mod = fileTree(dir: "libs/test-mods/$mc", include: "BadOptimizations-3*.jar").files.find()
+        if (mod == null) return
+        def template = new java.util.zip.ZipFile(mod).withCloseable { z -> z.getInputStream(z.getEntry("bo-config-template.txt")).getText("UTF-8") }
+        def f = file("build/run/clientGameTest/config/badoptimizations.txt") // one run folder for every version
+        f.parentFile.mkdirs()
+        f.text = template.replace("enable_block_entity_renderer_caching: {true}", "enable_block_entity_renderer_caching: false")
+                .replaceAll(/(?m)^(\w+: )\{(\w+)\}/, '$1$2')
+    }
+}

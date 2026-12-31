@@ -1,7 +1,7 @@
 /* Evade Shaders - shared code for the lit geometry programs (forward lighting).
  * Each gbuffers_*.vsh/.fsh defines VERTEX or FRAGMENT plus one PROG_* switch, then includes this file:
  *   PROG_TERRAIN   opaque/cutout blocks (waving plants, emissive blocks)
- *   PROG_WATER     translucent blocks: water writes surface data for composite.fsh, glass/ice are lit here
+ *   PROG_WATER     translucent blocks: water writes surface data for composite1.fsh, glass/ice are lit here
  *   PROG_ENTITIES  mobs, players, item frames... (hurt flash)
  *   PROG_HAND      first-person hand and held items
  *   PROG_TEXTURED  particles and other simple textured geometry (lightmap only, no shadow lookups)
@@ -125,7 +125,13 @@ flat in vec3 ambientCol;
 #define USE_CLOUD_SHADOWS
 #include "/lib/clouds.glsl"
 #endif
-#ifdef PROG_WATER
+#if defined PUDDLES && defined PROG_TERRAIN && !defined USE_CLOUD_SHADOWS
+uniform sampler3D cloudTex;
+#endif
+#if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
+#define MOLTEN_LAVA
+#endif
+#if defined PROG_WATER || defined WATER_CAUSTICS || defined MOLTEN_LAVA
 #include "/lib/waves.glsl"
 #endif
 
@@ -137,11 +143,11 @@ layout(location = 2) out vec4 outWater;   // rgb: water tint, a: sky light level
 #elif defined PROG_HAND
 /* RENDERTARGETS: 0,1 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outSurface; // cleared so composite never treats the hand as water
-#elif (defined PROG_TERRAIN || defined PROG_ENTITIES) && AMBIENT_OCCLUSION > 0
+layout(location = 1) out vec4 outSurface; // cleared so composite1 never treats the hand as water
+#elif (defined PROG_TERRAIN || defined PROG_ENTITIES) && (AMBIENT_OCCLUSION > 0 || defined GLOSS_ON)
 /* RENDERTARGETS: 0,4 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outAmbient; // r: share of the light that ambient occlusion may darken (deferred.fsh)
+layout(location = 1) out vec4 outAmbient; // r: share of the light ambient occlusion may darken, g: shine, b: sky light (+0.5 metal)
 #else
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -189,17 +195,19 @@ void main() {
 
 #ifdef PROG_WEATHER
     // Rain/snow: lit like the sky around it, kept subtle.
-    vec3 c = toLinear(albedo.rgb) * (toLinear(texture(lightmap, lm).rgb) * 0.9 + 0.05);
-    outColor = vec4(c, albedo.a * 0.55);
+    vec3 c = toLinear(albedo.rgb);
+    c = mix(vec3(luma(c)) * vec3(2.5, 2.65, 2.8), c, 0.08);  // the game's rain is bright blue: closer to clear water
+    c *= toLinear(texture(lightmap, lm).rgb) * 0.8 + 0.04;
+    outColor = vec4(c, albedo.a * 0.42);
     return;
 #endif
 
 #ifdef PROG_WATER
     if (matId == WATER_ID) {
-        // The water itself is composed in composite.fsh (absorption, refraction, reflections) from this data.
+        // The water itself is composed in composite1.fsh (absorption, refraction, reflections) from this data.
         vec3 wn = n;
     #ifdef WATER_WAVES
-        if (n.y > 0.5) wn = waterWaveNormal(playerPos.xz + cameraPosition.xz, frameTimeCounter);
+        if (n.y > 0.5) wn = waterWaveNormal(playerPos.xz + cameraPosition.xz, frameTimeCounter, length(playerPos));
     #endif
         float sunVis = luma(shadowVisibility(1.0, false)) * step(0.0, NdotL);
         outColor = vec4(0.0);
@@ -222,6 +230,27 @@ void main() {
     }
 #endif
 
+    float gloss = 0.0, metal = 0.0;
+#if defined PROG_TERRAIN && defined SHINY_BLOCKS
+    if (matId == METAL_ID || matId == POLISHED_ID) {
+        metal = matId == METAL_ID ? 1.0 : 0.0;
+        // Bright texels are the smooth faces, dark ones the seams and scratches between them.
+        gloss = mix(0.45, 1.0, smoothstep(0.05, 0.6, luma(albedo.rgb))) * (metal > 0.5 ? 0.85 : 0.55);
+        lin *= 1.0 - 0.35 * metal * gloss; // metal mirrors part of the light it would scatter
+    }
+#endif
+#if defined PROG_TERRAIN && defined PUDDLES
+    if (wetness > 0.01 && isOverworld() && n.y > 0.9 && !foliage && lm.y > 0.85) {
+        // Water gathers in the low spots of the noise, more of them the longer it rains.
+        vec2 wp = playerPos.xz + cameraPosition.xz;
+        float low = textureLod(cloudTex, vec3(wp / 58.0, 0.13), 0.0).r * 0.72 + textureLod(cloudTex, vec3(wp / 21.0, 0.71), 0.0).g * 0.28;
+        float puddle = smoothstep(0.565, 0.665, low + (wetness - 1.0) * 0.45) * smoothstep(0.88, 0.95, lm.y);
+        lin *= 1.0 - 0.45 * puddle;
+        gloss = max(gloss, mix(0.30 * wetness, 1.0, puddle)); // a thin film of water between the puddles
+        metal *= 1.0 - puddle;
+    }
+#endif
+
     LightInputs li;
     li.lm = lm;
     li.playerPos = playerPos;
@@ -231,17 +260,23 @@ void main() {
     li.shadow = shadowVisibility(NdotL, foliage);
 #ifdef WATER_CAUSTICS
     if (isEyeInWater == 1 && isOverworld()) {
-        // Rippling bright lines on lit surfaces while the camera is underwater (three crossing sine bands).
+        // Rippling lines of light while the camera is underwater (seen from above, composite1.fsh adds them).
         vec3 wp = playerPos + cameraPosition;
-        float t = frameTimeCounter * 1.3;
-        float c = sin(wp.x * 1.3 + wp.y * 0.4 + t) + sin(wp.z * 1.7 - t * 1.1) + sin((wp.x + wp.z) * 0.9 + t * 0.7);
-        li.shadow *= 0.55 + 1.3 * pow(1.0 - abs(c) / 3.0, 5.0);
+        li.shadow *= waterCaustics(wp.xz - wp.y * lightDirWorld().xz / max(lightDirWorld().y, 0.3), frameTimeCounter);
     }
 #endif
     li.directCol = directCol;
     li.ambientCol = ambientCol;
     vec3 color = lin * surfaceLight(li);
 
+#if defined PROG_TERRAIN && defined GLOSS_ON
+    if (gloss > 0.01 && isOverworld() && NdotL > 0.0) { // the sun's highlight on shiny faces
+        float nh = saturate(dot(n, normalize(lightDirWorld() - normalize(playerPos))));
+        float power = mix(24.0, 220.0, gloss * gloss);
+        vec3 tint = metal > 0.5 ? lin / max(luma(lin), 0.02) : vec3(0.25);
+        color += directCol * li.shadow * tint * pow(nh, power) * (power + 8.0) * 0.012 * gloss * smoothstep(0.7, 0.95, lm.y);
+    }
+#endif
 #ifdef FOLIAGE_TRANSLUCENCY
     if (foliage && isOverworld()) {
         // Light shining through thin leaves towards the viewer.
@@ -256,7 +291,13 @@ void main() {
     if (isEmitterId(matId) || matId == LAVA_ID) {
         // Only the bright texels glow (the flame of a torch, not its stick). Colour comes from the texture itself.
         float mask = matId == LAVA_ID ? 1.0 : smoothstep(0.45, 0.85, max(albedo.r, max(albedo.g, albedo.b)));
-        color += lin * mask * 3.0 * EMISSIVE_STRENGTH;
+        color += lin * mask * (matId == LAVA_ID ? 0.25 : 1.6) * EMISSIVE_STRENGTH;
+        if (matId == LAVA_ID) {
+            // Slow plates of cooler crust with bright seams between them, in the game's own 16 pixels a block.
+            vec3 wp = playerPos + cameraPosition;
+            vec2 p = abs(n.y) > 0.5 ? wp.xz : vec2(wp.x + wp.z, wp.y + frameTimeCounter * 0.35);
+            color *= lavaHeat((floor(p * 16.0) + 0.5) / 16.0, frameTimeCounter);
+        }
     }
 #endif
 
@@ -274,13 +315,13 @@ void main() {
     outSurface = vec4(0.0);
 #else
     outColor = vec4(color, albedo.a);
-  #if (defined PROG_TERRAIN || defined PROG_ENTITIES) && AMBIENT_OCCLUSION > 0
+  #if (defined PROG_TERRAIN || defined PROG_ENTITIES) && (AMBIENT_OCCLUSION > 0 || defined GLOSS_ON)
     // Emissive texels (torch flames, lava) are never darkened.
     float emissive = 0.0;
     #if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
     if (isEmitterId(matId) || matId == LAVA_ID) emissive = 1.0;
     #endif
-    outAmbient = vec4(lightAmbientShare * (1.0 - emissive), 0.0, 0.0, albedo.a);
+    outAmbient = vec4(lightAmbientShare * (1.0 - emissive), gloss, saturate(lm.y) * 0.49 + metal * 0.5, albedo.a);
   #endif
 #endif
 }

@@ -82,6 +82,8 @@ public final class Notifications {
     private static final List<Toast> CARD_TOASTS = new ArrayList<>();
 
     /** Tests: the toasts drawn last frame, {x1, y1, x2, y2} in GUI px. */
+    /** The last text that did not fit its card, or null. */
+    public static volatile String shortenedForTest;
     public static List<float[]> cardsForTest() { return new ArrayList<>(CARDS); }
 
     /** Tests only: when non-zero, the clock toasts age by (to film an entrance frame by frame). */
@@ -266,6 +268,8 @@ public final class Notifications {
         // ("Show Overlays In Clips"). Clips shows its own state in the window title meanwhile. Toasts still expire
         // on time above, so none pops up stale once recording stops.
         if (net.evadeclient.module.misc.Clips.hideOverlays()) { forgetHits(); return; }
+        // A replay render films the same frame: the "Render done" of the one before would be in the next video.
+        if (net.evadeclient.replay.ReplayRender.rendering()) { forgetHits(); return; }
         Minecraft mc = Minecraft.getInstance();
         Font tr = mc.font;
         Tokens.refresh();
@@ -308,6 +312,9 @@ public final class Notifications {
             // The title screens keep their copyright and version line along the bottom: the lane stops above it.
             boolean titleScreen = mc.screen instanceof net.evadeclient.gui.EvadeTitleScreen || mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
             if (bottomLane) top = sh - (titleScreen ? 40 : 16) - stackH + GAP - (live.size() > shown ? 20 : 0);
+            // Too narrow for a toast beside the title's buttons: it goes over the logo instead of covering one of them.
+            if (titleScreen && bottomLane) for (int i = live.size() - shown; i < live.size(); i++)
+                if (laneRight - ws[i] < (sw + TITLE_COLUMN) / 2) top = sh < 300 ? 8 : 44;
             // Docked to the bottom of the open panel: the stack ends 16 px above the window's bottom edge.
             if (menu && screenBottomInset >= 0) top = Math.round(screenBottomInset / k) - 16 - stackH + GAP - (live.size() > shown ? 20 : 0);
             CARDS.clear();
@@ -422,6 +429,9 @@ public final class Notifications {
         }
     }
 
+    /** The width of the title screen's column of buttons, with a little air. */
+    private static final int TITLE_COLUMN = 264;
+
     /** The body role this frame (the legibility floor steps it up at a small device scale): measure with what is drawn. */
     private static Role measureRole = Role.SMALL;
     /**
@@ -522,6 +532,7 @@ public final class Notifications {
     /** {@code s} cut to {@code width} pixels, ending in an ellipsis when it had to be shortened. */
     private static String fit(Font tr, String s, Role r, boolean smooth, int width) {
         if (UiFont.width(measureCtx, tr, s, r, smooth) <= width) return s;
+        shortenedForTest = s;
         String e = "…";
         int lo = 0, hi = s.length();
         while (lo < hi) {

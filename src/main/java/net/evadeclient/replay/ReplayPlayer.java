@@ -316,7 +316,10 @@ public final class ReplayPlayer {
                 || p instanceof ClientboundOpenBookPacket || p instanceof ClientboundOpenSignEditorPacket || p instanceof ClientboundContainerSetContentPacket
                 || p instanceof ClientboundContainerSetSlotPacket || p instanceof ClientboundSetPlayerInventoryPacket || p instanceof ClientboundSetCursorItemPacket
                 || p instanceof ClientboundTickingStatePacket || p instanceof ClientboundTickingStepPacket || p instanceof ClientboundContainerClosePacket
-                || p instanceof ClientboundCooldownPacket || p instanceof ClientboundContainerSetDataPacket) return null;
+                || p instanceof ClientboundCooldownPacket || p instanceof ClientboundContainerSetDataPacket
+                // a server's menu (evade:core) belongs to whoever was playing: it must not open over the replay
+                || p instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket c
+                        && c.payload() instanceof net.evadeclient.serverui.ServerUi.CorePayload) return null;
         return p;
     }
 

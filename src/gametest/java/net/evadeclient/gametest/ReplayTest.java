@@ -5,6 +5,7 @@ import net.evadeclient.replay.ReplayPlayer;
 import net.evadeclient.replay.ReplayProject;
 import net.evadeclient.replay.ReplayRecorder;
 import net.evadeclient.replay.ReplayRender;
+import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -298,8 +299,11 @@ final class ReplayTest {
             p.project.speeds.add(new ReplayProject.SpeedKey(start, 0.5));
             p.project.render.from = start + soundAt - 4;
             p.project.render.to = start + soundAt + 56;
+            Notifications.push("Render done", "The render before this one", true); // still up when the next render starts
             ReplayRender.start();
         });
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(c -> ReplayRender.rendering() && Notifications.cardsForTest().isEmpty()), "a notification on the screen stays out of the video");
         ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
         Path slow = ReplayRender.lastResult;
         check(slow != null, "slow-motion render finished: " + (slow == null ? ReplayRender.lastError : slow.getFileName()));
@@ -430,7 +434,10 @@ final class ReplayTest {
         var after = drawn.get();
         ctx.runOnClient(c -> c.setScreen(new net.evadeclient.replay.ReplayHudScreen(null, ReplayPlayer.current().project)));
         ctx.waitTicks(5);
-        ctx.takeScreenshot("evade-replay-hud-mods");
+        double early = edgeLight(ctx.takeScreenshot("evade-replay-hud-mods"));
+        ctx.waitTicks(30);
+        double late = edgeLight(ctx.takeScreenshot("evade-replay-hud-mods-later"));
+        check(late > early * 0.8 && late > 8, String.format(java.util.Locale.ROOT, "a menu in a replay shows the dimmed world behind it, not black (%.1f, 1.5 s later %.1f)", early, late));
         ctx.runOnClient(c -> { c.setScreen(null); ReplayPlayer.current().project.scene.hiddenHud.clear(); });
         var restored = drawn.get();
         check(before.contains(drawnName) && !after.contains(drawnName) && after.size() == before.size() - 1 && restored.contains(drawnName),
@@ -491,6 +498,22 @@ final class ReplayTest {
         ctx.waitFor(c -> c.level == null && !ReplayPlayer.active(), 20 * 30);
     }
 
+    /** The mean brightness (0-255) of a strip along the top of a screenshot. */
+    static double edgeLight(Path png) {
+        try {
+            var im = javax.imageio.ImageIO.read(png.toFile());
+            long sum = 0;
+            int h = Math.max(4, im.getHeight() / 40), n = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < im.getWidth(); x += 3, n++) {
+                int c = im.getRGB(x, y);
+                sum += ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255)) / 3;
+            }
+            return sum / (double) n;
+        } catch (java.io.IOException e) {
+            throw new AssertionError("can't read " + png, e);
+        }
+    }
+
     /** ReplayMod-style extras: image sequence + depth map, 360° and VR 3D 360°, ambient lighting. */
     private static void extras(ClientGameTestContext ctx, int start) {
         // an image sequence with a depth map: one PNG per frame, the sound as a WAV, and a depth PNG for every frame
@@ -500,6 +523,12 @@ final class ReplayTest {
             r.from = start + 10; r.to = start + 30;
             r.format = "png"; r.depth = true;
             ReplayRender.start();
+            // what an earlier picture of another width leaves behind (the game never resets it); a wider one would write
+            // past the end of the depth map's memory and crash the game now or later, a narrower one only spoils the picture
+            //#if MC26
+            //#else
+            org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL12.GL_PACK_ROW_LENGTH, 1);
+            //#endif
         });
         ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
         Path seq = ReplayRender.lastResult, depth = ReplayRender.lastDepth;
@@ -516,6 +545,12 @@ final class ReplayTest {
             check(depths == frames, "a depth frame for every picture frame (" + depths + " / " + frames + ")");
             var d = javax.imageio.ImageIO.read(depth.resolve("depth_000010.png").toFile());
             var raster = d.getRaster();
+            var firstDepth = javax.imageio.ImageIO.read(depth.resolve("depth_000001.png").toFile()).getRaster();
+            var secondDepth = javax.imageio.ImageIO.read(depth.resolve("depth_000002.png").toFile()).getRaster();
+            double apart = 0;
+            for (int y = 0; y < 180; y += 3) apart += Math.abs(rowMean(firstDepth, y) - rowMean(secondDepth, y)) / 60;
+            check(apart < 1500, String.format(java.util.Locale.ROOT,
+                    "depth map: the first picture is whole, whatever size was read off the screen before (%.0f apart from the second)", apart));
             int near = 0, sky = 0, n = 0, min = 65535, max = 0;
             for (int y = 0; y < d.getHeight(); y += 2) for (int x = 0; x < d.getWidth(); x += 2) {
                 int v = raster.getSample(x, y, 0);

@@ -38,6 +38,14 @@ legacy-rules-delay-ticks: 40
 # Log each Evade player that joins (name, client version, API level, features).
 log-joins: true
 
+# Build check: asks each Evade Client (3.10 and newer) to show that it is a build published on evadeclient.com, with a
+# question that can't be answered by replaying an old answer. log: write a line for the ones that aren't. It never kicks:
+# a check that runs on a player's PC can't be proof, so keep your anti-cheat. The list of builds is downloaded from
+# evadeclient.com twice a day (nothing about your server or players is sent).
+build-check:
+  enabled: true
+  log: true
+
 # Injection guard: Evade Client closes itself when it finds a cheat injector or cheat client on the player's PC,
 # and tells the server first. kick: also kick the player (covers a modified client that ignores its own guard).
 guard:

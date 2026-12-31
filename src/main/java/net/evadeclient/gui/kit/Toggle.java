@@ -11,7 +11,7 @@ import net.evadeclient.util.Tokens;
  * against the row, CRITIQUE fix 5), an n900 knob and a small "O" glyph. On: an accent track with a light top rim, a
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
- * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
+ * a slower spring, smooth-unioned with the leading one).
  * <p>Both sizes use the accent when on, as in 2.9: the owner preferred red switches to the neutral row switch that
  * reviews 3 and 4 asked for.
  */
@@ -66,8 +66,17 @@ public final class Toggle {
             }
             if (t < 0.95f) {
                 float gx = x + w - h / 2f;
-                Paint.ring(k.ctx, gx - gs / 2f, gy - gs / 2f, gx + gs / 2f, gy + gs / 2f, gs / 2f,
-                        Theme.alpha(Tokens.N700, 1f - t), Math.max(1.5f, 1.2f * Theme.deviceScale(k.ctx) / 2f));
+                int mark = Theme.alpha(Tokens.N700, 1f - t);
+                if (Paint.gpu()) {
+                    Paint.ring(k.ctx, gx - gs / 2f, gy - gs / 2f, gx + gs / 2f, gy + gs / 2f, gs / 2f,
+                            mark, Math.max(1.5f, 1.2f * Theme.deviceScale(k.ctx) / 2f));
+                } else { // the Classic theme's frames are bevelled, and half of one would blend into the track
+                    int o = Math.max(4, Math.round(gs)), ox = Math.round(gx - o / 2f), oy = Math.round(gy - o / 2f);
+                    Paint.rect(k.ctx, ox, oy, ox + o, oy + 1, 0, mark);
+                    Paint.rect(k.ctx, ox, oy + o - 1, ox + o, oy + o, 0, mark);
+                    Paint.rect(k.ctx, ox, oy + 1, ox + 1, oy + o - 1, 0, mark);
+                    Paint.rect(k.ctx, ox + o - 1, oy + 1, ox + o, oy + o - 1, 0, mark);
+                }
             }
             // Knob (leading edge at t, trailing at the slower spring: the drop stretches while it travels).
             float pad = large ? 2f : 1.5f, d = h - 2 * pad;
@@ -75,7 +84,7 @@ public final class Toggle {
             float kxs = Theme.snap(k.ctx, kx);
             float mdx = morph ? Math.max(-0.45f * d, Math.min(0.45f * d, (trail - t) * (w - h))) : 0;
             if (halo > 0.01f && !dis && !muted) Paint.glow(k, kxs, ky, kxs + d, ky + d, d / 2, large ? 4 : 3, Theme.alpha(Tokens.A600, 0.5f * halo));
-            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : 0xFFFFFFFF, t);
+            int knob = Theme.lerpColor(Tokens.light ? 0xFFFFFFFF : Tokens.N900, muted ? Tokens.N100 : Theme.relLum(Tokens.A600) > 0.45f ? Tokens.ON_ACCENT : 0xFFFFFFFF, t);
             if (Paint.gpu()) {
                 UiShape.shape(kxs, ky, kxs + d, ky + d).radius(d / 2).fill(Theme.alpha(0xFF000000, 0.35f))
                         .morph(mdx, 0, d * 0.8f).asShadow(0.8f, 0.6f, false).draw(k.ctx);

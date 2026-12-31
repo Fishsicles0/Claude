@@ -1,5 +1,8 @@
 package net.evadeclient.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.evadeclient.gui.EvadeSplash;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,10 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.function.IntSupplier;
 
 /**
  * Evade's loading screen. The game's own screen keeps doing its job (fading, layering, finishing the load); Evade
@@ -30,8 +30,8 @@ public abstract class SplashOverlayMixin {
     @Unique private boolean evade$logoDrawn;
 
     /** The background: Evade's dark instead of the brand red (a near black with the monochrome option). */
-    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Ljava/util/function/IntSupplier;getAsInt()I"))
-    private int evade$background(IntSupplier brand) {
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Ljava/util/function/IntSupplier;getAsInt()I"))
+    private int evade$background(int brand) {
         return EvadeSplash.background();
     }
 
@@ -41,10 +41,10 @@ public abstract class SplashOverlayMixin {
     }
 
     /** The logo is drawn in two halves: Evade's scene takes the first (its colour carries the fade), the second is skipped. */
-    @Redirect(method = "render", at = @At(value = "INVOKE",
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"))
     private void evade$logo(GuiGraphics ctx, RenderPipeline pipeline, Identifier id, int x, int y, float u, float v,
-                            int w, int h, int rw, int rh, int tw, int th, int color) {
+                            int w, int h, int rw, int rh, int tw, int th, int color, Operation<Void> original) {
         if (evade$logoDrawn) return;
         evade$logoDrawn = true;
         EvadeSplash.drawScene(ctx, this, (color >>> 24) / 255f, fadeIn, fadeOutStart > -1L, reload.getActualProgress());

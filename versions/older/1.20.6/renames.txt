@@ -1,0 +1,120 @@
+# Minecraft 1.20.5 and 1.20.6, from the 1.21.1 sources.
+
+# ---- names of things
+re: \b((?:net\.minecraft\.resources\.)?ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\( => new $1(
+
+# ---- frame time is a plain number
+re: ^import net\.minecraft\.client\.DeltaTracker; => ""
+re: \bDeltaTracker (\w+), boolean (\w+) => float $1, long nanos, boolean $2
+re: \bDeltaTracker (\w+) => float $1
+re: Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera; => FJZLnet/minecraft/client/Camera;
+re: render\(Lnet/minecraft/client/DeltaTracker;Z\)V => render(FJZ)V
+re: GameRenderer;renderLevel\(Lnet/minecraft/client/DeltaTracker;\)V => GameRenderer;renderLevel(FJ)V
+re: "renderLevel\(Lnet/minecraft/client/DeltaTracker;\)V" => "renderLevel(FJ)V"
+re: Lnet/minecraft/client/DeltaTracker; => F
+re: \b((?:\w+\.)*\w+(?:\(\))?)\.getTimer\(\)\.getGameTimeDeltaPartialTick\(\w+\) => $1.getFrameTime()
+re: \b((?:\w+\.)*\w+(?:\(\))?)\.getTimer\(\)\.getRealtimeDeltaTicks\(\) => $1.getDeltaFrameTime()
+re: \b(\w+)\.getGameTimeDeltaPartialTick\(\w+\) => $1
+re: \b\w+\.getGameTimeDeltaTicks\(\) => net.minecraft.client.Minecraft.getInstance().getDeltaFrameTime()
+
+# ---- vertices: closed one by one, and other names
+@MinimapHud.java,Crosshair.java,BlockOutline.java,GhostMesh.java,MapDraw.java,RenderContext.java,GuiDraw.java,GpuDevice.java re: ^((?!\s*return).*\.(?:addVertex|vertex)\(.*\));$ => $1.endVertex();
+re: \.addVertex\( => .vertex(
+re: \.setUv\( => .uv(
+@GuiDraw.java re: (?<!ctx)\.setColor\( => .color(
+re: \.setNormal\( => .normal(
+@GpuDevice.java,GuiDraw.java re: ^import com\.mojang\.blaze3d\.vertex\.MeshData; => import com.mojang.blaze3d.vertex.BufferBuilder;
+@GpuDevice.java re: \bMeshData mesh\b => BufferBuilder.RenderedBuffer mesh
+@GpuDevice.java re: mesh\.close\(\) => mesh.release()
+@GpuDevice.java re: var b = Tesselator\.getInstance\(\)\.begin\((.*)\);$ => BufferBuilder b = Tesselator.getInstance().getBuilder(); b.begin($1);
+@GpuDevice.java re: b\.buildOrThrow\(\) => b.end()
+@GuiDraw.java re: public void draw\(MeshData mesh\) \{ => public void end(BufferBuilder b, com.mojang.blaze3d.vertex.VertexSorting sorting) { if (!b.building()) return; var mesh = b.end();
+@UiShape.java re: VertexFormat\.builder\(\) => net.evadeclient.older.Formats.builder()
+@UiShape.java re: VertexFormatElement\.(POSITION|COLOR|UV0)\b => com.mojang.blaze3d.vertex.DefaultVertexFormat.ELEMENT_$1
+@UiShape.java re: for \(int id = VertexFormatElement\.MAX_COUNT - 1; id > 6; id--\) => ""
+@UiShape.java re: if \(VertexFormatElement\.byId\(id\) == null\) => if (count > 0)
+@UiShape.java re: VertexFormatElement\.register\(id, 0, => new VertexFormatElement(0,
+@UiShape.java re: b\.evade\$beginElement\(\w+\) => net.evadeclient.older.Formats.next(b)
+@UiShape.java re: (putColor\(net\.evadeclient\.older\.Formats\.next\(b\), colC\);) => $1 v.endVertex();
+
+# ---- other names
+re: \.openPath\((.+?)\)(\)?;|\)\)$|$) => .openFile(($1).toFile())$2
+re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx, 
+@Particles.java re: ^import net\.minecraft\.world\.item\.enchantment\.EnchantmentEffectComponents; => ""
+@Particles.java re: !EnchantmentHelper\.has\(player\.getWeaponItem\(\), EnchantmentEffectComponents\.DAMAGE\) => EnchantmentHelper.getDamageBonus(player.getMainHandItem(), living.getType()) <= 0f
+@Performance.java re: \bBlockAttachedEntity\b => HangingEntity
+@ReplayPlayer.java re: ^import net\.minecraft\.server\.ServerLinks; => ""
+@ReplayPlayer.java re: null, false, Map\.of\(\), ServerLinks\.EMPTY\) => null, false)
+@DisconnectedScreenAccessor.java re: @Accessor\("details"\) => @Accessor("reason")
+@DisconnectedScreenAccessor.java re: ^import net\.minecraft\.network\.DisconnectionDetails; => import net.minecraft.network.chat.Component;
+@AutoReconnect.java re: ^import net\.minecraft\.network\.DisconnectionDetails; => ""
+@DisconnectedScreenAccessor.java,AutoReconnect.java re: \bDisconnectionDetails\b => Component
+@AutoReconnect.java re: reason = info\.reason\(\) => reason = info
+@FasterCraft.java re: RecipeBookMenu<\?, \?> => RecipeBookMenu<?>
+@EvadeRenderLayers.java re: public final class EvadeRenderLayers \{ => public final class EvadeRenderLayers extends RenderType {
+@EvadeRenderLayers.java re: private EvadeRenderLayers\(\) \{\} => private EvadeRenderLayers() { super("evade", null, null, 0, false, false, null, null); }
+
+# ---- colours are four floats here
+@TeaserFigure.java,WardrobePreview.java re: OverlayTexture\.NO_OVERLAY\);$ => OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+@CosmeticDraw.java re: \bpart\.render\(m, (.*), OverlayTexture\.NO_OVERLAY, color\); => net.evadeclient.older.Tint.part(part, m, $1, OverlayTexture.NO_OVERLAY, color);
+@PartQueue.java re: e\.part\.render\(e\.pose, (.*), OverlayTexture\.NO_OVERLAY, e\.color\); => Tint.part(e.part, e.pose, $1, OverlayTexture.NO_OVERLAY, e.color);
+@CosmeticModel.java re: int light, int overlay, int color\) \{$ => int light, int overlay, float red, float green, float blue, float alpha) {
+@CosmeticModel.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), color, => vc.vertex(p.x(), p.y(), p.z(), red, green, blue, alpha,
+@SkinLayers3D.java re: vc\.vertex\(p\.x\(\), p\.y\(\), p\.z\(\), 0xFFFFFFFF, => vc.vertex(p.x(), p.y(), p.z(), 1f, 1f, 1f, 1f,
+@BetterTooltips.java re: dye\.getTextureDiffuseColors\(\) => net.evadeclient.older.Tint.of(dye.getTextureDiffuseColors())
+
+@Crosshair.java re: CrossbowItem\.getChargeDuration\(active, p\) => CrossbowItem.getChargeDuration(active)
+@BetterTooltips.java,ArmorHud.java re: \.is\(Enchantments\.(\w+)\) => .value() == Enchantments.$1
+@SoftParticle.java re: \bTYPE\b(?! =) => Layer.TYPE
+@SoftParticle.java re: private static final RenderType TYPE = => private static final class Layer extends RenderType { private Layer() { super("evade", null, null, 0, false, false, null, null); } static final RenderType TYPE =
+@SoftParticle.java re: \.createCompositeState\(false\)\);$ => .createCompositeState(false)); }
+
+# ---- hooks
+@GameRendererMixin.java,ReplayGameRendererMixin.java re: (evade\$(?:worldStart|worldEnd|worldDrawn))\(float (\w+), => $1(float $2, long nanos,
+@HeldItemRendererInvoker.java re: ItemStack stack, Player player\) => ItemStack stack)
+@HeldItemRendererMixin.java re: (applyEatTransform\(.*ItemStack;)Lnet/minecraft/world/entity/player/Player;\)V => $1)V
+@HeldItemRendererMixin.java re: HumanoidArm arm, ItemStack stack, Player p, Operation => HumanoidArm arm, ItemStack stack, Operation
+@HeldItemRendererMixin.java re: original\.call\(self, matrices, tickDelta, arm, stack, p\) => original.call(self, matrices, tickDelta, arm, stack)
+@InGameOverlayRendererMixin.java re: VertexConsumer;setColor\(FFFF\) => VertexConsumer;color(FFFF)
+@ReplayClientMixin.java,MinecraftClientMixin.java re: DeltaTracker\$Timer;advanceTime\(JZ\)I => Timer;advanceTime(J)I
+@RedArmorMixin.java re: VertexConsumer;III?\)V => VertexConsumer;IIFFFF)V
+@ModelPartLoopMixin.java re: VertexConsumer;III\)V => VertexConsumer;IIFFFF)V
+@HitboxFilterMixin.java re: float tickProgress, float r, float g, float b, CallbackInfo => float tickProgress, CallbackInfo
+
+# the camera's distance is a double
+@CameraMixin.java re: private float (evade\$distance)\(float desired, Operation<Float> original\) \{ => private double $1(double desiredD, Operation<Double> original) { float desired = (float) desiredD;
+@CameraMixin.java re: return original\.call\(desired \* factor\); => return original.call((double) (desired * factor));
+@CameraMixin.java re: original\.call\((evade\$wantDistance)\) => original.call((double) $1).floatValue()
+
+# ---- tests
+@ClientGameTestContextImpl.java re: gameRenderer\.render\(RenderTickCounterConstantAccessor\.create\(options\.tickDelta\), true\) => gameRenderer.render(options.tickDelta, net.minecraft.Util.getNanos(), true)
+@TechQolTest.java re: VertexConsumer vertex\(float x, float y, float z\) \{ => VertexConsumer vertex(double x, double y, double z) {
+@TechQolTest.java re: VertexConsumer setUv1\(int u, int v\) \{ return this; \} => VertexConsumer overlayCoords(int u, int v) { return this; } @Override public void endVertex() {} @Override public void defaultColor(int r, int g, int b, int a) {} @Override public void unsetDefaultColor() {}
+
+# ---- damage numbers and dimmed previews (3.9.1)
+@WardrobePreview.java re: OverlayTexture\.NO_OVERLAY, 0xFF000000 \| st\.data\(\)\.light\); => OverlayTexture.NO_OVERLAY, (st.data().light >> 16 & 255) / 255f, (st.data().light >> 8 & 255) / 255f, (st.data().light & 255) / 255f, 1f);
+@DamageNumbers.java re: \bench\.is\((Enchantments\.\w+)\) => ench.value() == $1
+@DamageNumbers.java re: p\.getWeaponItem\(\) => p.getMainHandItem()
+@DamageNumbers.java re: getAttackDamageBonus\(target, base, .*\); => getAttackDamageBonus(p, base);
+@DamageNumbers.java re: ^\s*else if \(ench\S* .*DENSITY.* => // Density is part of the mace's own bonus here
+# a mace can only be held in 1.20.6 worlds made with the 1.21 experiment
+@PvpModsTest.java re: ^\s*check\(Math\.abs\(mace\[0\].*$ => // no mace in a normal world on this version
+@CosmeticsTest.java re: , \{"mace", "mace"\} => ""
+# Sodium 0.5 replaces methods Evade hooks: older/HookPlugin leaves those hooks out
+@evade.mixins.json re: "package": "net\.evadeclient\.mixin", => "package": "net.evadeclient.mixin", "plugin": "net.evadeclient.older.HookPlugin",
+@SodiumBridge.java re: "net\.caffeinemc\.mods\.sodium\.client\.SodiumClientMod" => "me.jellysquid.mods.sodium.client.SodiumClientMod"
+# nothing to save here: a particle keeps its own rotation up to 1.20.6
+@AllContentTest.java re: ^\s*check\(reused > 0, .* => ""
+# the camera's rotation looks along +Z up to 1.20.6 and along -Z after it: half a turn about its own up axis
+@Projection.java re: ^(\s*)cam\.rotation\(\)\.conjugate\(new Quaternionf\(\)\)\.transform\(v\); => $1cam.rotation().conjugate(new Quaternionf()).transform(v).mul(-1f, 1f, -1f);
+@NewModsTest.java re: attributes:\[\{id => Attributes:[{Name
+@NewModsTest.java re: ,base:([0-9.]+d\}),\{id: => ,Base:$1,{Name:
+@NewModsTest.java re: ,base:([0-9.]+d\}\]) => ,Base:$1
+
+# ---- 3.10.0
+@SmoothHotbar.java,BetterTooltips.java re: \bEnchantment\.getFullname\(e\.getKey\(\), e\.getIntValue\(\)\) => e.getKey().value().getFullname(e.getIntValue())
+@SodiumItemStackMixin.java re: net\.caffeinemc\.mods\.sodium\.client => me.jellysquid.mods.sodium.client
+@SodiumSerializerMixin.java re: net\.caffeinemc\.mods\.sodium\.client => me.jellysquid.mods.sodium.client
+@SodiumLightMixin.java re: net\.caffeinemc\.mods\.sodium\.client\.world\.LevelSlice => me.jellysquid.mods.sodium.client.world.WorldSlice
+@GapModsTest.java re: try \(var memory = new com\.mojang\.blaze3d\.vertex\.ByteBufferBuilder\(65536\)\) \{ => { var memory = new com.mojang.blaze3d.vertex.BufferBuilder(65536);
+@StabilityTest.java re: left\(ctx, what, 0\); => left(ctx, what, net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") ? 0 : 1); // Fabric's own block renderer keeps the last chunk it built here; it is off with Sodium

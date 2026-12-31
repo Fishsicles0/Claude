@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install help: Windows warnings, Java and Play · Evade Client</title>
+<meta name="description" content="Fix an Evade install: the &quot;Windows protected your PC&quot; screen, a missing Java message, Play not opening Minecraft, or no Evade Client in the launcher.">
+<meta name="theme-color" content="#0b0708">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://evadeclient.com/guides/install-help">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Evade Client">
+<meta property="og:title" content="Install help: Windows warnings, Java and Play · Evade Client">
+<meta property="og:description" content="Fix an Evade install: the &quot;Windows protected your PC&quot; screen, a missing Java message, Play not opening Minecraft, or no Evade Client in the launcher.">
+<meta property="og:url" content="https://evadeclient.com/guides/install-help">
+<meta property="og:image" content="https://evadeclient.com/assets/og-guides/install-help.jpg?v=805221b3d1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stuck installing?, a guide from Evade Client">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og-guides/install-help.jpg?v=805221b3d1">
+<meta name="twitter:image:alt" content="Stuck installing?, a guide from Evade Client">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=3f1dc2a902">
+<link rel="stylesheet" href="/assets/guides.css?v=c27f21bd12">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://evadeclient.com/guides"}, {"@type": "ListItem", "position": 2, "name": "Install help", "item": "https://evadeclient.com/guides/install-help"}]}, {"@type": "Article", "headline": "Install help: Windows warnings, Java and Play", "description": "Fix an Evade install: the \"Windows protected your PC\" screen, a missing Java message, Play not opening Minecraft, or no Evade Client in the launcher.", "dateModified": "2026-12-30", "mainEntityOfPage": "https://evadeclient.com/guides/install-help", "author": {"@type": "Organization", "name": "Evade Client", "url": "https://evadeclient.com/"}}]}</script>
+</head>
+<body data-page="guides">
+<a class="sr-only skip" href="#main">Skip to content</a>
+
+<nav class="top" id="top">
+  <div class="wrap nav-in">
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
+    <div class="nav-links">
+      <a href="/features">Features</a>
+      <a href="/shop">Cosmetics</a>
+      <a href="/clips">Clips</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+    </div>
+    <div class="nav-right">
+      <a href="/changelog" class="nav-ver" title="What's new in v3.10.1">v3.10.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
+      <a href="/download" class="btn btn-red btn-sm">Download</a>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="/">Home</a>
+    <a href="/features">Features</a>
+    <a href="/clips">Clips</a>
+    <a href="/docs">Docs</a>
+    <a href="/changelog">Changelog</a>
+    <a href="/showcase">Showcase</a>
+    <a href="/guides" class="on" aria-current="page">Guides</a>
+    <a href="/faq">FAQ</a>
+    <a href="/shop">Cosmetics</a>
+    <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
+      <a href="/discord">Discord</a>
+    </div>
+    <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
+  </div>
+</nav>
+
+<main id="main">
+<header class="page-hero wrap">
+  <p class="g-crumb"><a href="/guides">Guides</a></p>
+  <h1 class="rv d1">Stuck installing?</h1>
+  <p class="rv d2">Find what you see on your screen. Most of these take a minute.</p>
+</header>
+<section class="wrap page-body">
+  <div class="faq-layout guide">
+    <aside class="faq-nav" aria-label="On this page"><a href="#normal">What should happen</a><a href="#browser">The browser holds the download back</a><a href="#windows">"Windows protected your PC"</a><a href="#blocked">Windows or an antivirus blocks it with no way to run it</a><a href="#java">"Evade Launcher did not find Java"</a><a href="#jar">Double-clicking the .jar does nothing (macOS and Linux)</a><a href="#play">Play doesn't open Minecraft</a><a href="#missing">There's no "Evade Client" in the Minecraft Launcher</a><a href="#crash">The game crashes or closes on the way in</a><a href="#menu">The game runs but there's no Evade menu</a><a href="#ask">None of these?</a></aside>
+    <div class="doc">
+<section class="doc-sec" id="normal">
+  <h2>What should happen</h2>
+  <ol class="steps-num">
+    <li><b>Open the file.</b> On Windows that's <span class="mono">Evade-Installer.exe</span>, on macOS and Linux <span class="mono">EvadeInstaller.jar</span>. The Evade Launcher opens.</li>
+    <li><b>Click Install.</b> It fetches Fabric, Evade and the FPS mods into a folder of their own.</li>
+    <li><b>Press Play.</b> The Minecraft Launcher opens with Evade Client selected. Press its Play button too.</li>
+    <li><b>Press <span class="kbd">Right Shift</span> in game.</b> If the Evade menu opens, you're done.</li>
+  </ol>
+  <p>You need Minecraft: Java Edition and the official Minecraft Launcher on a computer. Evade doesn't run on phones, consoles or Bedrock.</p>
+</section>
+
+<section class="doc-sec" id="browser">
+  <h2>The browser holds the download back</h2>
+  <p>Browsers are careful with files that few people have downloaded. Open your browser's downloads list, find <span class="mono">Evade-Installer.exe</span> and choose to keep it. In some browsers the choice is behind a small arrow or the three dots beside the file.</p>
+  <p>Keep it only if it came from <b>evadeclient.com</b>. That's the only place we publish it.</p>
+</section>
+
+<section class="doc-sec" id="windows">
+  <h2>"Windows protected your PC"</h2>
+  <p>Windows shows this for apps that aren't code-signed, and the Evade Launcher isn't signed yet. So check the file yourself before you run it:</p>
+  <ol class="steps-num">
+    <li><b>Open your Downloads folder</b>, right-click an empty spot and choose <b>Open in Terminal</b>.</li>
+    <li><b>Paste this and press Enter:</b> <span class="mono">certutil -hashfile Evade-Installer.exe SHA256</span></li>
+    <li><b>Compare the long line</b> with this one. They must be the same:<div class="code g-sha"><code id="g-sha">6849872040554052f810f32c895622be2f41a1292c56f89091d8e8f8bd466a0c</code><button type="button" class="copy" data-copy="#g-sha" aria-label="Copy the SHA-256 of Evade-Installer.exe">Copy</button></div></li>
+    <li><b>If they match</b>, open the file, click <b>More info</b>, then <b>Run anyway</b>. If they don't, delete it and download it again from <a href="/download">the download page</a>.</li>
+  </ol>
+</section>
+
+<section class="doc-sec" id="blocked">
+  <h2>Windows or an antivirus blocks it with no way to run it</h2>
+  <p>Two things cause this, and neither is something to work around:</p>
+  <ul>
+    <li><b>A school, work or family PC.</b> Whoever manages it decides which apps may run. Only they can allow Evade.</li>
+    <li><b>Smart App Control in Windows 11.</b> It stops unsigned apps and has no "Run anyway" button. We don't suggest turning off your PC's protection to run Evade.</li>
+  </ul>
+  <p>If your own antivirus removed the file, <a href="/discord">tell us which one</a> and the name it gave. We'll look into it.</p>
+</section>
+
+<section class="doc-sec" id="java">
+  <h2>"Evade Launcher did not find Java"</h2>
+  <p>On Windows, Evade uses the Java that the Minecraft Launcher installs. If you've never played Minecraft 1.21.11 on this PC, it isn't there yet.</p>
+  <ol class="steps-num">
+    <li><b>Open the Minecraft Launcher</b> and play Minecraft 1.21.11 once, without mods.</li>
+    <li><b>Close the game</b> when you see the title screen.</li>
+    <li><b>Open Evade again.</b></li>
+  </ol>
+  <p>Or install Java 21 from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a>. The Java on java.com is Java 8, which is too old.</p>
+</section>
+
+<section class="doc-sec" id="jar">
+  <h2>Double-clicking the .jar does nothing (macOS and Linux)</h2>
+  <p>Install Java 21 from <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">adoptium.net</a> first. If a double-click still does nothing, open a terminal in the folder with the file and run <span class="mono">java -jar EvadeInstaller.jar</span>. When that fails, the terminal says why.</p>
+</section>
+
+<section class="doc-sec" id="play">
+  <h2>Play doesn't open Minecraft</h2>
+  <ul>
+    <li><b>It says to get the Minecraft Launcher.</b> Evade starts the game through the official one, so install it from <a href="https://www.minecraft.net/download" target="_blank" rel="noopener">minecraft.net</a> and sign in there once.</li>
+    <li><b>The Minecraft Launcher opens and stops there.</b> That's right. Check that <b>Evade Client</b> is chosen beside the green Play button, then press it.</li>
+    <li><b>Another client opens, or is already running.</b> Close it and its game, then press Play in Evade again.</li>
+  </ul>
+</section>
+
+<section class="doc-sec" id="missing">
+  <h2>There's no "Evade Client" in the Minecraft Launcher</h2>
+  <p>Close the Minecraft Launcher completely and open it again. It reads its list of versions only when it starts. Still missing? In the Evade Launcher, open Settings and check that the Minecraft folder is the one your Minecraft Launcher uses.</p>
+</section>
+
+<section class="doc-sec" id="crash">
+  <h2>The game crashes or closes on the way in</h2>
+  <p>Go back to the Evade Launcher. It reads the crash report, says in plain words what probably went wrong, and offers a fix when there is one. If you had just added a mod, take that one out first.</p>
+  <p>You can also choose <b>Start in safe mode</b>, which starts the game with every Evade mod off, so you can turn them back on one at a time. <a href="/docs#safe-start">How Safe Start works</a></p>
+</section>
+
+<section class="doc-sec" id="menu">
+  <h2>The game runs but there's no Evade menu</h2>
+  <p>Press the <b>right</b> Shift key, not the left one. If nothing opens, look at the title screen: when it's plain Minecraft, the Minecraft Launcher started another version. Close the game, choose <b>Evade Client</b> beside the Play button and start again.</p>
+</section>
+
+<section class="doc-sec" id="ask">
+  <h2>None of these?</h2>
+  <p>Ask in the <a href="/discord">Discord</a>, or write to <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a>. Tell us what you clicked, what the message said and which system you're on. A screenshot helps most. In the launcher, <b>Logs</b> has a <b>Share log</b> button that hides your name, IP address and sign-in details before it copies the log.</p>
+</section>
+      <p class="note">Last checked <time datetime="2026-12-30">30 December 2026</time>, with Evade 3.10.1.</p>
+      <div class="card help"><p>Still stuck? We read every message.</p><a class="btn btn-red" href="/discord">Ask in the Discord</a></div>
+      <nav class="g-more" aria-label="More guides"><h2>More guides</h2><p class="mod-links"><a href="/guides/more-fps">Get more FPS</a><a href="/guides/zoom-without-optifine">Zoom without OptiFine</a><a href="/guides/free-capes">Free capes</a><a href="/guides/record-clips">Record and clip</a><a href="/guides/pvp-hud">Set up a PvP HUD</a><a href="/guides/choose-a-client">Choose a client</a></p></nav>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
+      <p class="foot-say">Every mod, every cosmetic, every FPS setting. Free now, free later.</p>
+      <p class="foot-legal">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
+    </div>
+    <div class="foot-cols">
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/guides/install-help">Install help</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/#wardrobe">Try them on in 3D</a><a href="/shop">All cosmetics</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/guides">Guides</a><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+    </div>
+  </div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.10.1 &middot; Minecraft 1.20.1 to 26.4.1 &middot; Fabric</span></div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
+<script src="/assets/site.js?v=1e99b28781" defer onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>

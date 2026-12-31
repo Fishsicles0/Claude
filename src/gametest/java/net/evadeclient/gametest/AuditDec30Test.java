@@ -11,6 +11,7 @@ import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.map.MapStore;
 import net.evadeclient.module.hud.FpsHud;
 import net.evadeclient.module.mods.Zoom;
+import net.evadeclient.util.Notifications;
 import net.evadeclient.util.SafeStart;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -33,6 +34,8 @@ final class AuditDec30Test {
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> c.setScreen(null));
         profiles(ctx);
+        newDefaults(ctx);
+        lookIsAChoice(ctx);
         loadouts(ctx);
         wardrobe(ctx);
         cloudSync(ctx);
@@ -43,6 +46,7 @@ final class AuditDec30Test {
         skins(ctx);
         targetHud(ctx, sp);
         map(ctx, sp);
+        together(ctx);
     }
 
     /** A private static field or method of the client (these fixes sit deep inside; no hooks for them in the client). */
@@ -200,7 +204,83 @@ final class AuditDec30Test {
             net.evadeclient.util.Notifications.clear();
             return out.toString();
         });
+        String n = ctx.computeOnClient(c -> {
+            var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            boolean on = s.isEnabled(), nick = s.nickHider.get();
+            s.nickHider.set(false);
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < 2; i++) {
+                s.setEnabled(i == 1);
+                for (String name : new String[]{"My Server", "", "Play.Example.net", "play.example.net:25565"})
+                    out.append(net.evadeclient.module.misc.StreamerMode.serverName(new net.minecraft.client.multiplayer.ServerData(name,
+                            "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER), "Server")).append('/');
+            }
+            s.setEnabled(on);
+            s.nickHider.set(nick);
+            net.evadeclient.util.Notifications.clear();
+            return out.toString();
+        });
+        check(n.equals("My Server/play.example.net/Play.Example.net/play.example.net:25565/My Server/Server/Server/Server/"),
+                "Streamer Mode: a server whose name in your list is its address doesn't give the address away (" + n + ")");
         check(r.equals("falsetruefalse/truefalsetrue/"), "Streamer Mode: custom text, schematic replies and the position boxes don't give your coordinates away (" + r + ")");
+    }
+
+    /** 3.9.1: where the new parts meet older ones (Streamer Mode, support details, leaving a world, replays). */
+    private static void together(ClientGameTestContext ctx) {
+        String from = ctx.computeOnClient(c -> {
+            var s = EvadeClient.modules.get(net.evadeclient.module.misc.StreamerMode.class);
+            boolean on = s.isEnabled(), nick = s.nickHider.get();
+            var conn = c.getConnection();
+            var was = conn == null ? null : conn.getServerData();
+            s.nickHider.set(false);
+            StringBuilder out = new StringBuilder();
+            try {
+                for (int i = 0; i < 2; i++) {
+                    s.setEnabled(i == 1);
+                    for (String name : new String[]{"My Server", "play.example.net"}) {
+                        setServer(conn, new net.minecraft.client.multiplayer.ServerData(name, "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
+                        out.append(net.evadeclient.serverui.ServerUi.from()).append('/');
+                    }
+                }
+            } finally {
+                setServer(conn, was);
+                s.setEnabled(on);
+                s.nickHider.set(nick);
+                net.evadeclient.util.Notifications.clear();
+            }
+            return out.toString();
+        });
+        check(from.equals("Menu from play.example.net/Menu from play.example.net/Menu from My Server/Menu from this server/"),
+                "Server menus: the footer names the server, and Streamer Mode keeps its address out of it (" + from + ")");
+
+        check(ctx.computeOnClient(c -> { String d = net.evadeclient.util.SupportInfo.text(); return !d.contains("Auto Clicker") && !d.contains(c.getUser().getName()); }),
+                "Copy my details: nothing about one player's own account");
+
+        String plain = ctx.computeOnClient(c -> {
+            StringBuilder strong = new StringBuilder();
+            for (var m : EvadeClient.modules.all())
+                for (Class<?> k = m.getClass(); k != null && k != Object.class; k = k.getSuperclass())
+                    for (var f : k.getDeclaredFields())
+                        if (net.minecraft.world.level.Level.class.isAssignableFrom(f.getType())) strong.append(m.getName()).append('.').append(f.getName()).append(' ');
+            return strong.toString();
+        });
+        check(plain.isEmpty(), "No mod keeps the world you left in a plain field (" + plain + ")");
+    }
+
+    /** The connection's own ServerData, found by its type: a finished jar runs on names other than the source's. */
+    private static void setServer(Object o, net.minecraft.client.multiplayer.ServerData value) {
+        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass())
+            for (var f : k.getDeclaredFields()) {
+                if (f.getType() != net.minecraft.client.multiplayer.ServerData.class) continue;
+                try {
+                    f.setAccessible(true);
+                    f.set(o, value);
+                    return;
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        throw new IllegalStateException("no server data on " + o.getClass());
     }
 
     private static void small(ClientGameTestContext ctx) {
@@ -382,6 +462,127 @@ final class AuditDec30Test {
             return out.toString();
         });
         check(r.equals("truetruetrue"), "Profiles: what an old profile doesn't mention goes to default instead of leaking from the last one (" + r + ")");
+    }
+
+    /** Settings saved by 3.8 and earlier: the mods 3.9 turned on by default come on once, unless they had been set up. */
+    private static void newDefaults(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var pm = EvadeClient.profiles;
+            var bar = EvadeClient.modules.get(net.evadeclient.module.visuals.Scoreboard.class);
+            var boss = EvadeClient.modules.get(net.evadeclient.module.visuals.BossBar.class);
+            String was = pm.active(), coords = EvadeClient.modules.get(net.evadeclient.module.hud.CoordsHud.class).getName();
+            EvadeClient.config.save();
+            StringBuilder out = new StringBuilder();
+            try {
+                for (String kind : new String[]{"untouched", "set up", "on", "code"}) {
+                    pm.delete("Old Look");
+                    EvadeClient.config.saveTo(pm.file("Old Look"));
+                    JsonObject o = JsonParser.parseString(Files.readString(pm.file("Old Look"))).getAsJsonObject();
+                    o.addProperty("_format", 3);
+                    JsonObject b = o.getAsJsonObject(bar.getName()), s = new JsonObject();
+                    b.addProperty("enabled", kind.equals("on"));
+                    b.add("settings", s);
+                    s.addProperty("Vanilla Look", true);
+                    s.addProperty("Numbers", "Hidden");
+                    s.addProperty("Background Style", "Evade");
+                    s.addProperty(bar.maxLines.getName(), kind.equals("set up") ? 7 : bar.maxLines.getDefault());
+                    if (kind.equals("code")) { // a share code from 3.8: only what was changed
+                        b.remove("enabled");
+                        b.add("settings", s = new JsonObject());
+                        s.addProperty(bar.maxLines.getName(), 7);
+                    }
+                    o.getAsJsonObject(boss.getName()).addProperty("enabled", false);
+                    o.getAsJsonObject(coords).getAsJsonObject("settings").addProperty("Label Color", 0xFFB8B8C0);
+                    Files.writeString(pm.file("Old Look"), o.toString());
+                    pm.switchTo("Old Look");
+                    JsonObject now = JsonParser.parseString(Files.readString(pm.file("Old Look"))).getAsJsonObject();
+                    boolean label = now.getAsJsonObject(coords).getAsJsonObject("settings").get("Label Color").getAsInt() != 0xFFB8B8C0;
+                    out.append(bar.isEnabled() ? "on" : "off").append(bar.vanillaLook.get() ? " vanilla " : " new ").append(bar.numbers.get())
+                            .append(boss.isEnabled() ? " boss" : "").append(label ? " label" : "").append('/');
+                    pm.switchTo(was);
+                }
+            } catch (Exception e) { out.append(e); }
+            pm.switchTo(was);
+            pm.delete("Old Look");
+            return out.toString();
+        });
+        check(r.equals("on new Auto boss label/off vanilla Hidden boss label/on vanilla Hidden boss label/off vanilla Hidden boss label/"),
+                "Settings from before 3.9: the new Scoreboard, Boss Bar and label colours come on once, a mod you had set up stays as it was (" + r + ")");
+    }
+
+    /** Settings from 3.10.0 and before: Evade's in-game look goes off once, what is picked afterwards stays, waypoints aren't touched. */
+    private static void lookIsAChoice(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var pm = EvadeClient.profiles;
+            String was = pm.active();
+            EvadeClient.config.save();
+            StringBuilder out = new StringBuilder(EvadeClientGameTest.serverLook()).append('/');
+            try {
+                pm.delete("Before 3101");
+                EvadeClient.config.saveTo(pm.file("Before 3101"));
+                JsonObject o = JsonParser.parseString(Files.readString(pm.file("Before 3101"))).getAsJsonObject();
+                o.addProperty("_format", 4);
+                o.getAsJsonObject("Client Settings").getAsJsonObject("settings").remove("Server Timers");
+                Files.writeString(pm.file("Before 3101"), o.toString());
+                pm.switchTo("Before 3101");
+                out.append(EvadeClientGameTest.serverLook()).append('/');
+                net.evadeclient.api.ServerLook.all(true);
+                EvadeClient.config.save();
+                pm.switchTo(was);
+                pm.switchTo("Before 3101");
+                out.append(EvadeClientGameTest.serverLook());
+            } catch (Exception e) { out.append(e); }
+            pm.switchTo(was);
+            pm.delete("Before 3101");
+            return out.toString();
+        });
+        check(r.equals("on on on on on waypoints/off off off off off waypoints/on on on on off waypoints"),
+                "Settings from before 3.10.1: Evade's in-game look goes off once, and stays on when you pick it (" + r + ")");
+        String tip = ctx.computeOnClient(c -> {
+            var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+            net.evadeclient.api.ServerLook.all(false);
+            cs.serverLookTip.set(true);
+            Notifications.clear();
+            String team = "{\"type\":\"meter.set\",\"id\":\"t\",\"label\":\"Bard Energy\",\"value\":40,\"max\":100}";
+            net.evadeclient.api.ServerApi.handle(team);
+            boolean told = !cs.serverLookTip.get();
+            return told + " " + EvadeClientGameTest.serverLook();
+        });
+        ctx.waitTicks(15);
+        ctx.takeScreenshot("server-look-tip");
+        ctx.runOnClient(c -> { Notifications.clear(); net.evadeclient.api.ServerApi.clear(); net.evadeclient.api.ServerLook.all(true); });
+        check(tip.equals("true off off off off on waypoints"), "A server with something for Evade says so once and switches nothing on (" + tip + ")");
+        StringBuilder cut = new StringBuilder();
+        for (String lang : new String[]{"en", "es", "pt", "de", "fr", "pl", "ru"}) {
+            ctx.runOnClient(c -> {
+                net.evadeclient.util.Lang.forceForTest(lang.equals("en") ? null : lang);
+                EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class).serverLookTip.set(true);
+                Notifications.clear();
+                net.evadeclient.api.ServerLook.offer();
+                Notifications.shortenedForTest = null;
+            });
+            ctx.waitTicks(12);
+            ctx.takeScreenshot("server-look-tip-" + lang);
+            if (Notifications.shortenedForTest != null) cut.append(lang).append(": ").append(Notifications.shortenedForTest).append("; ");
+        }
+        ctx.runOnClient(c -> { net.evadeclient.util.Lang.forceForTest(null); Notifications.clear(); });
+        check(cut.isEmpty(), "The tip fits its card in every language (" + cut + ")");
+
+        String code = ctx.computeOnClient(c -> {
+            var t = EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class);
+            boolean on = t.isEnabled(), pause = t.pauseMenu.get();
+            t.pauseMenu.set(true);
+            String shared = net.evadeclient.config.ModShare.code(t);
+            t.setEnabled(false);
+            t.pauseMenu.set(false);
+            boolean ok = net.evadeclient.config.ModShare.apply(shared, t).ok();
+            net.evadeclient.module.misc.TitleScreenModule.applyPending();
+            String out = ok + " " + t.pauseMenu.get() + " " + t.isEnabled();
+            t.setEnabled(on);
+            t.pauseMenu.set(pause);
+            return out;
+        });
+        check(code.equals("true true false"), "A Title Screen share code brings its settings and leaves the title screen off if you had it off (" + code + ")");
     }
 
     private static void loadouts(ClientGameTestContext ctx) {

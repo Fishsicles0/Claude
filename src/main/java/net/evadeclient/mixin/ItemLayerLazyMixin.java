@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * the item state actually adds a layer; then a real one takes its place. Reading an empty state (its first layer's
  * defaults) still works, as vanilla does.
  */
-@Mixin(ItemStackRenderState.class)
+// priority 500: another mod that takes over the same call wins, instead of failing to start.
+@Mixin(value = ItemStackRenderState.class, priority = 500)
 public abstract class ItemLayerLazyMixin {
     @Shadow private ItemStackRenderState.LayerRenderState[] layers;
     @Shadow private int activeLayerCount;

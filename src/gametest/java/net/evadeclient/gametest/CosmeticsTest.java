@@ -32,6 +32,7 @@ import net.minecraft.client.player.RemotePlayer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -60,6 +61,7 @@ public final class CosmeticsTest {
         ctx.waitTicks(5);
 
         // ---- setup: test mode (every starter item unlocked locally), a mock evadeclient.com, nothing worn
+        bundledInBackground(ctx);
         ctx.runOnClient(c -> {
             Wardrobe.setTestMode(true);
             Wardrobe.resetForTest();
@@ -157,8 +159,13 @@ public final class CosmeticsTest {
 
         // ---- each item, on you and on the bot (both drawn), with a screenshot
         // every item: the starter set in the jar and the website-hosted ones loaded above
+        CosmeticSystemTest.run(ctx, sp, BOT, BOT_ID);
+        // -Devade.cosmeticsystem=true: only the detail levels, finishes and crowd checks
+        if (Boolean.getBoolean("evade.cosmeticsystem")) return;
         List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled || i.base != null)
-                .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id).toList());
+                .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id)
+                // -Devade.cosmeticids=a,b wears only those (a quick look at a few items)
+                .filter(i -> System.getProperty("evade.cosmeticids") == null || List.of(System.getProperty("evade.cosmeticids").split(",")).contains(i)).toList());
         for (String id : ids) {
             Slot slot = ctx.computeOnClient(c -> CosmeticsCatalog.get(id).slot);
             // items unused for a while leave memory past the limit: have this one back before it is worn
@@ -212,6 +219,16 @@ public final class CosmeticsTest {
             }
             if (slot == Slot.AURA) check(spawned > 0, "Cosmetics: aura " + id + " spawns a few motes (" + spawned + ")" + (spawned > 0 ? "" : ctx.computeOnClient(c -> " sneaking=" + c.player.isShiftKeyDown() + " invisible=" + c.player.isInvisible() + " combat=" + net.evadeclient.util.Combat.active() + " showMine=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).showMine.get() + " enabled=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).isEnabled() + " worn=" + Wardrobe.renderLoadout().get(Slot.AURA) + " equipped=" + Wardrobe.equipped().get(Slot.AURA) + " owns=" + Wardrobe.owns(id) + " item=" + (CosmeticsCatalog.get(id) == null ? "null" : CosmeticsCatalog.get(id).bundled + "/" + (CosmeticsCatalog.get(id).fx() != null)) + " spawnedTotal=" + net.evadeclient.cosmetics.CosmeticFx.takeSpawned())));
             ctx.takeScreenshot("cosmetic-" + id);
+            if (id.equals("victory_spiral")) { // spawned isn't seen: the glow must show around you, in front of the grass
+                int[] px = GuiKitTest.grabPixels(ctx);
+                int bright = 0;
+                for (int y = px[1] * 11 / 20; y < px[1] * 17 / 20; y++)
+                    for (int x = px[0] * 7 / 20; x < px[0] * 13 / 20; x++) {
+                        int p = px[2 + y * px[0] + x];
+                        if ((p >> 16 & 255) > 200 && (p >> 8 & 255) > 170) bright++;
+                    }
+                check(bright > 150, "Cosmetics: Evade's glowing particles can be seen (" + bright + " bright pixels)");
+            }
             if (slot == Slot.EMOTE) ctx.runOnClient(c -> Emotes.stop());
             if (slot == Slot.ITEM_SKIN) {
                 ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -260,7 +277,7 @@ public final class CosmeticsTest {
         }
         ctx.runOnClient(c -> dropTestGrants());
         int wins = ctx.computeOnClient(c -> CosmeticFx.winEffects);
-        check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
+        if (System.getProperty("evade.cosmeticids") == null) check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
 
         // ---- Take off all: one press takes every cosmetic off, the next puts them all back
         ctx.runOnClient(c -> {
@@ -753,6 +770,25 @@ public final class CosmeticsTest {
             }
         });
         check(tampered.equals("safe"), "Cosmetics: a cached file that doesn't match its sha256 is never used (" + tampered + ")");
+        // once a good copy can be had (the internet is back), the item that failed loads after all
+        if (ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED)) {
+            String again = ctx.computeOnClient(c -> {
+                try {
+                    Files.write(CosmeticAssets.cacheDir().resolve("tampered_cape").resolve("model.json"), readBundled("ember_mantle", "model.json"));
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    boolean notYet = CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.FAILED;
+                    CosmeticAssets.retryForTest(0);
+                    CosmeticAssets.request(CosmeticsCatalog.get("tampered_cape"));
+                    CosmeticAssets.retryForTest(-1);
+                    return "" + notYet;
+                } catch (Exception e) {
+                    return e.toString();
+                }
+            });
+            ctx.waitFor(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) != CosmeticAssets.State.LOADING, 600);
+            check(again.equals("true") && ctx.computeOnClient(c -> CosmeticAssets.state(CosmeticsCatalog.get("tampered_cape")) == CosmeticAssets.State.READY),
+                    "Cosmetics: a download that failed is tried again after a while and then loads (" + again + ")");
+        }
     }
 
     /**
@@ -762,11 +798,47 @@ public final class CosmeticsTest {
      */
     /** -Devade.cosmeticsmemory=true: only the whole catalogue's loading and the memory limit. */
     static void memoryOnly(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> CosmeticsCatalog.loadBundled());
+        bundledInBackground(ctx);
         ctx.runOnClient(c -> { CosmeticsCatalog.loadBundled(); CosmeticAssets.keepAllForTest(true); CosmeticAssets.preloadBundled(); });
+        testDownloadCache(ctx);
         loadSiteItems(ctx);
     }
 
-    private static void loadSiteItems(ClientGameTestContext ctx) {
+    /**
+     * The jar's items: asking for one costs next to nothing on the render thread and tells at once what the item does;
+     * its pictures arrive a moment later, the same ones as when read in one go.
+     */
+    private static void bundledInBackground(ClientGameTestContext ctx) {
+        List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled).map(i -> i.id).toList());
+        ctx.runOnClient(c -> { CosmeticAssets.keepAllForTest(true); for (String id : ids) CosmeticAssets.resetForTest(id); });
+        double[] worst = {0, 0};
+        String[] slow = {""};
+        StringBuilder bad = new StringBuilder();
+        for (String id : ids) {
+            ctx.runOnClient(c -> {
+                CosmeticItem i = CosmeticsCatalog.get(id);
+                long t = System.nanoTime();
+                CosmeticAssets.request(i);
+                double ms = (System.nanoTime() - t) / 1e6;
+                worst[1] += ms;
+                if (ms > worst[0]) { worst[0] = ms; slow[0] = id; }
+                if (CosmeticAssets.state(i) != CosmeticAssets.State.LOADING) bad.append(id).append(" was not loading; ");
+                if (i.slot == Slot.EMOTE && i.emote() == null) bad.append(id).append(" had no moves yet; ");
+            });
+        }
+        ctx.waitFor(c -> ids.stream().noneMatch(id -> CosmeticAssets.state(CosmeticsCatalog.get(id)) == CosmeticAssets.State.LOADING), 1200);
+        ctx.runOnClient(c -> {
+            for (String id : ids) if (CosmeticAssets.state(CosmeticsCatalog.get(id)) != CosmeticAssets.State.READY)
+                bad.append(id).append(' ').append(CosmeticAssets.error(CosmeticsCatalog.get(id))).append("; ");
+            CosmeticAssets.keepAllForTest(false);
+        });
+        EvadeClient.LOG.info("[gametest] built-in items: asking for {} took {} ms in all, the slowest {} ms ({})", ids.size(),
+                String.format("%.1f", worst[1]), String.format("%.2f", worst[0]), slow[0]);
+        check(ids.size() > 100 && bad.isEmpty(), "Cosmetics: the built-in items unpack off the render thread and all arrive (" + ids.size() + ") " + bad);
+    }
+
+    static void loadSiteItems(ClientGameTestContext ctx) {
         String r = ctx.computeOnClient(c -> {
             try {
                 Path dir = Path.of("").toAbsolutePath();
@@ -857,10 +929,21 @@ public final class CosmeticsTest {
 
     /** Looking through the whole catalogue must not fill the memory: past the limit unused items go, and come back. */
     private static void testMemoryLimit(ClientGameTestContext ctx) {
+        // Their pictures as the graphics card has them, to see that those go too (thumbnails keep no copy in memory).
+        List<com.mojang.blaze3d.textures.GpuTexture> pictures = ctx.computeOnClient(c -> {
+            List<com.mojang.blaze3d.textures.GpuTexture> out = new ArrayList<>();
+            for (CosmeticItem i : CosmeticsCatalog.all()) {
+                var id = CosmeticAssets.thumb(i);
+                if (id != null) out.add(c.getTextureManager().getTexture(id).getTexture());
+            }
+            return out;
+        });
         long before = ctx.computeOnClient(c -> { long m = CosmeticAssets.memory(); CosmeticAssets.keepAllForTest(false); return m; });
         ctx.waitFor(c -> CosmeticAssets.memory() <= CosmeticAssets.budget(), 400);
         long after = ctx.computeOnClient(c -> CosmeticAssets.memory());
         check(before > CosmeticAssets.budget() && after > 0, "Cosmetics: unused items leave memory past the limit (" + (before >> 20) + " MB, then " + (after >> 20) + " MB)");
+        long gone0 = ctx.computeOnClient(c -> pictures.stream().filter(com.mojang.blaze3d.textures.GpuTexture::isClosed).count());
+        check(gone0 > pictures.size() / 2, "Cosmetics: their pictures leave the graphics card too (" + gone0 + " of " + pictures.size() + ")");
         String gone = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream()
                 .filter(i -> !i.bundled && !i.id.startsWith("cached_") && !i.id.startsWith("tampered_") && i.hasModel() && i.files.containsKey("model.json") && CosmeticAssets.state(i) == null).map(i -> i.id).findFirst().orElse(""));
         check(!gone.isEmpty(), "Cosmetics: some items were let go (" + gone + ")");

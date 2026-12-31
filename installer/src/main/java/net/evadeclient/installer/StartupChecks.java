@@ -18,6 +18,9 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Three more 1.21 versions", "The Versions page adds Minecraft 1.21.10, 1.21.8 and 1.21.5, for servers that haven't updated."},
+            {"Evade 3.9.1", "Evade Network's menus open as Evade screens, a new Wardrobe studio, Evade Shaders 3.0 and more PvP mods."},
+            {"Finds more Java", "If you only play Minecraft 26, the launcher now starts with the Java that came with it."},
             {"More Minecraft versions", "The Versions page adds Minecraft 26.4.1, and a smaller Evade for 1.8.9 with the menu, HUD and PvP mods."},
             {"Evade 3.9", "New menus and HUD, one code for your whole setup, and about 50 fixes."},
             {"A quicker launcher", "It opens faster, pages move smoothly, and Play starts the version you have when an update can't download."},

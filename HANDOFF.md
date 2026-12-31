@@ -78,8 +78,10 @@ it. Cloudflare Workers Builds deploys `live` to evadeclient.com (the `site/` fol
   servers, Bedrock.
 - **Target HUD** (owner's OK, 30 Dec 2026): off by default; name, armor and distance only; health only when the server
   shows it under names; hidden behind walls and when invisible. Never add health the client works out itself.
-- **Microsoft sign-in** is built into the launcher but off until Microsoft approves the app. Don't put
-  `microsoftSignIn` in `site/version.json` before that.
+- **Microsoft sign-in** in the launcher is on since 31 Dec 2026 (Mojang approved the app, John tested it and said to turn
+  it on). `"microsoftSignIn": true` in `site/version.json` is the switch; `scripts/build-site.sh` writes it too. Take it
+  out of both to switch it off: Play then opens the Minecraft Launcher again. Never write that Evade is official or
+  approved by Mojang.
 - **Names and assets:**
   - Never name competitor clients anywhere user-facing.
   - No copying other clients' code, art or names.

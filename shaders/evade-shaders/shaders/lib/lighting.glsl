@@ -60,14 +60,19 @@ vec3 surfaceLight(LightInputs li) {
     if (isOverworld()) {
         float skyEnergy = max(luma(skyL) - luma(floorL), 0.0);
         float ndl = li.foliage > 0.5 ? 0.35 + 0.65 * abs(li.NdotL) : max(li.NdotL, 0.0);
-        vec3 direct = li.directCol * ndl * li.shadow * 1.35;
+        vec3 direct = li.directCol * ndl * li.shadow * 1.65;
         float upness = li.foliage > 0.5 ? 0.6 : li.normal.y;
-        vec3 ambient = li.ambientCol * (0.42 + 0.18 * upness + 0.04 * li.normal.x);
+        vec3 ambient = li.ambientCol * (0.34 + 0.18 * upness + 0.04 * li.normal.x);
+        // Swimming: the game lifts the light as your eyes get used to the water, and the tone curve would undo that.
+        if (isEyeInWater == 1) ambient *= 1.9;
         light += skyEnergy * (direct + ambient);
         ambientPart += skyEnergy * luma(ambient);
     } else {
         vec3 skyOnly = max(skyL - floorL, 0.0);
-        light += skyOnly; // Nether/End: keep vanilla exactly
+        light += skyOnly; // Nether/End: exactly as bright as vanilla
+        if (hasCeiling) light *= 1.2; // the tone curve deepens shadows, and the Nether is all shadow: give that back
+        // The game lights the End in sickly green; a paler light lets end stone show its own colour.
+        if (!hasCeiling) light = mix(light, luma(light) * vec3(1.07, 0.96, 1.10), 0.85);
         ambientPart += luma(skyOnly);
     }
     lightAmbientShare = saturate(ambientPart / max(luma(light), 1e-4));

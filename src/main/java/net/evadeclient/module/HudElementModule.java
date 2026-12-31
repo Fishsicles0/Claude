@@ -50,6 +50,8 @@ public abstract class HudElementModule extends Module {
      * elements stacked on this one at their default spots close the gap. Preview renders always count as shown.
      */
     protected boolean empty;
+    /** Whether the last {@link #renderScaled} had nothing to draw (never after a preview one). */
+    public boolean drewNothing() { return empty; }
 
     public final NumberSetting scale = add(new NumberSetting("Scale", 1.0, 0.5, 2.5, 0.05)
             .describe("How big the widget is drawn. You can also scroll over it in the HUD editor to resize it."));
@@ -394,6 +396,16 @@ public abstract class HudElementModule extends Module {
         net.minecraft.network.chat.MutableComponent t = numCache.get(s);
         if (t == null) numCache.put(s, t = net.evadeclient.hud.HudDraw.num(s, font != null));
         return t;
+    }
+
+    /**
+     * Drops the text kept between frames. A laid-out Text remembers the language table it was laid out with, so after
+     * a resource pack or language change every old one would keep a whole table (about 1 MB) in memory; and a pack can
+     * bring its own font, with other letter widths.
+     */
+    public void forgetText() {
+        styledCache = null;
+        numCache = null;
     }
 
     private java.util.Map<String, net.minecraft.network.chat.MutableComponent> numCache;

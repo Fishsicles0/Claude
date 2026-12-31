@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 
 public class EvadeClient implements ClientModInitializer {
     public static final String NAME = "Evade";
-    public static final String VERSION = "3.9.0";
+    public static final String VERSION = "3.10.1";
     public static final Logger LOG = LoggerFactory.getLogger(NAME);
 
     public static ModuleManager modules;
@@ -54,8 +54,8 @@ public class EvadeClient implements ClientModInitializer {
         // Evade PvP Essentials: the optional resource pack in the jar (off until the player turns it on).
         net.evadeclient.util.PvpPack.register();
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; modules.onTick(); net.evadeclient.cosmetics.CosmeticAssets.tick(); });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { net.evadeclient.util.FpsDoctor.tick(); net.evadeclient.util.FpsWatch.tick(); net.evadeclient.util.AwayRecap.tick(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; net.evadeclient.util.UiFont.tick(); modules.onTick(); net.evadeclient.cosmetics.CosmeticAssets.tick(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> { net.evadeclient.gui.title.OwnPanorama.tick(client); net.evadeclient.util.FpsDoctor.tick(); net.evadeclient.util.FpsWatch.tick(); net.evadeclient.util.AwayRecap.tick(); });
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));
         // Toasts go over everything in game; while a screen is open they are drawn over the screen instead (below).
@@ -96,6 +96,7 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.ServerRules.register();
         // Servers can show waypoints, cooldowns, titles and more to Evade players (evade:api), and learn Evade is there (evade:hello).
         net.evadeclient.api.ServerApi.register();
+        net.evadeclient.serverui.ServerUi.register();
         // WorldEdit Selection: WorldEdit's own worldedit:cui channel.
         net.evadeclient.module.misc.WorldEditSelection.register();
         // Mod Browser: finish removals and updates left over from the last session.

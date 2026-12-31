@@ -230,6 +230,11 @@ await test("test mode: link code -> checkout -> complete -> owned -> equip -> pl
   assert.equal(eq.status, 200);
   eq = await call("/api/cosmetics/equip", post({ slot: "HAT", id: "halo", color: "#FF8800" }, { uuid: A }));
   assert.deepEqual(eq.body.equipped, { CAPE: { id: "red_cape" }, HAT: { id: "halo", color: "#ff8800" } });
+  // a finish is kept and sent; an unknown one is refused; equipping again without one clears it
+  eq = await call("/api/cosmetics/equip", post({ slot: "HAT", id: "halo", finish: "metal" }, { uuid: A }));
+  assert.deepEqual(eq.body.equipped.HAT, { id: "halo", finish: "metal" });
+  assert.equal((await call("/api/cosmetics/equip", post({ slot: "HAT", id: "halo", finish: "gold" }, { uuid: A }))).status, 400);
+  eq = await call("/api/cosmetics/equip", post({ slot: "HAT", id: "halo", color: "#FF8800" }, { uuid: A }));
   // B can't equip what A owns
   assert.equal((await call("/api/cosmetics/equip", post({ slot: "CAPE", id: "red_cape" }, { uuid: B }))).status, 403);
   const dashed = A.slice(0, 8) + "-" + A.slice(8, 12) + "-" + A.slice(12, 16) + "-" + A.slice(16, 20) + "-" + A.slice(20);

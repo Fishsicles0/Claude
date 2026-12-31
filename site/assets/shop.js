@@ -100,12 +100,26 @@ function crisp(img) {
 let crispT = 0;
 addEventListener("resize", () => { clearTimeout(crispT); crispT = setTimeout(() => all(".item-thumb img.ok, #itemStill").forEach(crisp), 150); });
 let io = null, playIO = null;
+// The grid grows by a page at a time, so the footer stays in reach (379 cards are some 60 phone screens).
+const PAGE = matchMedia("(max-width: 760px)").matches ? 24 : 48;
+const moreBtn = document.createElement("button");
+moreBtn.type = "button"; moreBtn.className = "btn btn-ghost shop-more"; moreBtn.hidden = true; grid.after(moreBtn);
+let rest = [];
+const nextPage = () => {
+  const from = grid.children.length;
+  grid.insertAdjacentHTML("beforeend", rest.splice(0, PAGE).map(card).join(""));
+  moreBtn.hidden = !rest.length;
+  moreBtn.textContent = `Show ${Math.min(PAGE, rest.length)} more`;
+  return [...grid.children].slice(from);
+};
+let watch = () => {};
+moreBtn.addEventListener("click", () => { const fresh = nextPage(); watch(fresh); if (fresh[0]) fresh[0].focus({ preventScroll: true }); });
 function renderGrid() {
   const q = state.q.trim().toLowerCase();
   let list = state.items.filter(i => (!state.ids || state.ids.has(i.id)) && inCat(i, state.cat) && (!state.rarity || i.rarity === state.rarity) && (!q || q.split(/\s+/).every(w => i.search.includes(w))));
   if (state.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
   else list.sort((a, b) => a.order - b.order);
-  grid.innerHTML = list.map(card).join("");
+  grid.innerHTML = ""; rest = list.slice(); const first = nextPage();
   count.textContent = state.items.length ? `${list.length} item${list.length === 1 ? "" : "s"}${state.idsLabel ? " in " + state.idsLabel : state.cat ? " in " + CAT_LABEL[state.cat] : ""}` : "";
   const clr = one("#shopIdsClear");
   if (clr) { clr.hidden = !state.ids; clr.textContent = state.ids ? "Show every item" : ""; }
@@ -141,12 +155,12 @@ function renderGrid() {
   };
   if ("IntersectionObserver" in window) {
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fill(e.target); } }), { rootMargin: "200px" });
-    all(".item-card", grid).forEach(el => io.observe(el));
     // animated thumbnails only play while their card is on screen (hundreds of looping strips cost phones a lot)
     if (playIO) playIO.disconnect();
     playIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "100px" });
-    all(".item-card", grid).forEach(el => playIO.observe(el));
-  } else all(".item-card", grid).forEach(fill);
+    watch = els => els.forEach(el => { io.observe(el); playIO.observe(el); });
+  } else watch = els => els.forEach(fill);
+  watch(first);
 }
 cats.addEventListener("click", e => {
   const b = e.target.closest("[data-cat]");
@@ -209,6 +223,7 @@ async function openItem(id, push = true) {
   if (!it) return;
   current = it;
   lastFocus = document.activeElement;
+  if (modal.hidden && window.evadeLock) evadeLock(true);
   modal.hidden = false;
   document.documentElement.classList.add("modal-open");
   modal.style.setProperty("--rc", RARITY_COLOR[it.rarity]);
@@ -277,6 +292,7 @@ function closeItem() {
   if (modal.hidden) return;
   modal.hidden = true; current = null;
   document.documentElement.classList.remove("modal-open");
+  if (window.evadeLock) evadeLock(false);
   cancelAnimationFrame(fxRaf);
   if (viewer) viewer.renderPaused = true;
   if (/^#item=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
@@ -330,7 +346,7 @@ addEventListener("click", e => { if (e.target.closest("#shopIdsClear")) window.e
   const want = (location.hash.match(/^#cat=([a-z]+)/) || [])[1];
   if (want && CAT_LABEL[want]) state.cat = want;
   renderCats(); renderGrid();
-  const item = (location.hash.match(/^#item=(.+)$/) || [])[1];
-  if (item) openItem(decodeURIComponent(item), false);
+  const fromLink = () => { const item = (location.hash.match(/^#item=(.+)$/) || [])[1]; if (item) openItem(decodeURIComponent(item), false); };
+  fromLink(); addEventListener("hashchange", fromLink);
 })();
 })();

@@ -111,7 +111,7 @@ class LibraryFilesTest {
 
     /** A four second clip whose sound is only {@code sound} seconds long. */
     private Clip clip(String name, double sound) throws Exception {
-        Path src = dir.resolve(name + ".mkv");
+        Path src = Files.createDirectories(lib.folder(Clip.Kind.RECORDING)).resolve(name + ".mkv");
         Ffmpeg.run(List.of("-y", "-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=4", "-f", "lavfi", "-i", "sine=d=" + sound, "-pix_fmt", "yuv420p", "-c:a", "aac", src.toString()));
         return lib.addExisting(src, Clip.Kind.RECORDING, name, "Minecraft");
     }
@@ -170,6 +170,69 @@ class LibraryFilesTest {
             int peak = 0;
             for (int i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs((short) (pcm[i] & 255 | pcm[i + 1] << 8)));
             assertTrue(pcm.length > 100_000 && peak < 100, sound + ": " + pcm.length + " bytes, peak " + peak);
+        }
+    }
+
+    /** With the clips drive unplugged for a moment, a rescan forgot every clip, and the next save wiped the index. */
+    @Test
+    void aMissingClipsFolderDoesNotForgetTheClips() throws Exception {
+        Clip c = clip("keep", 4);
+        c.title = "My best fight";
+        lib.save();
+        Path away = dir.resolve("unplugged");
+        Files.move(lib.root(), away);
+        lib.rescan();
+        assertThrows(java.io.IOException.class, () -> lib.makeCover(c));
+        assertThrows(java.io.IOException.class, () -> lib.makeStrip(c));
+        assertFalse(Files.exists(lib.root()), "wrote something where the drive used to be");
+        Files.move(away, lib.root());
+        lib.save();
+        lib.load();
+        assertEquals(List.of("My best fight"), lib.all().stream().map(x -> x.title).toList());
+        // The app started before the drive was there, and saves a clip once it is.
+        Files.move(lib.root(), away);
+        lib.load();
+        Files.move(away, lib.root());
+        lib.save();
+        assertEquals(List.of("My best fight"), lib.all().stream().map(x -> x.title).toList());
+    }
+
+    /** An index damaged by a power cut comes back as it was the last time the app opened it. */
+    @Test
+    void aDamagedIndexIsRestoredFromTheLastGoodCopy() throws Exception {
+        Clip c = clip("keep", 4);
+        c.title = "My best fight";
+        lib.save();
+        lib.load();
+        Files.write(lib.metaDir().resolve("library.json"), new byte[4096]); // what NTFS leaves behind
+        lib.load();
+        assertEquals(List.of("My best fight"), lib.all().stream().map(x -> x.title).toList());
+    }
+
+    /** Old replays aren't "deleted" (forgotten) while the drive they're on is away. */
+    @Test
+    void anUnpluggedDriveIsNotCleanedUp() throws Exception {
+        Clip c = clip("old", 4);
+        c.kind = Clip.Kind.REPLAY;
+        c.created = 1;
+        lib.save();
+        Path away = dir.resolve("unplugged");
+        Files.move(lib.root(), away);
+        s.replayMaxAgeDays = 7;
+        lib.sweepOldReplays();
+        lib.save();
+        assertEquals(1, lib.all().size());
+        assertFalse(Files.exists(lib.root()), "wrote something where the drive used to be");
+    }
+
+    /** A screenshot or cover at the very end (or where only sound is left) had no frame to show. */
+    @Test
+    void aStillAtTheEndShowsTheLastFrame() throws Exception {
+        Clip c = clip("end", 5); // the sound goes on for a second after the picture
+        for (double t : new double[] {0, 3.9, 4, 4.5, c.duration, c.duration + 1}) {
+            Path png = dir.resolve("still-" + t + ".png");
+            Library.still(c.path(lib.root()), t, "null", png);
+            assertTrue(Files.exists(png) && Files.size(png) > 1000, "no picture at " + t);
         }
     }
 

@@ -1,7 +1,7 @@
 title: Download the free Minecraft client
-description: Download Evade Client v{{VERSION}} for Minecraft {{MCS}}: the free launcher for Windows, macOS and Linux, the mod jar, and SHA-256 checksums.
+description: Download Evade Client v{{VERSION}} for Minecraft {{MCR}}: the free launcher for Windows, macOS and Linux, the mod jar, and SHA-256 checksums.
 nav: download
-css: bench.css hub.css
+css: bench.css hub.css guides.css
 image: /assets/og-download.png
 ---
 <header class="page-hero wrap">
@@ -46,7 +46,17 @@ image: /assets/og-download.png
       </div>
       <ol class="dl-steps"><li><b>Run the file</b><p>With <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a> installed, run <span class="mono">java -jar EvadeInstaller.jar</span>.</p></li><li><b>Click Install</b><p>It sets up Fabric, Evade and, if you leave them on, the FPS mods and voice chat. They get their own folder, so your normal game stays as it is.</p></li><li><b>Press Play</b><p>The Minecraft Launcher opens with Evade Client selected. Press its Play button, and <span class="kbd">Right Shift</span> in game opens the menu.</p></li></ol>
     </div>
-    <div class="dl-mc"><b>Minecraft Java Edition</b><ul>{{MC_PILLS}}</ul><p>26.4.1 and 1.8.9 are in the works. You pick the version on the launcher's Versions page.</p></div>
+    <div class="dl-after" id="after" role="status" hidden>
+      <h2>Your download has started</h2>
+      <ol>
+        <li data-for="windows"><b>Did the browser hold it back?</b> Open its downloads list and choose to keep <span class="mono">Evade-Installer.exe</span>.</li>
+        <li data-for="windows"><b>"Windows protected your PC"?</b> <a href="/guides/install-help#windows">Check the file</a>, then click <b>More info</b> and <b>Run anyway</b>.</li>
+        <li data-for="windows"><b>"Did not find Java"?</b> Play Minecraft {{MC}} once in the Minecraft Launcher, close it and open Evade again.</li>
+        <li data-for="mac linux"><b>Nothing opens?</b> Install <a href="https://adoptium.net/temurin/releases/?version=21" target="_blank" rel="noopener">Java 21</a>, then run <span class="mono">java -jar EvadeInstaller.jar</span>.</li>
+      </ol>
+      <a class="link" href="/guides/install-help">Something else? See all install help</a>
+    </div>
+    <div class="dl-mc"><b>Minecraft Java Edition</b><ul>{{MC_PILLS}}</ul><p>There's a smaller Evade for 1.8.9 too, with the menu, the HUD and the PvP mods. You pick the version on the launcher's Versions page.</p></div>
   </div>
 </section>
 
@@ -62,7 +72,7 @@ image: /assets/og-download.png
     </figure>
     <div class="launcher-txt rv d1">
       <h2>Press Play and it does the rest.</h2>
-      <p>Play updates Evade if needed, then opens the Minecraft Launcher with Evade selected. Sign-in stays with the Minecraft Launcher and your Microsoft account: the Evade Launcher never sees your password. Evade keeps its own folder, so your normal game isn't touched.</p>
+      <p>Play updates Evade if needed, then opens the Minecraft Launcher with Evade selected. Or sign in with Microsoft on Home, and Play starts Minecraft directly. You sign in on Microsoft's own page, so the Evade Launcher never sees your password. Evade keeps its own folder, so your normal game isn't touched.</p>
       <ul class="ticks">
         <li><b>Instances</b>, each with its own mods, settings and worlds, from templates for PvP, survival, building or laptops</li>
         <li><b>Mods, packs and shaders</b> from Modrinth, with Update all, pins and undo</li>
@@ -72,15 +82,19 @@ image: /assets/og-download.png
     </div>
   </div>
   <div class="lshots">
-    <figure class="card lshot rv" data-full="/assets/launcher-instances.webp" data-caption="Instances: each has its own mods, settings, worlds and memory">
+    <figure class="card lshot rv" data-full="/assets/launcher-versions.webp" data-caption="Versions: every Minecraft version Evade runs on, each with its own build and mods">
+      <img src="/assets/launcher-versions.webp" alt="The Evade Launcher's Versions page with twelve Minecraft versions, from 26.4.1 to 1.8.9" width="1600" height="976" loading="lazy">
+      <figcaption><b>Versions</b>, twelve to pick from</figcaption>
+    </figure>
+    <figure class="card lshot rv d1" data-full="/assets/launcher-instances.webp" data-caption="Instances: each has its own mods, settings, worlds and memory">
       <img src="/assets/launcher-instances.webp" alt="The Evade Launcher's Instances page" width="1600" height="976" loading="lazy">
       <figcaption><b>Instances</b> with their own mods and worlds</figcaption>
     </figure>
-    <figure class="card lshot rv d1" data-full="/assets/launcher-templates.webp" data-caption="New instance: start blank or from a PvP, Survival, Building or Laptop template">
+    <figure class="card lshot rv" data-full="/assets/launcher-templates.webp" data-caption="New instance: start blank or from a PvP, Survival, Building or Laptop template">
       <img src="/assets/launcher-templates.webp" alt="The New instance dialog with the Blank, PvP, Survival, Building and Laptop templates" width="1600" height="976" loading="lazy">
       <figcaption><b>Templates</b> for PvP, survival, building and laptops</figcaption>
     </figure>
-    <figure class="card lshot rv d2" data-full="/assets/launcher-mods.webp" data-caption="Mods: every mod, resource pack, shader and world of an instance, with Modrinth one tab away">
+    <figure class="card lshot rv d1" data-full="/assets/launcher-mods.webp" data-caption="Mods: every mod, resource pack, shader and world of an instance, with Modrinth one tab away">
       <img src="/assets/launcher-mods.webp" alt="The Evade Launcher's Mods page, listing an instance's mods with Evade's own kept up to date" width="1600" height="976" loading="lazy">
       <figcaption><b>Mods</b>, packs, shaders and Modrinth</figcaption>
     </figure>
@@ -97,7 +111,7 @@ image: /assets/og-download.png
 <section class="wrap hub-sec">
   <div class="hub-head"><h2>Every file</h2><p>Most people only need the launcher above.</p></div>
   <div class="card files rv" id="more">
-{{MOD_ROWS}}    <div class="file"><div><b>Just the mod, Minecraft {{MC}}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {{MC}}.</small></div><span class="size">{{SIZE_MOD}}</span><a class="btn btn-ghost btn-sm" href="/downloads/evade-client-latest.jar" download>Mod .jar</a></div>
+    <div class="file file-jars" id="mod"><div><b>Just the mod</b><small>Already use Fabric? Pick your Minecraft version and put the .jar in your <span class="mono">mods</span> folder, with Fabric API for the same version. The one for 1.8.9 is the smaller Evade: it needs Legacy Fabric and no other mod.</small></div><ul class="jars">{{MOD_JARS}}</ul></div>
     <div class="file" id="shaders"><div><b>Evade Shaders v{{SHADERS_VERSION}}</b><small>Our own shader pack, also in the launcher. Put the zip in your <span class="mono">shaderpacks</span> folder (needs Iris).</small></div><span class="size">{{SIZE_SHADERS}}</span><a class="btn btn-ghost btn-sm" href="/downloads/EvadeShaders.zip" download>.zip</a></div>
     <div class="file" id="clips"><div><b>Old standalone Evade Clips v{{CLIPS_VERSION}}</b><small>Evade Clips is now built into the launcher; this older separate app will be removed in a later release. <a href="/clips">About Evade Clips</a></small></div><span class="size">{{SIZE_CLIPS_EXE}}</span><a class="btn btn-ghost btn-sm" href="/downloads/Evade-Clips.exe" download>Windows .exe</a></div>
     <div class="file"><div><b>Old standalone Evade Clips, macOS and Linux</b><small>The same older app as a .jar.</small></div><span class="size">{{SIZE_CLIPS_JAR}}</span><a class="btn btn-ghost btn-sm" href="/downloads/EvadeClips.jar" download>.jar</a></div>
@@ -119,11 +133,13 @@ image: /assets/og-download.png
   </details>
 
   <div class="card release rv" id="verify">
-    <div class="release-head"><h3>Checksums for v{{VERSION}}</h3><span>Minecraft {{MCS}} &middot; {{DATE_LONG}}</span></div>
+    <div class="release-head"><h3>Checksums for v{{VERSION}}</h3><span>Minecraft {{MCR}} &middot; {{DATE_LONG}}</span></div>
     <div class="sum"><b>Evade-Installer.exe<small>Evade Launcher v{{LAUNCHER_VERSION}}</small></b><code id="sha-exe">{{SHA_EXE}}</code><button class="copy" data-copy="#sha-exe">Copy</button></div>
     <div class="sum"><b>EvadeInstaller.jar<small>Evade Launcher v{{LAUNCHER_VERSION}}</small></b><code id="sha-ijar">{{SHA_IJAR}}</code><button class="copy" data-copy="#sha-ijar">Copy</button></div>
+    <details class="sum-more"><summary>The mod on its own, a .jar for each Minecraft version</summary>
     <div class="sum"><b>evade-client-latest.jar<small>Evade Client v{{VERSION}} for Minecraft {{MC}}</small></b><code id="sha-mod">{{SHA_MOD}}</code><button class="copy" data-copy="#sha-mod">Copy</button></div>
-{{MOD_SUMS}}    <div class="sum"><b>EvadeShaders.zip<small>Evade Shaders v{{SHADERS_VERSION}}</small></b><code id="sha-shaders">{{SHA_SHADERS}}</code><button class="copy" data-copy="#sha-shaders">Copy</button></div>
+{{MOD_SUMS}}    </details>
+    <div class="sum"><b>EvadeShaders.zip<small>Evade Shaders v{{SHADERS_VERSION}}</small></b><code id="sha-shaders">{{SHA_SHADERS}}</code><button class="copy" data-copy="#sha-shaders">Copy</button></div>
     <div class="sum"><b>Evade-Clips.exe<small>Evade Clips v{{CLIPS_VERSION}}</small></b><code id="sha-cexe">{{SHA_CLIPS_EXE}}</code><button class="copy" data-copy="#sha-cexe">Copy</button></div>
     <div class="sum"><b>EvadeClips.jar<small>Evade Clips v{{CLIPS_VERSION}}</small></b><code id="sha-cjar">{{SHA_CLIPS_JAR}}</code><button class="copy" data-copy="#sha-cjar">Copy</button></div>
     <div class="sum"><b>EvadeServerAPI.jar<small>Server plugin (Paper)</small></b><code id="sha-sapi">{{SHA_SERVER_API}}</code><button class="copy" data-copy="#sha-sapi">Copy</button></div>

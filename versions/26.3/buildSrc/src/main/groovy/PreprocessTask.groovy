@@ -52,7 +52,7 @@ abstract class PreprocessTask extends DefaultTask {
             def out = new File(into, rel)
             out.parentFile.mkdirs()
             if (rel.endsWith('.java') || rel.endsWith('.json')) out.setText(convert(f.getText('UTF-8'), table + (scoped[f.name] ?: []), rel, tag), 'UTF-8')
-            else if (rel.endsWith('.vsh') || rel.endsWith('.fsh') || rel.endsWith('.glsl')) out.setText(convert(f.getText('UTF-8'), [], rel, tag), 'UTF-8')
+            else if (rel.endsWith('.vsh') || rel.endsWith('.fsh') || rel.endsWith('.glsl')) out.setText(convert(f.getText('UTF-8'), scoped[f.name] ?: [], rel, tag), 'UTF-8')
             else out.bytes = f.bytes
         }
         if (overlay != null && overlay.exists()) project.copy { it.from(overlay); it.into(into) }

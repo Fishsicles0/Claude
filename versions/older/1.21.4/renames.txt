@@ -1,0 +1,124 @@
+# Minecraft 1.21.5 -> 1.21.4 (tag MC1214): what changed between them, on top of 1.21.5's rules
+
+# ---- drawing: this version has no pipelines, textures as objects or command encoders (net.evadeclient.older.gpu)
+com.mojang.blaze3d.pipeline.RenderPipeline -> net.evadeclient.older.gpu.RenderPipeline
+com.mojang.blaze3d.pipeline.BlendFunction -> net.evadeclient.older.gpu.BlendFunction
+com.mojang.blaze3d.platform.DepthTestFunction -> net.evadeclient.older.gpu.DepthTestFunction
+com.mojang.blaze3d.platform.SourceFactor -> net.evadeclient.older.gpu.SourceFactor
+com.mojang.blaze3d.platform.DestFactor -> net.evadeclient.older.gpu.DestFactor
+com.mojang.blaze3d.shaders.UniformType -> net.evadeclient.older.gpu.UniformType
+net.minecraft.client.renderer.RenderPipelines -> net.evadeclient.older.gpu.RenderPipelines
+re: com\.mojang\.blaze3d\.textures\. => net.evadeclient.older.gpu.
+re: com\.mojang\.blaze3d\.buffers\.(GpuBuffer|BufferType|BufferUsage)\b => net.evadeclient.older.gpu.$1
+re: com\.mojang\.blaze3d\.systems\.(GpuDevice|CommandEncoder)\b => net.evadeclient.older.gpu.$1
+re: (?:com\.mojang\.blaze3d\.systems\.)?RenderSystem\.(?:tryG|g)etDevice\(\) => net.evadeclient.older.gpu.GpuDevice.get()
+re: \b(\w+(?:\.\w+)*)\.getColorTexture(?:Id)?\(\) => net.evadeclient.older.gpu.GpuTexture.color($1)
+re: \b(\w+(?:\.\w+)*)\.getDepthTexture(?:Id)?\(\) => net.evadeclient.older.gpu.GpuTexture.depth($1)
+re: \b(t\.tex|texture|tex)\.getTexture\(\) => net.evadeclient.older.gpu.GpuTexture.of($1)
+re: applyTo\(getTexture\(\)\) => applyTo(net.evadeclient.older.gpu.GpuTexture.of(this))
+re: new DynamicTexture\((?:\(\) -> (?:"[^"]*"|name)|id::toString), => new DynamicTexture(
+@EvadeSplash.java re: super\(\(\) -> name, image\) => super(image)
+@HudCache.java re: new TextureTarget\("Evade HUD cache", => new TextureTarget(
+@HudCache.java re: net\.evadeclient\.older\.gpu\.GpuDevice\.get\(\)\.createCommandEncoder\(\)\.clearColorAndDepthTextures\(.*\); => net.evadeclient.older.gpu.GpuDevice.get().clear(fb, true);
+re: \b(\w+)\.getPointer\(\) => ((net.evadeclient.mixin.NativeImageAccessor) (Object) $1).evade\$pixels()
+re: addToFrame\((.*), targets, null\) => addToFrame($1, targets)
+@ReplayRender.java re: if \(!\(t instanceof com\.mojang\.blaze3d\.opengl\.GlTexture gt\)\).* => var gt = t;
+com.mojang.blaze3d.opengl.GlStateManager -> com.mojang.blaze3d.platform.GlStateManager
+re: "TextureModesAccessor", => ""
+"FramebufferCacheMixin", -> "NativeImageAccessor", "ShaderReloadMixin", "IndigoLightMixin", "ItemLayersAccessor", "ItemLayerModelAccessor",
+
+# ---- saved data: a missing entry reads as empty, there are no "or" getters
+re: \.getCompoundOrEmpty\( => .getCompound(
+re: \.getStringOr\(([^,()]+), ""\) => .getString($1)
+re: \b(\w+)\.getIntOr\(([^,()]+), 0\) => $1.getInt($2)
+re: \b(\w+)\.getIntOr\(([^,()]+), (-?\d+)\) => net.evadeclient.older.Nbt.intOr($1, $2, $3)
+re: \.getShortOr\(([^,()]+), \(short\) 0\) => .getShort($1)
+re: \b([\w.()]+)\.getListOrEmpty\( => net.evadeclient.older.Nbt.list($1, 
+re: \b(\w+(?:\.tag\(\))?)\.getLongArray\(([^()]+)\)\.orElse\(new long\[0\]\) => $1.getLongArray($2)
+re: \.getByteArray\(([^()]+)\)\.orElse\(new byte\[0\]\) => .getByteArray($1)
+re: \b(\w+)\.getByteArray\(([^()]+)\)\.orElse\(null\) => net.evadeclient.older.Nbt.bytes($1, $2)
+re: \b(\w+)\.getIntArray\(([^()]+)\)\.orElse\(null\) => net.evadeclient.older.Nbt.ints($1, $2)
+re: root\.getCompound\("Schematic"\)\.orElse\(root\) => (root.contains("Schematic", 10) ? root.getCompound("Schematic") : root)
+
+# ---- chat
+re: new (?:net\.minecraft\.network\.chat\.)?HoverEvent\.ShowText\( => net.evadeclient.older.Events.text(
+re: new (?:net\.minecraft\.network\.chat\.)?ClickEvent\.RunCommand\( => net.evadeclient.older.Events.run(
+re: new (?:net\.minecraft\.network\.chat\.)?ClickEvent\.SuggestCommand\( => net.evadeclient.older.Events.suggest(
+re: new (?:net\.minecraft\.network\.chat\.)?ClickEvent\.CopyToClipboard\( => net.evadeclient.older.Events.copy(
+
+# ---- small ones
+re: ((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.getSelectedSlot\(\) => $1.selected
+re: ((?:\w+(?:\(\))?\.)*\w+(?:\(\))?)\.setSelectedSlot\((.*?)\); => $1.selected = $2;
+re: Block\.UPDATE_SKIP_ALL_SIDEEFFECTS => (Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS)
+re: \.quad\.tintIndex\(\) => .getTintIndex()
+re: \bquad\.tintIndex\(\) => quad.getTintIndex()
+net.minecraft.client.renderer.entity.state.HitboxRenderState -> net.evadeclient.older.HitboxRenderState
+net.minecraft.world.item.component.TooltipDisplay -> net.evadeclient.older.TooltipDisplay
+re: stack\.getOrDefault\(DataComponents\.TOOLTIP_DISPLAY, TooltipDisplay\.DEFAULT\) => TooltipDisplay.of(stack)
+@BetterTooltips.java re: stack\.get\(DataComponents\.PROVIDES_BANNER_PATTERNS\) => stack.getItem() instanceof net.minecraft.world.item.BannerPatternItem pattern ? pattern.getBannerPattern() : null
+@BetterTooltips.java re: PotionContents\.getPotionDescription\(e\.getEffect\(\), e\.getAmplifier\(\)\) => net.evadeclient.older.Items.effectName(e)
+@ShinyPots.java re: stack\.getOrDefault\(DataComponents\.POTION_DURATION_SCALE, 1f\) => net.evadeclient.older.Items.durationScale(stack)
+@ChatRequests.java re: if \(e instanceof ClickEvent\.RunCommand rc\) return rc\.command\(\)\.trim\(\); => String run = net.evadeclient.older.Events.value(e, ClickEvent.Action.RUN_COMMAND); if (run != null) return run.trim();
+@OpenToFriends.java re: if \(style\.getClickEvent\(\) instanceof ClickEvent\.CopyToClipboard c && valid\(c\.value\(\)\)\) \{ hit\[0\] = normal\(c\.value\(\)\); => String c = net.evadeclient.older.Events.value(style.getClickEvent(), ClickEvent.Action.COPY_TO_CLIPBOARD); if (c != null && valid(c)) { hit[0] = normal(c);
+@ScreenshotTools.java re: if \(arg instanceof Component a && a\.getStyle\(\)\.getClickEvent\(\) instanceof ClickEvent\.OpenFile open\) return open\.file\(\); => String open = arg instanceof Component a ? net.evadeclient.older.Events.value(a.getStyle().getClickEvent(), ClickEvent.Action.OPEN_FILE) : null; if (open != null) return new File(open);
+@SingleplayerPaste.java re: world\.setBlock\(m, (.*), Block\.UPDATE_CLIENTS \| .*\); => net.evadeclient.older.Worlds.place(world, m, $1);
+re: \.moveOrInterpolateTo\(new Vec3\(x, y, z\), yaw, pitch\) => .lerpTo(x, y, z, yaw, pitch, 3)
+@HudElementModule.java re: hand\.has\(net\.minecraft\.core\.component\.DataComponents\.WEAPON\) => net.evadeclient.older.Items.weapon(hand)
+@Performance.java re: ParticleTypes\.TINTED_LEAVES, => ""
+@Performance.java re: ParticleTypes\.UNDERWATER, ParticleTypes\.FIREFLY\) => ParticleTypes.UNDERWATER)
+@InventoryBlur.java re: ^import .*(?:TestBlockEditScreen|TestInstanceBlockEditScreen); => ""
+@InventoryBlur.java re: \|\| s instanceof TestBlockEditScreen \|\| s instanceof TestInstanceBlockEditScreen => ""
+@ArmorHud.java re: SoundEvents\.ITEM_BREAK\.value\(\) => SoundEvents.ITEM_BREAK
+@ChunkSampler.java re: \|\| b == Blocks\.BUSH => ""
+@CosmeticDraw.java re: ctx\.leftHand\(\) => (ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)
+@GhostModels.java re: for \(var part : model\.collectParts\(RandomSource\.create\(42L\)\)\) \{ => for (var part : List.of(model)) {
+@GhostModels.java re: part\.getQuads\((DIRS\[i\]|null)\) => part.getQuads(state, $1, RandomSource.create(42L))
+re: ^import net\.minecraft\.core\.ClientAsset; => ""
+@FpsHud.java re: switch \(limiter\.getThrottleReason\(\)\) => switch (net.evadeclient.older.Worlds.throttle(mc))
+@Fullbright.java re: mc\.player\.getEffectBlendFactor\(MobEffects\.DARKNESS, tickProgress\) => net.evadeclient.older.Items.blend(mc.player, MobEffects.DARKNESS, tickProgress)
+re: \.getLongOr\(("[^"]*"), 0L\) => .getLong($1)
+
+# ---- mixins of this version
+@CosmeticsHeldItemMixin.java,HeldItemRendererMixin.java re: Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang => Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang
+@CosmeticsHeldItemMixin.java re: ItemDisplayContext ctx, PoseStack => ItemDisplayContext ctx, boolean left, PoseStack
+@ItemModelManagerMixin.java re: ItemDisplayContext displayContext, => ItemDisplayContext displayContext, boolean left,
+@ItemEntityRendererMixin.java re: RandomSource;Lnet/minecraft/world/phys/AABB;\)V => RandomSource;)V
+@ItemEntityRendererMixin.java re: RandomSource rng, AABB box, => RandomSource rng,
+@ItemEntityRendererMixin.java re: stackState, rng, box\) => stackState, rng)
+@ItemEntityRendererMixin.java re: matrices\.popPose\(\); => AABB box = net.evadeclient.older.Items.box(state.item); matrices.popPose();
+
+# ---- tests
+re: ^\s*"PassLogMixin",$ => ""
+@PassLog.java re: t\.getLabel\(\) \+ " " \+ => ""
+@NewModsTest.java re: new DynamicTexture\(\(\) -> "evade-test-" \+ name, img\) => new DynamicTexture(img)
+@EvadeClientGameTest.java re: new net\.evadeclient\.older\.HitboxRenderState\(0, 0, 0, 1, 1, 1, => new net.evadeclient.older.HitboxRenderState(0, 0, 0, 1, 1, 1, 0f, 0f, 0f,
+re: net\.minecraft\.world\.entity\.animal\.cow\. => net.minecraft.world.entity.animal.
+@CosmeticsTest.java re: c\.getTextureManager\(\)\.getTexture\(id\)\.getTexture\(\) => net.evadeclient.older.gpu.GpuTexture.of(c.getTextureManager().getTexture(id))
+@CosmeticsTest.java re: filter\(.*GpuTexture::isClosed\) => filter(t -> !org.lwjgl.opengl.GL11.glIsTexture(t.glId()))
+re: ^(\s*)Screenshot\.takeScreenshot\((.*), img -> \{ => $1net.evadeclient.older.Worlds.screenshot($2, img -> {
+@AllContentTest.java re: updateForTopItem\(state, stack, where, c\.level => updateForTopItem(state, stack, where, false, c.level
+
+# ---- this version draws into whatever framebuffer is bound, at the viewport last set
+@HudCache.java re: ^(\s*)redirect = target; => $1redirect = target; target.bindWrite(true);
+@HudCache.java re: ^(\s*)redirect = before; => $1redirect = before; Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+@RenderScale.java re: ^(\s*)lastW = sw; => $1scaled.bindWrite(true); lastW = sw;
+@FontPagesMixin.java re: Supplier<String> label, => ""
+@FontPagesMixin.java re: original\.call\(label, => original.call(
+
+# ---- server menus (3.9.1)
+@Doll.java re: ItemDisplayContext\.(THIRD_PERSON_(RIGHT|LEFT)_HAND), player\) => ItemDisplayContext.$1, "$2".equals("LEFT"), player)
+@UiData.java re: new DyedItemColor\(c\) => new DyedItemColor(c, true)
+# a book's pages are JSON inside a string until 1.21.5
+@GraphicsUpgradesTest.java re: pages:\[\\"(.*?)\\",\\"(.*?)\\"\] => pages:['\\"$1\\"','\\"$2\\"']
+@CosmeticSystemTest.java re: b\.moveOrInterpolateTo\(new net\.minecraft\.world\.phys\.Vec3\((.*?), b\.getY\(\), b\.getZ\(\)\), 270f, 0f\) => b.lerpTo($1, b.getY(), b.getZ(), 270f, 0f, 3)
+@CosmeticSystemTest.java re: < 256, "Cosmetics: posing => < 4096, "Cosmetics: posing
+@PvpModsTest.java re: fallDistance = fall; => fallDistance = (float) fall;
+@NewModsTest.java,GapModsTest.java re: equipment:\{saddle:(\{id:.*?\})\} => SaddleItem:$1
+
+# 3.10.0: the light a block is drawn with has no reader of its own yet, and nothing hides a line of the tooltip by name.
+@LevelLightColorMixin.java re: Lnet/minecraft/client/renderer/LevelRenderer\$BrightnessGetter; => ""
+@LevelLightColorMixin.java re: LevelRenderer\.BrightnessGetter getter,  => ""
+@SmoothHotbar.java re: stack\.getOrDefault\(DataComponents\.TOOLTIP_DISPLAY, [\w.]+\.TooltipDisplay\.DEFAULT\) => net.evadeclient.older.TooltipDisplay.of(stack)
+@GapModsTest.java re: "\\"Line "\)\.append\(i\)\.append\("\\""\) => "'\\"Line ").append(i).append("\\"'")
+# no log of the passes here (see PassLog): Evade's own count of the ones left out
+@WorkSkipTest.java re: long a = outlinePasses\(vanilla\), b = outlinePasses\(ours\); => long had = ctx.computeOnClient(c -> Performance.outlinePassesSkipped); ctx.waitTicks(4); long a = 1, b = ctx.computeOnClient(c -> Performance.outlinePassesSkipped) > had ? 0 : 1;

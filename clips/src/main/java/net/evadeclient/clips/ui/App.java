@@ -796,7 +796,7 @@ public final class App {
         Path dir = stillsDir();
         Files.createDirectories(dir);
         Path out = Library.unique(dir, Library.safe(c.title == null ? "Frame" : c.title) + " " + String.format("%.2f", t).replace('.', '_') + ".png");
-        Ffmpeg.run(List.of("-ss", Library.fmt(t), "-i", c.path(library.root()).toString(), "-frames:v", "1", out.toString()));
+        Library.still(c.path(library.root()), t, "null", out);
         return out;
     }
 
@@ -952,7 +952,7 @@ public final class App {
      * shrunk (or found already compact), or null when there was nothing to do.
      */
     public Clip spaceSaverStep() throws Exception {
-        if (settings.autoShrinkDays <= 0 || minecraftRunning()) return null;
+        if (settings.autoShrinkDays <= 0 || minecraftRunning() || !Files.isDirectory(library.root())) return null;
         for (ExportJob j : jobs) if (!j.done) return null;
         List<Clip> todo = library.shrinkCandidates(settings.autoShrinkDays, System.currentTimeMillis());
         if (todo.isEmpty()) {

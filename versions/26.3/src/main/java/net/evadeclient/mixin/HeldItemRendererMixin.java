@@ -1,5 +1,7 @@
 package net.evadeclient.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.evadeclient.module.visuals.ItemView;
@@ -22,7 +24,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -89,6 +90,7 @@ public abstract class HeldItemRendererMixin {
     @ModifyExpressionValue(method = "submitHandsWithItems", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;swingAnimation:F"))
     private float evade$visualSwing(float real) {
+        real = net.evadeclient.util.InputDelay.swing(real);
         ItemView iv = ItemView.active();
         LocalPlayer player = Minecraft.getInstance().player;
         if (iv == null || player == null) return real;
@@ -115,14 +117,14 @@ public abstract class HeldItemRendererMixin {
     }
 
     /** 1.7 swing while eating/drinking (see the 1.21 version for the why of the equip offset wrap). */
-    @Redirect(method = ARM_WITH_ITEM, at = @At(value = "INVOKE",
+    @WrapOperation(method = ARM_WITH_ITEM, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;applyEatTransform(Lcom/mojang/blaze3d/vertex/PoseStack;FLnet/minecraft/world/entity/HumanoidArm;FI)V"))
     private void evade$swingWhileEating(FirstPersonHandsAndItemsRenderer self, PoseStack matrices, float tickDelta, HumanoidArm arm,
-                                        float remaining, int duration,
+                                        float remaining, int duration, Operation<Void> original,
                                         PlayerRenderState ps, FirstPersonHandsAndItemsRenderState st, float partialTicks, float xRot,
                                         InteractionHand hand, float attack, ItemStack item, float inverseArmHeight, PoseStack m2,
                                         SubmitNodeCollector queue, int light) {
-        ((HeldItemRendererInvoker) self).evade$applyEatOrDrink(matrices, tickDelta, arm, remaining, duration);
+        original.call(self, matrices, tickDelta, arm, remaining, duration);
         OldAnimations o = OldAnimations.active();
         if (o == null || !o.swingWhileUsing.get() || attack <= 0) return;
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;

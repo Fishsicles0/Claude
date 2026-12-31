@@ -86,7 +86,7 @@ public class ToggleSprint extends TextHudModule {
     /** Context for "Release Sneak When ...": what the player was doing at the last check. */
     private boolean wasRiding, wasFlying, wasInWater, contextPrimed;
     /** The connection the join state was last applied for (a new one is a new world or server). */
-    private ClientPacketListener joinedHandler;
+    private final net.evadeclient.util.Held<ClientPacketListener> joinedHandler = new net.evadeclient.util.Held<>();
     /** Client tick at which to save the remembered state (-1: nothing pending). Saving is batched, not per tap. */
     private long saveAt = -1;
 
@@ -238,8 +238,8 @@ public class ToggleSprint extends TextHudModule {
      */
     private void applyJoinState() {
         ClientPacketListener handler = mc.getConnection();
-        if (handler == null || mc.level == null || mc.player == null || handler == joinedHandler) return;
-        joinedHandler = handler;
+        if (handler == null || mc.level == null || mc.player == null || handler == joinedHandler.get()) return;
+        joinedHandler.set(handler);
         sprinting = startState(sprintOnJoin, lastSprint.get());
         sneaking = startState(sneakOnJoin, lastSneak.get());
         sprintTap.reset();

@@ -17,17 +17,92 @@ css: hub.css
   </form>
   <div class="log-none" id="logNone" hidden><b></b><p>Try a mod's name, a word like "launcher", or show everything again.</p><button type="button" class="btn btn-ghost" id="logClear">Show every release</button></div>
   <div class="log">
+    <article class="card rel rv" id="more-versions">
+      <div class="rel-head"><h2>Five more Minecraft versions</h2><time datetime="2026-12-31">31 Dec 2026</time></div>
+      <p class="rel-sum">Evade now runs on Minecraft 1.21.4, 1.21.1, 1.20.6, 1.20.4 and 1.20.1. It comes with Evade Launcher 2.18.0. If you play on another version, nothing changes for you.</p>
+      <ul>
+        <li data-t="added"><b>Minecraft 1.21.4, 1.21.1, 1.20.6, 1.20.4 and 1.20.1:</b> every module, the HUD editor, cosmetics, Clips, replays and Evade Shaders. Pick one on the launcher's Versions page.</li>
+        <li data-t="added"><b>FPS mods for each one:</b> the launcher installs the builds we tested with that version. They keep their own instance, so your other versions stay as they are.</li>
+        <li data-t="improved"><b>Neighbouring servers:</b> the 1.21.1 build also joins 1.21 servers, 1.20.6 joins 1.20.5, 1.20.4 joins 1.20.3 and 1.20.1 joins 1.20.</li>
+        <li data-t="improved"><b>Not on these versions:</b> the Wardrobe's metal, glass and holographic materials need Minecraft 1.21.11 or newer.</li>
+        <li data-t="improved"><b>Launcher 2.18.0:</b> the Versions page has room for all twelve versions.</li>
+      </ul>
+    </article>
+    <article class="card rel rv" id="v3.10.1" data-pill="Evade's in-game look is your choice">
+      <div class="rel-head"><h2>Evade 3.10.1</h2><span class="pill-sm">Latest</span><time datetime="2026-12-31">31 Dec 2026</time></div>
+      <p class="rel-sum">Evade's look in the game is now your choice. Only waypoints show by themselves. Still free.</p>
+      <ul>
+        <li data-t="improved"><b>Off until you pick them:</b> Server Menus, Server Timers, the Team HUD, the Energy Bar and Evade's pause menu. They came on by themselves before, so this update switches them off once. Turn on the ones you like in the Evade menu.</li>
+        <li data-t="improved"><b>Waypoints:</b> the ones a server sends, such as spawn and events, still show right away.</li>
+        <li data-t="added"><b>One tip:</b> the first server that works with these tells you once, with a button to turn them all on.</li>
+      </ul>
+    </article>
+    <article class="card rel rv" id="v3.10.0" data-pill="Team HUD, Dynamic Lights and Evade Shaders 3.1">
+      <div class="rel-head"><h2>Evade 3.10.0</h2><time datetime="2026-12-31">31 Dec 2026</time></div>
+      <p class="rel-sum">A Team HUD, new visual mods, faster response to your clicks and Evade Shaders 3.1. Still free.</p>
+      <ul>
+        <li data-t="added"><b>Team HUD:</b> your team mates' health in hearts, class, distance and direction, on servers that send them. Their faces show on the Direction HUD's compass, and they're on the Minimap and World Map too.</li>
+        <li data-t="added"><b>Energy Bar:</b> on servers that send it, your class energy fills in a bar over the hotbar, with a mark for each ability. Move it in the HUD Editor.</li>
+        <li data-t="added"><b>Instant Swing:</b> your arm moves the moment you click. It only changes what you see: your hits reach the server at the same time as before.</li>
+        <li data-t="added"><b>Low Latency:</b> keeps finished frames from queueing up at the graphics card. It's off by default, because it can cost some FPS. Not on Minecraft 26, which paces frames itself.</li>
+        <li data-t="improved"><b>Smooth Pacing:</b> it reads your mouse and keys right before each frame instead of before its wait.</li>
+        <li data-t="improved"><b>Team fights:</b> the game has less work to do for each frame when many players are close together.</li>
+        <li data-t="added"><b>Dynamic Lights:</b> torches, lanterns and lava buckets light up the world around whoever holds them. Off by default.</li>
+        <li data-t="added"><b>First-Person Body:</b> look down and see your own legs, armor and outfit. Off by default.</li>
+        <li data-t="added"><b>Player Animations:</b> players are seen eating, reading maps, rowing and climbing. Off by default.</li>
+        <li data-t="added"><b>My Panorama:</b> take a panorama where you stand and put it behind your main menu.</li>
+        <li data-t="added"><b>Smooth Hotbar and AFK Timer:</b> a selection box that glides, and a timer that says how long you were away and what you missed. Both are off by default.</li>
+        <li data-t="added"><b>Tooltips:</b> enchanted books say what their enchantments do, and tooltips taller than the screen scroll.</li>
+        <li data-t="added"><b>No Render:</b> a new option hides the mobs that spin inside spawners.</li>
+        <li data-t="improved"><b>Evade Shaders 3.1:</b> underwater you can see the sea floor and cliffs again, in clear blue-green water with light rippling on the surface above you.</li>
+        <li data-t="improved"><b>Lava and sunsets:</b> lava has slow, dark crust and bright seams, and the ground glows warmly at sunset and sunrise instead of turning grey.</li>
+        <li data-t="added"><b>Server Waypoints:</b> the Waypoints mod also shows waypoints that some servers only sent to players on other clients. Those servers may then count you as one of those players. It's on by default, with a switch in the Waypoints settings.</li>
+        <li data-t="added"><b>Build check:</b> a server can ask whether your Evade is a build published here. The answer says nothing about your PC, files or other mods.</li>
+        <li data-t="fixed"><b>Nether fog:</b> with Evade Shaders the Nether was darker than plain Minecraft, and you could see far lava and fires that the plain game hides.</li>
+        <li data-t="fixed"><b>Replays:</b> rendering a video with a depth map could crash the game after a larger video or screenshot. On Minecraft 26.3, videos made after one with a depth map are no longer black. The notice from one video no longer shows up in the next.</li>
+        <li data-t="fixed"><b>Server rules and welcome messages:</b> some were lost when you joined a server.</li>
+        <li data-t="fixed"><b>Server Menus:</b> a menu the game couldn't draw now closes instead of closing the game.</li>
+        <li data-t="fixed"><b>Mod Browser:</b> a fast double-click in the sort or category list could crash the game.</li>
+        <li data-t="fixed"><b>Streamer Mode:</b> its tag no longer covers the Evade logo.</li>
+        <li data-t="fixed"><b>Damage Tint:</b> no more hard line near the corners of the screen.</li>
+        <li data-t="fixed"><b>PvP Essentials pack:</b> Minecraft no longer lists it in red as made for another version.</li>
+        <li data-t="fixed"><b>Minecraft 1.21.8 and 1.21.5:</b> the buttons on the resource pack screen no longer cover a heading, and glowing cosmetics are lighter to draw.</li>
+      </ul>
+    </article>
+
+    <article class="card rel rv" id="v3.9.1">
+      <div class="rel-head"><h2>Evade 3.9.1</h2><time datetime="2026-12-30">30 Dec 2026</time></div>
+      <p class="rel-sum">Server menus as Evade screens, a Wardrobe studio, Evade Shaders 3.0 and three more Minecraft versions. With Evade Launcher 2.17.1. Everything is still free.</p>
+      <ul>
+        <li data-t="added"><b>Server Menus:</b> on servers set up for it, kits, shops, crates and events open as Evade screens instead of chests. It's on by default. Prefer chests? Turn off Server Menus in Evade's settings.</li>
+        <li data-t="added"><b>Wardrobe studio:</b> pick a pose and the light, zoom in on your cape or head, and try ready-made looks.</li>
+        <li data-t="added"><b>Materials:</b> make a cosmetic matte, metallic, glowing, glass or holographic, on Minecraft 1.21.11, 26.3 and 26.4.1. Other Evade players see it too.</li>
+        <li data-t="added"><b>Cape On Elytra:</b> your elytra carries the art of the cape you wear. It's on by default, with a switch in the Cosmetics settings.</li>
+        <li data-t="improved"><b>Changes show right away:</b> players near you see a new outfit or emote at once.</li>
+        <li data-t="added"><b>Evade Shaders 3.0:</b> a new sky with sunsets, starry nights and northern lights, 3D clouds on Medium and up, new water, and rain puddles that mirror the world.</li>
+        <li data-t="fixed"><b>Evade Shaders:</b> no more white sunsets or colour bands in the night sky.</li>
+        <li data-t="added"><b>Hit Sound, Hit Direction and Jump Timing:</b> three PvP mods, all off by default. A sound when the server confirms your hit, an arc that shows which side you were hit from, and how early or late you jumped for the last hit.</li>
+        <li data-t="improved"><b>1.8 combat:</b> Damage Numbers follows 1.8 damage on servers that use it, and Combo Counter and Cooldowns read those servers correctly.</li>
+        <li data-t="added"><b>Minecraft 1.21.10, 1.21.8 and 1.21.5:</b> Evade for servers that haven't updated, from the launcher's Versions page.</li>
+        <li data-t="improved"><b>First start:</b> a shorter setup that asks how you play and how the game should run, and a Help window with answers and a button that copies your details for support.</li>
+        <li data-t="fixed"><b>Graphics memory:</b> next to the FPS mods, Evade's fonts no longer take up hundreds of megabytes of it.</li>
+        <li data-t="fixed"><b>HUD Editor:</b> its toolbar no longer covers your widgets.</li>
+        <li data-t="improved"><b>Launcher 2.17.1:</b> it also finds the Java that comes with Minecraft 26, so it starts on PCs that never played an older version.</li>
+      </ul>
+    </article>
     <article class="card rel rv" id="v3.9.0">
-      <div class="rel-head"><h2>Evade 3.9.0</h2><span class="pill-sm">Latest</span><time datetime="2026-12-30">30 Dec 2026</time></div>
+      <div class="rel-head"><h2>Evade 3.9.0</h2><time datetime="2026-12-30">30 Dec 2026</time></div>
       <p class="rel-sum">New menus and HUD, one code for your whole setup, and two more Minecraft versions. With Evade Launcher 2.17.0 and Evade Clips 1.5.0. Everything is still free.</p>
       <ul>
-        <li data-t="improved"><b>New menus:</b> the Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list are redesigned to match, with a dark and a light theme.</li>
+        <li data-t="improved"><b>New menus:</b> the Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list are redesigned to match.</li>
+        <li data-t="added"><b>12 themes:</b> Obsidian Dark, Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED, Clean Light, Frost and Blush, with accent colours to match. Try them in the menu on the <a href="/#try">home page</a>.</li>
         <li data-t="improved"><b>New HUD look:</b> every HUD widget has the new style, and widgets with nothing to show no longer grow.</li>
         <li data-t="added"><b>Loadout codes:</b> one code carries your HUD layout, every mod's settings and your outfit. Copy it, send it to a friend, and they import it in one step.</li>
         <li data-t="added"><b>Target HUD:</b> the name, armor and distance of the player you're fighting. It's off by default, hides when you can't see them, and shows health only when the server already shows it under names.</li>
         <li data-t="added"><b>Minecraft 26.4.1:</b> the full Evade Client, from the launcher's Versions page.</li>
         <li data-t="added"><b>Minecraft 1.8.9:</b> a smaller Evade with the menu, a HUD layout and 47 mods, including Zoom, Keystrokes, Combo Counter and 1.7 Animations.</li>
-        <li data-t="fixed"><b>Memory:</b> cosmetics you looked at used to stay in memory until you quit, and browsing the whole Wardrobe could crash the game. They now leave memory when they aren't shown.</li>
+        <li data-t="fixed"><b>Memory:</b> cosmetics you looked at used to stay in memory until you quit, and browsing the whole Wardrobe could crash the game. They now leave memory when they aren't shown, and so does a world after you leave it.</li>
+        <li data-t="fixed"><b>Other mods:</b> Evade starts next to Better Mount HUD, and gets along better with other mods.</li>
         <li data-t="improved"><b>FPS:</b> the game skips the full-screen glow pass while nothing glows and checks nearby blocks for particles with less work. The benchmark now names what caused each slow frame.</li>
         <li data-t="fixed"><b>About 50 bugs:</b> in saving, profiles, cloud sync, replays, schematics, chat, Streamer Mode, skins and pasting on servers.</li>
         <li data-t="improved"><b>Launcher 2.17.0:</b> it opens faster, and a copy of an instance keeps its Minecraft version.</li>
@@ -36,8 +111,10 @@ css: hub.css
     </article>
     <article class="card rel rv" id="new-website">
       <div class="rel-head"><h2>New website and cosmetics</h2><time datetime="2026-12-30">30 Dec 2026</time></div>
-      <p class="rel-sum">25 new cosmetics, 11 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.</p>
+      <p class="rel-sum">31 new cosmetics, 34 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.</p>
       <ul>
+        <li data-t="added"><b>6 more cosmetics:</b> a Bonsai and a Carousel to wear as hats, a Dreamcatcher for your back, a Hedgehog pet, the Dragon Circle aura and a Paintbrush item skin. All free.</li>
+        <li data-t="improved"><b>23 more redesigns:</b> seven wings (Candy, Circuit, Hologram, Shadow, Thunderbird, Tidal and Venom), eleven blades from Amethyst to Venom, and Bright Idea, Crystal Cluster, Crystal Tiara, Frost Star and Oni Mask.</li>
         <li data-t="added"><b>25 new cosmetics:</b> Stained Glass Wings, Koi Fins and Sword Saint Fan, a capybara, a snowy owl and a penguin, the Rose Rapier and Chef's Cleaver, hats, masks, bandanas, back items, two auras and three emotes. All free.</li>
         <li data-t="added"><b>Alchemist, Critters and Campout:</b> three new collections in the <a href="/shop">cosmetics gallery</a>.</li>
         <li data-t="improved"><b>11 redesigns:</b> Luna Moth, Fae and Mecha Wings, Heart Glasses, Star Halo, Wind-Up Key, Cyber Katana, Void Reaver, Glacier Fang, Dawnbringer and Tidecaller. If you wear one, you already have the new look.</li>
@@ -46,7 +123,10 @@ css: hub.css
         <li data-t="added"><b>3D wardrobe:</b> type your username on the home page and try cosmetics on your own skin.</li>
         <li data-t="improved"><b>Download page:</b> it opens on your system, with a Copy button for the SHA-256 checksum, clear steps and an FPS comparison that only shows numbers we measured.</li>
         <li data-t="improved"><b>This changelog:</b> search every release and filter by Added, Improved or Fixed.</li>
+        <li data-t="added"><b>Guides:</b> <a href="/guides">seven short guides</a> on FPS, zoom, capes, clips and PvP HUDs, with help for the messages you might see while installing.</li>
         <li data-t="fixed"><b>3D previews:</b> no more dotted lines beside swords and wings.</li>
+        <li data-t="improved"><b>Easier to read:</b> on phones the docs and the privacy page fold into sections, the Clips and Discord pages say things more simply, and the launcher pictures show the current version.</li>
+        <li data-t="fixed"><b>On your phone:</b> the page stays still behind the open menu and search, the photos at the top of each page are sharp, the mod and cosmetics lists open a page at a time, and the cosmetics page downloads far less.</li>
       </ul>
     </article>
     <article class="card rel rv" id="v3.8.10">

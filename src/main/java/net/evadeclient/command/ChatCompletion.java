@@ -93,6 +93,7 @@ public final class ChatCompletion {
                     yield options(argStart + sp + 1, rest.substring(sp + 1), profileNames());
                 yield Result.NONE;
             }
+            case "help" -> rest.contains(" ") ? Result.NONE : options(argStart, rest, List.of("all"));
             case "binds", "keybinds" -> rest.contains(" ") ? Result.NONE : options(argStart, rest, List.of("conflicts", "gui"));
             case "bench", "benchmark" -> rest.contains(" ") ? Result.NONE : options(argStart, rest, List.of("all", "scene", "stop", "10", "30", "60"));
             case "clips", "clip" -> rest.contains(" ") ? Result.NONE : options(argStart, rest, List.of("last", "save"));
@@ -162,19 +163,17 @@ public final class ChatCompletion {
     }
 
     private static List<String> valueOptions(Setting<?> s) {
-        return switch (s) {
-            case BooleanSetting b -> List.of(b.get() ? "off" : "on", b.get() ? "on" : "off", "toggle");
-            case ModeSetting md -> {
-                // The next option first, so Tab moves the value along like clicking the chip does.
-                List<String> modes = CommandManager.modeOptions(md);
-                int i = modes.indexOf(md.get());
-                List<String> out = new ArrayList<>();
-                for (int k = 1; k <= modes.size(); k++) out.add(modes.get((i + k) % modes.size()));
-                yield out;
-            }
-            case KeySetting k -> List.of("none");
-            default -> List.of();
-        };
+        if (s instanceof BooleanSetting b) return List.of(b.get() ? "off" : "on", b.get() ? "on" : "off", "toggle");
+        if (s instanceof ModeSetting md) {
+            // The next option first, so Tab moves the value along like clicking the chip does.
+            List<String> modes = CommandManager.modeOptions(md);
+            int i = modes.indexOf(md.get());
+            List<String> out = new ArrayList<>();
+            for (int k = 1; k <= modes.size(); k++) out.add(modes.get((i + k) % modes.size()));
+            return out;
+        }
+        if (s instanceof KeySetting k) return List.of("none");
+        return List.of();
     }
 
     private static Result waypoint(int start, String rest) {

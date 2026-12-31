@@ -20,12 +20,14 @@ public final class FramePacer {
     private static final long[] intervals = new long[256];
     private static int intervalCount;
     private static long lastRelease;
+    /** How long the last wait was (ns): how old input read before it would be (tests). */
+    public static long lastWait;
 
     /** Waits until this frame's deadline at {@code fps} frames a second. */
     public static void limit(int fps) {
         if (fps <= 0) return;
         long period = 1_000_000_000L / fps;
-        long now = System.nanoTime();
+        long now = System.nanoTime(), entered = now;
         if (fps != lastFps || next == 0 || now - next > period * 4) next = now; // new rate, or a long stall: start fresh
         lastFps = fps;
         next += period;
@@ -40,6 +42,7 @@ public final class FramePacer {
             while (System.nanoTime() < next) Thread.onSpinWait();
         }
         long released = System.nanoTime();
+        lastWait = released - entered;
         if (lastRelease != 0) intervals[intervalCount++ % intervals.length] = released - lastRelease;
         lastRelease = released;
     }

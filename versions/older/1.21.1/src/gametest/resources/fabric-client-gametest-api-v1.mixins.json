@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "net.fabricmc.fabric.mixin.client.gametest",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ClientWorldAccessor",
+    "CyclingButtonWidgetAccessor",
+    "ScreenAccessor",
+    "input.FramebufferMixin",
+    "input.InputUtilMixin",
+    "input.KeyBindingAccessor",
+    "input.KeyboardAccessor",
+    "input.MonitorTrackerMixin",
+    "input.MouseAccessor",
+    "input.WindowMixin",
+    "lifecycle.GameOptionsMixin",
+    "lifecycle.MinecraftClientMixin",
+    "lifecycle.MinecraftDedicatedServerMixin",
+    "screenshot.NativeImageMixin",
+    "screenshot.RenderTickCounterConstantAccessor",
+    "threading.ClientConnectionMixin",
+    "threading.MinecraftClientMixin",
+    "threading.MinecraftServerMixin",
+    "threading.ServerMainMixin",
+    "threading.ThreadExecutorMixin",
+    "world.CreateWorldScreenAccessor",
+    "world.CreateWorldScreenMixin"
+  ],
+  "plugin": "net.fabricmc.fabric.impl.client.gametest.ClientGameTestMixinConfigPlugin",
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

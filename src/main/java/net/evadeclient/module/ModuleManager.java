@@ -50,6 +50,7 @@ public class ModuleManager {
         register(new Waypoints());
         register(new net.evadeclient.module.visuals.WorldMap());
         register(new Fullbright());
+        register(new DynamicLights());
         register(new DamageTint());
         register(new ClearWater());
         register(new Particles());
@@ -64,6 +65,8 @@ public class ModuleManager {
         register(new HitColor());
         register(new Nametags());
         register(new OldAnimations());
+        register(new PlayerAnimations());
+        register(new FirstPersonBody());
         register(new ItemPhysics());
         register(new ShinyPots());
         register(new EnchantGlint());
@@ -84,6 +87,8 @@ public class ModuleManager {
         register(new net.evadeclient.module.mods.FasterCraft());
         register(new BreakGuard());
         register(new Crosshair());
+        register(new net.evadeclient.module.mods.HitSound());
+        register(new net.evadeclient.module.mods.HitDirection());
         register(new NoHurtCam());
         register(new BlockOutline());
         register(new TimeChanger());
@@ -125,11 +130,14 @@ public class ModuleManager {
         register(new CoordsHud());
         register(new PotionHud());
         register(new net.evadeclient.module.hud.TargetHud());
+        register(new net.evadeclient.module.hud.TeamHud());
+        register(new net.evadeclient.module.hud.EnergyBarHud());
         register(new CompassHud());
         register(new ClockHud());
         register(new ServerHud());
         register(new ReachHud());
         register(new ComboHud());
+        register(new net.evadeclient.module.hud.JumpTimingHud());
         register(new SpeedHud());
         register(new MemoryHud());
         register(new InventoryHud());
@@ -143,10 +151,12 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.MountHud());
         register(new net.evadeclient.module.hud.PickupFeedHud());
         register(new net.evadeclient.module.hud.HotbarKeys());
+        register(new net.evadeclient.module.hud.SmoothHotbar());
         register(new net.evadeclient.module.hud.HeightLimitHud());
         register(new net.evadeclient.module.hud.NowPlayingHud());
         register(new DayCounterHud());
         register(new net.evadeclient.module.hud.PlaytimeHud());
+        register(new net.evadeclient.module.hud.AfkTimerHud());
         register(new net.evadeclient.module.hud.BedWarsHud());
         for (int i = 1; i <= net.evadeclient.module.hud.CustomTextHud.COUNT; i++) register(new net.evadeclient.module.hud.CustomTextHud(i));
         register(new net.evadeclient.module.hud.TitlesHud());
@@ -282,9 +292,12 @@ public class ModuleManager {
         if (world == lastWorld) return;
         if (world == null) {
             for (Module m : modules) {
-                if (!undoesOnLeave(m)) continue;
-                try { m.suspendHooks(); } catch (Exception | LinkageError e) { crashed(m, e, null); }
+                try {
+                    if (undoesOnLeave(m)) m.suspendHooks();
+                    m.onWorldLeft();
+                } catch (Exception | LinkageError e) { crashed(m, e, null); }
             }
+            net.evadeclient.util.WorldMemory.left();
         } else {
             for (Module m : modules) {
                 try { m.applyPendingEnable(); } catch (Exception | LinkageError e) { crashed(m, e, null); }
@@ -317,6 +330,11 @@ public class ModuleManager {
 
     public void onAttack(Entity target) {
         net.evadeclient.util.Combat.hit();
+        try {
+            net.evadeclient.module.visuals.DamageNumbers.swing(target); // for every mod that shows confirmed hits
+        } catch (Exception | LinkageError e) {
+            net.evadeclient.EvadeClient.LOG.debug("Couldn't work out a swing", e);
+        }
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
             try {

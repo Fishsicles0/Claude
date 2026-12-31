@@ -13,6 +13,7 @@ nav: docs
       <a href="#launcher">The launcher</a>
       <a href="#game">Game page &amp; crash help</a>
       <a href="#content">Mods, packs &amp; worlds</a>
+      <a href="#versions">Minecraft versions</a>
       <a href="#safe-start">Safe Start</a>
       <a href="#menu">The menu</a>
       <a href="#keybinds">Keybinds page</a>
@@ -30,7 +31,9 @@ nav: docs
       <a href="#hud">HUD editor</a>
       <a href="#custom-text">Custom Text</a>
       <a href="#waypoints">Waypoints &amp; World Map</a>
+      <a href="#server-look">Servers that work with Evade</a>
       <a href="#visuals">Item View &amp; Damage Numbers</a>
+      <a href="#world-look">Lights, body &amp; panorama</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#config">Config files</a>
       <a href="#addons">For mod developers</a>
@@ -38,9 +41,9 @@ nav: docs
     <div class="doc">
       <div class="doc-sec rv" id="launcher">
         <h2>The Evade Launcher</h2>
-        <p>The Evade Launcher installs Evade and keeps it up to date. Press <b>Play</b> on its Home page: if Evade, Fabric or one of the extras has a new version it updates them first, then it opens the official Minecraft Launcher with the right profile already selected. Press Play there. Signing in stays with the Minecraft Launcher and your Microsoft account; the Evade Launcher never asks for your password. Home also has your servers (they're added to the Multiplayer list in game too), the latest news, which versions you have and Evade Clips. Evade Clips is built into the launcher: open it from <b>Clips</b> in the sidebar. Closing the window while instant replay is on keeps it running in the tray (right-click the tray icon to save a clip or quit).</p>
+        <p>The Evade Launcher installs Evade and keeps it up to date. Press <b>Play</b> on its Home page: if Evade, Fabric or one of the extras has a new version it updates them first, then it opens the official Minecraft Launcher with the right profile already selected. Press Play there. To skip that step, press <b>Sign in with Microsoft</b> on Home once: you sign in on Microsoft's own page in your browser, and from then on Play starts Minecraft directly. The Evade Launcher never sees your password. Home also has your servers (they're added to the Multiplayer list in game too), the latest news, which versions you have and Evade Clips. Evade Clips is built into the launcher: open it from <b>Clips</b> in the sidebar. Closing the window while instant replay is on keeps it running in the tray (right-click the tray icon to save a clip or quit).</p>
         <p><b>Instances</b> are separate setups, each with its own mods, settings, worlds and memory, and its own profile in the Minecraft Launcher (<b>Evade Client &mdash; PvP</b>, for example). Your first one is <b>Main</b> in <span class="mono">.minecraft/evade</span>; new ones go in <span class="mono">.minecraft/evade-instances</span>. Create, rename, duplicate or delete them, switch <b>FPS mods</b>, <b>Shaders</b> and <b>Voice chat</b> per instance, and copy game settings from another instance or your normal game. Changes are applied the next time you press Play.</p>
-        <p><b>Mods</b> lists the mods in an instance. Switch your own mods off and on (the file is renamed to <span class="mono">.jar.disabled</span>, so nothing is lost) or remove them, and use <b>Browse Modrinth</b> to add Fabric mods for {{MC}}: the newest compatible version is installed with the libraries it needs, each checked against Modrinth's SHA-512. Evade, Fabric API and the extras are managed by Play and the instance's switches.</p>
+        <p><b>Mods</b> lists the mods in an instance. Switch your own mods off and on (the file is renamed to <span class="mono">.jar.disabled</span>, so nothing is lost) or remove them, and use <b>Browse Modrinth</b> to add Fabric mods for the instance's Minecraft version: the newest compatible version is installed with the libraries it needs, each checked against Modrinth's SHA-512. Evade, Fabric API and the extras are managed by Play and the instance's switches.</p>
         <p><b>New instance</b> offers templates: <b>Blank</b> (the usual Evade setup), <b>PvP (lean)</b> (FPS mods and faster start-up, nothing else), <b>Survival + shaders</b> (shaders, dynamic lights, voice chat and Open to Friends), <b>Building</b> (adds <a href="https://modrinth.com/mod/litematica" target="_blank" rel="noopener">Litematica</a> by masa for schematics) and <b>Low-end laptop</b> (the lightest setup, with memory sized for shared graphics). Everything a template sets can be changed later. Instances can be put in folders, pinned and sorted, exported as a <span class="mono">.zip</span> (with or without worlds) to move to another PC, and imported again. <b>Import from another launcher</b> finds Minecraft 1.21 instances in the usual launcher folders, without changing anything there, and copies game settings, keybinds, the server list, packs and (if you choose) worlds; mods are fetched again from Modrinth as their {{MC}} Fabric build. A desktop shortcut starts an instance in one click.</p>
         <p><b>Optional extras</b> per instance, all off by default and downloaded from Modrinth when you switch them on: <b>Faster start-up</b> (<a href="https://modrinth.com/mod/lazy-language-loader" target="_blank" rel="noopener">Lazy Language Loader</a>), <b>More FPS</b> (<a href="https://modrinth.com/mod/particle-core" target="_blank" rel="noopener">Particle Core</a> and <a href="https://modrinth.com/mod/entity-view-distance" target="_blank" rel="noopener">Entity View Distance</a>), <b>Singleplayer chunk speed</b>, experimental (<a href="https://modrinth.com/mod/c2me-fabric" target="_blank" rel="noopener">C2ME</a> and <a href="https://modrinth.com/mod/scalablelux" target="_blank" rel="noopener">ScalableLux</a>) and <b>Open to Friends</b> (<a href="https://modrinth.com/mod/e4mc" target="_blank" rel="noopener">e4mc</a>).</p>
         <p><b>Memory:</b> on a laptop whose only graphics are built into the processor, the graphics share your RAM, so the launcher recommends 3&ndash;4&nbsp;GB and warns when an instance is given more than half your RAM. On PCs with RAM to spare, the Game page's settings offer a ZGC preset for steadier frame times.</p>
@@ -58,12 +61,30 @@ nav: docs
         <h2>Mods, packs &amp; worlds</h2>
         <p>An instance's <b>Mods</b> page has four tabs:</p>
         <ul>
-          <li><b>Installed:</b> your mods, resource packs and shader packs, with search, sort and where each came from (Evade, Modrinth or added by hand). Update chips show newer versions on Modrinth and <b>Update all</b> installs them; Evade's own files are never touched. Click a mod's version to pick any build for {{MC}} with its changelog. <b>Pin</b> a mod to keep it where it is (Update all skips it), and <b>Undo last update</b> puts the previous files back. A check warns about missing libraries, mods that don't work together and two mods doing the same job, and one switch turns off every non-Evade mod to find a troublemaker (with Restore).</li>
+          <li><b>Installed:</b> your mods, resource packs and shader packs, with search, sort and where each came from (Evade, Modrinth or added by hand). Update chips show newer versions on Modrinth and <b>Update all</b> installs them; Evade's own files are never touched. Click a mod's version to pick another build for your Minecraft version, with its changelog. <b>Pin</b> a mod to keep it where it is (Update all skips it), and <b>Undo last update</b> puts the previous files back. A check warns about missing libraries, mods that don't work together and two mods doing the same job, and one switch turns off every non-Evade mod to find a troublemaker (with Restore).</li>
           <li><b>Browse Modrinth:</b> mods, resource packs, shaders, data packs (into a world you choose) and modpacks, each with what it needs.</li>
           <li><b>Worlds:</b> back up a world to a zip (the newest backups are kept), restore, duplicate, rename, delete to the Recycle Bin, copy the seed, and manage its data packs. Nothing is changed while the game has the world open.</li>
           <li><b>Modpacks &amp; sharing:</b> import a Modrinth <span class="mono">.mrpack</span> (Fabric {{MC}}) or an instance code (they start with <span class="mono">EVI1-</span>) into a new instance, or export this one. Instance codes list Modrinth projects, never files.</li>
         </ul>
         <p><b>Drag and drop</b> a file onto the launcher window: a Fabric mod goes into <span class="mono">mods</span>, a resource or shader pack into its folder, and a <span class="mono">.mrpack</span> or exported instance zip becomes a new instance. Each file is checked first (a Forge mod or one for another Minecraft version is refused with the reason) and looked up on Modrinth so it gets update checks too.</p>
+      </div>
+
+      <div class="doc-sec rv" id="versions">
+        <h2>Minecraft versions</h2>
+        <p>Open <b>Versions</b> in the launcher's sidebar, pick the Minecraft your server runs and press <b>Play</b>. The first time, the launcher sets up an instance for it with the Evade, Fabric API and FPS mods built for that version. Your other instances stay as they are.</p>
+        <div class="table">
+          <div><span>26.4.1 and 26.3</span><span>Servers on the same version.</span></div>
+          <div><span>1.21.11</span><span>1.21.11 servers. The one you start with.</span></div>
+          <div><span>1.21.10</span><span>Also joins 1.21.9.</span></div>
+          <div><span>1.21.8</span><span>Also joins 1.21.7.</span></div>
+          <div><span>1.21.5 and 1.21.4</span><span>Servers on the same version.</span></div>
+          <div><span>1.21.1</span><span>Also joins 1.21.</span></div>
+          <div><span>1.20.6</span><span>Also joins 1.20.5.</span></div>
+          <div><span>1.20.4</span><span>Also joins 1.20.3.</span></div>
+          <div><span>1.20.1</span><span>Also joins 1.20.</span></div>
+          <div><span>1.8.9</span><span>A smaller Evade: the menu, the HUD and the PvP mods, without replays, cosmetics or shaders.</span></div>
+        </div>
+        <p>Many servers let in more versions than their own, so check the server's site if yours isn't listed. The Wardrobe's metal, glass and holographic materials need 1.21.11 or newer.</p>
       </div>
 
       <div class="doc-sec rv" id="safe-start">
@@ -75,7 +96,7 @@ nav: docs
 
       <div class="doc-sec rv" id="menu">
         <h2>The menu</h2>
-        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has {{CATS}} categories plus <b>All Mods</b>, <b>Edit HUD Layout</b>, <a href="#profiles"><b>Profiles</b></a> and <b>Settings</b>.</p>
+        <p>Press <span class="kbd">Right Shift</span> in game. The sidebar has <b>Mods</b>, <b>HUD Editor</b>, <b>Wardrobe</b>, <a href="#profiles"><b>Loadout Profiles</b></a>, <b>Waypoints</b> and <b>Performance &amp; Settings</b>, with tools such as <b>Keybinds</b> below them. Above the mods are tabs for each group, and a <b>PvP</b> tab with the ones people fight with.</p>
         <ul>
           <li><b>Left-click</b> a card to turn the mod on or off.</li>
           <li><b>Right-click</b> a card, or click its gear, to open its settings.</li>
@@ -84,7 +105,7 @@ nav: docs
           <li><b>Middle-click</b> a setting to put it back to its default, or click <b>Reset</b> to put the whole mod back.</li>
         </ul>
         <p>Every setting and its default is listed on the <a href="/features">features page</a>: open any mod to see them.</p>
-        <p><b>Three menu styles.</b> Under <b>Settings &rsaquo; GUI Style</b> you can switch between <b>List</b> (the default: spacious full-width rows with a description, keybind chip and settings), <b>Cards</b> (a grid of cards) and <b>Compact</b> (a dense single-column list). The <b>All / Enabled</b> filter at the top right shows either every module or only the ones you have on. The controls are the same in all three.</p>
+        <p><b>Three layouts.</b> The buttons at the top right switch between <b>Cards</b> (two columns with a description, the one you start with), <b>List</b> (one mod per row) and <b>Compact</b> (slim rows in two columns). The two lists beside them show only the mods that are on, off, starred or recently changed, and sort them A to Z.</p>
       </div>
 
       <div class="doc-sec rv" id="keybinds">
@@ -95,11 +116,11 @@ nav: docs
 
       <div class="doc-sec rv" id="themes">
         <h2>Themes &amp; accent colours</h2>
-        <p>Open the menu's <b>Settings</b> page to restyle Evade. Changes show up instantly and restyle the menu and HUD together.</p>
+        <p>Open <b>Performance &amp; Settings</b> to restyle Evade. The change shows at once. The title screen, the pause menu and the HUD's panels stay dark in every theme, so you can read them over the game.</p>
         <ul>
-          <li><b>Theme:</b> <b>Modern</b> (the default dark glass), <b>Midnight</b> (deep navy), <b>OLED</b> (true black) or <b>Classic</b> (vanilla-style grey with square corners).</li>
-          <li><b>Accent Color:</b> Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours switches, highlights, the HUD's top edges and the HUD editor's guides.</li>
-          <li><b>GUI Style:</b> List, Cards or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
+          <li><b>Theme:</b> twelve colour themes: <b>Obsidian Dark</b> (the one you start with), Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED (true black), and the light ones: Clean Light, Frost and Blush. <b>Classic</b> brings back vanilla-style grey with square corners. Try them on the <a href="/#try">home page</a>.</li>
+          <li><b>Accent Color:</b> the colour that comes with the theme, your own, or Red, Blue, Purple, Pink, Orange, Gold, Green or Cyan. It colours the switches, sliders and main buttons.</li>
+          <li><b>GUI Style:</b> Cards, List or Compact. See all three on the <a href="/showcase">showcase</a>.</li>
           <li><b>Smooth Font:</b> the menu's clean Inter typeface (on), or the game's own pixel font (off).</li>
           <li>Press <span class="kbd">Ctrl</span>+<span class="kbd">F</span> anywhere in the menu to search. Search matches mod names, descriptions and setting names.</li>
         </ul>
@@ -108,12 +129,12 @@ nav: docs
 
       <div class="doc-sec rv" id="profiles">
         <h2>Profiles</h2>
-        <p>Open <b>Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
+        <p>Open <b>Loadout Profiles</b> in the menu to keep separate setups for different games. Each profile remembers its own enabled mods, every setting, your keybinds and your HUD layout.</p>
         <ul>
           <li>Type a name and click <b>Create</b> to save your current setup as a new profile.</li>
           <li>Click <b>Use</b> on any profile to switch to it. Your current profile is saved first, so nothing is lost.</li>
           <li>The <b>×</b> deletes a profile (you can't delete the active one or your last one).</li>
-          <li><b>Copy code</b> puts a share code for that profile on your clipboard. A friend clicks <b>Import</b> to add it as a new profile.</li>
+          <li><b>Copy code</b> puts the whole setup on your clipboard as one code: your mods, settings and HUD, and the outfit you're wearing. A friend clicks <b>Import</b> to add it as a new profile.</li>
           <li>On a server, <b>Use on this server</b> links the profile to it: Evade switches to it automatically every time you join.</li>
         </ul>
         <p>Profiles live in <span class="mono">config/evade/profiles/</span>, one <span class="mono">.json</span> each.</p>
@@ -265,7 +286,7 @@ nav: docs
 
       <div class="doc-sec rv" id="hud">
         <h2>HUD editor</h2>
-        <p>Open the menu and click <b>Edit HUD Layout</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
+        <p>Open the menu and click <b>HUD Editor</b>. Drag elements to move them; they snap to edges and to each other. Scroll over an element to resize it, and right-click it for its settings. Press <span class="kbd">G</span> to snap to a grid instead.</p>
         <p>Every HUD element can be styled on its own:</p>
         <ul>
           <li><b>Background Style:</b> Evade (dark glass with an accent edge), Solid, Glass or Outline, plus <b>Background Opacity</b>. Switch <b>Background</b> off for none.</li>
@@ -301,10 +322,34 @@ nav: docs
         <p>The <b>World Map</b> (Visuals, on by default) opens with <span class="kbd">J</span> or <span class="mono">.map</span>: a full-screen map of the ground you've explored, saved per server and world and shared with the Minimap. Drag to move, scroll to zoom, click to add a waypoint, and right-click a waypoint to edit it, target it or delete it. It only shows surface terrain your game has actually loaded: nothing underground, no other players, and no coordinates where a server hides them from F3. <b>Memory Limit</b> caps how much map stays in memory; older areas are saved and reloaded when you look at them.</p>
       </div>
 
+      <div class="doc-sec rv" id="server-look">
+        <h2>Servers that work with Evade</h2>
+        <p>A server can send Evade its waypoints, its menus, its timers and how your team is doing. Waypoints show right away. Everything else starts off, so the game looks the way you know it until you choose:</p>
+        <ul>
+          <li><b>Server Menus</b> (Performance &amp; Settings): kits, shops, crates and other chest menus open in Evade's design. Off shows the server's own chests.</li>
+          <li><b>Server Timers</b> (Performance &amp; Settings): timers and balances in one Evade box on the right.</li>
+          <li><b>Team HUD</b> (HUD): your team mates' health in hearts, class, distance and direction.</li>
+          <li><b>Energy Bar</b> (HUD): your class's energy above the hotbar, with a mark for each ability.</li>
+        </ul>
+        <p>The first server that sends any of it shows one tip, with a <b>Turn on</b> button that switches on all four. <b>Evade Pause Menu</b>, in Title Screen's settings, is your choice too and works everywhere. Run a server? See <a href="/servers#api">what you can send</a>.</p>
+      </div>
+
       <div class="doc-sec rv" id="visuals">
         <h2>Item View &amp; Damage Numbers</h2>
         <p><b>Item View</b> (Visuals) moves, tilts, turns and resizes the item in each hand, changes how fast the swing animation looks (attack timing is untouched), and can hide your shield when you aren't blocking. <b>1.7 Animations</b> brings back the old sword-block pose, red armour when hurt, the old hurt tilt, sneak camera and heart flash.</p>
-        <p><b>Damage Numbers</b> (Visuals) shows a floating number, or a hit marker, on things you hit, and only once the server confirms the hit was yours. It never shows anyone's health.</p>
+        <p><b>Damage Numbers</b> (Visuals) shows a floating number, or a hit marker, on things you hit, and only once the server confirms the hit was yours. The number is your own swing: weapon, enchantments, Strength, a mace's fall and critical hits, before the target's armour. It never shows anyone's health.</p>
+      </div>
+
+      <div class="doc-sec rv" id="world-look">
+        <h2>Lights, body &amp; panorama</h2>
+        <p>These change only what you see, and start off:</p>
+        <ul>
+          <li><b>Dynamic Lights</b> (Visuals): torches, lanterns and lava buckets light the world around whoever holds them. Dropped items and burning mobs glow too, and water puts a torch out. If you notice a dip in FPS, set <b>Updates</b> to Low.</li>
+          <li><b>First-Person Body</b> (Visuals): look down and see your own legs, armour and outfit.</li>
+          <li><b>Player Animations</b> (Visuals): other players are seen eating, reading maps, rowing and climbing.</li>
+          <li><b>Smooth Hotbar</b> (HUD): the selection box glides from slot to slot.</li>
+          <li><b>My Panorama:</b> stand somewhere you like, open <b>Title Screen</b>'s settings and click <b>Take My Panorama</b>. That place turns slowly behind your main menu.</li>
+        </ul>
       </div>
 
       <div class="doc-sec rv" id="screenshots">

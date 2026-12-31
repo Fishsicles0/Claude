@@ -114,6 +114,7 @@ public final class Library {
     public synchronized void loadIndex() {
         loaded = false;
         clips.clear();
+        unseen = !Files.isDirectory(root());
         Path f = metaDir().resolve("library.json");
         if (!Files.exists(f)) return;
         JsonArray list = null;
@@ -125,15 +126,35 @@ public final class Library {
         } catch (Exception e) {
             why = e.getMessage();
         }
+        Path good = metaDir().resolve("library.json.good");
         if (list == null) {
             Path kept = backupIndex(f);
-            System.err.println("[clips] library index unreadable (" + why + "), rebuilding" + (kept == null ? "" : "; kept as " + kept.getFileName()));
-            notice("Library index couldn't be read", "Your clips were found again, but titles, tags and edits may be missing."
-                    + (kept == null ? "" : " The old index is kept as " + kept.getFileName() + "."), true);
-            return;
+            // As it was when the app last opened it; what's newer is found again by the scan.
+            try { list = JsonParser.parseString(Files.readString(good, StandardCharsets.UTF_8)).getAsJsonArray(); } catch (Exception ignored) {}
+            if (list != null) System.err.println("[clips] library index unreadable (" + why + "), using the last good copy");
+            else {
+                System.err.println("[clips] library index unreadable (" + why + "), rebuilding" + (kept == null ? "" : "; kept as " + kept.getFileName()));
+                notice("Library index couldn't be read", "Your clips were found again, but titles, tags and edits may be missing."
+                        + (kept == null ? "" : " The old index is kept as " + kept.getFileName() + "."), true);
+                return;
+            }
+        } else if (!list.isEmpty()) {
+            try {
+                Path tmp = metaDir().resolve("library.json.good.tmp");
+                Files.copy(f, tmp, StandardCopyOption.REPLACE_EXISTING);
+                moveInto(tmp, good);
+            } catch (IOException e) { System.err.println("[clips] couldn't keep a copy of the library index: " + e.getMessage()); }
         }
+        int skipped = readEntries(list);
+        // Keep the original so nothing is lost when the index is next written without the unreadable entries.
+        if (skipped > 0) backupIndex(f);
+    }
+
+    /** Adds the clips in {@code list} that aren't there yet; returns how many entries couldn't be read. */
+    private int readEntries(JsonArray list) {
         int skipped = 0;
-        Set<String> ids = new HashSet<>();
+        Set<String> ids = new HashSet<>(), files = new HashSet<>();
+        for (Clip c : clips) { ids.add(c.id); files.add(c.file); }
         for (JsonElement el : list) {
             Clip c;
             try { c = GSON.fromJson(el, Clip.class); }
@@ -143,7 +164,7 @@ public final class Library {
                 System.err.println("[clips] skipped a library entry that can't be read (id " + id + "): " + e.getMessage());
                 continue;
             }
-            if (c == null || c.id == null || c.file == null || !ids.add(c.id)) continue;
+            if (c == null || c.id == null || c.file == null || files.contains(c.file) || !ids.add(c.id)) continue;
             if (c.tags == null) c.tags = new ArrayList<>();
             if (c.markers == null) c.markers = new ArrayList<>();
             if (c.trackNames == null) c.trackNames = new ArrayList<>();
@@ -153,8 +174,7 @@ public final class Library {
             c.markers.removeIf(java.util.Objects::isNull);
             clips.add(c);
         }
-        // Keep the original so nothing is lost when the index is next written without the unreadable entries.
-        if (skipped > 0) backupIndex(f);
+        return skipped;
     }
 
     private static Path backupIndex(Path f) {
@@ -169,6 +189,15 @@ public final class Library {
     }
 
     public synchronized void save() {
+        if (!Files.isDirectory(root())) return; // its drive is unplugged (or there's nothing to save yet)
+        if (unseen) {
+            // The clips folder wasn't there when the index was read (a drive that wasn't plugged in yet).
+            unseen = false;
+            try {
+                Path f = metaDir().resolve("library.json");
+                if (Files.exists(f)) readEntries(JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonArray());
+            } catch (Exception e) { backupIndex(metaDir().resolve("library.json")); }
+        }
         try {
             Files.createDirectories(metaDir());
             Path f = metaDir().resolve("library.json");
@@ -180,6 +209,13 @@ public final class Library {
         }
     }
 
+    /** The clips folder was missing when the index was read, so what's in it isn't known yet. */
+    private boolean unseen;
+    /** Recordings in progress: not clips yet, so a scan leaves them alone. */
+    private final Set<Path> beingWritten = ConcurrentHashMap.newKeySet();
+    void hold(Path file) { beingWritten.add(file.toAbsolutePath().normalize()); }
+    void release(Path file) { beingWritten.remove(file.toAbsolutePath().normalize()); }
+
     /** A video found in the folder, probed outside the library lock. */
     private record Probed(Path file, Ffmpeg.MediaInfo info) {}
 
@@ -189,6 +225,12 @@ public final class Library {
      * waits for a first scan of a big folder; new clips appear in batches as they're found.
      */
     public void rescan() {
+        if (!Files.isDirectory(root())) {
+            // Unplugged, or a network folder that's away: the clips are still there, so they mustn't be forgotten.
+            loaded = true;
+            changed();
+            return;
+        }
         Set<String> known = new HashSet<>();
         synchronized (this) {
             // A name this system can't represent (e.g. "®" without a UTF-8 locale) mustn't take the library down.
@@ -199,7 +241,7 @@ public final class Library {
         Path meta = metaDir();
         if (Files.isDirectory(root())) {
             try (Stream<Path> s = Files.walk(root(), 4)) {
-                s.filter(p -> !p.startsWith(meta))
+                s.filter(p -> !p.startsWith(meta) && !beingWritten.contains(p.toAbsolutePath().normalize()))
                         .filter(p -> VIDEO_EXT.contains(ext(p)))
                         .filter(Files::isRegularFile)
                         .filter(p -> { try { return !known.contains(rel(p)); } catch (RuntimeException e) { return false; } })
@@ -546,6 +588,7 @@ public final class Library {
      * false if the file couldn't be removed (the entry stays).
      */
     private synchronized boolean purge(Clip c) {
+        if (!Files.isDirectory(root())) return false; // not gone, only unplugged
         Path p = c.path(root());
         boolean gone = false;
         try {
@@ -789,15 +832,20 @@ public final class Library {
         return Math.max(0, Math.min(at, Math.max(0, c.duration - 0.1)));
     }
 
+    /** Never makes the clips folder itself: with its drive away, that would leave a fake one where the drive belongs. */
+    private void openThumbs(Clip c) throws IOException {
+        Path video = c.path(root()).normalize();
+        if (!Files.exists(video)) throw new java.nio.file.NoSuchFileException(video.toString(), null, "the clip isn't there");
+        Files.createDirectories(thumbsDir());
+    }
+
     /** The 480×270 library thumbnail (written next to its final name first, so it's never read half-written). */
     void makeCover(Clip c) throws IOException {
-        Files.createDirectories(thumbsDir());
+        openThumbs(c);
         int gen = coverGen.getOrDefault(c.id, 0);
         Path tmp = thumbsDir().resolve(c.id + "-cover-" + System.nanoTime() + ".tmp.jpg");
         try {
-            Ffmpeg.run(List.of("-ss", fmt(coverTime(c)), "-i", c.path(root()).toString(), "-frames:v", "1",
-                    "-vf", "scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2:color=black",
-                    "-q:v", "4", tmp.toString()));
+            still(c.path(root()), coverTime(c), "scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2:color=black", tmp);
             synchronized (coverGen) {
                 if (Files.exists(tmp) && gen == coverGen.getOrDefault(c.id, 0)) moveInto(tmp, thumb(c));
             }
@@ -806,16 +854,36 @@ public final class Library {
         }
     }
 
+    /** How far before a moment with no picture left to look for the last one (each step only if the one before found none). */
+    public static final double[] LOOK_BACK = {0, 1, 5, 30, 1e9};
+
+    /** Writes the frame at {@code t} through {@code filter} to a .png or .jpg; past the last frame, that's the last one. */
+    public static void still(Path video, double t, String filter, Path out) throws IOException {
+        for (double back : LOOK_BACK) {
+            double at = Math.max(0, t - back);
+            List<String> cmd = new ArrayList<>(List.of("-y", "-ss", fmt(at), "-i", video.toString(), "-map", "0:v:0"));
+            // Nothing at t: from a little earlier on, every frame replaces the one before, so the last one stays.
+            if (back == 0) cmd.addAll(List.of("-frames:v", "1"));
+            cmd.addAll(List.of("-update", "1", "-vf", filter, "-q:v", "4", out.toString()));
+            Ffmpeg.run(cmd);
+            if (at == 0 || Files.exists(out) && Files.size(out) > 0) return;
+        }
+    }
+
     /** {@link #STRIP_FRAMES} frames side by side for hover-scrubbing. */
     void makeStrip(Clip c) throws IOException {
         if (c.duration <= 0.5) return;
-        Files.createDirectories(thumbsDir());
+        openThumbs(c);
         Path tmp = thumbsDir().resolve(c.id + "-strip-" + System.nanoTime() + ".tmp.jpg");
         try {
             double rate = STRIP_FRAMES / c.duration;
-            Ffmpeg.run(List.of("-i", c.path(root()).toString(), "-vf",
+            List<String> a = new ArrayList<>();
+            // Ten pictures of a long recording: only its keyframes are decoded, not an hour of video while a game runs.
+            if (c.duration > 90) a.addAll(List.of("-skip_frame", "nokey"));
+            a.addAll(List.of("-i", c.path(root()).toString(), "-vf",
                     "fps=" + fmt(rate) + ",scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=black,tile=" + STRIP_FRAMES + "x1",
                     "-frames:v", "1", "-q:v", "5", tmp.toString()));
+            Ffmpeg.run(a);
             if (Files.exists(tmp)) moveInto(tmp, strip(c));
         } finally {
             Files.deleteIfExists(tmp);

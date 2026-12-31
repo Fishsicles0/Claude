@@ -10,6 +10,7 @@ import net.evadeclient.module.visuals.tooltip.BookPreviewComponent;
 import net.evadeclient.module.visuals.tooltip.BookPreviewData;
 import net.evadeclient.module.visuals.tooltip.ContainerPreviewComponent;
 import net.evadeclient.module.visuals.tooltip.ContainerPreviewData;
+import net.evadeclient.module.visuals.tooltip.EnchantmentInfo;
 import net.evadeclient.module.visuals.tooltip.FoodPreviewComponent;
 import net.evadeclient.module.visuals.tooltip.FoodPreviewData;
 import net.evadeclient.module.visuals.tooltip.MapPreviewComponent;
@@ -31,6 +32,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -61,6 +63,7 @@ import net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect
 import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
@@ -92,6 +95,7 @@ import java.util.Map;
  *   what you saw yourself; nothing is asked of the server.</li>
  *   <li>Durability in several formats, an Unbreaking estimate of uses left and a low-durability warning.</li>
  *   <li>Food as text or hunger-bar shanks, its saturation, and the effects eating it gives.</li>
+ *   <li>What each enchantment does, under its name, and tooltips taller than the screen scroll with the wheel.</li>
  *   <li>Prior anvil work and furnace fuel time.</li>
  *   <li>Previews: a filled map's picture (from map data your game already has), a book's first page, and a banner or
  *   banner pattern drawn as a large flag.</li>
@@ -109,6 +113,9 @@ public class BetterTooltips extends Module {
     private static final int TOO_EXPENSIVE = 39;
     /** A furnace takes 10 seconds per item. */
     private static final int TICKS_PER_SMELT = 200;
+
+    /** Where an enchantment's explanation wraps, in GUI pixels. */
+    private static final int INFO_WIDTH = 170;
 
     private static BetterTooltips INSTANCE;
 
@@ -162,6 +169,12 @@ public class BetterTooltips extends Module {
             .describe("Written books and books and quills show their first page and how many pages they have."));
     public final BooleanSetting bannerPreview = add(new BooleanSetting("Banner Preview", true)
             .describe("Banners show a large flag with all their patterns; banner pattern items show their pattern on a white banner."));
+
+    // ---------------------------------------------------------------- enchantments
+    public final ModeSetting enchantmentInfo = add(new ModeSetting("Enchantment Info", "Books", "Books", "Holding Shift", "Always", "Off")
+            .describe("Says what each enchantment does, right under its name: on enchanted books, on everything while you hold Shift, always, or never."));
+    public final BooleanSetting scrollLong = add(new BooleanSetting("Scroll Long Tooltips", true)
+            .describe("A tooltip taller than the screen starts at its top, and the mouse wheel scrolls it."));
 
     public final BooleanSetting detailsNeedShift = add(new BooleanSetting("Details Need Shift", false)
             .describe("Hides the extra lines (durability, food, anvil, fuel) until you hold Shift. Container previews always show."));
@@ -221,6 +234,12 @@ public class BetterTooltips extends Module {
     public static boolean replacesContainerList() {
         BetterTooltips bt = active();
         return bt != null && !bt.shulkerDisplay.is("Off") && bt.hideVanillaSummary.get();
+    }
+
+    /** Whether tooltips too tall for the screen can be scrolled (TooltipScroll). */
+    public static boolean scrolls() {
+        BetterTooltips bt = active();
+        return bt != null && bt.scrollLong.get();
     }
 
     private static BetterTooltips active() {
@@ -519,6 +538,7 @@ public class BetterTooltips extends Module {
         if (lines.isEmpty()) return;
         TooltipDisplay display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
         boolean shift = mc.hasShiftDown();
+        enchantmentLines(stack, shift, lines);
 
         // Container contents in the List view sit right under the name, where the grid would be.
         List<Component> preview = new ArrayList<>();
@@ -563,6 +583,28 @@ public class BetterTooltips extends Module {
             if (at < 0) lines.addAll(details); else lines.addAll(at, details);
         }
         if (!preview.isEmpty()) lines.addAll(Math.min(1, lines.size()), preview);
+    }
+
+    /** What each enchantment does, under the line that names it. One a server hid from the tooltip has no line, so it stays hidden. */
+    private void enchantmentLines(ItemStack stack, boolean shift, List<Component> lines) {
+        ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+        boolean show = switch (enchantmentInfo.get()) {
+            case "Books" -> !stored.isEmpty();
+            case "Holding Shift" -> shift;
+            case "Always" -> true;
+            default -> false;
+        };
+        if (!show || !mc.isSameThread()) return; // the creative search reads tooltips on its own thread, where text can’t be measured
+        for (ItemEnchantments all : List.of(stored, stack.getEnchantments())) {
+            for (var e : all.entrySet()) {
+                String text = EnchantmentInfo.of(e.getKey());
+                if (text == null) continue;
+                int at = lines.indexOf(Enchantment.getFullname(e.getKey(), e.getIntValue()));
+                if (at < 0) continue;
+                for (var part : mc.font.getSplitter().splitLines(text, INFO_WIDTH, Style.EMPTY))
+                    lines.add(++at, Component.literal(" " + part.getString()).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
     }
 
     private static Component hint(String text) {
@@ -653,6 +695,19 @@ public class BetterTooltips extends Module {
      */
     private void effectLines(ItemStack stack, TooltipDisplay display, Item.TooltipContext context, List<Component> out) {
         if (!showEffects.get()) return;
+        //#if MC1211
+        //$$ var food = stack.get(DataComponents.FOOD);
+        //$$ if (food != null && display.shows(DataComponents.FOOD)) for (var part : food.effects()) {
+        //$$     MobEffectInstance e = part.effect();
+        //$$     MutableComponent t = net.evadeclient.older.Items.effectName(e);
+        //$$     if (!e.endsWithin(20)) t = Component.translatable("potion.withDuration", t, MobEffectUtil.formatDuration(e, 1f, context.tickRate()));
+        //$$     if (part.probability() < 1f) t.append(Component.literal(" (" + Math.round(part.probability() * 100) + "%)"));
+        //$$     out.add(t.withStyle(e.getEffect().value().getCategory().getTooltipFormatting()));
+        //$$ }
+        //$$ String does = stack.is(Items.MILK_BUCKET) ? "Clears all effects" : stack.is(Items.CHORUS_FRUIT) ? "Teleports you nearby"
+        //$$         : stack.is(Items.HONEY_BOTTLE) ? "Removes Poison" : null;
+        //$$ if (does != null) out.add(Component.literal(does).withStyle(ChatFormatting.BLUE));
+        //#else
         Consumable consumable = stack.get(DataComponents.CONSUMABLE);
         if (consumable == null || !display.shows(DataComponents.CONSUMABLE)) return;
         float tickRate = context.tickRate();
@@ -683,6 +738,7 @@ public class BetterTooltips extends Module {
                 default -> { }
             }
         }
+        //#endif
     }
 
     private void anvilLine(ItemStack stack, TooltipDisplay display, List<Component> out) {

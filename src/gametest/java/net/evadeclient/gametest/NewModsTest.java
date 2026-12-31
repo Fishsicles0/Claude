@@ -134,6 +134,7 @@ public final class NewModsTest {
         ctx.runOnClient(c -> {
             var m = EvadeClient.modules.get(net.evadeclient.module.hud.PickupFeedHud.class);
             m.setEnabled(true);
+            m.duration.set(15.0); // real seconds: a slow machine needs more than the usual 4 for the steps below
             m.clearForTest();
         });
         server.runCommand("summon item 2400.5 -60 2400.5 {PickupDelay:0s,Item:{id:\"minecraft:oak_log\",count:12}}");
@@ -153,7 +154,11 @@ public final class NewModsTest {
         check(lines.stream().noneMatch(l -> l.contains("Stick")) || lines.get(0).startsWith("+5 Stick"),
                 "Pickup Feed: /give shows only if the server animates it as a pickup " + lines);
         ctx.takeScreenshot("newmods-pickup-feed");
-        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PickupFeedHud.class).setEnabled(false));
+        ctx.runOnClient(c -> {
+            var m = EvadeClient.modules.get(net.evadeclient.module.hud.PickupFeedHud.class);
+            m.duration.reset();
+            m.setEnabled(false);
+        });
         server.runCommand("gamemode creative @a");
     }
 
@@ -475,7 +480,7 @@ public final class NewModsTest {
     }
 
     /** A fake player starts with every outer layer hidden (no client settings sent): show them all, as players do. */
-    private static void showAllSkinParts(RemotePlayer bot) {
+    static void showAllSkinParts(RemotePlayer bot) {
         // Avatar's two synced bytes are the shown-parts mask (0 on a fresh player) and the main hand (1 = right);
         // field names are obfuscated at run time, so pick by type and starting value.
         try {

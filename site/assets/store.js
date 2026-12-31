@@ -26,6 +26,8 @@ const thumb = id => {
 };
 // One item picture: a still image, or its frames played in a square window once the strip has loaded.
 const art = (id, cls = "") => `<span class="sf-art ${cls}" data-art="${esc(id)}"><span class="sf-win"><img alt="" loading="lazy" decoding="async" src="${thumb(id)}"></span></span>`;
+// The small category icons: the item's one-frame picture. Their full animations were 2.4 MB for thirteen icons.
+const still = id => `<span class="sf-art" data-art="${esc(id)}"><span class="sf-win"><img alt="" loading="lazy" decoding="async" src="/cosmetics/${encodeURIComponent(id)}/still.webp?${thumb(id).split("?")[1] || ""}"></span></span>`;
 function wireArt(scope) {
   scope.querySelectorAll(".sf-art img").forEach(img => {
     const done = () => {
@@ -80,7 +82,9 @@ function render(store) {
     </article>`;
   }).join("");
   const dots = feat.map((c, i) => `<button class="sf-dot${i === 0 ? " on" : ""}" type="button" data-go="${i}" aria-label="Show ${esc(c.name)}"><i></i></button>`).join("");
-  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${art(c.icon)}<b>${esc(c.name)}</b><small>${c.count}</small></button>`).join("");
+  // Only what the grid lists: store.json's own counts include the exclusive and partner items.
+  const listed = slot => [...byId.values()].filter(i => i.slot === slot && !i.exclusive && !i.partner).length;
+  const cats = store.categories.map(c => `<button class="sf-cat" type="button" data-cat="${CAT_OF[c.slot] || ""}">${still(c.icon)}<b>${esc(c.name)}</b><small>${listed(c.slot)}</small></button>`).join("");
   const bundle = b => {
     const c = cols.get(b.collection) || { accent: "#e11d2e", backdrop: ["#1b1d24", "#0c0d11"] };
     return `<button class="sf-bundle" type="button" data-bundle="${esc(b.id)}">
@@ -148,12 +152,13 @@ function openBundle(store, cols, id) {
     dlg.id = "sfBundle";
     dlg.className = "sf-dialog";
     document.body.append(dlg);
+    dlg.addEventListener("close", () => { if (window.evadeLock) evadeLock(false); });
     dlg.addEventListener("click", e => {
       if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
       const it = e.target.closest("[data-item]");
       if (it && window.evadeShop) { dlg.close(); window.evadeShop.openItem(it.dataset.item); }
       const all = e.target.closest("[data-all]");
-      if (all && window.evadeShop) { dlg.close(); window.evadeShop.show(b.name, b.items); }
+      if (all && window.evadeShop) { dlg.close(); setTimeout(() => window.evadeShop.show(b.name, b.items), 40); } // after the page is let go again
     });
   }
   dlg.innerHTML = `<div class="sf-sheet">
@@ -170,6 +175,7 @@ function openBundle(store, cols, id) {
       <button class="btn btn-ghost" type="button" data-all>Show these in the grid</button>
     </div></div>`;
   wireArt(dlg);
+  if (window.evadeLock) evadeLock(true);
   dlg.showModal();
 }
 

@@ -104,7 +104,7 @@ public final class Glass {
     private static boolean irisInUse;
 
     /** Whether an Iris shader pack is in use (checked once a second, by reflection). */
-    static boolean irisPack() {
+    public static boolean irisPack() {
         if (irisLoaded == null) irisLoaded = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
         if (!irisLoaded) return false;
         long now = System.nanoTime();
@@ -311,12 +311,6 @@ public final class Glass {
     public static int slotNeedingCapture(RenderPipeline pipeline) {
         for (int i = 0; i < SLOTS; i++) if (pipeline == UiShape.PIPE_GLASS[i]) return captured[i] ? -1 : i;
         return -1;
-    }
-
-    /** Whether {@code pipeline} is one of the glass pipelines (any slot). */
-    public static boolean isGlass(RenderPipeline pipeline) {
-        for (RenderPipeline p : UiShape.PIPE_GLASS) if (p != null && pipeline == p) return true;
-        return false;
     }
 
     /** Fills slot {@code slot}'s backdrop from {@code main} as it is now. No render pass may be open. */

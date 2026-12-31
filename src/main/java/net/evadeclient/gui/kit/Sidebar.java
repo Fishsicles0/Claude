@@ -51,7 +51,7 @@ public final class Sidebar {
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + ITEM_H, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.7f * hov));
         float cy = y + ITEM_H / 2f;
         if (icon != null) Icons.draw(k.ctx, icon, x + 10, Math.round(cy - 8), 16, selected ? Tokens.N950 : Theme.lerpColor(Tokens.N700, Tokens.N900, hov));
-        k.textCentredY(label, x + 34, cy, selected ? Tokens.N950 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.BODY);
+        k.textCentredY(k.ellipsize(label, Role.BODY, w - (count != null ? 74 : dot ? 58 : 36)), x + 34, cy, selected ? Tokens.N950 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.BODY);
         if (dot) {
             Paint.circle(k.ctx, x + w - 12, cy, 6, Tokens.A500);
         } else if (count != null) {

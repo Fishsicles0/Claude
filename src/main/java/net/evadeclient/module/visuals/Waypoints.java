@@ -102,8 +102,8 @@ public class Waypoints extends Module {
     /**
      * A point as drawn this tick: its own position, or for a point from the other dimension (Overworld and Nether
      * only) the matching position here, with {@code converted} set. {@code distance} is from your feet;
-     * {@code target} marks the point set with {@code .wp target}. {@code server} marks a point a server added through
-     * the Evade Server API (never saved; {@code beam} off means it asked for no beam). Sorted far to near, so near
+     * {@code target} marks the point set with {@code .wp target}. {@code server} marks a point a server added (Evade
+     * Server API or Apollo; never saved; {@code beam} off means it asked for no beam). Sorted far to near, so near
      * labels end up on top.
      */
     public record Shown(Point point, int x, int y, int z, boolean converted, int color, double distance, boolean target,
@@ -211,6 +211,8 @@ public class Waypoints extends Module {
             .describe("Hide points closer than this many blocks (your target always shows). 0 shows them all."));
     private final NumberSetting maxDistance = add(new NumberSetting("Max Distance", 0, 0, 10000, 100)
             .describe("Hide points further away than this many blocks (your target always shows). 0 shows them at any distance."));
+    private final BooleanSetting serverWaypoints = add(new BooleanSetting("Server Waypoints", true)
+            .describe("Show the waypoints servers send to players on other clients. Those servers may then count you as one of those players."));
     // -- navigation
     private final ModeSetting offScreenArrows = add(new ModeSetting("Off-Screen Arrows", "Target", "Off", "Target", "All")
             .describe("Arrows around the crosshair pointing to points that are off screen: your target only, or all of them."));
@@ -229,7 +231,7 @@ public class Waypoints extends Module {
     private boolean refusedNoticeShown, saveErrorShown;
     private final List<String> pendingWarnings = new ArrayList<>();
 
-    private ClientLevel keyWorld;
+    private final net.evadeclient.util.Held<ClientLevel> keyWorld = new net.evadeclient.util.Held<>();
     private String key;
     private String trimmedKey;
     private int trimmedKeep = -1;
@@ -254,7 +256,7 @@ public class Waypoints extends Module {
 
     private List<Shown> shown = List.of();
     private long shownTick = Long.MIN_VALUE;
-    private ClientLevel shownWorld;
+    private final net.evadeclient.util.Held<ClientLevel> shownWorld = new net.evadeclient.util.Held<>();
     private boolean shownDirty = true;
     /** {@link ApiWaypoints#version()} the shown list was built with. */
     private int shownServerVersion = -1;
@@ -395,8 +397,8 @@ public class Waypoints extends Module {
      * worlds share ("New World"). Cached per world; the target is dropped when the key changes.
      */
     private String worldKey() {
-        if (key == null || mc.level != keyWorld) {
-            keyWorld = mc.level;
+        if (key == null || mc.level != keyWorld.get()) {
+            keyWorld.set(mc.level);
             String k = computeKey();
             if (!k.equals(key)) {
                 target = null;
@@ -525,6 +527,12 @@ public class Waypoints extends Module {
         return (w == null ? DEATH_COLOR : w.deathColor.get()) | 0xFF000000;
     }
 
+    /** Whether to ask servers for the waypoints they send to other clients (see {@link net.evadeclient.api.ApolloWaypoints}). */
+    public static boolean wantsOtherServerWaypoints() {
+        Waypoints w = instance;
+        return w != null && w.isEnabled() && w.serverWaypoints.get();
+    }
+
     /** Whether the Direction HUD should mark these points (Direction HUD Markers). */
     public boolean compassMarkers() { return compassMarkers.get(); }
 
@@ -542,11 +550,11 @@ public class Waypoints extends Module {
     public List<Shown> visible() {
         if (mc.player == null || mc.level == null) return List.of();
         long tick = EvadeClient.ticks;
-        if (!shownDirty && tick == shownTick && shownWorld == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
+        if (!shownDirty && tick == shownTick && shownWorld.get() == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
         shownDirty = false;
         shownServerVersion = ApiWaypoints.version();
         shownTick = tick;
-        shownWorld = mc.level;
+        shownWorld.set(mc.level);
 
         String here = dim();
         double max = maxDistance.get(), min = hideWithin.get();
@@ -659,6 +667,13 @@ public class Waypoints extends Module {
     }
 
     // ------------------------------------------------------------------ deaths
+
+    @Override
+    protected void onWorldLeft() {
+        // Whatever comes next is a new connection, which starts this afresh anyway.
+        deathSession = null;
+        deathPlayer = null;
+    }
 
     /**
      * Saves a death the moment you die (at your own position), then moves it to the exact spot the server reports

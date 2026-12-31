@@ -35,7 +35,7 @@ public class CommandManager {
     /** Built-in command words. Module-owned command aliases must be accepted by {@link #isCommand} too. */
     public static final Set<String> COMMANDS = Set.of("help", "clips", "clip", "t", "toggle", "bind", "set",
             "waypoint", "waypoints", "wp", "modules", "list", "nick", "voice", "save", "load", "menu", "gui", "evade", "bench", "benchmark",
-            "binds", "keybinds", "reset", "profile", "profiles", "share", "import", "loadout", "setup");
+            "binds", "keybinds", "reset", "profile", "profiles", "share", "import", "loadout", "setup", "support");
 
     /** Set while re-sending an escaped ".." message, so it isn't parsed again. */
     private boolean resending;
@@ -135,7 +135,11 @@ public class CommandManager {
 
     private void execute(String[] a) {
         switch (a[0].toLowerCase(Locale.ROOT)) {
-            case "help" -> help();
+            case "help" -> help(a);
+            case "support" -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.HelpScreen(null)));
+            }
             case "clips", "clip" -> EvadeClient.modules.get(net.evadeclient.module.misc.Clips.class).command(a);
             case "t", "toggle" -> {
                 need(a, 2, ".toggle <mod>");
@@ -201,36 +205,53 @@ public class CommandManager {
         }
     }
 
-    private static void help() {
-        print("§d.toggle <mod>§7 - turn mods on or off (type names with or without spaces)");
-        print("§d.bind <mod> <key|mouse4|none>§7 - set a keybind");
-        print("§d.set <mod> <setting> [value]§7 - change a setting, or show it");
-        print("§d.modules§7 - list mods");
-        print("§d.binds§7 [conflicts|gui] - list keybinds, or open the Keybinds page");
-        print("§d.reset <mod> [setting]§7 - put a mod's settings (or one setting) back to default");
-        print("§d.profile§7 [list|load|save|new|delete] [name] - switch and manage profiles");
-        print("§d.share <mod>§7 / §d.import <code>§7 - copy one mod's settings as a code, or apply one");
-        print("§d.loadout§7 [copy|import] - one code for your whole setup: mods, settings, HUD and cosmetics");
-        print("§d.setup§7 - run the first-time setup again");
-        print("§7Press §dTab§7 while typing a command to complete it");
-        print("§d.menu§7 - open the Evade menu");
-        print("§d.wp§7 - waypoints (add, del, list, near, color, hide, show, rename, share, target, clear)");
-        print("§d.nick <name>§7 - set your Nick Hider name");
-        print("§d.clip§7 - save the last seconds as a clip");
-        print("§d.voice§7 - open the voice chat menu");
-        print("§d.bench [seconds]§7 - measure your FPS (average and 1% low) and compare with the last run");
-        print("§d.bench all§7 - measure every FPS Mode and recommend the best one for this PC");
-        print("§d.bench scene§7 - a repeatable 60 s flight in a temporary fixed-seed world, with a result card");
-        print("§d.save§7 / §d.load§7 - config");
-        print("§d.clips§7 [last|save]§7 - open Evade Clips (or the clips folder), edit your last clip, or save one now");
+    /** What {@code .help} (or {@code .help all}) prints. */
+    public static List<String> helpLines(boolean all) {
+        List<String> out = new ArrayList<>();
+        if (!all) {
+            out.add("§fPress §d" + net.evadeclient.gui.FirstRun.menuKey() + "§f for the Evade menu");
+            out.add("§d.support§7 - fixes, FAQ and our Discord");
+            out.add("§d.setup§7 - run the first-time setup again");
+            out.add("§d.toggle <mod>§7 - turn a mod on or off");
+            out.add("§d.bind <mod> <key>§7 - give a mod a key");
+            out.add("§d.help all§7 - every command (§dTab§7 completes them)");
+            return out;
+        }
+        out.add("§d.support§7 - fixes for common problems, FAQ, Discord and your details to paste there");
+        out.add("§d.toggle <mod>§7 - turn mods on or off (type names with or without spaces)");
+        out.add("§d.bind <mod> <key|mouse4|none>§7 - set a keybind");
+        out.add("§d.set <mod> <setting> [value]§7 - change a setting, or show it");
+        out.add("§d.modules§7 - list mods");
+        out.add("§d.binds§7 [conflicts|gui] - list keybinds, or open the Keybinds page");
+        out.add("§d.reset <mod> [setting]§7 - put a mod's settings (or one setting) back to default");
+        out.add("§d.profile§7 [list|load|save|new|delete] [name] - switch and manage profiles");
+        out.add("§d.share <mod>§7 / §d.import <code>§7 - copy one mod's settings as a code, or apply one");
+        out.add("§d.loadout§7 [copy|import] - one code for your whole setup: mods, settings, HUD and cosmetics");
+        out.add("§d.setup§7 - run the first-time setup again");
+        out.add("§7Press §dTab§7 while typing a command to complete it");
+        out.add("§d.menu§7 - open the Evade menu");
+        out.add("§d.wp§7 - waypoints (add, del, list, near, color, hide, show, rename, share, target, clear)");
+        out.add("§d.nick <name>§7 - set your Nick Hider name");
+        out.add("§d.clip§7 - save the last seconds as a clip");
+        out.add("§d.voice§7 - open the voice chat menu");
+        out.add("§d.bench [seconds]§7 - measure your FPS (average and 1% low) and compare with the last run");
+        out.add("§d.bench all§7 - measure every FPS Mode and recommend the best one for this PC");
+        out.add("§d.bench scene§7 - a repeatable 60 s flight in a temporary fixed-seed world, with a result card");
+        out.add("§d.save§7 / §d.load§7 - config");
+        out.add("§d.clips§7 [last|save]§7 - open Evade Clips (or the clips folder), edit your last clip, or save one now");
         for (Module m : EvadeClient.modules.all()) {
             try {
-                for (String line : m.commandHelp()) print(line);
+                for (String line : m.commandHelp()) out.add(line);
             } catch (Exception e) {
                 EvadeClient.LOG.error("Help for {} failed", m.getName(), e);
             }
         }
-        print("§7Start with §d..§7 to send a command as chat, e.g. §d..help");
+        out.add("§7Start with §d..§7 to send a command as chat, e.g. §d..help");
+        return out;
+    }
+
+    private static void help(String[] a) {
+        for (String line : helpLines(a.length > 1 && a[1].equalsIgnoreCase("all"))) print(line);
     }
 
     // ---- .bind ----------------------------------------------------------
@@ -308,22 +329,24 @@ public class CommandManager {
             return;
         }
         String note = "";
-        switch (s) {
-            case BooleanSetting b -> b.set(parseBoolean(v, b.get()));
-            case NumberSetting n -> {
-                double d = parseNumber(v);
-                n.set(d);
-                if (d < n.getMin() || d > n.getMax()) note = " §7(allowed " + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
-            }
-            case ModeSetting md -> md.set(parseMode(md, v));
-            case KeySetting k -> {
-                int key = parseKey(v, k.allowMouse);
-                if (!k.accepts(key)) throw new CommandError(label + " can't use a mouse button.");
-                k.set(key);
-            }
-            case ColorSetting c -> c.set(parseColor(v));
-            case StringSetting st -> st.set(v);
-            default -> throw new CommandError(label + " can't be set from chat. Open the menu with .menu");
+        if (s instanceof BooleanSetting b) {
+            b.set(parseBoolean(v, b.get()));
+        } else if (s instanceof NumberSetting n) {
+            double d = parseNumber(v);
+            n.set(d);
+            if (d < n.getMin() || d > n.getMax()) note = " §7(allowed " + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
+        } else if (s instanceof ModeSetting md) {
+            md.set(parseMode(md, v));
+        } else if (s instanceof KeySetting k) {
+            int key = parseKey(v, k.allowMouse);
+            if (!k.accepts(key)) throw new CommandError(label + " can't use a mouse button.");
+            k.set(key);
+        } else if (s instanceof ColorSetting c) {
+            c.set(parseColor(v));
+        } else if (s instanceof StringSetting st) {
+            st.set(v);
+        } else {
+            throw new CommandError(label + " can't be set from chat. Open the menu with .menu");
         }
         print(label + " = §d" + (s.display().isEmpty() ? "(empty)" : s.display()) + note);
         if (s instanceof KeySetting k) warnConflicts(k.get(), k);
@@ -332,14 +355,12 @@ public class CommandManager {
 
     /** What a setting accepts, for ".set <mod> <setting>" without a value. */
     private static String hint(Setting<?> s) {
-        return switch (s) {
-            case BooleanSetting b -> " (on, off or toggle)";
-            case NumberSetting n -> " (" + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
-            case ModeSetting md -> " (" + String.join(", ", modeOptions(md)) + ")";
-            case KeySetting k -> k.allowMouse ? " (a key, mouse3-mouse8 or none)" : " (a key or none)";
-            case ColorSetting c -> " (#RRGGBB)";
-            default -> "";
-        };
+        if (s instanceof BooleanSetting b) return " (on, off or toggle)";
+        if (s instanceof NumberSetting n) return " (" + fmt(n.getMin()) + " to " + fmt(n.getMax()) + ")";
+        if (s instanceof ModeSetting md) return " (" + String.join(", ", modeOptions(md)) + ")";
+        if (s instanceof KeySetting k) return k.allowMouse ? " (a key, mouse3-mouse8 or none)" : " (a key or none)";
+        if (s instanceof ColorSetting c) return " (#RRGGBB)";
+        return "";
     }
 
     private static boolean parseBoolean(String v, boolean current) {

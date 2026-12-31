@@ -1,5 +1,6 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.EvadeClient;
 import net.evadeclient.hud.HudDraw;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.setting.BooleanSetting;
@@ -61,11 +62,24 @@ public class TargetHud extends HudElementModule {
     @Override
     protected int extraPad() { return 1; }
 
+    /** At its default spot it makes room for the Energy Bar when that one is up. */
+    @Override
+    public int resolveY(int screenH) {
+        int own = super.resolveY(screenH);
+        var energy = atDefaultSpot() && EvadeClient.modules != null ? EvadeClient.modules.get(EnergyBarHud.class) : null;
+        if (energy == null || energy.drewNothing()) return own;
+        int above = stackedAbove(energy, screenH);
+        return above == Integer.MIN_VALUE ? own : Math.min(own, above);
+    }
+
     /** The player on the card right now, or null. */
     public Player target() { return target; }
 
     @Override
     protected void onDisable() { target = null; }
+
+    @Override
+    protected void onWorldLeft() { target = null; }
 
     @Override
     public void onAttack(Entity e) {

@@ -17,6 +17,7 @@ uniform float near, far;
 uniform float sunAngle;
 uniform float frameTimeCounter;
 uniform float rainStrength, thunderStrength, wetness;
+uniform float snowSky; // our own (shaders.properties): 0..1, fades in where it snows
 uniform float nightVision, blindness, darknessFactor;
 uniform float fogStart, fogEnd;
 uniform float cloudHeight;

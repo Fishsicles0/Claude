@@ -40,6 +40,7 @@ public final class TenXTest {
     }
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        if (System.getProperty("evade.fightab") != null) { TeamFight.compare(ctx, sp, System.getProperty("evade.fightab").split(",")); return; }
         String attribScene = System.getProperty("evade.tenxattrib");
         if (attribScene != null) { attribution(ctx, sp, attribScene); return; }
         int secs = Integer.getInteger("evade.tenxsecs", 8);
@@ -239,6 +240,7 @@ public final class TenXTest {
         String[] at = switch (scene) {
             case "lobby" -> new String[]{"220", "-52", "10"};
             case "crowd" -> new String[]{"-184", "-50", "10"};
+            case "fight" -> new String[]{"600", "-60", "600"};
             case "far" -> new String[]{"1000", "-30", "100"};
             case "storage" -> new String[]{"404", "-56", "10"};
             default -> null;
@@ -255,6 +257,7 @@ public final class TenXTest {
             case "crowd" -> crowd(s);
             case "far" -> far(s);
             case "storage" -> storage(s);
+            case "fight" -> TeamFight.start(ctx, sp);
             default -> throw new AssertionError("no scene " + scene);
         }
         ctx.waitTicks(100);
@@ -326,6 +329,7 @@ public final class TenXTest {
     }
 
     private static void clear(ClientGameTestContext ctx, TestSingleplayerContext sp, String scene) {
+        if (scene.equals("fight")) TeamFight.stop(ctx);
         if (scene.equals("busy")) { FpsPassTest.clearScene(ctx, sp); return; }
         var s = sp.getServer();
         s.runCommand("kill @e[type=!player]");

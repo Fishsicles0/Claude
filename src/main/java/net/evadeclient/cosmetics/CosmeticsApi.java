@@ -63,11 +63,15 @@ public final class CosmeticsApi {
     public static CompletableFuture<JsonObject> me() { return authed("GET", "me", null); }
 
     /** Equip {@code id} in {@code slot} (null takes it off); {@code color} RGB or -1. */
-    public static CompletableFuture<JsonObject> equip(Slot slot, String id, int color) {
+    public static CompletableFuture<JsonObject> equip(Slot slot, String id, int color) { return equip(slot, id, color, CosmeticFinish.STANDARD); }
+
+    /** Same, in a material finish. */
+    public static CompletableFuture<JsonObject> equip(Slot slot, String id, int color, CosmeticFinish finish) {
         JsonObject b = new JsonObject();
         b.addProperty("slot", slot.name());
         if (id == null) b.add("id", JsonNull.INSTANCE); else b.addProperty("id", id);
         if (color >= 0) b.addProperty("color", String.format("#%06X", color & 0xFFFFFF));
+        if (id != null && finish != CosmeticFinish.STANDARD) b.addProperty("finish", finish.wire());
         return authed("POST", "equip", b);
     }
 

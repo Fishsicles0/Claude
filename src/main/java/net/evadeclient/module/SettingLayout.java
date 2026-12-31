@@ -34,7 +34,7 @@ public final class SettingLayout {
     private static final String HUD_SHARED = """
             Look: Compact, Scale, Background, Background Opacity<Background, Adaptive Background<Background, Corner Radius<Background, Accent Bar<Background, Background Style<Background, Smooth Font
             Text: Text Color, Chroma, Text Shadow, Brackets, Text Align, Label/Value Colors, Value Color<Label/Value Colors
-            Visibility: Hide In Menus, Only In Combat, Locked, Stack Order
+            Visibility: Only While, Hide In Menus, Only In Combat, Locked, Stack Order
             """;
 
     private static final Map<String, String> LAYOUT = new LinkedHashMap<>();
@@ -66,16 +66,34 @@ public final class SettingLayout {
                 Game time: Game Time, Game Time Style, Show Day, Sleep Indicator
                 Alarm: Alarm, Alarm Hour<Alarm, Alarm Minute<Alarm, Alarm Sound<Alarm, Hourly Chime, Next Alarm
                 """);
+        mod("Player Animations", """
+                Movements: Eating & Drinking, Holding Maps, Rowing, Climbing
+                """);
+        mod("First-Person Body", """
+                Place: Distance Behind
+                """);
+        mod("AFK Timer", """
+                Counting: Start After (s), Show What Happened
+                Alerts: Damage Alert, Welcome Back, Disconnect Time
+                """);
+        mod("Smooth Hotbar", """
+                Selection: Glide, Glide Time (ms)<Glide, Jump At The Ends<Glide
+                Item name: Item Details
+                """);
         mod("Combo Counter", """
                 Counting: Count, Count Projectiles, Players Only, Reset After, Reset When Hurt, Reset On Target Switch
                 Display: Format, When Idle, Show Best, Highlight At, Highlight Color, Timer Bar
                 Sound: Milestone Sound
                 """);
+        mod("Jump Timing", """
+                Display: Show, Unit, Show Score, Hide When Idle, Hide After (s)<Hide When Idle
+                Colours: Good Color, Off Color
+                """);
         mod("Direction HUD", """
                 Strip: Width, Field Of View, Minor Ticks, Edge Fade, Points, Degree Numbers
                 Colours: North Color, Label Color, Pointer Color
                 Readout: Readout, Readout Position, Heading Source
-                Markers: Waypoint Markers, Death Marker, Spawn Marker, Marker Distance, Pin Off-Screen
+                Markers: Waypoint Markers, Team Mates, Death Marker, Spawn Marker, Marker Distance, Pin Off-Screen
                 """);
         mod("Coordinates", """
                 Layout: Layout, Decimals, Axis Labels, Label Color, Axis Colors, Extra Line Color
@@ -141,11 +159,18 @@ public final class SettingLayout {
                 Expiring: Blink When Expiring, Blink Below<Blink When Expiring
                 Filters: Hide Permanent, Hide Beacon Effects
                 """);
+        mod("Team HUD", """
+                List: Sort By, Team Mates Shown
+                Each row: Show Health, Health In<Show Health, Class, Show Distance, Show Ping
+                """);
+        mod("Energy Bar", """
+                Bar: Bar Width, Ability Marks
+                """);
         mod("Target HUD", """
                 Card: Show Distance, Show Armor, Show Server Health, Keep For
                 """);
         mod("Reach Display", """
-                Display: Show, Decimals, Suffix, Label, Players Only
+                Display: Show, Count, Decimals, Suffix, Label, Players Only
                 Fading: Dim After (s), Hide When Idle, Hide After (s)
                 """);
         mod("Saturation", """
@@ -209,6 +234,7 @@ public final class SettingLayout {
         mod("Cosmetics", """
                 Account: Account
                 Showing: Show My Cosmetics, Show Others' Cosmetics, Hide In Combat, Outfits Over Armour
+                Capes: Cape Motion, Cape On Elytra
                 Detail: Particle Amount, Render Distance
                 Kill and win effects: Kill Effect On Mobs, Kill Effect Sound
                 """);
@@ -248,7 +274,7 @@ public final class SettingLayout {
                 """);
         mod("Title Screen", """
                 Buttons: Last Server Button, Side Panels, Server Status, Friends Online, Wardrobe Preview, Show Version, Evade Pause Menu
-                Background: Background, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
+                Background: Background, Take My Panorama, Background Color, Background Image, Backgrounds Folder, Blur Panorama, Parallax, Drifting Embers, Menu Effects
                 Accessibility: Reduce Motion
                 """);
         mod("Sound Tweaks", """
@@ -270,8 +296,20 @@ public final class SettingLayout {
                 Colour: Color Mode, Color, Chroma Speed<Color Mode=Chroma, Opacity, Highlight Targets, Target Color<Highlight Targets
                 Outline: Outline, Outline Color<Outline, Outline Thickness<Outline
                 Movement: Dynamic Gap, Dynamic Strength, Dynamic Smoothing
-                Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
+                Indicators: Attack Indicator, Indicator Color, Indicator Width, Indicator Offset, Hit Marker, Hit Marker Color<Hit Marker, Crit Marker Color<Hit Marker, Hit Marker Time<Hit Marker
                 More: Show In 3rd Person
+                """);
+        mod("Dynamic Lights", """
+                What glows: Held Items, Other Players’ Items<Held Items, Dropped Items, Fire & Glowing Mobs, Water Puts Out Torches
+                Look & speed: Brightness %, Updates
+                """);
+        mod("Hit Sound", """
+                Sound: Sound, Volume, Pitch, Higher On Crits, Rising Pitch
+                When: Players Only, Projectile Hits
+                """);
+        mod("Hit Direction", """
+                Arc: Color, Radius, Thickness, Width, Opacity
+                When: Duration
                 """);
         mod("FOV Changer", """
                 FOV: Mode, Use Game FOV, FOV, Transition Speed, Smooth Switch
@@ -280,14 +318,19 @@ public final class SettingLayout {
                 Alternative FOV: Alt FOV Mode, Alt FOV, Third Person FOV Offset
                 """);
         mod("Performance", """
-                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS, Smooth Pacing
+                FPS mode: FPS Mode, Benchmark Every FPS Mode, Benchmark Scene, Adaptive Quality, Target FPS<Adaptive Quality, Adapt Speed<Adaptive Quality, Adaptive Now, Unlock FPS
+                Input delay: Instant Swing, Low Latency, Smooth Pacing
                 Resolution: Render Distance Cap, Render Scale %, Upscale, Sharpen, Render Scale Now
                 Culling: Entity Culling, Entity Distance<Entity Culling, Item Distance<Entity Culling, Decoration Distance<Entity Culling, Cull Projectiles & XP, Projectile & XP Distance<Cull Projectiles & XP, Always Show Players, Block Entity Culling, Block Entity Distance<Block Entity Culling, Culled Right Now, Render One Item Per Stack
                 Particles: Particles Kept %, Particle Distance, Max Particles, Hide Ambient Particles, Hide Lava Drips, Less Block Break Dust, Hide Rain Splashes, Hide Fire On Mobs, Hide Rain & Snow
                 In the background: Low FPS When Tabbed Out, Tabbed Out FPS<Low FPS When Tabbed Out, Minimised FPS<Low FPS When Tabbed Out, Volume When Tabbed Out %, Low FPS When AFK, AFK After (s)<Low FPS When AFK, AFK FPS<Low FPS When AFK, Battery FPS Cap, Power Now
                 Graphics: Shaders, Shaders Now, PvP Essentials Pack, Lighter Video Settings, Low-End PC Mode, Sharper Distant Textures, Borderless Fullscreen, Graphics, HUD Refresh, HUD Cache Now
                 Other FPS mods: FPS Mods Installed, Tune Sodium Too, Also Changed In Sodium
-                """);
+                """
+                //#if MC26
+                //$$ .replace("Low Latency, ", "") // 26.x paces frames itself
+                //#endif
+        );
         mod("Freelook", """
                 Looking: Mode, Stay Active In Screens, Perspective, Camera Distance, Yaw Limit
                 Mouse: Sensitivity, Invert Yaw, Invert Pitch
@@ -321,7 +364,8 @@ public final class SettingLayout {
                 Durability: Durability, Durability Format<Durability, Only When Damaged<Durability, Unbreaking Estimate<Durability, Low Warning %<Durability
                 Food: Food Display, Show Saturation, Show Effects
                 Previews: Map Preview, Map Preview Size<Map Preview, Book Preview, Banner Preview
-                More: Anvil Cost, Fuel Time, Details Need Shift
+                Enchantments: Enchantment Info, Anvil Cost
+                More: Fuel Time, Scroll Long Tooltips, Details Need Shift
                 """);
         mod("Camera Distance", """
                 Distance: Distance, Front Distance, Follow Player Scale, Wall Mode
@@ -330,7 +374,7 @@ public final class SettingLayout {
                 Shoulder: Shoulder Offset, Height Offset
                 """);
         mod("Damage Numbers", """
-                Numbers: Show, Duration, Size, Distance Scaling, Text Shadow
+                Numbers: Show, Combat Rules<Show=Your Damage, Duration, Size, Distance Scaling, Text Shadow
                 Colours: Color, Crit Color
                 """);
         mod("Enchant Glint", """
@@ -372,6 +416,7 @@ public final class SettingLayout {
         mod("No Render", """
                 Overlays: Fire Overlay, Fire: Only When Immune<Fire Overlay, Pumpkin Blur, Nausea & Portal, Screen Wobble
                 Totem: Totem Animation, Totem Size %
+                World: Spawner Mobs
                 Toasts: Advancement Toasts, Recipe Toasts, Tutorial Toasts
                 """);
         mod("1.7 Animations", """
@@ -423,7 +468,7 @@ public final class SettingLayout {
                 Manage: Waypoint Manager, Default Color, Random Colors
                 Deaths: Death Points, Keep Deaths<Death Points, Death Message<Death Points, Clear Death On Arrival<Death Points, Death Color<Death Points, Expire After
                 Labels: Label, Show Coordinates, Y Difference, Label Scale, Details On Look, Look Angle<Details On Look
-                In the world: Outline Box, Fill Opacity, Line Width, Beams, Beam Style<Beams, Beam Height<Beams, Other Dimension, Hide Within, Max Distance, Arrival Distance
+                In the world: Outline Box, Fill Opacity, Line Width, Beams, Beam Style<Beams, Beam Height<Beams, Other Dimension, Hide Within, Max Distance, Arrival Distance, Server Waypoints
                 Off screen: Off-Screen Arrows, Arrow Radius, Direction HUD Markers
                 """);
         mod("World Map", """

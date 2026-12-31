@@ -9,7 +9,6 @@ import net.evadeclient.cosmetics.CosmeticsEngine;
 import net.evadeclient.cosmetics.Loadout;
 import net.evadeclient.cosmetics.RenderData;
 import net.evadeclient.mixin.DrawContextStateAccessor;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -85,7 +84,7 @@ public final class TeaserFigure {
         d.loadout = loadout;
         d.time = t;
         d.self = true;
-        ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
+        ((net.evadeclient.util.EntityVisualsDuck) ps).evade$setCosmetics(d);
         Identifier tex = skin.body().texturePath();
         int ready = 0; // a downloaded cosmetic arrives a moment later: the kept picture must be drawn again with it
         for (var worn : loadout.all().values()) {
@@ -129,10 +128,18 @@ public final class TeaserFigure {
             Minecraft mc = Minecraft.getInstance();
             mc.gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             int k = mc.getWindow().getGuiScale();
+            //#if MC26
+            //$$ // The figure is queued here and drawn later, after any model-view change is undone: tilt its own pose instead.
+            //$$ org.joml.Matrix4f view = new org.joml.Matrix4f();
+            //#else
             Matrix4fStack view = RenderSystem.getModelViewStack();
             view.pushMatrix();
+            //#endif
             float f = st.scale() * k;
             view.rotateAround(Axis.XP.rotationDegrees(st.pitch()), 0f, f * 1.0625f, 0f);
+            //#if MC26
+            //$$ m.last().pose().mulLocal(view);
+            //#endif
             m.mulPose(Axis.YP.rotationDegrees(-st.yaw()));
             m.translate(0f, -1.601f, 0f);
             try {
@@ -148,7 +155,10 @@ public final class TeaserFigure {
                 bufferSource.endBatch();
                 //#endif
             } finally {
+                //#if MC26
+                //#else
                 view.popMatrix();
+                //#endif
             }
         }
     }

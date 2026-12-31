@@ -233,6 +233,13 @@ public class Performance extends Module {
             .describe("Whether your laptop is on battery or plugged in, and any Battery FPS Cap in effect."));
     public final BooleanSetting smoothPacing = add(new BooleanSetting("Smooth Pacing", false)
             .describe("Caps the frame rate 3 below your monitor’s refresh rate and spaces frames evenly, for steadier motion without VSync’s input delay. Only used while VSync is off."));
+    public final BooleanSetting instantSwing = add(new BooleanSetting("Instant Swing", true)
+            .describe("Your arm moves the moment you click or throw, instead of up to a tenth of a second later. Only what you see: hits and pearls still go out exactly when the game sends them."));
+    //#if MC26
+    //#else
+    public final BooleanSetting lowLatency = add(new BooleanSetting("Low Latency", false)
+            .describe("Stops finished frames from queueing up at the graphics card, so what you see is closer to what your mouse is doing now. Helps when your graphics card is the slow part, and can cost a few FPS there."));
+    //#endif
     /** The graphics the laptop profile last looked at (so it's applied once per GPU, not on every start). */
     public final StringSetting tunedGpu = add(new StringSetting("Tuned For Graphics", "", "").hidden());
     public final StatusSetting graphicsNow = add(new StatusSetting("Graphics", Performance::graphicsText, "detected")

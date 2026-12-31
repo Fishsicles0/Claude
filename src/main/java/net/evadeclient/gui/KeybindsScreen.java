@@ -188,7 +188,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
             if (o instanceof String g) {
                 if (r > 0) y += Tokens.S4;
                 if (inView(y, HEAD_H)) {
-                    PanelGlyphs.draw(ctx, groupIcon(g), cx, y + 3, 16, Tokens.N700);
+                    PanelGlyphs.draw(ctx, groupIcon(g), cx, y, 16, Tokens.N700);
                     section(g.toUpperCase(Locale.ROOT), String.valueOf(groupSize(rows, r)), cx + 22, y - 1);
                 }
                 y += HEAD_H;

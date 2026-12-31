@@ -249,7 +249,7 @@ public final class TextHotkeysTest {
         String migrated = ctx.computeOnClient(c -> {
             try {
                 Path tmp = Files.createTempFile("evade-old-hotkeys", ".json");
-                Files.writeString(tmp, "{\"Text Hotkeys\":{\"settings\":{\"Hotkey 1 Key\":" + InputConstants.KEY_NUMPAD7
+                Files.writeString(tmp, "{\"Text Hotkeys\":{\"settings\":{\"Hotkey 1 Key\":" + Keys.toStored(InputConstants.KEY_NUMPAD7) // as configs keep it
                         + ",\"Hotkey 1 Text\":\"gg\",\"Hotkey 2 Key\":-1,\"Hotkey 2 Text\":\"\",\"Hotkey 4 Key\":-1,"
                         + "\"Hotkey 4 Text\":\"/spawn\",\"Confirmation\":true}}}", StandardCharsets.UTF_8);
                 EvadeClient.config.loadFrom(tmp);

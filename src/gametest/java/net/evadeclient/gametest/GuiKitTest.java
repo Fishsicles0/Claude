@@ -439,7 +439,7 @@ public final class GuiKitTest {
         check(hudHits.isEmpty(), "HUD at 854x480 (PvP preset): no two widgets overlap after the layout pass (" + hudHits + ")");
 
         // 10. The tokens behind it all (Modern theme, Red accent).
-        boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF0D0F15; });
+        boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF121215; });
         check(tokens, "Tokens: the Obsidian neutral and red ramps are loaded (cards #15171D, accent text red 400 #FF5566)");
     }
 
@@ -473,7 +473,7 @@ public final class GuiKitTest {
     }
 
     /** The framebuffer's pixels ({@code [w, h, argb...]}), waiting for the GPU copy. */
-    private static int[] grabPixels(ClientGameTestContext ctx) {
+    static int[] grabPixels(ClientGameTestContext ctx) {
         java.util.concurrent.atomic.AtomicReference<int[]> ref = new java.util.concurrent.atomic.AtomicReference<>();
         ctx.runOnClient(c -> KitCheckScreens.grab(ref));
         for (int i = 0; i < 40 && ref.get() == null; i++) ctx.waitTicks(1);

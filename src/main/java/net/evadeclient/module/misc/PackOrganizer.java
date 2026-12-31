@@ -145,8 +145,8 @@ public class PackOrganizer extends Module {
         dirty = false;
         EditBox search = null;
         for (AbstractWidget w : Screens.getButtons(screen)) if (w instanceof EditBox t) search = t;
-        int x = search != null ? search.getX() + search.getWidth() + 4 : screen.width / 2 + 104;
-        int y = search != null ? search.getY() - 2 : 28;
+        int x = search != null ? search.getX() + search.getWidth() + 4 : screen.width - 48; // no search box before 1.21.9: beside the title
+        int y = search != null ? search.getY() - 2 : 6;
         Button star = Button.builder(starLabel(), b -> {
                     favouritesOnly.toggle();
                     b.setMessage(starLabel());

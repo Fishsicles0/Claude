@@ -51,6 +51,9 @@ def modJson = ["version": project.version, "minecraft_dep": "~26.3", "java_versi
 processResources {
     inputs.properties modJson
     filesMatching("fabric.mod.json") { expand modJson }
+    // a hook only this version needs
+    inputs.property("extraHooks", "ReadBufferMixin")
+    filesMatching("evade.mixins.json") { filter { it.replace('"FontPagesMixin"', '"FontPagesMixin", "ReadBufferMixin"') } }
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 25; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '5000'] }
@@ -59,6 +62,12 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 jar { from("$root/LICENSE") { rename { "${it}_${base.archivesName.get()}" } } }
+// Development and test runs stop at a hook that doesn't fit, so we notice. In the jar players get, a hook that another
+// mod has taken over is skipped instead: that one detail is missing, and the game still starts (-PstrictHooks: as in tests).
+jar {
+    inputs.property("strictHooks", project.hasProperty("strictHooks"))
+    if (!project.hasProperty("strictHooks")) filesMatching("evade.mixins.json") { filter { it.replace('"defaultRequire": 1', '"defaultRequire": 0') } }
+}
 
 fabricApi {
     configureTests {

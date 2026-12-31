@@ -14,6 +14,7 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
+import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StatusSetting;
 import net.minecraft.network.protocol.Packet;
@@ -43,6 +44,10 @@ public class Cosmetics extends Module {
             .describe("A sound that matches your kill or win effect. Only you hear it."));
     public final NumberSetting distance = add(new NumberSetting("Render Distance", 32, 8, 64, 4)
             .describe("How far away, in blocks, other players' cosmetics are still drawn."));
+    public final ModeSetting capeMotion = add(new ModeSetting("Cape Motion", "Rigid", "Rigid", "Cloth")
+            .describe("Rigid swings a cape in one piece, like Minecraft's own. Cloth lets it bend and ripple with your speed and falls. Only how capes look to you."));
+    public final BooleanSetting capeOnElytra = add(new BooleanSetting("Cape On Elytra", true)
+            .describe("An elytra carries the art of the Evade cape worn with it, on you and on other Evade players."));
     public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", InputConstants.KEY_Y)
             .describe("Opens the emote wheel. Moving, attacking or taking damage ends an emote."));
     public final BooleanSetting otherCapes = add(new BooleanSetting("Other Capes", false)
@@ -71,7 +76,10 @@ public class Cosmetics extends Module {
             if (!oc) net.evadeclient.cosmetics.OtherCapes.clear();
         }
         if (ticks % 20 == 0) {
-            if (showOthers.get()) PlayerCosmetics.tick(mc, distance.get());
+            if (showOthers.get()) {
+                net.evadeclient.cosmetics.CosmeticSync.tick(mc, distance.get());
+                PlayerCosmetics.tick(mc, distance.get());
+            }
             Wardrobe.tick(); // finishes a /me that waited for the sign-in; there is no timed poll
         }
         Emotes.tick(mc);

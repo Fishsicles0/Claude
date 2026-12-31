@@ -1,0 +1,160 @@
+# Minecraft 1.20 and 1.20.1, from the 1.20.4 sources.
+@evade.mixins.json re: "WidgetTooltipAccessor", => "WidgetTooltipAccessor", "PauseScreenAccessor",
+
+# ---- screens
+@ModBrowserScreen.java,EvadeMenu.java,EvadePanelScreen.java,HudEditorScreen.java,EvadeDialog.java,CrosshairEditorScreen.java,QuickToggleScreen.java,WorldMapScreen.java,EvadeTitleScreen.java,EmoteWheelScreen.java,KitGalleryScreen.java,WardrobeScreen.java,QuickPlayScreen.java,ReplayLoadingScreen.java,ReplayEditorScreen.java re: class (\w+) extends Screen\b => class $1 extends net.evadeclient.older.OldScreen
+re: \bConfirmLinkScreen\.confirmLinkNow\(this, ((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\) => ConfirmLinkScreen.confirmLinkNow($1, this, true)
+re: \.moveCursorTo\((.*), false\) => .moveCursorTo($1)
+re: \.moveCursorToEnd\(false\) => .moveCursorToEnd()
+re: \bmc\.getDebugOverlay\(\)\.showDebugScreen\(\) => mc.options.renderDebug
+@PauseMenu.java re: \bb\.setHeight\(h\) => ((net.evadeclient.mixin.WidgetTooltipAccessor) b).evade\$height(h)
+@PauseMenu.java re: !p\.showsPauseMenu\(\) => !((net.evadeclient.mixin.PauseScreenAccessor) p).evade\$menu()
+@InventoryBlur.java re: ^import .*\.CrafterScreen; => ""
+@InventoryBlur.java re: \s*\|\| s instanceof CrafterScreen => ""
+@BetterChat.java re: ^import .*\.ServerReconfigScreen; => ""
+@BetterChat.java re: \s*\|\| mc\.screen instanceof ServerReconfigScreen => ""
+@GuiDraw.java re: ctx\.blitSprite\( => Sprites.draw(ctx, 
+
+# ---- text
+re: (?<!EMPTY|: style|\? style|= style)\.withColor\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*& 0xFFFFFF|quiet)\) => .withStyle(net.evadeclient.older.Old1201.color($1))
+@PlayerLiteralTextMixin.java re: PlainTextContents\.LiteralContents => LiteralContents
+@PlayerLiteralTextMixin.java re: contents\.PlainTextContents; => contents.LiteralContents;
+
+# ---- skins
+re: ^import net\.minecraft\.client\.resources\.PlayerSkin(\.Model)?; => import net.evadeclient.older.PlayerSkin$1;
+re: \bnet\.minecraft\.client\.resources\.PlayerSkin\b => net.evadeclient.older.PlayerSkin
+re: \bDefaultPlayerSkin\.getDefaultSkin\( => net.evadeclient.older.Skins.standIn(
+re: \b((?:\w+\.)*\w+)\.getSkin\(\) => net.evadeclient.older.Skins.of($1)
+re: \b(mc|minecraft)\.getGameProfile\(\) => $1.getUser().getGameProfile()
+re: \bmc\.isLocalPlayer\(id\) => id.equals(mc.getUser().getProfileId())
+re: \bminecraft\.isNameBanned\(\) => false
+@FriendsStrip.java,Heads.java re: \.fetchProfile\(id, false\) => .fillProfileProperties(new GameProfile(id, name.isEmpty() ? "Player" : name), false)
+@FriendsStrip.java,Heads.java re: r\.profile\(\) => r
+
+# ---- servers and worlds
+re: \bServerData\.Type\.OTHER\b => false
+re: \bServerData\.Type\.LAN\b => true
+re: \b(\w+)\.isRealm\(\) => net.evadeclient.older.Old1201.isRealm($1)
+re: \b\w+(?:\.\w+)*\.tickRateManager\(\)\.tickrate\(\) => 20f
+re: \b\w+(?:\.\w+)*\.tickRateManager\(\)\.isFrozen\(\) => false
+re: \bmc\.level\.tickRateManager\(\) => net.evadeclient.older.TickRate.REPLAY
+re: \.getCurrentSmoothedTickTime\(\) => .getAverageTickTime()
+re: \b(mc|minecraft)\.disconnect\( => $1.clearLevel(
+@ServerHud.java re: handler\.serverBrand\(\) => mc.player == null ? null : mc.player.getServerBrand()
+@LauncherJoinScreen.java re: \.checkForBackupAndLoad\(request\.target\(\), .*\);$ => .loadLevel(parent, request.target());
+@BenchmarkScene.java re: WorldPresets::createNormalWorldDimensions, new TitleScreen\(\)\); => WorldPresets::createNormalWorldDimensions);
+@BenchmarkScene.java re: resolve\("level\.dat"\), .*unlimitedHeap\(\)\); => resolve("level.dat").toFile());
+@SchematicIO.java re: NbtAccounter\.create\( => new NbtAccounter(
+@SchematicIO.java re: return NbtIo\.readCompressed\((.*), tracker\); => return NbtIo.read(new DataInputStream(new java.util.zip.GZIPInputStream($1)), tracker);
+@ProfileManager.java re: !(changed|e)\.isEmpty\(\) => $1.size() > 0
+
+# ---- scoreboards
+re: ^import net\.minecraft\.network\.chat\.numbers\.(\w+); => import net.evadeclient.older.$1;
+re: ^import net\.minecraft\.world\.scores\.(DisplaySlot|PlayerScoreEntry); => import net.evadeclient.older.$1;
+re: ^import net\.minecraft\.world\.scores\.ReadOnlyScoreInfo; => import net.evadeclient.older.PlayerScoreEntry;
+re: \bboard\.getPlayerScores\((\w+)\) => PlayerScoreEntry.of(board, $1)
+@Scoreboard.java re: DisplaySlot slot = => Integer slot =
+@Scoreboard.java,TargetHud.java re: \b(?:o|objective)\.numberFormatOrDefault\(((?:[^()]|\(\))*)\) => $1
+@TargetHud.java re: ReadOnlyScoreInfo score = sb\.getPlayerScoreInfo\(p, o\); => PlayerScoreEntry score = PlayerScoreEntry.of(sb, p.getScoreboardName(), o);
+
+# ---- items and recipes
+@BetterTooltips.java re: ^import .*\.CrafterBlock; => ""
+@BetterTooltips.java re: \s*\|\| block instanceof CrafterBlock => ""
+@BetterTooltips.java re: formatDuration\(e, 1f, .*tickrate\(\)\) => formatDuration(e, 1f)
+re: \bMobEffectUtil\.formatDuration\((\w+), 1f, (?:\w+|(?:[^()]|\(\))*)\) => MobEffectUtil.formatDuration($1, 1f)
+re: \bStringUtil\.formatTickDuration\(((?:[^(),]|\(\))*), \w+\) => StringUtil.formatTickDuration($1)
+@Items.java re: \bnet\.minecraft\.world\.entity\.player\.Player\.getPickRange\(p\.isCreative\(\)\) => p.isCreative() ? 5.0 : 4.5
+re: \.crafting\.RecipeHolder; => .crafting.Recipe;
+re: \bRecipeHolder<\?> => Recipe<?>
+@FasterCraft.java re: \b(e|id|recipe|best|r)\.value\(\) => $1
+@FasterCraft.java re: \b(e|id|recipe|best|r|lastPlaced)\.id\(\) => $1.getId()
+
+# ---- packets, replays
+re: ^import net\.minecraft\.network\.protocol\.common\.ClientboundResourcePackPopPacket; => ""
+re: \bnet\.minecraft\.network\.protocol\.common\.(?!custom) => net.minecraft.network.protocol.game.
+@ReplayPlayer.java,ReplayRecorder.java re: ^import .*\.(?:ClientConfigurationPacketListenerImpl|ClientConfigurationPacketListener|CommonListenerCookie|ClientboundTickingStatePacket|ClientboundTickingStepPacket); => ""
+@ReplayRecorder.java re: listener instanceof ClientConfigurationPacketListenerImpl => false
+@ReplayRecorder.java re: if \(!config\) return;$ => if (!(packet instanceof net.minecraft.network.protocol.game.ClientboundLoginPacket)) return;
+@ReplayPlayer.java re: CommonListenerCookie state = new CommonListenerCookie\(camera, => var telemetry =
+@ReplayPlayer.java re: ^\s*\),$ => );
+@ReplayPlayer.java re: ^\s*ClientRegistryLayer\.createRegistryAccess\(\)\.compositeAccess\(\),$ => ""
+@ReplayPlayer.java re: ^\s*FeatureFlags\.DEFAULT_FLAGS, null, null, exitScreen\); => ""
+@ReplayPlayer.java re: ConfigurationProtocols\.CLIENTBOUND, new ClientConfigurationPacketListenerImpl\(mc, connection, state\)\); => net.evadeclient.older.net.GameProtocols.CLIENTBOUND_TEMPLATE, new ClientPacketListener(mc, exitScreen, connection, null, camera, telemetry));
+@ReplayPlayer.java re: if \(!\(listener instanceof ClientConfigurationPacketListener\)\) return; => if (tick >= 0) return; // there is no configuration stage in this version
+@ReplayPlayer.java re: \|\| p instanceof ClientboundResourcePackPopPacket => ""
+@ReplayPlayer.java re: new ClientboundLoginPacket\(CAMERA_ID, j\.hardcore\(\), j\.levels\(\), => new ClientboundLoginPacket(CAMERA_ID, j.hardcore(), j.gameType(), j.previousGameType(), j.levels(), j.registryHolder(), j.dimensionType(), j.dimension(), j.seed(),
+@ReplayPlayer.java re: j\.reducedDebugInfo\(\), false, j\.doLimitedCrafting\(\), j\.commonPlayerSpawnInfo\(\) => j.reducedDebugInfo(), false, j.isDebug(), j.isFlat(), j.lastDeathLocation(), j.portalCooldown()
+@ReplayPlayer.java re: r\.commonPlayerSpawnInfo\(\)\.dimension\(\) => r.getDimension()
+@ReplayPlayer.java re: p instanceof ClientboundTickingStatePacket \|\| p instanceof ClientboundTickingStepPacket \|\| => ""
+@ReplayPlayer.java re: \|\|\s*p instanceof ClientboundContainerClosePacket => || p instanceof ClientboundContainerClosePacket
+@ReplayPlayer.java re: mc\.level\.addEntity\(e\) => mc.level.addPlayer(id, e)
+@ReplayPlayer.java re: e\.lerpTo\(x, y, z, yaw, pitch, 3\) => e.lerpTo(x, y, z, yaw, pitch, 3, false)
+@FriendsStrip.java,Heads.java re: \bUtil\.nonCriticalIoPool\(\) => Util.ioPool()
+
+# ---- hooks
+@evade.mixins.json re: "PingResultMixin", => "PingResultMixin", "ReplayTimerMixin", "ReplayFrozenLevelMixin", "ReplayFrozenParticlesMixin", "ReplayFrozenRenderMixin",
+@SystemToastMixin.java re: ^\s*@Shadow public abstract void forceHide\(\); => ""
+@SystemToastMixin.java re: ^\s*forceHide\(\); => ""
+@MinecraftClientTitleScreenMixin.java re: ^\s*@Shadow private boolean clientLevelTeardownInProgress; => ""
+@MinecraftClientTitleScreenMixin.java re: && !clientLevelTeardownInProgress => ""
+@ClearGlassMixin.java re: Lnet/minecraft/server/packs/resources/ResourceMetadata; => Lnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;
+@ClearGlassMixin.java re: net\.minecraft\.server\.packs\.resources\.ResourceMetadata metadata => net.minecraft.client.resources.metadata.animation.AnimationMetadataSection metadata
+# No ping question exists while playing (sending the server list's one would end the connection): the player list's ping.
+@NetStats.java re: nh\.send\(new ServerboundPingRequestPacket\(now\)\); => var me = mc.player == null ? null : nh.getPlayerInfo(mc.player.getUUID()); if (me != null && me.getLatency() > 0) record(me.getLatency());
+@WidgetTooltipPositionerAccessor.java,FocusedTooltipPositionerAccessor.java re: "screenRectangle" => "widget"
+@WidgetTooltipPositionerAccessor.java,FocusedTooltipPositionerAccessor.java re: ScreenRectangle evade\$focus => net.minecraft.client.gui.components.AbstractWidget evade\$focus
+@TooltipKitMixin.java re: evade\$focus\(\) => evade\$focus().getRectangle()
+# ---- tests
+@AuditDec30Test.java,DesignTest.java,StabilityTest.java re: net\.minecraft\.client\.multiplayer\.false\b => false
+@AuditDec30Test.java,CosmeticsTest.java,DesignTest.java,NewModsTest.java re: c\.level\.addEntity\(bot\) => c.level.addPlayer(bot.getId(), bot)
+@AuditDec30Test.java re: RenderType\.INTEGER, false, null\) => RenderType.INTEGER)
+@AuditDec30Test.java re: net\.minecraft\.world\.scores\.DisplaySlot\.BELOW_NAME => 2
+@AuditTest.java re: c\.getDebugOverlay\(\) => new net.minecraft.client.gui.components.DebugScreenOverlay(c)
+@EvadeClientGameTest.java re: if \(c\.getDebugOverlay\(\)\.showDebugScreen\(\)\) c\.getDebugOverlay\(\)\.toggleOverlay\(\); => c.options.renderDebug = false;
+@CloudSyncTest.java,EvadeClientGameTest.java re: \.cape\(\)\.texturePath\(\) => .capeTexture()
+@CloudSyncTest.java,EvadeClientGameTest.java re: \.cape\(\) => .capeTexture()
+@EvadeClientGameTest.java re: \.elytra\(\) => .elytraTexture()
+@DesignTest.java,EvadeClientGameTest.java re: net\.minecraft\.client\.resources\.net\.evadeclient => net.evadeclient
+@EvadeClientGameTest.java re: SystemToast\.SystemToastId\. => SystemToast.SystemToastIds.
+@FeaturesV25Test.java re: getRecentChat\(\)\.peekLast\(\) => getRecentChat().stream().reduce((a, b) -> b).orElse(null)
+@FuzzTest.java re: s\.mouseScrolled\(x, y, 0, => s.mouseScrolled(x, y,
+@GlassTest.java re: @Override public void renderBackground\(GuiGraphics ctx, int mx, int my, float d\) => @Override public void renderBackground(GuiGraphics ctx)
+@GlassTest.java re: (@Override public void render\(GuiGraphics ctx, int mx, int my, float d\) \{) => $1 renderBackground(ctx); // screens draw their own background here
+@CreateWorldScreenMixin.java re: resolve\("level\.dat"\)\) => resolve("level.dat").toFile())
+@MinecraftClientMixin.java re: getInstance\(\)\.disconnect\( => getInstance().clearLevel(
+@TestServerConnectionImpl.java,TestSingleplayerContextImpl.java re: client\.disconnect\( => client.clearLevel(
+@MinecraftClientMixin.java re: doWorldLoad\(session, => doWorldLoad(session.getLevelId(), session,
+# No configuration stage: a proxy switches with a second join packet instead.
+@StabilityTest.java re: if \(stage\("reconfigure"\)\) reconfigure\(ctx\); => ""
+@StabilityTest.java re: server\.runOnServer\(s -> s\.getPlayerList\(\)\.getPlayers\(\)\.get\(0\)\.connection\.switchToConfig\(\)\); => ""
+@StabilityTest.java re: if \(con\.getPacketListener\(\) instanceof .*ServerConfigurationPacketListenerImpl cfg\) cfg\.returnToWorld\(\); => { }
+@TestClientWorldContextImpl.java re: net\.minecraft\.server\.level\.ChunkTrackingView\.isWithinDistance\(0, 0, viewDistance, dx, dz, true\) => net.minecraft.server.level.ChunkMap.isChunkInRange(0, 0, dx, dz, viewDistance)
+@TestClientWorldContextImpl.java re: hasRenderedAllSections => hasRenderedAllChunks
+@TestWorldSaveImpl.java re: checkForBackupAndLoad\(saveDirectory\.getFileName\(\)\.toString\(\), \(\) -> \{ => loadLevel(new net.minecraft.client.gui.screens.TitleScreen(), saveDirectory.getFileName().toString()); Runnable never = (() -> {
+@AuditDec30Test.java re: getOrCreatePlayerScore\(bot, o\)\.set\(17\) => getOrCreatePlayerScore(bot.getScoreboardName(), o).setScore(17)
+@ParticleQuatMixin.java re: Quaternionf evade\$rotation\(\) => Quaternionf evade\$rotation(org.joml.Quaternionfc camera)
+@ParticleQuatMixin.java re: return new Quaternionf\(\); => return new Quaternionf(camera);
+@ParticleQuatMixin.java re: \.identity\(\) => .set(camera)
+@MinecraftClientMixin.java re: "doWorldLoad\(L => "doWorldLoad(Ljava/lang/String;L
+@MinecraftClientMixin.java re: deferStartIntegratedServer\( => deferStartIntegratedServer(String id, 
+@MinecraftClientMixin.java re: method = "disconnect\(Lnet/minecraft/client/gui/screens/Screen;\)V" => method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V"
+@ClientConnectionMixin.java re: PacketSendListener;Z\)V => PacketSendListener;)V
+@EvadeTitleScreen.java re: Component\.translatable\("title\.credits"\) => Component.literal("Copyright Mojang AB. Do not distribute!")
+
+# ---- server menus and damage numbers of 3.9.1
+@ReplayPlayer.java re: c\.payload\(\)\.id\(\)\.equals => c.getIdentifier().equals
+@ItemData.java re: template\.create\(e\.getAmplifier\(\)\) => new AttributeModifier(template.getId(), template.getName(), e.getEffect().getAttributeModifierValue(e.getAmplifier(), template), template.getOperation())
+@ServerUiLive.java,OldServerLive.java,ApolloWaypointsTest.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
+@CosmeticSystemTest.java re: (b\.lerpTo\(.*), 3\); => $1, 3, false);
+@CosmeticSystemTest.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)
+@CosmeticSystemTest.java re: @Override public void renderBackground\(net\.minecraft\.client\.gui\.GuiGraphics g, int mx, int my, float dt\) => @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g)
+# primed TNT's fuse is spelt with a capital up to 1.20.2
+@EvadeClientGameTest.java,StabilityTest.java,RaidScene.java re: (summon (?:minecraft:)?tnt .*)\{fuse: => $1{Fuse:
+
+# ---- 3.10.0
+@SmoothHotbarMixin.java re: blitSprite\(Lnet/minecraft/resources/ResourceLocation;IIII\)V => blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V
+@SmoothHotbarMixin.java re: int x, int y, int w, int h, Operation => int x, int y, int u, int v, int w, int h, Operation
+@SmoothHotbarMixin.java re: sprite, x, y, w, h\) => sprite, x, y, u, v, w, h)
+@BlockEntityRenderManagerMixin.java re: \s*\|\| be instanceof net\.minecraft\.world\.level\.block\.entity\.TrialSpawnerBlockEntity => ""
+@ServerApiLive.java re: c\.disconnect\((new [\w.]*TitleScreen\(\))\) => c.clearLevel($1)
+@TeamFight.java,HudFight.java re: c\.level\.addEntity\(p\) => c.level.addPlayer(p.getId(), p)

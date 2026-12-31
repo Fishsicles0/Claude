@@ -92,7 +92,6 @@ MOBILE
 FOOT = """</main>
 
 <footer>
-  <div class="foot-big" aria-hidden="true">CLIPS</div>
   <div class="wrap foot">
     <div>
       <a href="/" class="logo" aria-label="Evade Clips home">LOGO</a>

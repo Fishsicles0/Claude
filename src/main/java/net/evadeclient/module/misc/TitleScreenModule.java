@@ -28,10 +28,13 @@ public class TitleScreenModule extends Module {
     public final BooleanSetting lastServerButton = add(new BooleanSetting("Last Server Button", true)
             .describe("On small windows, a button that joins the last server you played on. Bigger ones list your recent servers."));
     public final net.evadeclient.setting.ModeSetting background = add(new net.evadeclient.setting.ModeSetting("Background", "Panorama",
-            "Panorama", "Evade Animated", "Evade Grid", "Solid Color", "Custom Image")
-            .describe("Behind the menu: the game’s panorama, Evade’s animated or plain backdrop, one colour, or your own picture."));
+            "Panorama", "My Panorama", "Evade Animated", "Evade Grid", "Solid Color", "Custom Image")
+            .describe("Behind the menu: the game’s panorama, one you take yourself, Evade’s animated or plain backdrop, one colour, or your own picture."));
     public final net.evadeclient.setting.ColorSetting backgroundColor = add(new net.evadeclient.setting.ColorSetting("Background Color", 0xFF101015)
             .opaque().describe("The colour of Background: Solid Color."));
+    public final net.evadeclient.setting.StatusSetting takePanorama = add(new net.evadeclient.setting.StatusSetting("Take My Panorama",
+            TitleScreenModule::panoramaStatus, "click: take one here").onClick(net.evadeclient.gui.title.OwnPanorama::take)
+            .describe("Takes a panorama where you stand and puts it behind your main menu, turning slowly like the game’s own."));
     /** The picture chosen for Custom Image (a file name in config/evade/backgrounds), "" for the first one there. */
     public final StringSetting imageFile = add(new StringSetting("Background Image File", "", "").maxLength(200).hidden());
     public final net.evadeclient.setting.StatusSetting image = add(new net.evadeclient.setting.StatusSetting("Background Image",
@@ -49,7 +52,7 @@ public class TitleScreenModule extends Module {
             .describe("Pings your recent servers for players online and ping, like the server list does."));
     public final BooleanSetting serverList = add(new BooleanSetting("Evade Server List", true)
             .describe("Multiplayer opens Evade's server list: search, sort by ping or players, favourites on top. Off: the game's list."));
-    public final BooleanSetting pauseMenu = add(new BooleanSetting("Evade Pause Menu", true)
+    public final BooleanSetting pauseMenu = add(new BooleanSetting("Evade Pause Menu", false)
             .describe("The Escape menu in the same look, down the left so the game stays in view. Every button is still there. Off: the game's layout."));
     public final BooleanSetting showVersion = add(new BooleanSetting("Show Version", true)
             .describe("Minecraft and Evade versions in the bottom corner."));
@@ -113,6 +116,20 @@ public class TitleScreenModule extends Module {
     /** The Background mode in use, with Custom Image falling back to Evade Grid when no picture can be shown. */
     public String backgroundMode() { return background.get(); }
 
+    private static String panoramaStatus() {
+        long at = net.evadeclient.gui.title.OwnPanorama.takenAt();
+        return at == 0 ? "None yet" : java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()));
+    }
+
+    /** A panorama was just taken: show it. */
+    public static void useOwnPanorama() {
+        TitleScreenModule m = INSTANCE;
+        if (m == null) return;
+        m.background.set("My Panorama");
+        if (EvadeClient.config != null) EvadeClient.config.save();
+    }
+
     private String imageStatus() {
         String n = net.evadeclient.gui.title.TitleBackground.resolve(imageFile.get());
         return n == null ? "No .png in the folder" : n;
@@ -163,11 +180,14 @@ public class TitleScreenModule extends Module {
             m.setEnabled(true);
             // It was off in that config (the old default, or your choice): say so once, with the way back.
             net.evadeclient.util.Notifications.push("Title Screen",
-                    "Meet the new Evade main menu. Prefer the vanilla one? Turn off Title Screen in the Evade menu.",
+                    "This is Evade’s main menu. For the vanilla one, turn off Title Screen in the Evade menu.",
                     net.evadeclient.util.Notifications.Level.INFO, 12_000);
         }
         if (EvadeClient.config != null) EvadeClient.config.save();
     }
+
+    /** A share code only carries the settings that differ from the defaults: that is not an old config, so on or off stays yours. */
+    public static void codeImported() { switchOnPending = false; }
 
     /** Test hook: behave as if an old config had just been loaded. */
     public static void simulateOldConfigForTest() { switchOnPending = true; }
@@ -209,6 +229,7 @@ public class TitleScreenModule extends Module {
      */
     public static Screen replace(Screen screen) {
         applyPending();
+        if (screen != null && Minecraft.getInstance().level == null) net.evadeclient.gui.title.OwnPanorama.sync();
         if (screen == null || screen.getClass() != TitleScreen.class) return screen;
         if (active() == null) return screen;
         Minecraft mc = Minecraft.getInstance();

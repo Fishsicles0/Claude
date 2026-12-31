@@ -4,6 +4,7 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.config.MenuState;
 import net.evadeclient.module.Module;
 import net.evadeclient.module.client.ArmorHud;
+import net.evadeclient.module.client.CooldownHud;
 import net.evadeclient.module.hud.*;
 import net.evadeclient.module.misc.HypixelStats;
 import net.evadeclient.module.misc.QuickPlay;
@@ -14,8 +15,11 @@ import net.evadeclient.module.mods.ToggleSprint;
 import net.evadeclient.module.mods.Zoom;
 import net.evadeclient.module.visuals.BetterTooltips;
 import net.evadeclient.module.visuals.HitColor;
+import net.evadeclient.module.visuals.OldAnimations;
+import net.evadeclient.module.visuals.ShinyPots;
 import net.evadeclient.module.visuals.Waypoints;
 import net.evadeclient.util.Benchmark;
+import net.evadeclient.util.Lang;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -40,7 +44,7 @@ public final class FirstRun {
     private static final List<Class<? extends Module>> INFO_WIDGETS = List.of(FpsHud.class, CpsHud.class,
             KeystrokesHud.class, PingHud.class, ArmorHud.class, PotionHud.class, CoordsHud.class, CompassHud.class,
             MinimapHud.class, SaturationHud.class, BedWarsHud.class, ClockHud.class, ServerHud.class, ComboHud.class,
-            SpeedHud.class, MemoryHud.class);
+            SpeedHud.class, MemoryHud.class, ReachHud.class, JumpTimingHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class, CooldownHud.class);
 
     public static final List<Style> STYLES = List.of(
             new Style("PvP", "Keystrokes, CPS, FPS and ping, armour and potions, Toggle Sprint, a clean crosshair and hit colour.",
@@ -56,6 +60,40 @@ public final class FirstRun {
                     List.of(CoordsHud.class, CompassHud.class, BlockOutline.class, Zoom.class, ClockHud.class, ToggleSprint.class)),
             new Style("Minimal", "Just an FPS counter. Turn on more any time from the menu.",
                     List.of(FpsHud.class)));
+
+    /** A ready-made profile: its name, what it is for, the mods it runs and Performance's FPS Mode ("" leaves it). */
+    public record Starter(String label, String profile, String blurb, Style style, String fpsMode) {}
+
+    /** The ready-made profiles on the Loadout Profiles page, one click each. */
+    public static final List<Starter> STARTERS = List.of(
+            new Starter("1.8 PotPvP", "1.8 PotPvP", "Keystrokes, CPS, reach, combos, potions and old animations.",
+                    new Style("1.8 PotPvP", "", List.of(ToggleSprint.class, KeystrokesHud.class, CpsHud.class, FpsHud.class, PingHud.class,
+                            ArmorHud.class, PotionHud.class, ReachHud.class, ComboHud.class, OldAnimations.class, ShinyPots.class,
+                            Crosshair.class, HitColor.class)), ""),
+            new Starter("Crystal / Modern", "Crystal Modern", "Totems, item counts, cooldowns, armour and your target.",
+                    new Style("Crystal / Modern", "", List.of(ToggleSprint.class, KeystrokesHud.class, FpsHud.class, PingHud.class,
+                            ArmorHud.class, PotionHud.class, CooldownHud.class, TotemCounterHud.class, ItemCounterHud.class, TargetHud.class,
+                            Crosshair.class, HitColor.class)), ""),
+            new Starter("Minimal FPS", "Minimal FPS", "Only an FPS counter, with Performance on Max FPS.",
+                    new Style("Minimal FPS", "", List.of(FpsHud.class)), "Max FPS"));
+
+    /**
+     * Switch to the starter's profile, making it first when it isn't there yet: a copy of what you have now with the
+     * starter's mods and widgets. Your own profile stays as it was. Returns whether the profile is in use now.
+     */
+    public static boolean use(Starter s) {
+        var profiles = EvadeClient.profiles;
+        if (profiles == null) return false;
+        if (s.profile().equals(profiles.active())) return true;
+        if (profiles.exists(s.profile())) return profiles.switchTo(s.profile());
+        EvadeClient.config.save(); // the profile being left keeps everything changed so far
+        if (!profiles.create(s.profile())) return false;
+        apply(s.style());
+        Performance p = EvadeClient.modules.get(Performance.class);
+        if (p != null && !s.fpsMode().isEmpty()) { p.setEnabled(true); p.fpsMode.set(s.fpsMode()); }
+        EvadeClient.config.save();
+        return true;
+    }
 
     /** Switch on the style's mods and show its widgets (other info widgets go off), then save. */
     public static void apply(Style style) {
@@ -140,6 +178,26 @@ public final class FirstRun {
         return "laptop";
     }
 
+    // ------------------------------------------------------------------ the menu key hint
+
+    /** The key that opens the menu, as the player set it. */
+    public static String menuKey() {
+        var cs = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+        return net.evadeclient.setting.KeySetting.keyName(cs == null ? com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT : cs.menuKey.get());
+    }
+
+    /**
+     * Skipping the setup used to leave a new player with nothing that says how to open Evade: tells them once, if
+     * they have never opened the menu. Returns whether it did.
+     */
+    public static boolean menuHint() {
+        if (MenuState.menuOpened() || MenuState.hintSeen("menuKey")) return false;
+        MenuState.markHintSeen("menuKey");
+        Notifications.push(Lang.fmt("Press {0} for the Evade menu", menuKey()), "Mods, HUD, cosmetics and settings are all in there.",
+                Notifications.Level.INFO, 10_000);
+        return true;
+    }
+
     // ------------------------------------------------------------------ Tune for my PC
 
     private static Benchmark.Result before;
@@ -177,6 +235,7 @@ public final class FirstRun {
     private static void tickTune(Minecraft mc) {
         if (mc.player == null || mc.level == null) { joinedTicks = 0; return; }
         joinedTicks++;
+        if (joinedTicks == 100 && !inGameTest()) menuHint();
         // A tune picked outside a world starts a few seconds into the next one, once nothing is open.
         if (!tuning && MenuState.tunePending() && joinedTicks > 100 && mc.screen == null && !Benchmark.running()) {
             Notifications.push("Tune for my PC", "Measuring your FPS for 10 seconds…", true);

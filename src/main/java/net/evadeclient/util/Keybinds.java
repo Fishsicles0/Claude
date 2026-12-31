@@ -23,6 +23,8 @@ import java.util.List;
 public final class Keybinds {
     /** Modifier flags a mod bind can need held with its key. */
     public static final int CTRL = 1, SHIFT = 2, ALT = 4, ALL_MODS = CTRL | SHIFT | ALT;
+    /** On a game control: it only works while the debug key (F3) is held, so it never fires with a plain press. */
+    public static final int F3 = 8;
 
     private Keybinds() {}
 
@@ -31,7 +33,7 @@ public final class Keybinds {
 
     /**
      * One binding: {@code owner} is the Module (its toggle key), the KeySetting or the game's KeyBinding. {@code mods}
-     * is only ever set for mod toggle keys.
+     * is only ever set for mod toggle keys and text hotkeys, and to {@link #F3} for the game's debug shortcuts.
      */
     public record Binding(Kind kind, Object owner, String name, String group, int code, int mods, boolean hold) {
         public boolean bound() { return code != Keys.NONE; }
@@ -67,10 +69,18 @@ public final class Keybinds {
     /** "Ctrl + Shift + " style prefix for {@code mods} ("" for none). */
     public static String modsPrefix(int mods) {
         StringBuilder b = new StringBuilder();
+        if ((mods & F3) != 0) b.append(debugKeyName()).append(" + ");
         if ((mods & CTRL) != 0) b.append("Ctrl + ");
         if ((mods & SHIFT) != 0) b.append("Shift + ");
         if ((mods & ALT) != 0) b.append("Alt + ");
         return b.toString();
+    }
+
+    /** The key held for the game's debug shortcuts: F3, unless the player moved it. */
+    private static String debugKeyName() {
+        Minecraft mc = Minecraft.getInstance();
+        int code = mc == null || mc.options == null ? Keys.NONE : gameCode(mc.options.keyDebugModifier);
+        return code == Keys.NONE ? "F3" : KeySetting.keyName(code);
     }
 
     public static String comboName(int code, int mods) {
@@ -100,21 +110,35 @@ public final class Keybinds {
             for (KeyMapping kb : mc.options.keyMappings) {
                 String group;
                 try { group = kb.getCategory().label().getString(); } catch (RuntimeException e) { group = "Game"; }
-                out.add(new Binding(Kind.GAME, kb, gameName(kb), group, gameCode(kb), 0, false));
+                out.add(new Binding(Kind.GAME, kb, gameName(kb), group, gameCode(kb), needsF3(kb) ? F3 : 0, false));
             }
         }
         return out;
     }
 
-    /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
     /** A vanilla key's name in sentence case; the two hotbar "Activator" keys get the plain names players know them by. */
     public static String gameName(KeyMapping kb) {
         return switch (kb.getName()) {
             case "key.saveToolbarActivator" -> "Save hotbar";
             case "key.loadToolbarActivator" -> "Load hotbar";
             // Sentence case like every other label ("Pick block", "Save hotbar").
-            default -> net.evadeclient.gui.menu.SettingsPage.sentence(Component.translatable(kb.getName()).getString());
+            default -> net.evadeclient.gui.menu.SettingsPage.sentence(withoutF3(Component.translatable(kb.getName()).getString()));
         };
+    }
+
+    /** How a mod's name says its key is an F3 shortcut: Iris's "Reload Shaders (F3 + )". The key chip shows the F3 instead. */
+    private static final String F3_NAME = "(F3 + )";
+
+    private static String withoutF3(String name) {
+        return name.endsWith(F3_NAME) ? name.substring(0, name.length() - F3_NAME.length()).strip() : name;
+    }
+
+    /** Whether a game control only works while F3 is held: the game's debug shortcuts, not F3 itself. */
+    public static boolean needsF3(KeyMapping kb) {
+        var o = Minecraft.getInstance().options;
+        if (kb == o.keyDebugOverlay || kb == o.keyDebugModifier) return false;
+        for (KeyMapping d : o.debugKeys) if (d == kb) return true;
+        return Component.translatable(kb.getName()).getString().endsWith(F3_NAME);
     }
 
     /** Hand-written names for module keys whose built name reads as machine text ("World map open key"). */
@@ -153,6 +177,7 @@ public final class Keybinds {
             java.util.Map.entry("Schematics|Rotate Key", "Rotate schematic"),
             java.util.Map.entry("Schematics|Selection Corner Key", "Set a selection corner"));
 
+    /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
     public static String settingLabel(Module m, KeySetting k) {
         String hand = KEY_LABELS.get(m.getName() + "|" + k.getName());
         if (hand != null) return hand;
@@ -187,11 +212,15 @@ public final class Keybinds {
     /**
      * Whether two bindings fire on the same press. Evade binds clash when key and modifiers are the same; a game
      * control has no modifiers and fires whatever else is held, so it clashes with any Evade bind on its key.
-     * Two game controls on one key are the game's own business and are flagged too.
+     * Two game controls on one key are the game's own business and are flagged too. An F3 shortcut only meets other F3
+     * shortcuts, and the ones the game itself puts on one key (F3 + C copies your location, held it crashes) are meant to.
      */
     public static boolean clash(Binding a, Binding b) {
         if (menuOnly(a) != menuOnly(b)) return false;
         if (a.owner() == b.owner() || !a.bound() || !b.bound() || a.code() != b.code()) return false;
+        if ((a.mods() & F3) != (b.mods() & F3)) return false;
+        if (a.owner() instanceof KeyMapping x && b.owner() instanceof KeyMapping y
+                && x.getCategory() == KeyMapping.Category.DEBUG && y.getCategory() == KeyMapping.Category.DEBUG && x.isDefault() && y.isDefault()) return false;
         if (a.game() || b.game()) return true;
         return a.mods() == b.mods();
     }
@@ -248,28 +277,25 @@ public final class Keybinds {
 
     /** Bind {@code b} to {@code code} (keeping a mod's modifiers). False when that binding can't take it. */
     public static boolean rebind(Binding b, int code) {
-        switch (b.owner()) {
-            case Module m -> {
-                if (code != Keys.NONE && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
-                m.setKey(code);
-            }
-            case KeySetting k -> {
-                if (!k.accepts(code)) return false;
-                if (code == Keys.NONE && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
-                k.set(code);
-            }
-            case net.evadeclient.module.misc.TextHotkeys.Hotkey h -> {
-                if (code != Keys.NONE && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
-                h.key = code;
-                if (code == Keys.NONE) h.mods = 0;
-            }
-            case KeyMapping kb -> {
-                InputConstants.Key key = code == Keys.NONE ? InputConstants.UNKNOWN
-                        : KeySetting.isMouse(code) ? InputConstants.Type.MOUSE.getOrCreate(KeySetting.mouseButton(code))
-                        : Keys.KEYBOARD.getOrCreate(code);
-                setGameKey(kb, key);
-            }
-            default -> { return false; }
+        Object owner = b.owner();
+        if (owner instanceof Module m) {
+            if (code != Keys.NONE && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
+            m.setKey(code);
+        } else if (owner instanceof KeySetting k) {
+            if (!k.accepts(code)) return false;
+            if (code == Keys.NONE && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
+            k.set(code);
+        } else if (owner instanceof net.evadeclient.module.misc.TextHotkeys.Hotkey h) {
+            if (code != Keys.NONE && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
+            h.key = code;
+            if (code == Keys.NONE) h.mods = 0;
+        } else if (owner instanceof KeyMapping kb) {
+            InputConstants.Key key = code == Keys.NONE ? InputConstants.UNKNOWN
+                    : KeySetting.isMouse(code) ? InputConstants.Type.MOUSE.getOrCreate(KeySetting.mouseButton(code))
+                    : Keys.KEYBOARD.getOrCreate(code);
+            setGameKey(kb, key);
+        } else {
+            return false;
         }
         saveAfter(b);
         return true;
@@ -277,27 +303,26 @@ public final class Keybinds {
 
     /** Put {@code b} back to its default key (and, for a mod, a plain toggle bind). */
     public static void reset(Binding b) {
-        switch (b.owner()) {
-            case Module m -> {
-                m.setKey(EvadeClient.config.defaultKey(m));
-                m.setBindMods(0);
-                m.setHoldBind(false);
-            }
-            case KeySetting k -> k.reset();
-            case KeyMapping kb -> setGameKey(kb, kb.getDefaultKey());
-            default -> {}
+        Object owner = b.owner();
+        if (owner instanceof Module m) {
+            m.setKey(EvadeClient.config.defaultKey(m));
+            m.setBindMods(0);
+            m.setHoldBind(false);
+        } else if (owner instanceof KeySetting k) {
+            k.reset();
+        } else if (owner instanceof KeyMapping kb) {
+            setGameKey(kb, kb.getDefaultKey());
         }
         saveAfter(b);
     }
 
     /** Whether {@code b} is at its default. */
     public static boolean isDefault(Binding b) {
-        return switch (b.owner()) {
-            case Module m -> m.getKey() == EvadeClient.config.defaultKey(m) && m.getBindMods() == 0 && !m.isHoldBind();
-            case KeySetting k -> k.isDefault();
-            case KeyMapping kb -> kb.isDefault();
-            default -> true;
-        };
+        Object owner = b.owner();
+        if (owner instanceof Module m) return m.getKey() == EvadeClient.config.defaultKey(m) && m.getBindMods() == 0 && !m.isHoldBind();
+        if (owner instanceof KeySetting k) return k.isDefault();
+        if (owner instanceof KeyMapping kb) return kb.isDefault();
+        return true;
     }
 
     private static void setGameKey(KeyMapping kb, InputConstants.Key key) {

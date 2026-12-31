@@ -8,9 +8,7 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -69,7 +67,6 @@ public class SkinLayers3D extends Module {
 
     /** Bit per part: which flat layers this frame's 3D draw replaced. */
     static final int HAT = 1, JACKET = 2, LEFT_SLEEVE = 4, RIGHT_SLEEVE = 8, LEFT_PANTS = 16, RIGHT_PANTS = 32;
-    private static final RenderStateDataKey<Taken> KEY = RenderStateDataKey.create(() -> "evade:skin_layers_3d");
 
     /** What {@link #extract} took off this player's render state, for the layer to draw. */
     record Taken(int parts, Meshes meshes, Identifier texture) {}
@@ -106,8 +103,8 @@ public class SkinLayers3D extends Module {
 
     /** End of extractRenderState (after Cosmetics): swaps the flat outer layers for 3D ones where wanted. */
     public static void extract(Entity entity, AvatarRenderState s) {
-        FabricRenderState fs = (FabricRenderState) s;
-        fs.setData(KEY, null);
+        var fs = (net.evadeclient.util.EntityVisualsDuck) s;
+        fs.evade$setSkinLayers(null);
         SkinLayers3D m = active();
         if (m == null || !(entity instanceof AbstractClientPlayer p) || s.isInvisible || s.skin == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -133,7 +130,7 @@ public class SkinLayers3D extends Module {
         if ((parts & RIGHT_SLEEVE) != 0) s.showRightSleeve = false;
         if ((parts & LEFT_PANTS) != 0) s.showLeftPants = false;
         if ((parts & RIGHT_PANTS) != 0) s.showRightPants = false;
-        fs.setData(KEY, new Taken(parts, meshes, tex));
+        fs.evade$setSkinLayers(new Taken(parts, meshes, tex));
     }
 
     /** The hat mesh's quad count and its first quad's lowest z (model pixels) for a skin texture (tests), or null. */
@@ -147,7 +144,7 @@ public class SkinLayers3D extends Module {
 
     /** Which flat layers 3D replaced on this state (tests), 0 for none. */
     public static int takenParts(AvatarRenderState s) {
-        Taken t = ((FabricRenderState) s).getData(KEY);
+        Taken t = (Taken) ((net.evadeclient.util.EntityVisualsDuck) s).evade$skinLayers();
         return t == null ? 0 : t.parts();
     }
 
@@ -340,7 +337,7 @@ public class SkinLayers3D extends Module {
 
         @Override
         public void submit(PoseStack m, SubmitNodeCollector q, int light, AvatarRenderState s, float yaw, float pitch) {
-            Taken t = ((FabricRenderState) s).getData(KEY);
+            Taken t = (Taken) ((net.evadeclient.util.EntityVisualsDuck) s).evade$skinLayers();
             if (t == null) return;
             PlayerModel model = getParentModel();
             int overlay = LivingEntityRenderer.getOverlayCoords(s, 0);

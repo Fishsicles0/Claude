@@ -3,6 +3,7 @@ package net.evadeclient.module.hud;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
+import net.evadeclient.api.ApiTeamStatus;
 import net.evadeclient.hud.HudDraw;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.module.visuals.Waypoints;
@@ -11,6 +12,7 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
+import net.evadeclient.util.Tokens;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
@@ -66,6 +68,8 @@ public class CompassHud extends HudElementModule {
             .describe("Mark where you last died."));
     private final BooleanSetting spawnMarker = add(new BooleanSetting("Spawn Marker", false)
             .describe("Mark the world spawn, while you’re in its dimension."));
+    private final BooleanSetting teamMarkers = add(new BooleanSetting("Team Mates", true)
+            .describe("Your team mates’ faces on the strip, on servers that share where they are."));
     private final BooleanSetting markerDistance = add(new BooleanSetting("Marker Distance", true)
             .describe("Show each marker’s distance next to it."));
     private final BooleanSetting pinOffScreen = add(new BooleanSetting("Pin Off-Screen", true)
@@ -165,6 +169,7 @@ public class CompassHud extends HudElementModule {
         float labelClear = n == 16 ? 11 : n == 8 ? 8 : 6;
         boolean numbers = degreeNumbers.get() && 30 * pxPerDeg >= 12;
 
+        java.util.List<Spot> team = teamMarkers.get() ? teamSpots(from, yaw, center, half, pxPerDeg, td) : java.util.List.of();
         ctx.enableScissor(left, s, left + width, s + STRIP);
         try {
             int step = switch (minorTicks.get()) {
@@ -189,6 +194,7 @@ public class CompassHud extends HudElementModule {
                 String l = labels[i];
                 int c = l.equals("N") ? northColor.get() : i % (n / 4) == 0 ? label : dim;
                 Component t = styled(l);
+                if (covered(team, px, tr.width(t) / 2)) continue; // half a letter beside a face reads as a glitch
                 net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.width(t) / 2, s + 4, faded(c, rel, half, 0.5f));
             }
 
@@ -209,6 +215,7 @@ public class CompassHud extends HudElementModule {
             }
 
             drawMarkers(ctx, tr, from, yaw, left, s, center, half, pxPerDeg);
+            drawTeam(ctx, team, s);
         } finally {
             ctx.disableScissor();
         }
@@ -301,6 +308,48 @@ public class CompassHud extends HudElementModule {
         // One pinned arrow per end: several points past the same end drew their labels over each other ("3Q9m",
         // CRITIQUE7). The named one (target, death, spawn) wins, else the nearest.
         for (Pin p : pinned) if (p != null) pinLabel(ctx, tr, p, left, s);
+    }
+
+    /** A team mate's face on the strip: where its middle goes, and how far away they are (squared). */
+    private record Spot(ApiTeamStatus.Mate mate, double dist, int px) {}
+
+    /** Team mates as a server shares them, nearest last (on top); the ones past the strip's ends stay off it. */
+    private java.util.List<Spot> teamSpots(Vec3 from, float yaw, int center, float half, float pxPerDeg, float td) {
+        java.util.List<ApiTeamStatus.Mate> mates = ApiTeamStatus.mates();
+        if (mates.isEmpty()) return java.util.List.of();
+        java.util.List<Spot> spots = new java.util.ArrayList<>();
+        int reach = width / 2 - 7; // a whole face, inside the strip's rounded ends
+        for (ApiTeamStatus.Mate m : mates) {
+            Vec3 at = m.health() == 0 ? null : ApiTeamStatus.position(m, td);
+            if (at == null) continue;
+            double dx = at.x - from.x, dz = at.z - from.z, d = dx * dx + dz * dz;
+            float rel = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
+            if (d >= 1 && Math.abs(rel) <= half)
+                spots.add(new Spot(m, d, Mth.clamp(Math.round(center + rel * pxPerDeg), center - reach, center + reach)));
+        }
+        spots.sort((a, b) -> Double.compare(b.dist(), a.dist()));
+        return spots;
+    }
+
+    private static boolean covered(java.util.List<Spot> team, int px, int halfWidth) {
+        for (Spot spot : team) if (Math.abs(spot.px() - px) < halfWidth + 6) return true;
+        return false;
+    }
+
+    private static void drawTeam(GuiGraphics ctx, java.util.List<Spot> team, int s) {
+        for (Spot spot : team) {
+            int px = spot.px();
+            boolean danger = spot.mate().part() <= 0.25f && spot.mate().health() > 0;
+            Theme.round(ctx, px - 5, s + 2, px + 5, s + 12, danger ? Tokens.DANGER : ApiTeamStatus.color(), 2);
+            TeamHud.face(ctx, spot.mate(), px - 4, s + 3, 8, false);
+        }
+    }
+
+    /** How many team mates' faces the strip would show now (for the tests). */
+    public int teamOnStrip() {
+        if (mc.player == null || !teamMarkers.get()) return 0;
+        float fovDeg = Math.max(1f, fov.getFloat());
+        return teamSpots(mc.player.position(), Mth.wrapDegrees(mc.player.getYRot()), 0, fovDeg / 2f, width / fovDeg, 1f).size();
     }
 
     /** A point past one end of the strip, waiting to be drawn: only the best one per end is. */
