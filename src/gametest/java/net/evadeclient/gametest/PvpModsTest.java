@@ -309,11 +309,13 @@ final class PvpModsTest {
             HitConfirm.add(new HitConfirm.Hit(1, golem(c).position().add(0.4, 1.9, 0), System.currentTimeMillis() + 100, false, 15f, true));
         });
         ctx.waitTicks(2);
-        ctx.takeScreenshot("pvp-crit-marker-and-hud");
+        double open = ReplayTest.edgeLight(ctx.takeScreenshot("pvp-crit-marker-and-hud"));
         for (var type : java.util.List.of(HitSound.class, HitDirection.class, JumpTimingHud.class, DamageNumbers.class)) {
             ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(type)));
             ctx.waitTicks(12);
-            ctx.takeScreenshot("pvp-menu-" + type.getSimpleName());
+            double behind = ReplayTest.edgeLight(ctx.takeScreenshot("pvp-menu-" + type.getSimpleName()));
+            if (type == HitSound.class) check(behind > open * 0.28 && behind < open * 0.5,
+                    String.format(java.util.Locale.ROOT, "the world behind the Evade menu is dimmed as much as on every version (%.0f of %.0f)", behind, open));
         }
         ctx.setScreen(() -> null);
         ctx.runOnClient(c -> {

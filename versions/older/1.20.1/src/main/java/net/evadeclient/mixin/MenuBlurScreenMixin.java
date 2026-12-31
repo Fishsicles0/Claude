@@ -21,13 +21,16 @@ public abstract class MenuBlurScreenMixin {
         if ((Object) this instanceof OldScreen own) own.renderBackground(ctx, mx, my, delta);
     }
 
-    /** Under the dark layer the game puts over the world. */
+    /** Under the dark layer the game puts over the world; Evade's menus take the lighter one later versions have. */
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void evade$menuBlur(GuiGraphics ctx, CallbackInfo ci) {
         if (Minecraft.getInstance().level == null) return;
         if ((Object) this instanceof AbstractContainerScreen<?>) InventoryBlur.blurBehind((Screen) (Object) this, ctx);
-        if ((Object) this instanceof OldScreen) net.evadeclient.older.GuiDraw.blur(ctx); // Evade's menus always have it, as on later versions
-        else if (InventoryBlur.renderInGameBackground((Screen) (Object) this, ctx)) ci.cancel();
+        if ((Object) this instanceof OldScreen own) {
+            net.evadeclient.older.GuiDraw.blur(ctx); // Evade's menus always have it, as on later versions
+            ctx.fill(0, 0, own.width, own.height, 0x40000000);
+            ci.cancel();
+        } else if (InventoryBlur.renderInGameBackground((Screen) (Object) this, ctx)) ci.cancel();
         else Guard.run(MenuBlur.class, "blur", () -> MenuBlur.applyBlur((Screen) (Object) this, ctx));
     }
 }

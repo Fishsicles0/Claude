@@ -434,7 +434,10 @@ final class ReplayTest {
         var after = drawn.get();
         ctx.runOnClient(c -> c.setScreen(new net.evadeclient.replay.ReplayHudScreen(null, ReplayPlayer.current().project)));
         ctx.waitTicks(5);
-        ctx.takeScreenshot("evade-replay-hud-mods");
+        double early = edgeLight(ctx.takeScreenshot("evade-replay-hud-mods"));
+        ctx.waitTicks(30);
+        double late = edgeLight(ctx.takeScreenshot("evade-replay-hud-mods-later"));
+        check(late > early * 0.8 && late > 8, String.format(java.util.Locale.ROOT, "a menu in a replay shows the dimmed world behind it, not black (%.1f, 1.5 s later %.1f)", early, late));
         ctx.runOnClient(c -> { c.setScreen(null); ReplayPlayer.current().project.scene.hiddenHud.clear(); });
         var restored = drawn.get();
         check(before.contains(drawnName) && !after.contains(drawnName) && after.size() == before.size() - 1 && restored.contains(drawnName),
@@ -493,6 +496,22 @@ final class ReplayTest {
         check(true, "multiplayer replay plays: the block placed while recording appears");
         ctx.runOnClient(c -> ReplayPlayer.current().close());
         ctx.waitFor(c -> c.level == null && !ReplayPlayer.active(), 20 * 30);
+    }
+
+    /** The mean brightness (0-255) of a strip along the top of a screenshot. */
+    static double edgeLight(Path png) {
+        try {
+            var im = javax.imageio.ImageIO.read(png.toFile());
+            long sum = 0;
+            int h = Math.max(4, im.getHeight() / 40), n = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < im.getWidth(); x += 3, n++) {
+                int c = im.getRGB(x, y);
+                sum += ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255)) / 3;
+            }
+            return sum / (double) n;
+        } catch (java.io.IOException e) {
+            throw new AssertionError("can't read " + png, e);
+        }
     }
 
     /** ReplayMod-style extras: image sequence + depth map, 360° and VR 3D 360°, ambient lighting. */

@@ -40,11 +40,17 @@ public abstract class MenuBlurScreenMixin {
 
     @Unique private boolean evade$own() { return getClass().getName().startsWith("net.evadeclient."); }
 
-    /** This version has no blur of its own: it goes under the dark layer the game puts over the world. */
-    @Inject(method = "renderTransparentBackground", at = @At("HEAD"))
+    /**
+     * This version has no blur of its own: it goes under the dark layer the game puts over the world. That layer is
+     * 75 to 82 % black here and 25 % on later versions, so Evade's menus, with their own shade on top, take the later one.
+     */
+    @Inject(method = "renderTransparentBackground", at = @At("HEAD"), cancellable = true)
     private void evade$menuBlur(GuiGraphics ctx, CallbackInfo ci) {
-        if (evade$own()) net.evadeclient.older.GuiDraw.blur(ctx); // Evade's menus always have it, as on later versions
-        else Guard.run(MenuBlur.class, "blur", () -> MenuBlur.applyBlur((Screen) (Object) this, ctx));
+        if (evade$own()) {
+            net.evadeclient.older.GuiDraw.blur(ctx); // Evade's menus always have it, as on later versions
+            ctx.fill(0, 0, width, height, 0x40000000);
+            ci.cancel();
+        } else Guard.run(MenuBlur.class, "blur", () -> MenuBlur.applyBlur((Screen) (Object) this, ctx));
     }
 
     /** Outside a world the game shows dirt here; Evade's screens keep the panorama. */

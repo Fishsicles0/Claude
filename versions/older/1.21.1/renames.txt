@@ -136,7 +136,7 @@ re: \b(fb|scaled|outline|old|target)\.resize\((\w+), (\w+)\) => $1.resize($2, $3
 @GameRendererMixin.java re: target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget\(\)Lcom/mojang/blaze3d/pipeline/RenderTarget;", ordinal = 1\) => target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0)
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)", => ""
 re: "(ItemLayersAccessor|ItemLayerModelAccessor|ItemLayerLazyMixin|RenderStateDataMixin|EntityVisualsRenderStateMixin)"$ => ""
-"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin", "NauseaOverlayMixin",
+"NativeImageAccessor", -> "NativeImageAccessor", "CubeFacesAccessor", "SoftParticleMixin", "GuiOrderMixin", "GuiStateMixin", "HudLayersMixin", "CapeHideMixin", "MouseInputTimeMixin", "KeyInputTimeMixin", "ToggleSprintKeyMixin", "NauseaOverlayMixin",
 @EntityRenderManagerMixin.java,EntityHitboxDebugRendererMixin.java re: Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;\)V => Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
 @EntityRenderManagerMixin.java re: value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;displayFireAnimation:Z" => value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;displayFireAnimation()Z"
 @EntityHitboxDebugRendererMixin.java re: ShapeRenderer;renderLineBox => LevelRenderer;renderLineBox
