@@ -428,7 +428,9 @@ final class GapModsTest {
                 {"id":"61699b2e-d327-4a01-9f1e-0ea8c3f06bc6","name":"Dinnerbone","health":9,"max":20,"ping":12,"x":10,"y":70,"z":10,"dimension":"nether"},
                 {"id":"e6b5c088-0680-44df-9e1b-9bf11792291b","name":"Grumm","health":0,"max":20,"ping":45,"note":"Dead"},
                 {"id":"not-a-player","name":"X","health":1}]}""";
+        long[] sent = new long[1];
         String order = ctx.computeOnClient(c -> {
+            sent[0] = System.currentTimeMillis();
             check(net.evadeclient.api.ServerApi.handle(team) == 1, "Team HUD: the message is taken");
             net.evadeclient.api.ServerApi.handle("""
                     [{"type":"meter.set","id":"energy","label":"Bard Energy","value":40,"max":100,"perSecond":10,"color":"gold"},
@@ -438,8 +440,8 @@ final class GapModsTest {
         check(order.equals("jeb_ Dinnerbone Notch Grumm"), "Team HUD: the lowest health first, the dead last, no made-up players (" + order + ")");
         ctx.waitTicks(20);
         ctx.takeScreenshot("team-hud");
-        double energy = ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).now(System.currentTimeMillis()));
-        check(energy > 45 && energy < 65, String.format(Locale.ROOT, "Meter: energy fills by itself (%.0f of 100 after a second from 40)", energy));
+        double energy = ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).now(System.currentTimeMillis())), secs = (System.currentTimeMillis() - sent[0]) / 1000.0;
+        check(energy > 40 && Math.abs(energy - Math.min(100, 40 + 10 * secs)) < 5, String.format(Locale.ROOT, "Meter: energy fills by itself (%.0f of 100 %.1f seconds after 40)", energy, secs));
         ctx.runOnClient(c -> { hud.showPing.set(true); hud.scale.set(2.0); });
         s.runCommand("tp @a 30.5 -60 31.5 90 10");
         ctx.waitTicks(10);
