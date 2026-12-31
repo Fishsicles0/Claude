@@ -70,10 +70,68 @@ final class GapModsTest {
         if (part.isEmpty() || part.equals("panorama")) panorama(ctx, sp);
         if (part.isEmpty() || part.equals("input")) inputDelay(ctx, sp);
         if (part.isEmpty() || part.equals("team")) teamHud(ctx, sp);
+        if (part.isEmpty() || part.equals("text")) plainText(ctx);
         sp.getServer().runCommand("time set day");
         sp.getServer().runCommand("clear @a");
         sp.getServer().runCommand("gamemode creative @a");
         ctx.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    // ------------------------------------------------------------------ text without the bidirectional reordering
+
+    /** The game's own reordering, step by step, as FormattedBidiReorder does it (which Evade's shortcut hooks). */
+    private static net.minecraft.util.FormattedCharSequence reordered(net.minecraft.network.chat.FormattedText text) {
+        var source = net.minecraft.network.chat.SubStringSource.create(text, com.ibm.icu.lang.UCharacter::getMirror, s -> {
+            try {
+                return new com.ibm.icu.text.ArabicShaping(com.ibm.icu.text.ArabicShaping.LETTERS_SHAPE).shape(s);
+            } catch (com.ibm.icu.text.ArabicShapingException e) {
+                return s;
+            }
+        });
+        var bidi = new com.ibm.icu.text.Bidi(source.getPlainText(), com.ibm.icu.text.Bidi.LEVEL_DEFAULT_LTR);
+        bidi.setReorderingMode(com.ibm.icu.text.Bidi.REORDER_DEFAULT);
+        java.util.List<net.minecraft.util.FormattedCharSequence> out = new java.util.ArrayList<>();
+        for (int i = 0; i < bidi.countRuns(); i++) {
+            var run = bidi.getVisualRun(i);
+            out.addAll(source.substring(run.getStart(), run.getLength(), run.isOddRun()));
+        }
+        return net.minecraft.util.FormattedCharSequence.composite(out);
+    }
+    /** Every character a sequence draws, with its style. */
+    private static String drawn(net.minecraft.util.FormattedCharSequence seq) {
+        StringBuilder b = new StringBuilder();
+        seq.accept((index, style, c) -> {
+            b.append(Integer.toHexString(c)).append(style.getColor() == null ? "" : "#" + style.getColor()).append(style.isBold() ? "b" : "").append(style.isUnderlined() ? "u" : "").append(' ');
+            return true;
+        });
+        return b.toString();
+    }
+
+    private static void plainText(ClientGameTestContext ctx) {
+        String[] pieces = {"a", "Z", "7", " ", "-", "(", ")", "<", "[", "]", "{", "»", "«", "≤", "é", "e\u0301", "ñ", "ß", "Ж", "я", "Ω", "ğ", "漢", "字", "カ", "한", "ไ", "นี่", "अ", "क्षि",
+                "\ud83d\ude00", "\ud83d\udc68\u200d\ud83d\udc69", "\u2694", "\u2764\ufe0f", "★", "█", "\u200b", "\u200e", "\u200f", "\u202a", "\u202c", "\u2067", "\n", "\t", "%", "$", "+", ",", ".", ":", "/", "#",
+                "§a", "§l", "§r", "§n", "§x", "§", "\ud83d", "\ufffd", "\ue000", "\ufb01", "א", "ש", "م", "ر", "١", "ﷺ", "\u061c", "\u07c1", "\ud83a\udd00", "\ud802\udc00"};
+        java.util.Random r = new java.util.Random(11);
+        int[] counts = new int[2];
+        String wrong = ctx.computeOnClient(c -> {
+            for (int n = 0; n < 40_000; n++) {
+                boolean rtl = n % 4 == 0; // three in four stay clear of the right-to-left pieces, as nearly all text does
+                net.minecraft.network.chat.MutableComponent text = Component.empty();
+                for (int part = 1 + r.nextInt(3); part > 0; part--) {
+                    StringBuilder b = new StringBuilder();
+                    for (int k = r.nextInt(8); k > 0; k--) b.append(pieces[r.nextInt(rtl ? pieces.length : 61)]);
+                    int col = r.nextInt(4);
+                    text.append(Component.literal(b.toString()).withStyle(st -> col == 0 ? st : st.withColor(col * 0x334455).withBold(col == 2)));
+                }
+                var quick = net.evadeclient.util.Fast.plainOrder(text);
+                if (quick == null) { counts[1]++; continue; }
+                counts[0]++;
+                if (!drawn(quick).equals(drawn(reordered(text)))) return text.getString().codePoints().mapToObj(Integer::toHexString).collect(java.util.stream.Collectors.joining(" ")) + "  ->  " + drawn(quick) + "  not  " + drawn(reordered(text));
+            }
+            return null;
+        });
+        check(wrong == null, "Text: the shortcut past the right-to-left reordering draws exactly what the game would (" + (wrong == null ? counts[0] + " texts, " + counts[1] + " left to the game" : wrong) + ")");
+        check(counts[0] > 5_000 && counts[1] > 5_000, "Text: both plain and right-to-left texts were tried");
     }
 
     // ------------------------------------------------------------------ dynamic lights
