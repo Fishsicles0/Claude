@@ -120,6 +120,7 @@ votes:
 hcf-roles:
   leader-name: "Faction Leader"
   champion-name: "🏆 {season} Champions"
+  evader-name: "Evader"   # HCF's top store rank (1.8.4, needs EvadeHCF 2.5.0). Empty = off
 
 # 1.4.0: public #ban-log (player, length, reason; never the staff member). Silent bans (-s) are left out.
 ban-log:

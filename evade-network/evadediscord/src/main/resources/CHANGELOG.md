@@ -1,5 +1,8 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.8.4 | Evader role
+- Own the **Evader** rank in HCF? Link your account with **/discord link** and you get the **Evader** role here too.
+
 ## 1.8.3 | Member role
 - Everyone in the Discord now gets the **Member** role as soon as they join.
 

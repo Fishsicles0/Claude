@@ -102,6 +102,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         lfg = new Lfg(this);
         linking = new Linking(this);
         memberRole = new MemberRole(this);
+        new EvaderRole(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.subscribe(linking);
