@@ -50,6 +50,7 @@
 .it-t{padding:16px 18px 0}
 .it-t h3{margin:0 0 6px;font:800 17px/1.25 var(--f);color:#fff}
 .it-t p{margin:0;font-size:15px;line-height:1.5;color:var(--mut)}
+.it-t .it-m{font-size:14px}
 .it-t .it-l{margin-top:8px;font-size:14px;color:#f1dfe1}
 .it-b{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 18px 18px;min-height:80px}
 .it-c{font:800 20px/1 var(--f);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}.it-c small{font:600 14px/1 var(--f);color:var(--mut)}
@@ -62,6 +63,7 @@
 .qt button{width:44px;height:44px;padding:0;border:0;background:transparent;color:#fff;font:800 20px/1 var(--f);cursor:pointer}
 .qt button:hover:not(:disabled){color:#ff9aa2}.qt button:disabled{color:#75676a}
 .qt output{min-width:22px;text-align:center;font:800 16px/1 var(--f);color:#fff;font-variant-numeric:tabular-nums}
+.st-more{width:calc(100% - 12px);margin:18px 6px 0!important;justify-content:center}
 .st-empty{margin:0;padding:26px 0;font-size:16px;line-height:1.55;color:var(--mut)}
 
 /* basket */

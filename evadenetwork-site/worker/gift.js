@@ -24,9 +24,9 @@ function cleanCatalog(c) {
   const items = [], seen = new Set();
   for (const i of gList(c.items, 300)) {
     if (!GIFT_ID.test(i.id || '') || seen.has(i.id) || !gInt(i.price, 1, 1e6) || !gText(i.name, 60)) continue; seen.add(i.id);
-    const o = { id: i.id, kind: gText(i.kind, 24) || 'item', name: gText(i.name, 60), text: gText(i.text, 240), price: i.price, icon: gText(i.icon, 48), qty: gInt(i.qty, 1, 64) ? i.qty : 1 };
+    const o = { id: i.id, kind: gText(i.kind, 24) || 'item', name: gText(i.name, 60), text: String(typeof i.text === 'string' ? i.text : '').split('\n').map(l => gText(l, 240)).filter(Boolean).slice(0, 4).join('\n'), price: i.price, icon: gText(i.icon, 48), qty: gInt(i.qty, 1, 64) ? i.qty : 1 };
     if (gInt(i.dayLimit, 1, 1000)) { o.dayLimit = i.dayLimit; o.group = gText(i.limitGroup, 40) || 'item:' + i.id; }
-    if (i.once === true) o.once = true;
+    if (i.once === true || i.kind === 'look') o.once = true;   // looks are kept for good, so a second one would waste credit
     items.push(o);
   }
   const wins = gList(c.wins, 40).filter(w => gText(w.name, 80) && gInt(w.amount, 1, 1e6)).map(w => ({ name: gText(w.name, 80), amount: w.amount }));

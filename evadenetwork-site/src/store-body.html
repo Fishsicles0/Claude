@@ -33,6 +33,7 @@
   <div class="st-main">
     <div>
       <ul class="st-grid" id="grid"></ul>
+      <button class="ghost-btn st-more" id="more" type="button" hidden><span></span></button>
       <p class="st-empty" id="grid-empty">Loading the items.</p>
       <noscript><p class="st-empty">Turn on JavaScript to see the items and use a code.</p></noscript>
     </div>
@@ -53,6 +54,7 @@
     <h2 id="win-h">How to win <span class="o">credit</span><span class="dot">.</span></h2>
     <p class="g-lead">Codes go to team leaders. When a map ends, the leaders of the top three factions each get one. When a team wins an event, its leader gets one.</p>
     <p class="g-lead">You keep the same code. Later wins add credit to it, and you can send items to anyone on your team.</p>
+    <p class="g-fine">With nobody to beat, an event pays a third, at most three times a day.</p>
     <div class="g-act"><a class="sbtn" href="/events"><span>See event times</span></a><a class="ghost-btn" href="/hcf"><span>Read the HCF guide</span></a></div>
   </div>
   <table class="g-tbl st-wins" id="wins" hidden><caption class="sr">Store credit for each win</caption><thead><tr><th scope="col">Win</th><th scope="col" class="num">Credit</th></tr></thead><tbody id="wins-b"></tbody></table>
@@ -62,7 +64,7 @@
   <h2 id="faq-h">Good to <span class="o">know</span><span class="dot">.</span></h2>
   <dl class="g-defs">
     <div><dt>Keep your code private</dt><dd>Anyone who has it can spend your credit. Staff will never ask you for it.</dd></div>
-    <div><dt>Lost it, or someone saw it?</dt><dd><a class="g-link" href="https://discord.gg/KPJ3TwpQdm" rel="noopener">Open a ticket on Discord</a> and staff can give you a new code. The old one stops working and your credit stays.</dd></div>
+    <div><dt>Lost it, or someone saw it?</dt><dd>Type <code>/store newcode</code> on the HCF server. The old code stops working and your credit stays. <code>/store</code> shows your current code again.</dd></div>
     <div><dt>Daily limits</dt><dd>Some items have a limit per player per day. It resets at midnight Eastern.</dd></div>
     <div><dt>If an item can't be delivered</dt><dd>You get the credit back, and your order says why.</dd></div>
     <div><dt>Can I buy credit?</dt><dd>No. Credit only comes from winning, and it can't be turned into money.</dd></div>

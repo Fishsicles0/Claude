@@ -1,12 +1,13 @@
 /* Store page. Prices, limits and balances always come from the server; nothing here decides what anything costs. */
 (()=>{
 const $=s=>document.getElementById(s), el=(t,p={},...k)=>{const n=document.createElement(t);for(const a in p){if(a==='class')n.className=p[a];else if(a.startsWith('on'))n.addEventListener(a.slice(2),p[a]);else if(a in n&&a!=='list')n[a]=p[a];else n.setAttribute(a,p[a])}n.append(...k.flat().filter(x=>x!=null&&x!==false));return n};
-const ICONS='{{ICONS}}'.split(','), KIND={ability:'Ability items',key:'Keys',kit:'Kits',crate:'Crates',look:'Looks',cosmetic:'Looks',title:'Titles',tag:'Tags',trail:'Trails',cape:'Capes'};
-const BY={snowball:'switcher',fishing_rod:'grappling-hook',bone:'anti-build-bone',nether_star:'ninja-star',clock:'time-warp',firework_rocket:'rocket',ender_pearl:'second-chance',ender_eye:'second-chance',cobweb:'web-bomb',beacon:'anti-trap-beacon',turtle_scute:'guard-shell',shield:'guard-shell',tripwire_hook:'key',trial_key:'key',chest:'crate',ender_chest:'crate',name_tag:'tag',blaze_powder:'look',cosmetic:'look',title:'tag',trail:'look'};
+const ICONS='{{ICONS}}'.split(','), KIND={ability:'Ability items',book:'Enchant books',key:'Keys',kit:'Kits',crate:'Crates',look:'Looks',cosmetic:'Looks',title:'Titles',tag:'Tags',trail:'Trails',cape:'Capes'};
+const BY={snowball:'switcher',fishing_rod:'grappling-hook',bone:'anti-build-bone',nether_star:'ninja-star',clock:'time-warp',firework_rocket:'rocket',ender_pearl:'second-chance',ender_eye:'second-chance',cobweb:'web-bomb',beacon:'anti-trap-beacon',turtle_scute:'guard-shell',shield:'guard-shell',tripwire_hook:'key',trial_key:'key',chest:'crate',ender_chest:'crate',name_tag:'tag',enchanted_book:'book',blaze_powder:'look',cosmetic:'look',title:'tag',trail:'look'};
+const ART={package:'crate','kill-firework':'fireworks','trail-hearts':'heart','trail-notes':'pocket-bard','trail-flame':'look','trail-crimson':'feather'};
 const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const pic=i=>{const all=[slug(i.name),slug(i.id),BY[String(i.icon||'').toLowerCase()],slug(i.icon),BY[i.kind],slug(i.kind),'gem'],n=all.find(x=>x&&ICONS.includes(x));return el('i',{class:'px','aria-hidden':'true',style:`background-position-x:calc(var(--s,80px)*-${ICONS.indexOf(n)})`})};
+const pic=i=>{const id=slug(i.id),all=[ART[id],slug(i.name),(i.kind==='book'||i.kind==='key')&&i.kind+'-'+slug(i.name).split('-')[0],id,id.replace(/^(kill|trail)-/,''),BY[String(i.icon||'').toLowerCase()],slug(i.icon),BY[i.kind],slug(i.kind),'gem'],n=all.find(x=>x&&ICONS.includes(x));return el('i',{class:'px','aria-hidden':'true',style:`background-position-x:calc(var(--s,80px)*-${ICONS.indexOf(n)})`})};
 const head=(u,s)=>`https://mc-heads.net/avatar/${encodeURIComponent(u)}/${s}`, num=n=>Number(n).toLocaleString('en-US'), cr=n=>num(n)+' credit';
-let cat={open:false,items:[],wins:[]}, view=null, code='', to='', kind='', sure=false, busy=false, req='', msg='', done='', loaded=false, seen=false;
+let cat={open:false,items:[],wins:[]}, view=null, code='', to='', kind='', sure=false, busy=false, req='', msg='', done='', loaded=false, seen=false, every=false, first=true;const mq=matchMedia('(min-width:760px)');let wide=mq.matches;mq.addEventListener('change',()=>{wide=mq.matches;draw()});
 const bask=new Map(), item=id=>cat.items.find(i=>i.id===id), who=()=>view&&(view.to.find(p=>p.uuid===to)||view.to[0]);
 const total=()=>[...bask].reduce((s,[id,q])=>s+(item(id)?item(id).price*q:0),0), count=()=>[...bask.values()].reduce((a,b)=>a+b,0);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -47,13 +48,16 @@ function trim(){let cut=[];for(const [id,q] of [...bask]){const i=item(id);if(!i
 function limit(i){const p=who();if(i.once)return p&&p.has.includes(i.id)?`${p.name} already has this`:'You can get this once';if(!i.dayLimit)return'';
   const same=cat.items.filter(o=>o.dayLimit&&o.group===i.group),nm=same.length>1?` ${(KIND[i.kind]||i.kind).toLowerCase()}`:'';
   if(!p)return `Up to ${i.dayLimit}${nm} a day`;const n=Math.max(0,left(i));return n?`${n}${nm} left today`:`No more${nm} today for ${p.name}`}
-function drawItems(){const kinds=[...new Set(cat.items.map(i=>KIND[i.kind]||i.kind))],k=$('kinds');k.hidden=kinds.length<2;if(kind&&!kinds.includes(kind))kind='';
-  k.replaceChildren(...['',...kinds].map(n=>el('button',{type:'button','aria-pressed':String(kind===n),'data-k':'k'+n,onclick:()=>{kind=n;draw()}},el('span',{},n?n[0].toUpperCase()+n.slice(1):'Everything'))));
-  const L=cat.items.filter(i=>!kind||(KIND[i.kind]||i.kind)===kind);
+function drawItems(){const kinds=[...new Set(cat.items.map(i=>KIND[i.kind]||i.kind))],k=$('kinds');k.hidden=kinds.length<2;if(first&&kinds.length){first=false;if(cat.items.length>30)kind=kinds[0]}if(kind&&!kinds.includes(kind))kind='';
+  k.replaceChildren(...[...kinds,''].map(n=>el('button',{type:'button','aria-pressed':String(kind===n),'data-k':'k'+n,onclick:()=>{kind=n;every=false;draw()}},el('span',{},n?n[0].toUpperCase()+n.slice(1):'Everything'))));
+  const all=cat.items.filter(i=>!kind||(KIND[i.kind]||i.kind)===kind),L=!wide&&!every&&all.length>10?all.slice(0,8):all;
+  $('more').hidden=L.length===all.length;$('more').firstChild.textContent=`Show all ${all.length}`;
   $('grid').replaceChildren(...L.map(i=>{const q=bask.get(i.id)||0,l=limit(i),full=left(i)<1;
-    return el('li',{class:'card it'},el('div',{class:'it-p'},pic(i)),el('div',{class:'it-t'},el('h3',{},(i.qty>1?i.qty+' x ':'')+i.name),i.text&&el('p',{},i.text),l&&el('p',{class:'it-l'},l)),
+    return el('li',{class:'card it'},el('div',{class:'it-p'},pic(i)),el('div',{class:'it-t'},el('h3',{},(i.qty>1?i.qty+' x ':'')+i.name),...(i.text||'').split('\n').filter(Boolean).map((t,n)=>el('p',{class:n?'it-m':''},t)),l&&el('p',{class:'it-l'},l)),
       el('div',{class:'it-b'},el('span',{class:'it-c'},num(i.price),el('small',{},' credit')),q?step(i):el('button',{type:'button',class:'add','data-k':'+'+i.id,disabled:full||!cat.open,'aria-label':`Add ${i.name}`,onclick:()=>set(i,1)},el('span',{},'Add'))))}));
   const e=$('grid-empty');e.hidden=!!L.length;if(loaded&&!L.length)e.textContent='There are no items here yet.'}
+
+$('more').addEventListener('click',()=>{const n=$('grid').children.length;every=true;draw();const b=$('grid').children[n].querySelector('button');b&&b.focus({preventScroll:true})});
 
 /* ---- basket ---- */
 function drawBasket(){const b=$('basket-in'),n=count(),t=total(),out=[];
