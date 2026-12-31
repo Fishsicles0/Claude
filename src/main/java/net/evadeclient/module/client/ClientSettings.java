@@ -70,8 +70,13 @@ public class ClientSettings extends Module {
             .describe("The glass look of Evade’s menus. Full bends and frosts what is behind the glass; Lite is a lighter tinted glass for slower computers; Off uses solid panels. Auto picks for your computer. Reduce Transparency and High Contrast always turn it off."));
     public final BooleanSetting evadeToasts = add(new BooleanSetting("Evade Toasts", true)
             .describe("Shows the game’s and other mods' pop-up messages (like \"World saved\") in Evade’s toast style."));
-    public final BooleanSetting serverMenus = add(new BooleanSetting("Server Menus", true)
-            .describe("On servers that support it, kits, shops, crates and other chest menus open as Evade screens. Off shows the normal chests."));
+    // What a server can show in Evade's look starts off: not everyone likes the design, so each player picks it (3.10.1).
+    public final BooleanSetting serverMenus = add(new BooleanSetting("Server Menus", false)
+            .describe("On servers that support it, kits, shops, crates and other chest menus open in Evade’s design. Off shows the server’s normal chests."));
+    public final BooleanSetting serverTimers = add(new BooleanSetting("Server Timers", false)
+            .describe("On servers that send them, timers and balances show in an Evade box on the right."));
+    /** Whether the one tip about all this is still to come (see {@link net.evadeclient.api.ServerLook}). */
+    public final BooleanSetting serverLookTip = add(new BooleanSetting("Server Look Tip", true).hidden());
     public final BooleanSetting toggleMessages = add(new BooleanSetting("Keybind Messages", true)
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
     public final BooleanSetting toastSounds = add(new BooleanSetting("Notification Sounds", true)

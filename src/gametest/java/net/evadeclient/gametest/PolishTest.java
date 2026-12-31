@@ -75,7 +75,7 @@ final class PolishTest {
             return false;
         });
         check(corner, "Pause menu: with Evade Pause Menu off, the game's layout stays with Evade Menu in the corner");
-        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.reset());
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).pauseMenu.set(true));
         // The HUD editor with no world draws no dock (only its hint): checked by the screenshot tour; here, it opens.
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);

@@ -37,7 +37,7 @@ public class ConfigManager {
      */
     public static final String FORMAT_KEY = "_format";
     /** The layout version this build writes. */
-    public static final int FORMAT = 4;
+    public static final int FORMAT = 5;
     /** HUD positions further than this from an edge are treated as broken and put back at the default spot. */
     static final int MAX_COORD = 10_000;
 
@@ -446,7 +446,22 @@ public class ConfigManager {
                 dropOldDefault(cc, "Extra Line Color", 0xFFFFFFFF);
             }
         }
+        if (format < 5) {
+            // 3.10.1: Evade's in-game look is a choice. These came on by themselves before, so nobody had picked them:
+            // off once for everyone. Turning them on again afterwards sticks.
+            switchOff(root, "Client Settings", "Server Menus");
+            switchOff(root, "Title Screen", "Evade Pause Menu");
+            for (String hud : new String[]{"Team HUD", "Energy Bar"}) {
+                JsonObject e = object(root, hud);
+                if (e != null) e.addProperty("enabled", false);
+            }
+        }
         if (format < FORMAT) root.addProperty(FORMAT_KEY, FORMAT);
+    }
+
+    private static void switchOff(JsonObject root, String module, String setting) {
+        JsonObject s = object(object(root, module), "settings");
+        if (s != null && s.has(setting)) s.addProperty(setting, false);
     }
 
     /** Settings whose default already changed in earlier versions: an old value here says nothing about the player. */

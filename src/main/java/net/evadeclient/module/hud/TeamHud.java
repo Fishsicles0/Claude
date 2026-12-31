@@ -74,7 +74,6 @@ public class TeamHud extends HudElementModule {
 
     public TeamHud() {
         super("Team HUD", "Your team mates’ health, ping, distance and direction, on servers that share them.", 4, 150);
-        setEnabled(true);
     }
 
     @Override

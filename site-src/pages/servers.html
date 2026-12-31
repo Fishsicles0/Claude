@@ -51,7 +51,7 @@ player.sendPluginMessage(plugin, "evade:rules", body);</pre>
         <p>The full mod list, with every setting, is on the <a href="/features">features page</a>.</p>
 
         <h3 id="api">Evade Server API</h3>
-        <p>Your server can also show things to Evade players: waypoints, cooldowns, notifications, titles, team markers, a custom border, light beams, holograms, a team HUD and energy bars. Everything is purely visual and everything is your choice. Team markers and holograms need a clear line of sight, and nothing is ever drawn through walls. The team HUD shows only what your server chooses to send about a player's own team. Players who don't run Evade simply ignore the messages.</p>
+        <p>Your server can also show things to Evade players: waypoints, cooldowns, notifications, titles, team markers, a custom border, light beams, holograms, a team HUD and energy bars. Everything is purely visual and everything is your choice. Team markers and holograms need a clear line of sight, and nothing is ever drawn through walls. The team HUD shows only what your server chooses to send about a player's own team. Players who don't run Evade simply ignore the messages. Players switch on the Team HUD, energy bars, timers and balances themselves. Waypoints show right away.</p>
         <div class="table code">
           <div><code>evade:api</code><span>Server to client. A UTF-8 JSON body with no length prefix, like <span class="mono">evade:rules</span>: one message <span class="mono">{"type": "...", ...}</span>, or an array of up to 128 of them.</span></div>
           <div><code>evade:hello</code><span>Client to server. Sent once when the player joins, if your server has registered the channel, so you know Evade is there.</span></div>
