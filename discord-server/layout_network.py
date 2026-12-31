@@ -240,8 +240,8 @@ SYSTEM_CHANNEL = "welcome"     # Discord's own join messages ("Glad you're here,
 RULES_CHANNEL = "rules"
 UPDATES_CHANNEL = "admin-chat"
 SAFETY_ALERTS_CHANNEL = "admin-chat"
-DESCRIPTION = ("The official Discord of Evade Network: HCF and Kit PvP with duels. "
-               "IP: play.evadenetwork.com · Java 1.7–26.4")
+DESCRIPTION = ("Evade Network is a Minecraft PvP server with Hardcore Factions, Kit PvP and duels, "
+               "all free to play.")
 WELCOME_SCREEN = {
     "description": "HCF and Kit PvP with duels. Join at play.evadenetwork.com (Java 1.7–26.4).",
     "channels": [
@@ -342,7 +342,7 @@ POSTS = {
     # Start-here hub: a banner, one card, and buttons. "#key" in a button opens that channel.
     "information": [{
         "card": True,
-        "title": "Welcome to the official Evade Network Discord! <:evade_reaper:1588056619839791289>",
+        "title": "Welcome to the official Evade Network Discord! <:evade_reaper:1588059857226047569>",
         "description": (
             "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
             "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "

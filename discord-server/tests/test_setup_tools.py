@@ -79,6 +79,11 @@ class Topics(unittest.TestCase):
         self.assertEqual("In <#7> or #nowhere", s.topic({"topic": "In #create-ticket or #nowhere"}))
         self.assertEqual("", s.topic({}))
 
+    def test_a_redrawn_emoji_is_found_by_its_name(self):
+        s = setup_rest.Setup.__new__(setup_rest.Setup)
+        s.channels, s.guild = {}, {"emojis": [{"id": "9", "name": "logo", "animated": False}]}
+        self.assertEqual("Hi <:logo:9> <:gone:2>", s.mention("Hi <:logo:1> <:gone:2>"))
+
 
 if __name__ == "__main__":
     unittest.main()

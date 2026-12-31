@@ -27,6 +27,7 @@ def main():
     api = SafeApply(Discord("proxy-injected"), args.dry_run)
     s = Setup(api, state["guild_id"], True, False, None)
     s.me = api("GET", "/users/@me")
+    s.guild = api("GET", f"/guilds/{s.gid}")
     s.community = True
     s.roles = {k: str(v) for k, v in state["roles"].items()} | {"@everyone": str(s.gid)}
     live = {c["id"]: c for c in api("GET", f"/guilds/{s.gid}/channels")}

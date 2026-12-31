@@ -335,6 +335,9 @@ class Setup:
         return re.sub(r"#([a-z0-9-]+)", lambda m: f"<#{ids[m[1]]}>" if m[1] in ids else m[0], spec.get("topic", ""))
 
     def mention(self, text):
+        # A redrawn server emoji gets a new id, so use the one its name has now.
+        now = {e["name"]: f"<{'a' if e.get('animated') else ''}:{e['name']}:{e['id']}>" for e in self.guild.get("emojis", [])}
+        text = re.sub(r"<a?:(\w+):\d+>", lambda m: now.get(m[1], m[0]), text)
         return re.sub(r"#([a-z0-9-]+)",
                       lambda m: f"<#{self.channels[m[1]]['id']}>" if m[1] in self.channels else m[0], text)
 
