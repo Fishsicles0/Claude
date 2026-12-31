@@ -133,6 +133,7 @@ tasks.register("runProdGameTest", net.fabricmc.loom.task.prod.ClientProductionRu
     doFirst {
         def d = layout.buildDirectory.dir("run/prodGameTest").get().asFile
         d.mkdirs()
+        delete new File(d, "config/evade") // every run starts as a fresh install, not with what the last one saved
         new File(d, "eula.txt").text = "eula=true\n"
     }
 }
