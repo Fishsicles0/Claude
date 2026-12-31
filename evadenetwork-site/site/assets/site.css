@@ -17,3 +17,4 @@
 .nf-links a:hover{border-color:#e11d2e;background:rgba(143,11,24,.3)}.nf-links a:hover .ic{transform:translateX(4px)}
 @media (max-width:759.98px){.nf-links{grid-template-columns:1fr 1fr}.nf-code{top:-150px;right:auto;left:0;transform:none}.nf-links a{letter-spacing:.04em;font-size:13px;padding-inline:14px}}
 @media (prefers-reduced-motion:reduce){.nf-bg img{animation:none}}
+@media (max-width:759.98px){.nf-in{padding-top:84px}.nf-code{top:-12px;font-size:84px}.nf-bg img{filter:brightness(.8) saturate(1.1)}}

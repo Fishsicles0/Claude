@@ -175,3 +175,18 @@
 @media (max-width:759.98px){.g-short .g-bg::after{background:linear-gradient(180deg,rgba(11,7,8,.6),transparent 22%),linear-gradient(0deg,var(--bg) 2%,rgba(11,7,8,.86) 55%,rgba(11,7,8,.1) 92%)}}
 .cls-out{gap:28px 26px}.cls-out>div{padding-top:14px;border-top-width:4px}
 @media (max-width:559.98px){.cls.cls-out{grid-template-columns:1fr 1fr;gap:22px 16px}}
+
+/* Dec 31: phone view. Picture on top, text on solid dark below it; section tabs fade at the edge */
+@media (max-width:759.98px){
+  .g-hero,.g-hero.g-short{min-height:0;padding:calc(var(--hdr) + 148px) 0 36px}
+  .g-bg{inset:0 0 auto;height:316px}
+  .g-bg img{filter:brightness(1.05)}
+  .g-bg source[srcset*="citadel"]~img{object-position:50% 78%}
+  .g-bg::after,.g-short .g-bg::after{background:linear-gradient(180deg,rgba(11,7,8,.78),rgba(11,7,8,.5) 56px,transparent 112px),linear-gradient(0deg,#0b0708 3%,rgba(11,7,8,.88) 24%,rgba(11,7,8,.45) 44%,transparent 66%)}
+  .g-hero h1 .o{color:#c9c1c3}
+  .g-hero .g-lead{margin-top:14px}.g-hero .g-act{margin-top:22px}
+  .g-nav .wrap{width:100%;max-width:none;margin:0;padding-inline:20px;gap:24px;scroll-padding-inline:20px}
+  .g-nav.more-r .wrap{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent)}
+  .g-nav.more-l .wrap{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 72px),transparent)}
+  .g-nav.more-l.more-r .wrap{-webkit-mask-image:linear-gradient(90deg,transparent,#000 72px,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,transparent,#000 72px,#000 calc(100% - 72px),transparent)}
+}

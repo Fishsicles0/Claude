@@ -166,3 +166,21 @@
 
 /* the cards are not a sequence, so no numbers */
 .store .c-n,.store .promise li::after{display:none}
+
+/* Dec 31: phone view. Same as the other pages: bright picture on top, text on solid dark, a menu that fits above Safari's bar */
+@media (max-width:759.98px){
+  .home.store .stage{padding-block:calc(var(--hdr) + 148px) 40px}
+  .store .logo-wrap,.store .stage .aura{display:none}
+  .home.store .bgw{inset:0 0 auto;height:340px;filter:brightness(1.5)}
+  .home.store .vig{inset:0 0 auto;height:341px;background:linear-gradient(180deg,rgba(11,7,8,.7),transparent 100px),linear-gradient(0deg,#0b0708 3%,rgba(11,7,8,.88) 26%,rgba(11,7,8,.45) 46%,transparent 68%)}
+}
+@media (max-width:759.98px){
+  .store .panel-box{padding:10px 22px calc(18px + env(safe-area-inset-bottom))}
+  .store .panel-wm{right:0;bottom:0}
+  .store .panel-k{font-size:13px;letter-spacing:.02em;text-transform:none}
+  .store .panel-links .n{display:none}
+  .store .panel-links{gap:0}.store .panel-links a{align-items:center;min-height:clamp(44px,7.1svh,56px);padding:0;font-size:clamp(22px,6.6vw,30px)}
+  .store .panel-top{margin-bottom:4px}
+  .store .panel-ip{font-size:15px;letter-spacing:.01em;text-transform:none}
+}
+@media (hover:none){.panel-links a:hover{color:#fff;transform:none}.panel-links a:active{color:var(--red2)}}

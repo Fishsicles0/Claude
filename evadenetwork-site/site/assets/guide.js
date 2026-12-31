@@ -29,10 +29,12 @@ $$('.g-tbl').forEach(t=>{const rows=$$('tbody tr',t);if(rows.length<9)return;
   b.addEventListener('click',()=>{t.classList.remove('cut');b.remove();const h=$('th',rows[5]);h.tabIndex=-1;h.focus({preventScroll:true})})});
 
 const links=$$('.g-nav a[href^="#"]'),bar=$('.g-nav .wrap');
+if(bar){const n=bar.parentElement,f=()=>{n.classList.toggle('more-l',bar.scrollLeft>8);n.classList.toggle('more-r',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-8)};
+  f();bar.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);document.fonts&&document.fonts.ready.then(f)}
 if(links.length&&'IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
     links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');
-      if(on&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=a.offsetLeft-20})}),{rootMargin:'-30% 0px -65% 0px'});
+      if(on&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=a.offsetLeft-(bar.clientWidth-a.offsetWidth)/2})}),{rootMargin:'-30% 0px -65% 0px'});
   links.forEach(a=>{const s=$(a.getAttribute('href'));s&&io.observe(s)});
 }
 })();
