@@ -119,3 +119,6 @@ re: net\.minecraft\.util\.net\.evadeclient\.util\.Clamp => net.evadeclient.util.
 @OwnPanoramaMixin.java ResourceManager -> ResourceProvider
 @OwnPanorama.java re: if \(mc\.getTextureManager\(\)\.getTexture\(id\) instanceof ReloadableTexture t\) .* => mc.getTextureManager().getTexture(id);
 @OwnPanorama.java re: import net\.minecraft\.client\.renderer\.texture\.ReloadableTexture; => ""
+# Reading text has a length limit
+@Fast.java re: FormattedText\.STOP_ITERATION, Style\.EMPTY\) => FormattedText.STOP_ITERATION, net.minecraft.util.Unit.INSTANCE, Style.EMPTY)
+@BetterTooltips.java re: \bpart\.getString\(\) => part.getString(1024)

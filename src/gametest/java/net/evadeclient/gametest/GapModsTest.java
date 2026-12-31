@@ -279,7 +279,11 @@ final class GapModsTest {
         s.runCommand("setblock 30 -59 34 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:zombie\"}},RequiredPlayerRange:0s}");
         s.runCommand("tp @a 30.5 -60 31.5 0 10");
         ctx.waitTicks(20);
+        //#if MC26
+        //$$ java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> c.getBlockEntityRenderDispatcher().tryExtractRenderState(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, null, false) != null);
+        //#else
         java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> c.getBlockEntityRenderDispatcher().tryExtractRenderState(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, null) != null);
+        //#endif
         on(ctx, NoRender.class, true);
         boolean before = drawn.getAsBoolean();
         ctx.takeScreenshot("spawner-mob");
