@@ -54,6 +54,43 @@ def person(when):
     return {"id": "8", "author": {"id": "p"}, "timestamp": when.isoformat(), "embeds": []}
 
 
+class Channels:
+    """Discord with two news channels: messages per channel id, and what was posted where."""
+    def __init__(self, msgs):
+        self.msgs, self.posted = msgs, []
+
+    def __call__(self, method, path, body=None):
+        ch = path.split("/")[2]
+        if method == "POST" and path.endswith("/messages"):
+            self.posted.append((ch, body))
+            return {"id": "1"}
+        return self.msgs.get(ch, [])
+
+
+class NewRelease(unittest.TestCase):
+    """John, Dec 31 2026: changelogs go in #changelog and nowhere else."""
+    def release(self, new, msgs):
+        s = sync_site.Sync.__new__(sync_site.Sync)
+        s.api, s.dry, s.me, s.changes = Channels(msgs), False, "me", []
+        s.channels = {"announcements": "10", "changelog": "20"}
+        s.state = {"roles": {"ping-updates": 5}}
+        s.announce([{"id": f"v{v}", "version": f"Evade {v}", "bullets": ["secret detail"], "summary": ""} for v in new])
+        return s.api.posted
+
+    def old(self, v):
+        return bot(dt.datetime(2026, 12, 31, tzinfo=UTC), f"Evade · {sync_site.MARKER}release:v{v}")
+
+    def test_only_in_changelog_without_the_notes_again(self):
+        posted = self.release(["3.11.0", "3.10.0"], {"10": [self.old("3.10.0")]})
+        self.assertEqual([ch for ch, _ in posted], ["20"])
+        self.assertEqual(posted[0][1]["allowed_mentions"], {"roles": ["5"]})
+        self.assertNotIn("secret detail", json.dumps(posted))
+
+    def test_not_twice_and_not_for_small_ones(self):
+        self.assertEqual(self.release(["3.11.0", "3.10.0"], {"10": [self.old("3.10.0")], "20": [self.old("3.11.0")]}), [])
+        self.assertEqual(self.release(["3.10.1", "3.10.0"], {"10": [self.old("3.10.0")]}), [])
+
+
 class Weekly(unittest.TestCase):
     FRI = dt.datetime(2027, 1, 1, 22, 13, tzinfo=UTC)
 

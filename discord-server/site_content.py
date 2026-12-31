@@ -1,7 +1,7 @@
 """Live content from evadeclient.com for the Discord posts.
 
 Reads version.json (versions, file names, sizes, checksums) and the changelog page, and turns
-them into the #download post, the #changelog posts and release announcements, so the Discord
+them into the #download post, the #changelog posts, so the Discord
 always matches the website. Used by sync_site.py (hourly) and setup_rest.py.
 """
 
@@ -134,9 +134,6 @@ def changelog_posts(entries: list[dict]) -> list[dict]:
     return posts
 
 
-ANNOUNCE_BULLETS = 6   # an announcement shows the highlights; #changelog and the website have every line
-
-
 def release_title(name: str) -> str:
     """"Evade 3.8.0" or "v3.8.0" or "3.8.0" → "Evade 3.8.0"; "Evade Launcher 2.13.1" stays as it is."""
     name = name.strip()
@@ -144,15 +141,12 @@ def release_title(name: str) -> str:
 
 
 def announcement(entry: dict) -> dict:
-    more = len(entry["bullets"]) - ANNOUNCE_BULLETS
-    text = release_text({**entry, "bullets": entry["bullets"][:ANNOUNCE_BULLETS]})
-    if more > 0:
-        text += f"\n\n…and {more} more in the [full notes]({SITE}/changelog#{entry['id']})."
+    """Says a release is out. The notes themselves are the posts above it in #changelog."""
     return {
         "raw": True,
         "title": f"🚀 {release_title(entry['version'])} is out!",
-        "description": text + f"\n\n**Update:** open the Evade Launcher, it updates itself.\n"
-                                             f"**New here?** {SITE}/download · Full notes in #changelog",
+        "description": "What's new is in the notes above.\n\n"
+                       f"**Update:** open the Evade Launcher, it updates itself.\n**New here?** {SITE}/download",
         "fields": [],
     }
 

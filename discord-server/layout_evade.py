@@ -87,7 +87,7 @@ PING_ROLES = [
     {"key": "ping-updates", "label": "Update Pings", "emoji": "🚀", "ping": "a big Evade release comes out"},
     {"key": "ping-events", "label": "Event Pings", "emoji": "🎉", "ping": "there's a game night, event or giveaway"},
 ]
-RELEASE_PING = "ping-updates"   # sync_site.py pings this role on a release announcement
+RELEASE_PING = "ping-updates"   # sync_site.py pings this role in #changelog for a bigger release
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
 
@@ -421,8 +421,8 @@ POSTS = {
         "• #bug-reports: tell us what's broken\n\n"
         "We're a small server, so an answer can take a while."))],
     "announcements": [
-        _p("📢 Announcements", "New releases, big news and events land here. Want a ping for them? Pick one in #roles.\n\n"
-           "What changed in each version goes in #changelog.")],
+        _p("📢 Announcements", "Big news and events land here. Want a ping for them? Pick one in #roles.\n\n"
+           "New versions and what changed in them go in #changelog.")],
     "changelog": [
         _p("📝 Changelog", f"Every release, newest at the bottom. The full history is at {SITE}/changelog."),
         _p("v2.0.0 · 23 Nov 2026", (
@@ -713,7 +713,7 @@ POSTS = {
         "2. Run the game tests (`xvfb-run ./gradlew runClientGameTest`).\n"
         "3. Run `scripts/build-site.sh` to build the launcher and jar and update `version.json`.\n"
         "4. Update the changelog on the site and in #changelog.\n"
-        "5. Deploy the site, then post in #announcements with `/announce`.\n"
+        "5. Deploy the site. The new version is posted in #changelog by itself, never in #announcements.\n"
         "6. Update #download (run the Discord setup with `--update`)."))],
 
     # ── Management ──
