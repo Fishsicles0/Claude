@@ -8,6 +8,7 @@
 //   POST /api/gift/buy   {code, req, items:[{id,qty,to}]}    -> the same card, after the order
 //   POST /api/gift/sync  (Bearer VOICE_SERVER_KEY)           see LINK.md in the project files
 const GIFT_ABC = /^[A-HJ-NP-Z2-9]{20}$/, GIFT_ID = /^[A-Za-z0-9_.:-]{1,80}$/, GIFT_HASH = /^[0-9a-f]{64}$/;
+const GIFT_RARITY = ['common', 'rare', 'legendary'];
 const GIFT_STALE = 5 * 60e3;            // no word from the game server for this long: buying pauses
 const GIFT_TRIES = 10, GIFT_LOCK = 10 * 60e3;   // wrong codes from one address, and how long it then waits
 const GIFT_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
@@ -26,12 +27,20 @@ function cleanCatalog(c) {
     if (!GIFT_ID.test(i.id || '') || seen.has(i.id) || !gInt(i.price, 1, 1e6) || !gText(i.name, 60)) continue; seen.add(i.id);
     const o = { id: i.id, kind: gText(i.kind, 24) || 'item', name: gText(i.name, 60), text: String(typeof i.text === 'string' ? i.text : '').split('\n').map(l => gText(l, 240)).filter(Boolean).slice(0, 4).join('\n'), price: i.price, icon: gText(i.icon, 48), qty: gInt(i.qty, 1, 64) ? i.qty : 1 };
     if (gInt(i.dayLimit, 1, 1000)) { o.dayLimit = i.dayLimit; o.group = gText(i.limitGroup, 40) || 'item:' + i.id; }
+    // Rarity groups the page. Books and keys carry it in their name, so an older plugin that doesn't send it still gets groups.
+    const r = GIFT_RARITY.includes(i.rarity) ? i.rarity : /^(book|key)$/.test(o.kind) ? o.name.split(' ')[0].toLowerCase() : ''; if (GIFT_RARITY.includes(r)) o.rarity = r;
+    if (gInt(i.mapLimit, 1, 1000)) { o.mapLimit = i.mapLimit; o.mapGroup = gText(i.mapGroup, 40) || 'item:' + i.id; }   // per player per map
+    if (gInt(i.opensAt, 1, 1e14)) o.opensAt = i.opensAt;                                                                  // can be seen, can't be bought before this moment
+    if (i.kind === 'rank') { if (!gInt(i.rank, 1, 9)) continue; o.rank = i.rank; o.once = true; o.perks = gList(i.perks, 12).map(l => gText(l, 100)).filter(Boolean); }
     if (i.once === true || i.kind === 'look') o.once = true;   // looks are kept for good, so a second one would waste credit
     items.push(o);
   }
   const wins = gList(c.wins, 40).filter(w => gText(w.name, 80) && gInt(w.amount, 1, 1e6)).map(w => ({ name: gText(w.name, 80), amount: w.amount }));
-  return items.length ? { version: gText(String(c.version), 80), items, wins } : null;
+  return items.length ? { version: gText(String(c.version), 80), map: gText(String(c.map ?? ''), 40), items, wins } : null;
 }
+
+// A rank costs the difference to the best rank the player already has. null = has it, or a better one.
+function rankPrice(it, has, items) { const own = items.filter(i => i.rank && has.has(i.id)).sort((a, b) => b.rank - a.rank)[0]; return !own ? it.price : own.rank >= it.rank ? null : Math.max(1, it.price - own.price); }
 
 export class GiftVault {
   constructor(ctx, env) {
@@ -45,6 +54,8 @@ export class GiftVault {
       'CREATE TABLE IF NOT EXISTS lines(oid TEXT, uuid TEXT, item TEXT, grp TEXT, qty INTEGER, day TEXT)',
       'CREATE INDEX IF NOT EXISTS lines_u ON lines(uuid, day)',
       'CREATE TABLE IF NOT EXISTS owned(uuid TEXT PRIMARY KEY, items TEXT)']) this.sql.exec(q);
+    const cols = this.rows('PRAGMA table_info(lines)').map(c => c.name);
+    for (const c of ['map', 'mgrp']) if (!cols.includes(c)) this.sql.exec(`ALTER TABLE lines ADD COLUMN ${c} TEXT`);
   }
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   meta(k) { const r = this.rows('SELECT v FROM meta WHERE k=?', k)[0]; return r ? r.v : null; }
@@ -54,7 +65,7 @@ export class GiftVault {
 
   async fetch(req) {
     const p = new URL(req.url).pathname, now = Date.now();
-    if (p === '/catalog') { const c = this.catalog(); return json({ open: this.open(now), items: c ? c.items : [], wins: c ? c.wins : [] }); }
+    if (p === '/catalog') { const c = this.catalog(); return json({ open: this.open(now), map: c ? c.map || '' : '', items: c ? c.items : [], wins: c ? c.wins : [] }); }
     const b = await req.json();
     // Everything below is one block without a single await, inside one transaction: nothing else can run in between.
     if (p === '/sync') return json(this.ctx.storage.transactionSync(() => this.sync(b, now)));
@@ -74,6 +85,7 @@ export class GiftVault {
   }
   recips(card) { const l = JSON.parse(card.recips || '[]'); return l.some(r => r.uuid === card.uuid) ? l : [{ uuid: card.uuid, name: card.name }, ...l]; }
   used(uuid, day) { const o = {}; for (const r of this.rows('SELECT l.grp g, SUM(l.qty) n FROM lines l JOIN orders o ON o.id=l.oid WHERE l.uuid=? AND l.day=? AND o.state<2 AND l.grp IS NOT NULL GROUP BY l.grp', uuid, day)) o[r.g] = r.n; return o; }
+  usedMap(uuid, map) { const o = {}; for (const r of this.rows('SELECT l.mgrp g, SUM(l.qty) n FROM lines l JOIN orders o ON o.id=l.oid WHERE l.uuid=? AND l.map=? AND o.state<2 AND l.mgrp IS NOT NULL GROUP BY l.mgrp', uuid, map)) o[r.g] = r.n; return o; }
   // Looks a player has, plus the ones on their way or handed out so recently that the game server may not have told us yet.
   has(uuid, now) {
     const r = this.rows('SELECT items FROM owned WHERE uuid=?', uuid)[0], s = new Set(r ? JSON.parse(r.items) : []);
@@ -81,10 +93,10 @@ export class GiftVault {
     return s;
   }
   view(card, now) {
-    const day = GIFT_DAY.format(now), once = new Set((this.catalog()?.items || []).filter(i => i.once).map(i => i.id));
+    const day = GIFT_DAY.format(now), cat = this.catalog(), map = cat?.map || '', once = new Set((cat?.items || []).filter(i => i.once).map(i => i.id));
     return {
       open: this.open(now), name: card.name, uuid: card.uuid, balance: card.bal,
-      to: this.recips(card).map(r => ({ uuid: r.uuid, name: r.name, used: this.used(r.uuid, day), has: [...this.has(r.uuid, now)].filter(i => once.has(i)) })),
+      to: this.recips(card).map(r => ({ uuid: r.uuid, name: r.name, used: this.used(r.uuid, day), usedMap: this.usedMap(r.uuid, map), has: [...this.has(r.uuid, now)].filter(i => once.has(i)) })),
       wins: this.rows('SELECT amount, why, at FROM credits WHERE uuid=? ORDER BY at DESC, id LIMIT 10', card.uuid),
       orders: this.rows('SELECT id, name, items, total, at, state, why FROM orders WHERE payer=? ORDER BY at DESC, id LIMIT 15', card.uuid).map(o => ({ ...o, items: JSON.parse(o.items) }))
     };
@@ -94,21 +106,30 @@ export class GiftVault {
     // The same press sent twice (slow phone, double tap) is the same order.
     if (this.rows('SELECT 1 x FROM orders WHERE payer=? AND req=? LIMIT 1', card.uuid, b.req).length) return this.view(card, now);
     if (!this.open(now)) return { error: 'The game server is offline, so buying is paused. Your credit is safe.', status: 503 };
-    const cat = new Map(this.catalog().items.map(i => [i.id, i])), to = new Map(this.recips(card).map(r => [r.uuid, r.name]));
-    const want = new Map(), day = GIFT_DAY.format(now); let total = 0;
+    const full = this.catalog(), map = full.map || '', cat = new Map(full.items.map(i => [i.id, i])), to = new Map(this.recips(card).map(r => [r.uuid, r.name]));
+    const want = new Map(), cost = new Map(), day = GIFT_DAY.format(now); let total = 0;
     for (const x of gList(b.items, 60)) {
       const it = cat.get(x.id), u = gUuid(x.to) || card.uuid;
-      if (!it) return { error: 'An item in your basket is no longer in the store. Remove it and try again.' };
+      if (!it) return { error: 'An item in your basket is no longer on sale. If the map just ended, it will be sold again when the next map starts.' };
       if (!gInt(x.qty, 1, 64)) return { error: 'Pick an amount from 1 to 64.' };
       if (!to.has(u)) return { error: 'You can only send items to players on your team.' };
-      const m = want.get(u) || want.set(u, new Map()).get(u); m.set(it.id, (m.get(it.id) || 0) + x.qty); total += it.price * x.qty;
+      const m = want.get(u) || want.set(u, new Map()).get(u); m.set(it.id, (m.get(it.id) || 0) + x.qty); if (!it.rank) total += it.price * x.qty;
     }
     if (!want.size) return { error: 'Your basket is empty.' };
     for (const [u, m] of want) {
-      const used = this.used(u, day), has = this.has(u, now), who = to.get(u);
+      const used = this.used(u, day), usedMap = this.usedMap(u, map), has = this.has(u, now), who = to.get(u);
+      const ranks = [...m.keys()].filter(id => cat.get(id).rank);
+      if (ranks.length > 1) return { error: 'Pick one rank. The higher one already includes the lower ones.' };
+      if (ranks.length) {
+        const it = cat.get(ranks[0]), way = this.rows('SELECT l.item i FROM lines l JOIN orders o ON o.id=l.oid WHERE l.uuid=? AND o.state=0', u).find(l => cat.get(l.i)?.rank);
+        if (way) return { error: `${who}'s last rank is still on its way. Try again once it's delivered.` };   // a refund of the lower rank after a cheap upgrade would give credit away
+        const c = rankPrice(it, has, full.items); if (c === null) return { error: `${who} already has ${it.name} or a higher rank.` }; cost.set(u + it.id, c); total += c * m.get(it.id);
+      }
       for (const [id, n] of m) {
         const it = cat.get(id);
         if (it.once && (n > 1 || has.has(id))) return { error: n > 1 ? `${it.name} can only be bought once.` : `${who} already has ${it.name}.` };
+        if (it.opensAt > now) return { error: `${it.name} can't be bought yet. It opens later this map.` };
+        if (it.mapLimit) { usedMap[it.mapGroup] = (usedMap[it.mapGroup] || 0) + n; if (usedMap[it.mapGroup] > it.mapLimit) return { error: `${it.name} goes over the limit of ${it.mapLimit} per map for ${who}.` }; }
         if (it.dayLimit) { used[it.group] = (used[it.group] || 0) + n; if (used[it.group] > it.dayLimit) return { error: `${it.name} goes over the daily limit of ${it.dayLimit} for ${who}. It resets at midnight Eastern.` }; }
       }
     }
@@ -116,7 +137,7 @@ export class GiftVault {
     this.sql.exec('UPDATE cards SET bal=bal-? WHERE uuid=?', total, card.uuid);
     for (const [u, m] of want) {
       const oid = crypto.randomUUID(); let sum = 0;
-      const items = [...m].map(([id, n]) => { const it = cat.get(id); sum += it.price * n; this.sql.exec('INSERT INTO lines VALUES(?,?,?,?,?,?)', oid, u, id, it.group || null, n, day); return { id, name: it.name, qty: n, gives: it.qty * n }; });
+      const items = [...m].map(([id, n]) => { const it = cat.get(id); sum += (cost.get(u + id) ?? it.price) * n; this.sql.exec('INSERT INTO lines(oid,uuid,item,grp,qty,day,map,mgrp) VALUES(?,?,?,?,?,?,?,?)', oid, u, id, it.group || null, n, day, map, it.mapGroup || null); return { id, name: it.name, qty: n, gives: it.qty * n }; });
       this.sql.exec('INSERT INTO orders(id,req,payer,uuid,name,items,total,at) VALUES(?,?,?,?,?,?,?,?)', oid, b.req, card.uuid, u, to.get(u), JSON.stringify(items), sum, now);
     }
     return this.view(this.rows('SELECT * FROM cards WHERE uuid=?', card.uuid)[0], now);

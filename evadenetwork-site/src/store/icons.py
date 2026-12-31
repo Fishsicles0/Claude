@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Draws the store's own 16x16 item pictures into one strip, site/assets/store-items.png. Own pixel art, nothing copied from the game.
-Each picture is 14x14 text: a letter = a color, a dot = empty. A dark outline is added around the shape."""
+"""Draws the store's own 32x32 item pictures into one strip, site/assets/items-2.png. Own pixel art, nothing copied from the game.
+Each picture is 14x14 text: a letter = a color, a dot = empty. It is doubled with smoothed corners, then lit from the top left and outlined.
+Enchant books are a 32x32 cover in the color of their rarity, with a 12x12 picture of what the enchant does (EMB)."""
 import pathlib
 from PIL import Image
 C = {'w':'#ffffff','W':'#dfe6ee','g':'#a9b4c0','G':'#6d7884','k':'#2c2f38','K':'#17181f','r':'#ff5562','R':'#d4182a','d':'#8a0f1c','o':'#ffb03b','O':'#ef7a17','y':'#ffe97a','Y':'#f2c029','b':'#6fd0ff','B':'#2c8fe0','n':'#17509c','e':'#6cf0a0','E':'#1fb765','f':'#0d7a45',
@@ -651,27 +652,440 @@ rrrrrrrrrrrRdd
 ..............
 ..............""",
 }
-def swap(t, m): return t.translate(str.maketrans(m))
-A['book-common'] = swap(A['book'], {'q':'f','P':'E','p':'e'}); A['book-rare'] = swap(A['book'], {'q':'n','P':'B','p':'b'}); A['book-legendary'] = swap(A['book'], {'q':'O','P':'Y','p':'y','y':'w'})
-A['key-common'] = swap(A['key'], {'Y':'E','y':'e','O':'f'}); A['key-rare'] = swap(A['key'], {'Y':'B','y':'b','O':'n'})
-def draw(txt):
-    rows = [r.ljust(14, '.') for r in txt.split('\n')]; assert len(rows) == 14, len(rows)
-    im = Image.new('RGBA', (16, 16)); px = im.load()
-    for y, r in enumerate(rows):
-        for x, c in enumerate(r[:14]):
-            if c not in '. ': px[x+1, y+1] = tuple(int(C[c][i:i+2], 16) for i in (1, 3, 5)) + (255,)
-    o = im.copy(); q = o.load()
-    for y in range(16):
-        for x in range(16):
-            if px[x, y][3] == 0 and any(0 <= x+a < 16 and 0 <= y+b < 16 and px[x+a, y+b][3] for a, b in ((1,0),(-1,0),(0,1),(0,-1))): q[x, y] = (18, 8, 10, 255)
+A['crown'] = """..............
+......yy......
+.....yYYy.....
+.Y....YY....Y.
+YyY..yYYO..YyY
+.YYy.yYYO.yYO.
+.YyYyYYYYyYYO.
+.YyyYYYYYYYYO.
+.YyYYYYYYYYYO.
+.YyYrRYYBbYYO.
+.YyYRdYYnBYYO.
+.YYYYYYYYYYOO.
+.OOOOOOOOOOOO.
+.............."""
+A['tag-goat'] = """..gg......gg..
+.gWg......gWg.
+.gW........Wg.
+.gWg......gWg.
+..gWwwwwwwWg..
+...wwwwwwww...
+.WwwwwwwwwwwW.
+..wwkwwwwkww..
+...wwwwwwww...
+...wwwwwwwW...
+....wPwwPw....
+....WwwwwW....
+.....WgWg.....
+......gg......"""
+A['tag-raider'] = """..........y...
+.........yO...
+........tt....
+.......t......
+.rrrrrrrrrrrr.
+.rRRRRRRRRRRd.
+.wwwwwwwwwwww.
+.kkkwkwwkwkkk.
+.wkwwkkwkwwkw.
+.wkwwkwkkwwkw.
+.wwwwwwwwwwww.
+.rRRRRRRRRRRd.
+.rRRRRRRRRRRd.
+.dddddddddddd."""
+A['tag-clutch'] = """..............
+....gggggg....
+..gg......gg..
+.g..........g.
+.gBBbbbbbbBBg.
+.gwbbbbbbbbWg.
+.gwwBBBBBBWWg.
+..gwwWWWWWWg..
+..gwwWWWWWWg..
+..gwwWWWWWWg..
+...gwWWWWWg...
+...gwWWWWWg...
+...gggggggg...
+.............."""
+A['tag-sweat'] = """..............
+...b..........
+...b..........
+..bbb.....b...
+..bbB.....b...
+.bwbbB...bbb..
+.bwbbB...bbB..
+.bbbBB..bwbbB.
+..BBB...bwbbB.
+........bbbBB.
+....b....BBB..
+....b.........
+...bbB........
+....B........."""
+A['tag-potgod'] = """......tt......
+......tt......
+....wwwwww....
+......ww......
+.....w..w.....
+....wPPPPw....
+...wPPwPPPw...
+..wPPwPPPPPw..
+..wPwPPPPPPw..
+..wPPPPPPPpw..
+..wPPPPPPppw..
+...wPPPpppw...
+....wwwwww....
+.............."""
+A['tag-pearl'] = """..............
+....EEEEEE....
+..EEfffeeEEE..
+..EfffeeEEEE..
+.EffeeEEEEEEn.
+.EfeeEkkEEEEn.
+.EfeEkyykEEEn.
+.EeeEkyykEEEn.
+.EeEEEkkEEEEn.
+.EEEEEEEEEEnn.
+..EEEEEEEEnn..
+..nEEEEEEnnn..
+....nnnnnn....
+.............."""
+A['tag-nightowl'] = """....yyyy......
+..yyyYY.......
+.yyyYY.....w..
+.yyYY.........
+yyyY....w.....
+yyyY..........
+yyyY.......w..
+yyyYY.........
+yyyyYY......Y.
+.yyyyYYY..YY..
+.yyyyyyYYYYO..
+..yyyyyyyYO...
+....YYYYOO....
+.............."""
+A['join-warzone'] = """..............
+...wwwwwwww...
+..wwwwwwwwww..
+.wwwwwwwwwwWW.
+.wwwwwwwwwwWW.
+.wkkkwwwkkkWW.
+.wkkkwwwkkkWW.
+.wkkwwkwwkkWW.
+..wwwwkwwwWW..
+...wwwwwwWW...
+...wkwkwkW....
+...wkwkwkW....
+....wwwWW.....
+.............."""
+A['join-back'] = """..............
+.....e........
+....ee........
+...eeE........
+..eeeeeeeee...
+.eeeeeeeeeee..
+..EeEEEEEEeeE.
+...EeE....eeE.
+....EE....eeE.
+.....E....eeE.
+..........eeE.
+...eeeeeeeeEE.
+...eeeeeeeEE..
+...EEEEEEEE..."""
+A['join-raid'] = """...........yy.
+.........yyyy.
+.......wwyyYY.
+.....wwwwWYY..
+....wwwwwWW...
+...wwwwwWW....
+..wwwwwWW.....
+..wwwwWW......
+.YYwwWW.......
+.YYYWW....O...
+..YYY...O.....
+...O......O...
+.....O........
+.............."""
+A['join-legend'] = """......yy......
+......yy......
+.....yyYY.....
+.....ywYY.....
+yyyyyywYYYYYYY
+.yywwwwYYYYYO.
+..yywwYYYYYO..
+...ywwYYYYO...
+...yyYYYYYO...
+..yyYYYYYYYO..
+..yyYYOOYYYO..
+.yyYOO..OOYYO.
+.yOO......OOO.
+.............."""
+A['rank-outlaw'] = """..............
+....tttttt....
+...ttTTTTTT...
+...tTTTTTTT...
+...rrrrrrrr...
+.ttttttttTTTT.
+tTTTTTTTTTTTTu
+..wwwwwwwwWW..
+..wkkwwwkkWW..
+..rrrrrrrrrr..
+..rRRrRRrRRd..
+...rRRRRRRd...
+....rRRRRd....
+......rd......"""
+A['rank-warlord'] = """y............O
+yy..........YO
+.yy.gggggg.YO.
+.yYgwwwwWWgYO.
+..YgwwwwWWgO..
+..gwwwwwWWWg..
+..gwwwwwWWWg..
+..YYYYYYYYYY..
+..gkkkwWkkkg..
+..gwkkwWkkWg..
+..gwwwwWWWWg..
+..gwwkwWkWWg..
+...gwkwWkWg...
+....gg..gg...."""
+A['rank-evader'] = """......rr......
+.....rrRR.....
+y....rRRd....Y
+yy..y.Rd.Y..YY
+yYy.yy..YY.YYO
+yYYyyYyYYYYYYO
+yYYYYYYYYYYYYO
+yYwYYYrRYYYYYO
+.YYYYrRRdYYYO.
+.YYYYRRddYYYO.
+.OOOOORdOOOOO.
+.rrRRRRRRRRdd.
+.yYYYYYYYYYYO.
+.............."""
+# what each enchant does, 12x12
+EMB = {
+'night-vision': """............
+...yyyy.....
+.yyywwyyy...
+yywwbbwwyy..
+ywwbkkbwwwy.
+ywwbkkbwwwy.
+yywwbbwwyy..
+.yyywwyyy.W.
+...yyyy..WW.
+........WW..
+.......WWW..
+........WWW.""",
+'hydrated': """.....b......
+.....bb.....
+....bbb.....
+....bbbB....
+...bbbbB..w.
+..bbbbbBB.b.
+..bwbbbBB...
+.bwbbbbBBB..
+.bwbbbbBBB..
+.bwwbbbBBB..
+..bbbbBBB...
+...BBBBB....""",
+'autosmelt': """.....r......
+....rO..r...
+...rOOr.rO..
+...OyOOrOO..
+..OyyyOOyO..
+..OywwyyyO..
+...OwwwyO...
+..WWWWWWWW..
+.WwwwwwwwWg.
+.WwwwwwwWWg.
+WWWWWWWWWWgg
+gggggggggggg""",
+'magnet': """.rrr....rrr.
+.rRR....rRR.
+.rRR....rRR.
+.rRR....rRR.
+.rRR....rRR.
+.rRR....rRR.
+.rRRR..rRRR.
+.rRRRRRRRRR.
+..RRRRRRRR..
+...RRRRRR...
+............
+............""",
+'lumberjack': """...WWW......
+..WwwWWtt...
+.WwwWWWtT...
+.WwWWWttTg..
+.WWWWttTgg..
+..WWttTWgg..
+....tTWgg...
+...ttT......
+..ttT.......
+.ttT........
+ttT.........
+tT..........""",
+'speed': """....tttt....
+w...tTTt....
+ww..tTTt....
+wwW.tTTt....
+.wwWtTTt....
+..wWtTTtt...
+...WtTTTttt.
+....tTTTTTtt
+....tTTTTTTt
+....uuuuuuuu
+............
+.y.yy.yyy...""",
+'fire-resistance': """ggWWWWWWWWgg
+gWwwwwwwwwWg
+gWwwwOOwwwWg
+gWwwOOwwwwWg
+gWwOOOOwOwWg
+gWwOyyOOOwWg
+gWwOywyyOwWg
+.gWOywwyOWg.
+.gWwOwwOwWg.
+..gWwwwwWg..
+...gWwwWg...
+....gggg....""",
+'implants': """......OOOO..
+....OOooooO.
+...OoooooOO.
+..OoyooooOO.
+..OoyoooOOO.
+..OooooOOO..
+..OOoOOOO...
+...OOOO.....
+..wW........
+.ww.........
+wwwW........
+.wW.........""",
+'scholar': """.....ee.....
+.....ee.....
+....eeEE....
+....ewEE....
+eeeeewEEEEEE
+.eewwwwEEEE.
+..eewwEEEE..
+...eeEEEE...
+..eeEEEEEf..
+..eEEffEEf..
+.eEEf..fEEf.
+.Ef......ff.""",
+'soft-landing': """..........ww
+........wwwW
+......wwwWW.
+.....wwWWW..
+....wwWWWg..
+...wwWWWg...
+..wwWWgg....
+..wWWgg.....
+..WWg.......
+.W..........
+W...........
+............""",
+'recover': """..rr....rr..
+.rwwR..rRRR.
+rwwRRrrRRRRd
+rwRRRwwRRRRd
+rRRRRwwRRRRd
+rRRwwwwwwRRd
+.RRwwwwwwRd.
+..RRRwwRRd..
+...RRwwRd...
+....RRRd....
+.....Rd.....
+............""",
+'hellforged': """.ggg....ggg.
+gWWWg..gWWgG
+gWWWWWWWWWgG
+gWWWWWWWWggG
+.gWWOWWOWgG.
+..gWOOOOWG..
+..gWOyyOgG..
+..gWOyyOgG..
+..gWWOOWgG..
+..gWWWWggG..
+..ggWWWggG..
+...GGGGGG...""",
+'plunder': """....tt.tt...
+.....ttt....
+....uTTu....
+.....tt.....
+...tttttt...
+..ttyyyttT..
+.ttyYYYyttT.
+.ttyYOYyttT.
+.ttyYYYyttT.
+.ttttyytTTT.
+..tttttTTT..
+...TTTTTT..."""}
+def rgb(h): return tuple(int(h[i:i+2], 16) for i in (1, 3, 5))
+def grid(txt, n):
+    rows = [r.ljust(n, '.') for r in txt.split('\n')]; assert len(rows) == n, len(rows)
+    return [[None if c in '. ' else rgb(C[c]) for c in r[:n]] for r in rows]
+def double(g):   # Scale2x: twice the size with clean diagonals
+    n = len(g); at = lambda x, y: g[y][x] if 0 <= x < n and 0 <= y < n else None; o = [[None]*(2*n) for _ in range(2*n)]
+    for y in range(n):
+        for x in range(n):
+            p, a, b, c, d = at(x, y), at(x, y-1), at(x+1, y), at(x-1, y), at(x, y+1)
+            o[2*y][2*x] = a if c == a and c != d and a != b else p; o[2*y][2*x+1] = b if a == b and a != c and b != d else p
+            o[2*y+1][2*x] = c if d == c and d != b and c != a else p; o[2*y+1][2*x+1] = d if b == d and b != a and d != c else p
     return o
-names = list(A)
+def light(c, f): return tuple(max(0, min(255, round(v+(255-v)*f if f > 0 else v*(1+f)))) for v in c)
+def finish(g, size=32, line=(16, 7, 9)):
+    n = len(g); off = (size-n)//2; im = Image.new('RGBA', (size, size)); px = im.load(); on = lambda x, y: 0 <= x < n and 0 <= y < n and g[y][x] is not None
+    for y in range(n):
+        for x in range(n):
+            if not on(x, y): continue
+            f = .1-.2*(y/n)
+            if not on(x, y-1) or not on(x-1, y): f += .26
+            if not on(x, y+1) or not on(x+1, y): f -= .3
+            px[x+off, y+off] = light(g[y][x], f)+(255,)
+    o = im.copy(); q = o.load()
+    for y in range(size):
+        for x in range(size):
+            if px[x, y][3] == 0 and any(0 <= x+a < size and 0 <= y+b < size and px[x+a, y+b][3] for a, b in ((1,0),(-1,0),(0,1),(0,-1))): q[x, y] = line+(255,)
+    return o
+COVER = {'common': ('#14663b', '#1f9457', '#0c4527', '#8fe3b0'), 'rare': ('#1b4f9e', '#2f7bd6', '#113569', '#a9dcff'), 'legendary': ('#7a2f06', '#b8560d', '#4d1c03', '#ffd54a')}
+def book(tier, emb, level=0):
+    base, hi, lo, trim = map(rgb, COVER[tier]); im = Image.new('RGBA', (32, 32)); px = im.load(); K = (16, 7, 9, 255)
+    def box(x0, y0, x1, y1, c):
+        for y in range(y0, y1+1):
+            for x in range(x0, x1+1): px[x, y] = tuple(c)+(255,)
+    box(3, 0, 29, 31, K[:3]); box(2, 1, 30, 30, K[:3])
+    box(3, 26, 29, 29, rgb('#cfc4b4')); box(4, 27, 29, 27, rgb('#fff6e6')); box(4, 29, 29, 29, rgb('#93897b'))   # pages
+    box(3, 1, 29, 25, base); box(3, 1, 29, 1, hi); box(3, 25, 29, 25, lo); box(29, 2, 29, 25, lo)
+    box(3, 2, 6, 29, lo); box(4, 2, 4, 28, hi); box(7, 2, 7, 25, light(lo, -.25))                                 # spine
+    for y in (5, 20): box(3, y, 6, y+1, trim)
+    for y in range(2, 25):
+        for x in range(8, 29):
+            if (x+y) % 9 == 0: px[x, y] = light(base, .1)+(255,)
+    def corner(cx, cy, sx, sy):
+        for a in range(4):
+            for b in range(4-a): px[cx+sx*a, cy+sy*b] = light(trim, .35 if a+b == 0 else -.12*(a+b))+(255,)
+    if tier == 'legendary':
+        for c in ((28, 2, -1, 1), (28, 24, -1, -1), (8, 2, 1, 1), (8, 24, 1, -1)): corner(*c)
+        for x in range(12, 25): px[x, 2] = px[x, 24] = trim+(255,)
+    elif tier == 'rare': [corner(*c) for c in ((28, 2, -1, 1), (28, 24, -1, -1))]
+    e = finish(grid(EMB[emb], 12), 14); im.paste(e, (11, 6), e)
+    if level:
+        for k in range(level): box(26-3*k, 19, 27-3*k, 23, (255, 255, 255)); [px.__setitem__((25-3*k, y), K) for y in range(18, 25)]; [px.__setitem__((x, y), K) for y in (18, 24) for x in range(25-3*k, 29)]
+        [px.__setitem__((28, y), K) for y in range(18, 25)]
+    return im
+KEY = {'common': {'Y':'E','y':'e','O':'f'}, 'rare': {'Y':'B','y':'b','O':'n'}}
+B = [('common','night-vision'),('common','hydrated'),('common','autosmelt'),('common','magnet'),('common','lumberjack'),('rare','speed',1),('legendary','speed',2),('rare','fire-resistance'),('rare','implants'),('rare','scholar'),('rare','soft-landing'),('legendary','recover'),('rare','hellforged',1),('legendary','hellforged',2),('legendary','plunder')]
+PIC = {n: finish(double(grid(t, 14))) for n, t in A.items()}
+for t, m in KEY.items(): PIC['key-'+t] = finish(double(grid(A['key'].translate(str.maketrans(m)), 14)))
+for t, n, *l in B: PIC[f'{t}-{n}' + ('-' + 'i'*l[0] if l else '')] = book(t, n, *l)
+for t in COVER: PIC['book-'+t] = book(t, 'scholar')
+names = list(PIC)
 if __name__ == '__main__':
     root = pathlib.Path(__file__).resolve().parents[2]
-    s = Image.new('RGBA', (16*len(names), 16))
-    for i, n in enumerate(names): s.paste(draw(A[n]), (16*i, 0))
-    s.save(root/'site/assets/store-items.png', optimize=True); print(len(names), 'items', (root/'site/assets/store-items.png').stat().st_size, 'bytes')
+    s = Image.new('RGBA', (32*len(names), 32))
+    for i, n in enumerate(names): s.paste(PIC[n], (32*i, 0))
+    s.save(root/'site/assets/items-2.png', optimize=True); print(len(names), 'items', (root/'site/assets/items-2.png').stat().st_size, 'bytes')
     p = Image.new('RGB', (10*150, -(-len(names)//10)*150), '#1a1012')
     for i, n in enumerate(names):
-        t = draw(A[n]).resize((128,128), 0); p.paste(t, (i%10*150+11, i//10*150+11), t)
+        t = PIC[n].resize((128, 128), 0); p.paste(t, (i%10*150+11, i//10*150+11), t)
     p.save('/tmp/s/icons.png')
