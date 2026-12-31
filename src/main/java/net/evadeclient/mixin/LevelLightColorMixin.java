@@ -20,6 +20,7 @@ public abstract class LevelLightColorMixin {
             at = @At("RETURN"), cancellable = true)
     private static void evade$dynamicLight(LevelRenderer.BrightnessGetter getter, BlockAndTintGetter level, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
         int light = cir.getReturnValueI(), lit = DynamicLights.brighten(light, pos);
-        if (lit != light && !state.isSolidRender()) cir.setReturnValue(lit);
+        // Asked of the place, not of the state: without smooth lighting a floor asks with its own state for the air above it.
+        if (lit != light && !level.getBlockState(pos).isSolidRender()) cir.setReturnValue(lit);
     }
 }
