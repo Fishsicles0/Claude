@@ -82,6 +82,8 @@ public final class Notifications {
     private static final List<Toast> CARD_TOASTS = new ArrayList<>();
 
     /** Tests: the toasts drawn last frame, {x1, y1, x2, y2} in GUI px. */
+    /** The last text that did not fit its card, or null. */
+    public static volatile String shortenedForTest;
     public static List<float[]> cardsForTest() { return new ArrayList<>(CARDS); }
 
     /** Tests only: when non-zero, the clock toasts age by (to film an entrance frame by frame). */
@@ -530,6 +532,7 @@ public final class Notifications {
     /** {@code s} cut to {@code width} pixels, ending in an ellipsis when it had to be shortened. */
     private static String fit(Font tr, String s, Role r, boolean smooth, int width) {
         if (UiFont.width(measureCtx, tr, s, r, smooth) <= width) return s;
+        shortenedForTest = s;
         String e = "…";
         int lo = 0, hi = s.length();
         while (lo < hi) {
