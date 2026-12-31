@@ -201,7 +201,7 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 @Doll.java re: state\.(lightCoords = 0xF000F0|shadowPieces\.clear\(\)|outlineColor = 0); => ; // not part of the state here
 @CosmeticSystemTest.java re: PlayerRenderer<RemotePlayer> => PlayerRenderer
 @ServerUiLive.java,ApolloWaypointsTest.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new TitleScreen(), false);
-@OldServerLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false));
+@OldServerLive.java,ServerApiLive.java re: c\.disconnectFromWorld\([^;]*; => c.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false));
 
 # ---- full-screen passes are a quad with vertices (there is no "screenquad" shader yet), as the game's own ones
 @ScreenPass.java re: core/screenquad => core/blit_screen
