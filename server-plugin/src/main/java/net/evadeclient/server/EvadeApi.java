@@ -226,6 +226,14 @@ public final class EvadeApi {
      * players who are on the viewer's own team.
      */
     public static boolean setTeamStatus(Player viewer, Collection<TeamMate> mates, int color) {
+        return setTeamStatus(viewer, mates, color, 0);
+    }
+
+    /**
+     * {@link #setTeamStatus(Player, Collection, int)} for a class whose effects reach team mates within {@code range}
+     * blocks (a Bard): the Team HUD colours the distance of those in range and dims the others. 0 for no range.
+     */
+    public static boolean setTeamStatus(Player viewer, Collection<TeamMate> mates, int color, double range) {
         if (!hasFeature(viewer, "teamstatus")) return false;
         JsonArray list = new JsonArray();
         for (TeamMate t : mates) {
@@ -251,6 +259,7 @@ public final class EvadeApi {
         JsonObject o = Json.message("team.status");
         o.add("members", list);
         o.addProperty("color", Json.color(color));
+        if (range > 0) o.addProperty("range", range);
         return plugin().send(viewer, o);
     }
 
@@ -434,6 +443,14 @@ public final class EvadeApi {
      * (Evade 3.10+, feature {@code "meter"}).
      */
     public static boolean setMeter(Player player, String id, String label, double value, double max, double perSecond, int color) {
+        return setMeter(player, id, label, value, max, perSecond, color, new double[0]);
+    }
+
+    /**
+     * {@link #setMeter(Player, String, String, double, double, double, int)} with {@code marks}: the amounts worth
+     * waiting for, such as what each ability costs. The bar is marked there and lights up when one is reached. Up to 8.
+     */
+    public static boolean setMeter(Player player, String id, String label, double value, double max, double perSecond, int color, double... marks) {
         if (!hasFeature(player, "meter")) return false;
         JsonObject m = Json.message("meter.set");
         m.addProperty("id", id);
@@ -442,6 +459,11 @@ public final class EvadeApi {
         m.addProperty("max", max);
         m.addProperty("perSecond", perSecond);
         m.addProperty("color", Json.color(color));
+        if (marks.length > 0) {
+            JsonArray a = new JsonArray();
+            for (double k : marks) a.add(k);
+            m.add("marks", a);
+        }
         return plugin().send(player, m);
     }
 

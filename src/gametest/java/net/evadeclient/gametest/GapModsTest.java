@@ -448,13 +448,20 @@ final class GapModsTest {
             sent[0] = System.currentTimeMillis();
             check(net.evadeclient.api.ServerApi.handle(team) == 1, "Team HUD: the message is taken");
             net.evadeclient.api.ServerApi.handle("""
-                    [{"type":"meter.set","id":"energy","label":"Bard Energy","value":40,"max":100,"perSecond":10,"color":"gold"},
+                    [{"type":"meter.set","id":"energy","label":"Bard Energy","value":40,"max":100,"perSecond":10,"color":"gold","marks":[45,30,30,100,-5,"x"]},
                      {"type":"timer.set","id":"koth","label":"KOTH Ruins","seconds":245,"color":"#5B8CFF"}]""");
             return String.join(" ", hud.shown().stream().map(net.evadeclient.api.ApiTeamStatus.Mate::name).toList());
         });
+        check(ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).marks()).equals(java.util.List.of(30.0, 45.0)), "Meter: ability marks in order, without doubles or ones outside the bar");
         check(order.equals("jeb_ Dinnerbone Notch Grumm"), "Team HUD: the lowest health first, the dead last, no made-up players (" + order + ")");
         ctx.waitTicks(20);
         ctx.takeScreenshot("team-hud");
+        check(ctx.computeOnClient(c -> {
+            var bar = mod(net.evadeclient.module.hud.EnergyBarHud.class);
+            var card = mod(net.evadeclient.module.hud.TargetHud.class);
+            int sh = net.evadeclient.hud.HudDraw.screenHeight(), y = bar.resolveY(sh);
+            return bar.isShowing() && !bar.drewNothing() && y + bar.scaledHeight() <= sh - 73 && card.resolveY(sh) + card.scaledHeight() <= y;
+        }), "Energy Bar: above the hearts, with the Target HUD above it");
         double energy = ctx.computeOnClient(c -> net.evadeclient.api.ApiWidgets.meters().get(0).now(System.currentTimeMillis())), secs = (System.currentTimeMillis() - sent[0]) / 1000.0;
         check(energy > 40 && Math.abs(energy - Math.min(100, 40 + 10 * secs)) < 5, String.format(Locale.ROOT, "Meter: energy fills by itself (%.0f of 100 %.1f seconds after 40)", energy, secs));
         ctx.runOnClient(c -> { hud.showPing.set(true); hud.scale.set(2.0); });

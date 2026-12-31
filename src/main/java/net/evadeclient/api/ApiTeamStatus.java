@@ -34,6 +34,7 @@ public final class ApiTeamStatus {
     private static List<Mate> mates = List.of();
     private static long at;
     private static int color = 0xFF3BE37A;
+    private static double range;
 
     private ApiTeamStatus() {}
 
@@ -62,6 +63,7 @@ public final class ApiTeamStatus {
         }
         mates = List.copyOf(out);
         color = ApiJson.color(o, "color", 0xFF3BE37A) | 0xFF000000;
+        range = Mth.clamp(ApiJson.num(o, "range", 0), 0, 1000);
         at = System.currentTimeMillis();
         return true;
     }
@@ -73,6 +75,9 @@ public final class ApiTeamStatus {
     }
 
     public static int color() { return color; }
+
+    /** How far your own class's effects reach team mates, in blocks; 0 when the server says nothing about it. */
+    public static double range() { return range; }
 
     /**
      * Where {@code m} is now: the player themselves when they are loaded near you (smooth), else where the server last
@@ -86,5 +91,8 @@ public final class ApiTeamStatus {
         return p != null && !p.isRemoved() ? p.getPosition(td) : m.at;
     }
 
-    static void clear() { mates = List.of(); }
+    static void clear() {
+        mates = List.of();
+        range = 0;
+    }
 }

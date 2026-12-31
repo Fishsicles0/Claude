@@ -131,6 +131,7 @@ public class ModuleManager {
         register(new PotionHud());
         register(new net.evadeclient.module.hud.TargetHud());
         register(new net.evadeclient.module.hud.TeamHud());
+        register(new net.evadeclient.module.hud.EnergyBarHud());
         register(new CompassHud());
         register(new ClockHud());
         register(new ServerHud());

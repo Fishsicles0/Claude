@@ -100,14 +100,14 @@ player.sendPluginMessage(plugin, "evade:rules", body);</pre>
  "players": ["069a79f4-44e9-4726-a5be-fca90e38aaf5", "853c80ef-3c37-49fd-aa49-938b674adae6"]}
 {"type": "team.clear", "id": "red"}</pre>
 
-        <p><b>Team HUD.</b> Send the player's own team mates, never anyone else, about once a second; a list older than 10 seconds disappears, and an empty one removes it. Only <span class="mono">id</span> and <span class="mono">name</span> are needed. <span class="mono">note</span> is a short word such as a class. Without a position there is no distance, arrow or map dot, and a team mate in another dimension shows that dimension's name instead.</p>
-        <pre class="code">{"type": "team.status", "color": "#3BE37A", "members": [
+        <p><b>Team HUD.</b> Send the player's own team mates, never anyone else, about once a second; a list older than 10 seconds disappears, and an empty one removes it. Only <span class="mono">id</span> and <span class="mono">name</span> are needed. <span class="mono">note</span> is a short word such as a class. Without a position there is no distance, arrow or map dot, and a team mate in another dimension shows that dimension's name instead. For a class that helps team mates nearby, <span class="mono">range</span> (in blocks) makes the ones it reaches stand out.</p>
+        <pre class="code">{"type": "team.status", "color": "#3BE37A", "range": 20, "members": [
   {"id": "069a79f4-44e9-4726-a5be-fca90e38aaf5", "name": "Alex", "health": 14.5, "max": 20,
    "absorption": 4, "ping": 38, "note": "Bard", "x": 120, "y": 70, "z": -40, "dimension": "overworld"}]}</pre>
 
-        <p><b>Energy bars.</b> <span class="mono">perSecond</span> fills (or, below zero, drains) the bar on the player's side, so send it only when something changes. Up to four at once; <span class="mono">meter.clear</span> without an id removes them all.</p>
+        <p><b>Energy bars.</b> <span class="mono">perSecond</span> fills (or, below zero, drains) the bar on the player's side, so send it only when something changes. <span class="mono">marks</span> are the amounts worth waiting for, such as what each ability costs: the bar shows them and lights up when one is reached. Up to four at once; <span class="mono">meter.clear</span> without an id removes them all.</p>
         <pre class="code">{"type": "meter.set", "id": "energy", "label": "Bard Energy", "value": 35, "max": 100,
- "perSecond": 1, "color": "gold"}
+ "perSecond": 1, "color": "gold", "marks": [30, 40, 45]}
 {"type": "meter.clear", "id": "energy"}</pre>
 
         <p><b>Border.</b> Walls appear as the player comes within 48 blocks of an edge, like the world border. It's only a drawing: it doesn't stop anyone, so keep enforcing it on your side.</p>

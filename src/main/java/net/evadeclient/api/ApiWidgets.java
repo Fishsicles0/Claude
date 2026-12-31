@@ -1,5 +1,6 @@
 package net.evadeclient.api;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
@@ -21,7 +22,8 @@ import java.util.Map;
 /**
  * Small HUD widgets a server can show: balances ({@code economy.set / clear}, e.g. "Coins 1,250") and timers
  * ({@code timer.set / clear}, counting down to an event or up from a start). Text the server chooses, drawn on the
- * right side of the screen, and bars ({@code meter.set / clear}, a class's energy); nothing here reads the game.
+ * right side of the screen. Bars ({@code meter.set / clear}, a class's energy) are kept here and drawn by the Energy Bar
+ * widget ({@link net.evadeclient.module.hud.EnergyBarHud}). Nothing here reads the game.
  */
 public final class ApiWidgets {
     /** A balance line. */
@@ -34,12 +36,15 @@ public final class ApiWidgets {
         }
     }
 
-    /** A bar that fills or drains by itself, such as a class's energy: {@code perSecond} on top of the value last sent. */
-    public record Meter(String id, String label, double value, double max, double perSecond, long at, int color) {
+    /**
+     * A bar that fills or drains by itself, such as a class's energy: {@code perSecond} on top of the value last sent.
+     * {@code marks} are the amounts worth waiting for (what abilities cost), lowest first.
+     */
+    public record Meter(String id, String label, double value, double max, double perSecond, long at, int color, List<Double> marks) {
         public double now(long now) { return Math.max(0, Math.min(max, value + perSecond * (now - at) / 1000.0)); }
     }
 
-    static final int MAX = 4;
+    static final int MAX = 4, MAX_MARKS = 8;
     static final double MAX_SECONDS = 24 * 3600;
     private static final Map<String, Balance> balances = new LinkedHashMap<>();
     private static final Map<String, Timer> timers = new LinkedHashMap<>();
@@ -92,7 +97,8 @@ public final class ApiWidgets {
                 if (!(max > 0) || max > 1e9) return false;
                 if (!meters.containsKey(id) && meters.size() >= MAX) return false;
                 meters.put(id, new Meter(id, ApiJson.str(o, "label", "", 24), Math.max(0, Math.min(max, ApiJson.num(o, "value", 0))), max,
-                        Math.max(-max, Math.min(max, ApiJson.num(o, "perSecond", 0))), System.currentTimeMillis(), ApiJson.color(o, "color", 0xFFFFD866)));
+                        Math.max(-max, Math.min(max, ApiJson.num(o, "perSecond", 0))), System.currentTimeMillis(), ApiJson.color(o, "color", 0xFFFFD866),
+                        marks(o, max)));
                 return true;
             }
             case "meter.clear" -> {
@@ -101,6 +107,19 @@ public final class ApiWidgets {
             }
             default -> { return false; }
         }
+    }
+
+    /** The marks strictly inside the bar, sorted, without doubles. */
+    private static List<Double> marks(JsonObject o, double max) {
+        if (!(o.get("marks") instanceof JsonArray a)) return List.of();
+        java.util.TreeSet<Double> out = new java.util.TreeSet<>();
+        for (JsonElement e : a) {
+            if (out.size() >= MAX_MARKS) break;
+            if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) continue;
+            double d = e.getAsDouble();
+            if (d > 0 && d < max) out.add(d);
+        }
+        return List.copyOf(out);
     }
 
     public static List<Balance> balances() { return new ArrayList<>(balances.values()); }
@@ -117,7 +136,7 @@ public final class ApiWidgets {
 
     /** Draws the widgets on the right, a little above the middle. Countdowns that reached zero stay at 0:00 for 3 s. */
     static void render(GuiGraphics ctx) {
-        if (balances.isEmpty() && timers.isEmpty() && meters.isEmpty()) return;
+        if (balances.isEmpty() && timers.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         timers.values().removeIf(t -> !t.up() && now > t.end() + 3000);
@@ -125,13 +144,11 @@ public final class ApiWidgets {
         List<Integer> colors = new ArrayList<>();
         for (Balance b : balances.values()) { rows.add(new String[]{b.label(), b.value()}); colors.add(b.color()); }
         for (Timer t : timers.values()) { rows.add(new String[]{t.label(), clock(t.seconds(now))}); colors.add(t.color()); }
-        List<Meter> bars = meters();
-        for (Meter m : bars) { rows.add(new String[]{m.label(), String.valueOf((long) m.now(now))}); colors.add(m.color()); }
-        int firstBar = rows.size() - bars.size();
+        if (rows.isEmpty()) return;
         var font = HudElementModule.hudFont(ctx);
-        int w = bars.isEmpty() ? 0 : 70;
+        int w = 0;
         for (String[] r : rows) w = Math.max(w, mc.font.width(label(r[0], font)) + (r[0].isEmpty() ? 0 : 10) + HudDraw.numWidth(r[1], true));
-        int h = rows.size() * 12 + bars.size() * 5 + 6, x2 = ctx.guiWidth() - 6, x1 = x2 - w - 12;
+        int h = rows.size() * 12 + 6, x2 = ctx.guiWidth() - 6, x1 = x2 - w - 12;
         int y = top(ctx.guiWidth(), ctx.guiHeight(), h, x1);
         String style = Theme.hudStyle;
         try {
@@ -142,12 +159,8 @@ public final class ApiWidgets {
         }
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
-            int ty = y + 5 + i * 12 + Math.max(0, i - firstBar) * 5;
+            int ty = y + 5 + i * 12;
             if (!r[0].isEmpty()) HudDraw.text(ctx, mc.font, label(r[0], font), x1 + 6, ty, 0xFFB4BAC6, false);
-            if (i >= firstBar) {
-                Meter m = bars.get(i - firstBar);
-                HudDraw.bar(ctx, x1 + 6, ty + 11, x2 - x1 - 12, 3, (float) (m.now(now) / m.max()), m.color());
-            }
             HudDraw.text(ctx, mc.font, HudDraw.num(r[1], true), x2 - 6 - HudDraw.numWidth(r[1], true), ty, colors.get(i), false);
         }
     }

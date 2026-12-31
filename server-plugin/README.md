@@ -227,8 +227,8 @@ Server to client, `evade:api`, one object per message with a `type`:
 | `notification` | `title`, `text`, `seconds`, `level` |
 | `title` | `title`, `subtitle`, `fadeIn`, `stay`, `fadeOut` (ticks) |
 | `team.set` / `team.clear` | `players` (UUID strings), `color` / - |
-| `team.status` | `members`: a list of `id` (UUID), `name`, `health`?, `max`?, `absorption`?, `ping`?, `note`?, `x`?, `y`?, `z`?, `dimension`?; `color`. The viewer's own team only; repeat about once a second (dropped after 10 s) |
-| `meter.set` / `meter.clear` | `id`, `label`, `value`, `max`, `perSecond`?, `color` / `id`? (up to 4) |
+| `team.status` | `members`: a list of `id` (UUID), `name`, `health`?, `max`?, `absorption`?, `ping`?, `note`?, `x`?, `y`?, `z`?, `dimension`?; `color`, `range`? (blocks a support class reaches: who is inside stands out). The viewer's own team only; repeat about once a second (dropped after 10 s) |
+| `meter.set` / `meter.clear` | `id`, `label`, `value`, `max`, `perSecond`?, `color`, `marks`? (up to 8 amounts, such as what abilities cost) / `id`? (up to 4) |
 | `challenge` | `nonce` (64 hex digits); answered on `evade:reply`, see Build check |
 | `border.set` / `border.clear` | `minX`, `minZ`, `maxX`, `maxZ`, `color` / - |
 | `beam.add` / `beam.remove` | `id`, `x`, `y`, `z`, `color` / `id` |
