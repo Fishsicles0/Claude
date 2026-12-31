@@ -4,6 +4,7 @@
  "classes": [
   "AfkTimerHud",
   "DynamicLights",
+  "EnergyBarHud",
   "FirstPersonBody",
   "PlayerAnimations",
   "SmoothHotbar",
