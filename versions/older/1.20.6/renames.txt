@@ -117,3 +117,4 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @SodiumSerializerMixin.java re: net\.caffeinemc\.mods\.sodium\.client => me.jellysquid.mods.sodium.client
 @SodiumLightMixin.java re: net\.caffeinemc\.mods\.sodium\.client\.world\.LevelSlice => me.jellysquid.mods.sodium.client.world.WorldSlice
 @GapModsTest.java re: try \(var memory = new com\.mojang\.blaze3d\.vertex\.ByteBufferBuilder\(65536\)\) \{ => { var memory = new com.mojang.blaze3d.vertex.BufferBuilder(65536);
+@StabilityTest.java re: left\(ctx, what, 0\); => left(ctx, what, net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") ? 0 : 1); // Fabric's own block renderer keeps the last chunk it built here; it is off with Sodium
