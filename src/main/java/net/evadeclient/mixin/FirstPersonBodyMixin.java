@@ -15,6 +15,19 @@ import org.spongepowered.asm.mixin.injection.At;
 /** First-Person Body: the world draws you too while you look through your own eyes, without what would cover the view. */
 @Mixin(LevelRenderer.class)
 public abstract class FirstPersonBodyMixin {
+    //#if MC1218
+    //$$ @WrapOperation(method = "collectVisibleEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;isDetached()Z"))
+    //$$ private boolean evade$drawSelf(Camera camera, Operation<Boolean> original) {
+    //$$     return original.call(camera) || Guard.test(FirstPersonBody.class, "own body", () -> FirstPersonBody.shows(camera), false);
+    //$$ }
+    //$$
+    //$$ /** Players' states are made while they're drawn here; CosmeticsPlayerRendererMixin leaves things out while this is set. */
+    //$$ @org.spongepowered.asm.mixin.injection.Inject(method = "renderEntities", at = @At("HEAD"))
+    //$$ private void evade$worldStarts(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci, @Local(argsOnly = true) Camera camera) { FirstPersonBody.world = camera; }
+    //$$
+    //$$ @org.spongepowered.asm.mixin.injection.Inject(method = "renderEntities", at = @At("RETURN"))
+    //$$ private void evade$worldEnds(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) { FirstPersonBody.world = null; }
+    //#else
     @WrapOperation(method = "extractVisibleEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;isDetached()Z"))
     private boolean evade$drawSelf(Camera camera, Operation<Boolean> original) {
         return original.call(camera) || Guard.test(FirstPersonBody.class, "own body", () -> FirstPersonBody.shows(camera), false);
@@ -27,4 +40,5 @@ public abstract class FirstPersonBodyMixin {
         Guard.run(FirstPersonBody.class, "own body", () -> FirstPersonBody.prepare(entity, state, camera));
         return state;
     }
+    //#endif
 }

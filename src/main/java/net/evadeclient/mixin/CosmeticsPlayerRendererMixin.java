@@ -20,6 +20,10 @@ public abstract class CosmeticsPlayerRendererMixin {
         CosmeticsEngine.extract(entity, state);
         // after Cosmetics: layers a worn outfit turned off stay off
         net.evadeclient.module.visuals.SkinLayers3D.extract(entity, state);
+        //#if MC1218
+        //$$ var world = net.evadeclient.module.visuals.FirstPersonBody.world;
+        //$$ if (world != null) net.evadeclient.util.Guard.run(net.evadeclient.module.visuals.FirstPersonBody.class, "own body", () -> net.evadeclient.module.visuals.FirstPersonBody.prepare(entity, state, world));
+        //#endif
     }
 
     /** First-Person Body stands a little behind the camera. */

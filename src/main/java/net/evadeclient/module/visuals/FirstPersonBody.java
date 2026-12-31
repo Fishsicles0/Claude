@@ -49,6 +49,11 @@ public class FirstPersonBody extends Module {
                 && !p.isAutoSpinAttack() && p.getSwimAmount(1) == 0;
     }
 
+    //#if MC1218
+    //$$ /** The camera while the world's entities are drawn, else null: here a player's state is made just before it's drawn. */
+    //$$ public static net.minecraft.client.Camera world;
+    //#endif
+
     /** Leaves out what would cover the view. Only for the state the world draws, never the doll in the inventory. */
     public static void prepare(Entity entity, EntityRenderState drawn, Camera camera) {
         if (entity != mc.player || camera.isDetached() || !(drawn instanceof AvatarRenderState s)) return;
