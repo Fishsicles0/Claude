@@ -238,12 +238,12 @@ final class AuditDec30Test {
                 for (int i = 0; i < 2; i++) {
                     s.setEnabled(i == 1);
                     for (String name : new String[]{"My Server", "play.example.net"}) {
-                        set(conn, "serverData", new net.minecraft.client.multiplayer.ServerData(name, "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
+                        setServer(conn, new net.minecraft.client.multiplayer.ServerData(name, "play.example.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
                         out.append(net.evadeclient.serverui.ServerUi.from()).append('/');
                     }
                 }
             } finally {
-                set(conn, "serverData", was);
+                setServer(conn, was);
                 s.setEnabled(on);
                 s.nickHider.set(nick);
                 net.evadeclient.util.Notifications.clear();
@@ -267,20 +267,20 @@ final class AuditDec30Test {
         check(plain.isEmpty(), "No mod keeps the world you left in a plain field (" + plain + ")");
     }
 
-    private static void set(Object o, String field, Object value) {
-        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) {
-            try {
-                var f = k.getDeclaredField(field);
-                f.setAccessible(true);
-                f.set(o, value);
-                return;
-            } catch (NoSuchFieldException ignored) {
-                // a parent class has it
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
+    /** The connection's own ServerData, found by its type: a finished jar runs on names other than the source's. */
+    private static void setServer(Object o, net.minecraft.client.multiplayer.ServerData value) {
+        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass())
+            for (var f : k.getDeclaredFields()) {
+                if (f.getType() != net.minecraft.client.multiplayer.ServerData.class) continue;
+                try {
+                    f.setAccessible(true);
+                    f.set(o, value);
+                    return;
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
             }
-        }
-        throw new IllegalStateException("no field " + field);
+        throw new IllegalStateException("no server data on " + o.getClass());
     }
 
     private static void small(ClientGameTestContext ctx) {
