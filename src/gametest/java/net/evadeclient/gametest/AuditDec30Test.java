@@ -552,6 +552,37 @@ final class AuditDec30Test {
         ctx.takeScreenshot("server-look-tip");
         ctx.runOnClient(c -> { Notifications.clear(); net.evadeclient.api.ServerApi.clear(); net.evadeclient.api.ServerLook.all(true); });
         check(tip.equals("true off off off off on waypoints"), "A server with something for Evade says so once and switches nothing on (" + tip + ")");
+        StringBuilder cut = new StringBuilder();
+        for (String lang : new String[]{"en", "es", "pt", "de", "fr", "pl", "ru"}) {
+            ctx.runOnClient(c -> {
+                net.evadeclient.util.Lang.forceForTest(lang.equals("en") ? null : lang);
+                EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class).serverLookTip.set(true);
+                Notifications.clear();
+                net.evadeclient.api.ServerLook.offer();
+                Notifications.shortenedForTest = null;
+            });
+            ctx.waitTicks(12);
+            ctx.takeScreenshot("server-look-tip-" + lang);
+            if (Notifications.shortenedForTest != null) cut.append(lang).append(": ").append(Notifications.shortenedForTest).append("; ");
+        }
+        ctx.runOnClient(c -> { net.evadeclient.util.Lang.forceForTest(null); Notifications.clear(); });
+        check(cut.isEmpty(), "The tip fits its card in every language (" + cut + ")");
+
+        String code = ctx.computeOnClient(c -> {
+            var t = EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class);
+            boolean on = t.isEnabled(), pause = t.pauseMenu.get();
+            t.pauseMenu.set(true);
+            String shared = net.evadeclient.config.ModShare.code(t);
+            t.setEnabled(false);
+            t.pauseMenu.set(false);
+            boolean ok = net.evadeclient.config.ModShare.apply(shared, t).ok();
+            net.evadeclient.module.misc.TitleScreenModule.applyPending();
+            String out = ok + " " + t.pauseMenu.get() + " " + t.isEnabled();
+            t.setEnabled(on);
+            t.pauseMenu.set(pause);
+            return out;
+        });
+        check(code.equals("true true false"), "A Title Screen share code brings its settings and leaves the title screen off if you had it off (" + code + ")");
     }
 
     private static void loadouts(ClientGameTestContext ctx) {

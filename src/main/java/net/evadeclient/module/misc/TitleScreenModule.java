@@ -186,6 +186,9 @@ public class TitleScreenModule extends Module {
         if (EvadeClient.config != null) EvadeClient.config.save();
     }
 
+    /** A share code only carries the settings that differ from the defaults: that is not an old config, so on or off stays yours. */
+    public static void codeImported() { switchOnPending = false; }
+
     /** Test hook: behave as if an old config had just been loaded. */
     public static void simulateOldConfigForTest() { switchOnPending = true; }
 

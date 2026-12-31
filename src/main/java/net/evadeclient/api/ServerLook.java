@@ -29,7 +29,7 @@ public final class ServerLook {
         if (s == null || !s.serverLookTip.get()) return;
         s.serverLookTip.set(false);
         Notifications.push(Lang.tr("This server works with Evade"),
-                Lang.tr("Evade’s menus, team and timers are off here. Open chat to turn them on."),
+                Lang.tr("Evade’s menus are off. Open chat to turn them on."),
                 Notifications.Level.INFO, 15_000, List.of(new Notifications.Action(Lang.tr("Turn on"), () -> all(true))));
     }
 

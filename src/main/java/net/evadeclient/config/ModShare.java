@@ -106,6 +106,7 @@ public final class ModShare {
         } catch (Exception e) {
             EvadeClient.LOG.warn("Mod code migration failed for {}", mod.getName(), e);
         }
+        if (mod instanceof net.evadeclient.module.misc.TitleScreenModule) net.evadeclient.module.misc.TitleScreenModule.codeImported();
         EvadeClient.config.save();
         return new Result(mod, null);
     }
