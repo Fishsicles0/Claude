@@ -247,7 +247,7 @@ public final class LauncherView extends JPanel {
 
     // overlays
     private String toast;
-    private long toastAt;
+    private long toastAt, toastFor = 3600;
     Popup popup;
     Modal modal;
     /** The game's state, logs, crashes and instance settings (GamePages paints them). */
@@ -487,7 +487,14 @@ public final class LauncherView extends JPanel {
     void toast(String s) {
         toast = s;
         toastAt = System.currentTimeMillis();
+        toastFor = 3600;
         repaint();
+    }
+
+    /** A toast that stays long enough to be read by someone coming back from their browser. */
+    void longToast(String s) {
+        toast(s);
+        toastFor = 20_000;
     }
 
     void showPage(Page p) {
@@ -3525,12 +3532,12 @@ public final class LauncherView extends JPanel {
     private void paintToast(Graphics2D g) {
         if (toast == null) return;
         long age = System.currentTimeMillis() - toastAt;
-        if (age > 3600) { toast = null; return; }
+        if (age > toastFor) { toast = null; return; }
         // enter: dur.base on ease.standard; exit: faster, accelerating away
-        float in = Math.min(1f, age / 220f), out = age > 3200 ? Math.min(1f, (age - 3200) / 400f) : 0f;
+        float in = Math.min(1f, age / 220f), out = age > toastFor - 400 ? Math.min(1f, (age - toastFor + 400) / 400f) : 0f;
         in = 1 - (1 - in) * (1 - in) * (1 - in);
         out = out * out;
-        float a = LauncherTheme.reduceMotion() ? (age > 3200 ? 1 - out : 1f) : in * (1 - out);
+        float a = LauncherTheme.reduceMotion() ? (age > toastFor - 400 ? 1 - out : 1f) : in * (1 - out);
         g.setFont(interSemi.deriveFont(12.5f));
         int tw = g.getFontMetrics().stringWidth(toast) + 50;
         int x = CX + (CW - tw) / 2, y = H - 64 + (LauncherTheme.reduceMotion() ? 0 : Math.round((1 - in) * 12 + out * 6));

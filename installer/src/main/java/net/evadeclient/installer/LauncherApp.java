@@ -593,9 +593,11 @@ final class LauncherApp implements LauncherView.Actions {
             boolean done = ok;
             ui(() -> {
                 view.signingIn = false;
-                view.toast(m);
+                // the browser is in front: come back, and leave a failure's reason up long enough to read
+                if (done || stopSignIn) view.toast(m);
+                else view.longToast(m);
                 loadProfile();
-                if (done) showWindow();
+                if (!stopSignIn) showWindow();
             });
         }, "microsoft-sign-in");
         t.setDaemon(true);

@@ -148,7 +148,7 @@ final class MsAuth {
                 if (!state.equals(q.get("state"))) { reply(s, "404 Not Found", "Nothing here."); continue; }
                 String code = q.get("code");
                 if (code != null && !code.isBlank()) {
-                    reply(s, "200 OK", "You're signed in. Close this tab and go back to Evade.");
+                    reply(s, "200 OK", "Almost done. Close this tab and go back to Evade to finish.");
                     return code;
                 }
                 reply(s, "200 OK", "Sign-in wasn't finished. Go back to Evade to try again.");
