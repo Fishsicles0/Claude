@@ -279,8 +279,16 @@ final class GapModsTest {
         s.runCommand("setblock 30 -59 34 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:zombie\"}},RequiredPlayerRange:0s}");
         s.runCommand("tp @a 30.5 -60 31.5 0 10");
         ctx.waitTicks(20);
-        //#if MC26
-        //$$ java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> c.getBlockEntityRenderDispatcher().tryExtractRenderState(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, null, false) != null);
+        //#if MC1218
+        //$$ java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> {
+        //$$     boolean[] any = {false};
+        //$$     try (var memory = new com.mojang.blaze3d.vertex.ByteBufferBuilder(65536)) {
+        //$$         var own = net.minecraft.client.renderer.MultiBufferSource.immediate(memory);
+        //$$         c.getBlockEntityRenderDispatcher().render(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, new com.mojang.blaze3d.vertex.PoseStack(), type -> { any[0] = true; return own.getBuffer(type); });
+        //$$         own.endBatch();
+        //$$     }
+        //$$     return any[0];
+        //$$ });
         //#else
         java.util.function.BooleanSupplier drawn = () -> ctx.computeOnClient(c -> c.getBlockEntityRenderDispatcher().tryExtractRenderState(c.level.getBlockEntity(new BlockPos(30, -59, 34)), 0f, null) != null);
         //#endif
