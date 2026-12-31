@@ -215,3 +215,5 @@ re: \bscreen\.insertText\((".*?"), false\) => OlderInput.insertText(screen, $1)
 # before 1.21.9 the measured time holds the drawing itself, which this test's software renderer does on the same thread
 @CosmeticsTest.java re: check\(withUs < 1500 && emptyUs < 60, => check(withUs < 6000 && emptyUs < 120,
 @CosmeticsFreeTest.java re: ctx\.waitTicks\(5\); => ctx.waitTicks(20);
+# the shown skin parts are synced by Player itself here
+@NewModsTest.java re: \bnet\.minecraft\.client\.player\.AbstractClientPlayer\.class\.getDeclaredFields => net.minecraft.world.entity.player.Player.class.getDeclaredFields

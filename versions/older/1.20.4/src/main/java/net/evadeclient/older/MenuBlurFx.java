@@ -13,7 +13,7 @@ import net.evadeclient.older.gpu.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
-/** The blur behind menus: this version has none of its own, so this is Evade's, across and then down, twice. */
+/** The blur behind menus: this version has none of its own, so this is Evade's, with the later versions' recipe: across and then down, at the full, half and quarter radius. */
 public final class MenuBlurFx {
     private MenuBlurFx() {}
 
@@ -41,10 +41,11 @@ public final class MenuBlurFx {
         if (swap == null) swap = new TextureTarget(fb.width, fb.height, false, false);
         else if (swap.width != fb.width || swap.height != fb.height) swap.resize(fb.width, fb.height, false);
         GpuTexture a = GpuTexture.color(fb), b = GpuTexture.color(swap);
-        for (int r = radius; ; r = Math.max(1, r / 2)) {
+        for (float share = 1f; share >= 0.25f; share /= 2) {
+            int r = Math.round(radius * share);
+            if (r < 1) break;
             GpuDevice.get().screen(pass(0, r), a, b);
             GpuDevice.get().screen(pass(1, r), b, a);
-            if (r != radius || radius == 1) break;
         }
     }
 }

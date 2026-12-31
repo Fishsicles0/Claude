@@ -105,3 +105,5 @@ re: \bctx\.drawStringWithBackdrop\( => net.evadeclient.older.Backdrop.text(ctx,
 @SodiumBridge.java re: "net\.caffeinemc\.mods\.sodium\.client\.SodiumClientMod" => "me.jellysquid.mods.sodium.client.SodiumClientMod"
 # nothing to save here: a particle keeps its own rotation up to 1.20.6
 @AllContentTest.java re: ^\s*check\(reused > 0, .* => ""
+# the camera's rotation looks along +Z up to 1.20.6 and along -Z after it: half a turn about its own up axis
+@Projection.java re: ^(\s*)cam\.rotation\(\)\.conjugate\(new Quaternionf\(\)\)\.transform\(v\); => $1cam.rotation().conjugate(new Quaternionf()).transform(v).mul(-1f, 1f, -1f);

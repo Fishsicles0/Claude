@@ -19,6 +19,6 @@ public final class Panorama {
         ctx.flush();
         PANORAMA.render(delta, 1f);
         GuiDraw.blur(ctx);
-        ctx.fill(0, 0, w, h, 0x80101010);
+        ctx.fill(0, 0, w, h, 0x40000000);
     }
 }
