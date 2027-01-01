@@ -2,6 +2,328 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-4-3",
+   "version": "Network 2.4.3",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "Gift cards, three new events and ten abilities",
+   "home": [
+    "Win a map or an event and spend your gift card in the store",
+    "New events: Golden Skull, Capture the Flag and Battle for the Gate",
+    "Eight practice bots roam KitPvP"
+   ],
+   "groups": [
+    {
+     "name": "Gift cards",
+     "items": [
+      "When a map ends, the leaders of the top three factions each get a gift card code. So does the leader of a team that wins an event. You can't buy one.",
+      "Spend it in the <a class=\"g-link\" href=\"/store\">store</a> on ability items, enchant books, crate keys, tags, kill effects and trails, for yourself or a teammate.",
+      "<b>/store</b> shows your code. <b>/store newcode</b> replaces a code somebody saw."
+     ]
+    },
+    {
+     "name": "HCF events",
+     "items": [
+      "<b>Golden Skull</b>: pick it up in the warzone and score a point for every second you carry it. Everyone sees where you are.",
+      "<b>Capture the Flag</b>: take the flag, run it to your own land and get out of combat.",
+      "<b>Battle for the Gate</b>: hold one of the road gates alone for a minute to earn a mark. First to five wins.",
+      "The winners of the Dragon Fight take home the <b>Dragon Egg</b>. On your land it makes DTR come back 25% sooner after a death. Raiders can steal it."
+     ]
+    },
+    {
+     "name": "HCF",
+     "items": [
+      "Ten new ability items: Stone Gaze, Frost Nova, Power Cut, Bloodlust, Sunstone, Adrenaline, Quick Maths, Pearl Lock, Tracker and Flash.",
+      "<b>/leaderboards</b> has 19 boards for this map, from kills and raids to pearls thrown.",
+      "<b>/tutorial</b> walks you through spawn in seven stops.",
+      "Auto brewers: put a chest or barrel beside a brewing stand on your land, sneak and right-click the stand, and pick a potion.",
+      "A fishing rod, snowball or egg no longer pushes another team's animals around on their land."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "Eight practice bots walk around the spawn and drop into the arena. They're marked [BOT] and only fight back when you hit them. Fights with them don't count for your stats or coins.",
+      "When every duel arena is in use, your duel waits in line and starts by itself. <b>/leave</b> stops it."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "The player list goes by rank, then from A to Z.",
+      "Tab offers what a command really takes, like places for <b>/way</b> and kits for <b>/duel</b>."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-4-2",
+   "version": "Network 2.4.2",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "Party chat and open parties",
+   "home": [
+    "KitPvP party chat and open parties",
+    "Ways out of the lava moat and the Citadel's narrow holes"
+   ],
+   "groups": [
+    {
+     "name": "KitPvP",
+     "items": [
+      "<b>/p chat</b> switches party chat on and off. <b>/pc</b> and a message sends one line.",
+      "<b>/party open</b> lets anyone join your party. <b>/party list</b> shows the open ones.",
+      "Commands you know from other practice servers work here, like <b>/p</b>, <b>/ff</b>, <b>/re</b>, <b>/watch</b> and <b>/coins</b>."
+     ]
+    },
+    {
+     "name": "HCF",
+     "items": [
+      "You can climb out of the lava moat at the Nether castle on every side.",
+      "The narrow holes at the Citadel, Ember, the Core tree and the End dragon are closed, so nobody gets stuck there."
+     ]
+    },
+    {
+     "name": "Chat",
+     "items": [
+      "The word filter no longer stops everyday words like \"second\", \"control\" or \"connection\"."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-4-1",
+   "version": "Network 2.4.1",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "Clearer party fights, and commands you already know",
+   "home": [
+    "About 90 commands from other HCF servers work here now"
+   ],
+   "groups": [
+    {
+     "name": "HCF",
+     "items": [
+      "Coming from another HCF server? About 90 more commands work or tell you how it goes here, like <b>/fc</b>, <b>/base</b>, <b>/timers</b> and <b>/f subclaim</b>."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "In a party fight the sidebar has the score. With the sidebar off, the line over the hotbar says how many of Red and Blue are left.",
+      "<b>/duel bot</b> starts a practice bot, the same as <b>/bot</b>.",
+      "<b>/tournament</b> tells you what is on, with a button to join or watch."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "Blue names and the blue team are easier to read in chat, titles and the sidebar."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-4-0",
+   "version": "Network 2.4.0",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "The great map",
+   "home": [
+    "Every big place on the HCF map is rebuilt",
+    "Fire yourself across the warzone with the Spawn Cannon",
+    "Hold the whole map in your hands with /worldmap"
+   ],
+   "groups": [
+    {
+     "name": "The map",
+     "items": [
+      "The <b>Citadel</b> is a cathedral fortress on the north road. <b>Conquest</b> is a marble arena with four colored towers on the south road.",
+      "<b>Ember KOTH</b> is a keep with a red dragon over it. <b>Obsidian KOTH</b> is eight claws round a crystal. <b>The Core</b> lies under a giant tree.",
+      "The <b>Stairway to Heaven</b> climbs a broken sky tower. The <b>Nether KOTH</b> is inside a castle, and the <b>End Outpost</b> is inside the bones of a dragon.",
+      "The four roads are twice as wide in the warzone, with stone knights beside them and a great gate at the east and west ends.",
+      "The big places come alive during an event. The dragon over Ember breathes fire, and the Conquest towers light up while a team caps."
+     ]
+    },
+    {
+     "name": "Getting around",
+     "items": [
+      "<b>Spawn Cannon</b>: right-click the bronze gun by the south road, or type <b>/cannon</b> in spawn, and pick where to fly. It's free.",
+      "<b>/worldmap</b> puts the whole map in your hands. It shows you, your team, your land and every live event.",
+      "<b>/f map</b> has solid colored squares and shows where you stand and face."
+     ]
+    },
+    {
+     "name": "Fights and raids",
+     "items": [
+      "<b>Raid alarm</b>: when raiders first break, place or open something in your raidable base, your whole team gets a title, a bell and the spot.",
+      "Classes tell you what's ready. The line over your hotbar shows your energy and whether the item in your hand can be used.",
+      "When your Bard gives you a burst, you see what it is and who gave it.",
+      "Conquest shows a bar while your team holds a shrine, and the sidebar shows who has each one. Destroy the Core shows the score live."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "In a duel, bot fight or party fight the sidebar shows that fight: time left, hits, best combo, pots and ping for both sides.",
+      "<b>/kit soup</b>, or any kit's name, picks the kit straight away."
+     ]
+    },
+    {
+     "name": "Menus",
+     "items": [
+      "Every menu on HCF and KitPvP has the same clean look, with titles you can read. The Map Pass shows every prize before you earn it.",
+      "<b>/patchnotes</b> opens as a book you can page through."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-3-7",
+   "version": "Network 2.3.7",
+   "date": "2026-12-31",
+   "mode": "HCF",
+   "title": "Crates at eye level",
+   "home": [
+    "Every crate has its own spot, with its class in big letters"
+   ],
+   "groups": [
+    {
+     "name": "Crate Court",
+     "items": [
+      "Every Common and Rare crate stands on its own pedestal at eye level.",
+      "Each Legendary crate has its own slot between dark pillars, on a gold block.",
+      "Every crate shows its class in big letters, so you can read it from across the court."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-3-6",
+   "version": "Network 2.3.6",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "The Minotaur, a Soup kit and a new Crate Court",
+   "home": [
+    "Fight the Minotaur together in KitPvP",
+    "New Soup kit, and supply drops you have to fight for",
+    "0.00 DTR always means raidable"
+   ],
+   "groups": [
+    {
+     "name": "KitPvP",
+     "items": [
+      "New event, <b>The Minotaur</b>: fight it together and dodge the red ring. The most damage wins an Epic key, and every real helper gets a Common key.",
+      "New <b>Soup</b> kit: iron armor, an iron sword and six stews that heal at once. A kill fills them up again.",
+      "<b>Supply Drop</b>: one to three crates fall where everyone can see them. Stand beside one alone for 8 seconds to open it.",
+      "Four landmarks near the corners of the map: the Bell Tower, the Moon Gate, the Cloud Pagoda and the Lighthouse.",
+      "Practice FFA kills go to whoever lands the last blow, and you always come back ready to fight.",
+      "KitPvP has no seasons. It's one mode that keeps getting updates, and your stats, levels, coins and looks are never reset."
+     ]
+    },
+    {
+     "name": "The HCF map",
+     "items": [
+      "The <b>Crate Court</b> is rebuilt, with the Nether crate in its own shrine at the top.",
+      "Nether crate: the Protection III and Sharpness III books are 10% a key each, and the Nether Kit is 1%. They were 17.5% and 8%. The other prizes come up more often.",
+      "Four new places to fight around in the warzone: a Ruined Watchtower, a Sunken Arena, a Broken Fort and a Broken Bridge.",
+      "The Ore Mountain has moved west, to around -269, 72. The Nether's Glowstone Mountain has its own cave on the east road.",
+      "No more floating treetops, much less tall grass and smoother ground."
+     ]
+    },
+    {
+     "name": "Teams and raids",
+     "items": [
+      "0.00 DTR always means raidable. Sometimes it didn't. Chat also says when a team is no longer raidable.",
+      "The bar that showed where other players are is off, so nobody can use it to find you or your base.",
+      "<b>[Subclaim]</b> chests hold against your own team too.",
+      "The Purge: chat says which teams fall to 0 DTR during it."
+     ]
+    },
+    {
+     "name": "HCF events and classes",
+     "items": [
+      "Nobody can cap an event while SOTW still protects them.",
+      "Faction Tournament: a match lasts 5 minutes at most. Then the team with more players left wins, then the one with more health.",
+      "End Outpost: each team gets the 3 points for taking it once an hour.",
+      "Opening a chest or door with a Bard or Mage item in your hand opens it. It used to spend the item.",
+      "An Archer mark always ends after 10 seconds.",
+      "An ender pearl works for 20 seconds after you throw it."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "<b>/patchnotes</b> shows the newest update in game.",
+      "Parkour Tower: jumping onto the start block or a checkpoint always counts."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-3-4",
+   "version": "Network 2.3.4",
+   "date": "2026-12-30",
+   "mode": "Network",
+   "title": "Overtime at KOTH, and crate prizes that wait for you",
+   "home": [
+    "Overtime: hold a KOTH when the time runs out and you may finish",
+    "KitPvP crate prizes you haven't used yet are safe",
+    "/f unclaim all asks first"
+   ],
+   "groups": [
+    {
+     "name": "Teams and lives",
+     "items": [
+      "<b>/f unclaim all</b> asks before it gives up your land.",
+      "Standing on land you can raid? Your sidebar says RAIDABLE next to the team's name. <b>/f raid</b> tells you how to find bases to raid.",
+      "<b>/f stuck</b> puts you on open ground, never in water, lava or a tree.",
+      "A warp home stops if you're kicked from the team or change world.",
+      "<b>/f rename</b> can change the capitals in your own name, and tells you when a name is taken.",
+      "Use a life on a teammate and they're told right away, with a button back to HCF. Lives don't work during the End of the World.",
+      "Killing the villager a combat logger leaves behind pays the bounty on them."
+     ]
+    },
+    {
+     "name": "HCF events",
+     "items": [
+      "Overtime at a KOTH and the Citadel: whoever is holding it when the time runs out may finish. It ends when they win or lose their hold.",
+      "Care packages and the Warzone Boss land on open ground, not on treetops. Egg Hunt eggs and the boss never end up inside spawn.",
+      "Meteors stay clear of event sites, and never touch a barrel, furnace or sign.",
+      "A team effect won at a KOTH ends when you leave the team."
+     ]
+    },
+    {
+     "name": "Classes and gear",
+     "items": [
+      "Drinking a weaker potion no longer switches off your class's own effect, like an Archer's Speed III.",
+      "A team can no longer end up with two Bards when someone joins or logs back in. The one who had the class first keeps it.",
+      "Joining two pieces in an anvil keeps the custom enchants of both, up to the limit. The crafting grid and grindstone no longer eat a piece with custom enchants.",
+      "Taking off gear with a custom enchant no longer ends a potion of your own, and neither does Shadow Cloak.",
+      "The ender pearl in your hand shows its full 16-second cooldown again.",
+      "Anti-Build Bone and Anti-Trap Beacon stop buckets too.",
+      "The sell menu shows exactly what you'll be paid."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "Crate prizes you haven't used yet are safe. Start a duel, visit the Hub or log out on the island and they wait in your loot bag for your next drop. What doesn't fit in your inventory goes there too.",
+      "In Juggernaut and Bounty Hunt, a new target starts with a full clock, and it only runs while someone else is in the arena.",
+      "In Headhunter, you have to be in KitPvP at the end to win with your heads.",
+      "On a tie, whoever got there first wins. Winners who just logged off get their coins too.",
+      "Kills and assists no longer go to someone from a fight that was long over."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "Waypoints and team markers show after a quick relog.",
+      "<b>/report</b> tells you when you mistyped the name."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-3-2",
    "version": "Network 2.3.2",
    "date": "2026-12-30",

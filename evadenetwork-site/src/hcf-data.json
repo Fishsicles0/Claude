@@ -276,6 +276,66 @@
    "cd": 120,
    "cost": 45,
    "text": "Nobody can build or close doors within 12 blocks for 20s. 6 hits break it"
+  },
+  {
+   "name": "Stone Gaze",
+   "cd": 90,
+   "cost": 40,
+   "text": "The enemy you look at, up to 12 blocks away, can hardly move for 3s"
+  },
+  {
+   "name": "Frost Nova",
+   "cd": 75,
+   "cost": 35,
+   "text": "Enemies within 7 blocks get Slowness II for 5s"
+  },
+  {
+   "name": "Power Cut",
+   "cd": 90,
+   "cost": 40,
+   "text": "The last player you hit can't use ability items for 20s"
+  },
+  {
+   "name": "Bloodlust",
+   "cd": 90,
+   "cost": 45,
+   "text": "For 8s, each hit you land heals half a heart"
+  },
+  {
+   "name": "Sunstone",
+   "cd": 75,
+   "cost": 30,
+   "text": "Under an open sky by day: Regeneration II for 6s and a full stomach"
+  },
+  {
+   "name": "Adrenaline",
+   "cd": 90,
+   "cost": 40,
+   "text": "At 4 hearts or less: Speed III and Resistance II for 5s"
+  },
+  {
+   "name": "Quick Maths",
+   "cd": 90,
+   "cost": 35,
+   "text": "The last player you hit solves a sum in chat within 10s, or gets Weakness and Slowness for 6s"
+  },
+  {
+   "name": "Pearl Lock",
+   "cd": 120,
+   "cost": 45,
+   "text": "The last player you hit can't throw ender pearls for 10s"
+  },
+  {
+   "name": "Tracker",
+   "cd": 60,
+   "cost": 25,
+   "text": "Shows you where the last player you hit is, for 30s"
+  },
+  {
+   "name": "Flash",
+   "cd": 75,
+   "cost": 35,
+   "text": "Enemies within 6 blocks who look your way go blind for 3s"
   }
  ]
 }
