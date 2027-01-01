@@ -80,4 +80,7 @@ let last; for (let i = 0; i < 11; i++) last = await call('/api/gift/card', { cod
 ok('lock also stops a right code, others are fine', (await call('/api/gift/card', { code: code2 }, { 'CF-Connecting-IP': '5.5.5.5' })).s === 429 && (await call('/api/gift/card', { code: code2 })).s === 200);
 ok('GET on buy refused', (await call('/api/gift/buy')).s === 405);
 ok('voice and store pages still answer', (await call('/api/voice/status')).s === 200 && (await mf.dispatchFetch(S + '/store')).status === 200);
+{ const look = { tag: '[X]', tagColors: ['#FF4A4A', 'red;}'], hues: [{ name: 'Dusk', colors: ['#FFD23B', '#FF5E3B'] }, { name: '', colors: ['#000000'] }], wings: ['Angel', 7], gradient: 5, join: 900, moves: true, evil: '<b>' };
+  await sync({ catalog: { version: 'look', items: [{ id: 'rank-x', kind: 'rank', rank: 1, name: 'X', price: 5, perks: ['a'], look }], wins: [] } });
+  const l = JSON.stringify((await call('/api/gift/catalog')).j.items[0].look); ok('rank looks are cleaned', l === JSON.stringify({ tag: '[X]', tagColors: ['#FF4A4A'], hues: [['Dusk', '#FFD23B', '#FF5E3B']], wings: ['Angel'], gradient: 5, moves: true }), l); }
 console.log(`${n - bad}/${n} passed`); await mf.dispose(); process.exit(bad ? 1 : 0);

@@ -20,7 +20,18 @@ const gList = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(x => x !== null 
 const giftCode = v => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), k = c.length === 25 && c.startsWith('EVADE') ? c.slice(5) : c; return GIFT_ABC.test(k) ? k : null; };
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-const GIFT_FMT = 2;                     // raise this when cleanCatalog keeps a new field: the saved list is then asked for again
+const GIFT_FMT = 3;                     // raise this when cleanCatalog keeps a new field: the saved list is then asked for again
+// How a rank looks in game, for the preview on the store page. Every field is optional; what isn't sent falls back to the page's own list.
+function cleanLook(l) {
+  if (!l || typeof l !== 'object') return null; const o = {}, hex = a => gList(a, 6).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
+  if (gText(l.tag, 24)) o.tag = gText(l.tag, 24);
+  for (const k of ['tagColors', 'shine']) if (hex(l[k]).length) o[k] = hex(l[k]);
+  for (const k of ['hues', 'ready']) { const v = gList(l[k], 24).map(h => [gText(h && h.name, 20), ...hex(h && h.colors)]).filter(h => h[0] && h.length > 1); if (v.length) o[k] = v; }
+  for (const k of ['pets', 'wings']) { const v = gList(l[k], 12).map(p => gText(p, 20)).filter(Boolean); if (v.length) o[k] = v; }
+  for (const k of ['join', 'kill', 'tagText', 'gradient']) if (gInt(l[k], 1, 60)) o[k] = l[k];   // most letters, or most colors
+  if (l.moves === true) o.moves = true;
+  return Object.keys(o).length ? o : null;
+}
 function cleanCatalog(c) {
   if (!c || !Array.isArray(c.items) || !gText(String(c.version ?? ''), 80)) return null;
   const items = [], seen = new Set();
@@ -32,7 +43,7 @@ function cleanCatalog(c) {
     const r = GIFT_RARITY.includes(i.rarity) ? i.rarity : /^(book|key)$/.test(o.kind) ? o.name.split(' ')[0].toLowerCase() : ''; if (GIFT_RARITY.includes(r)) o.rarity = r;
     if (gInt(i.mapLimit, 1, 1000)) { o.mapLimit = i.mapLimit; o.mapGroup = gText(i.mapGroup, 40) || 'item:' + i.id; }   // per player per map
     if (gInt(i.opensAt, 1, 1e14)) o.opensAt = i.opensAt;                                                                  // can be seen, can't be bought before this moment
-    if (i.kind === 'rank') { if (!gInt(i.rank, 1, 9)) continue; o.rank = i.rank; o.once = true; o.perks = gList(i.perks, 12).map(l => gText(l, 100)).filter(Boolean); }
+    if (i.kind === 'rank') { if (!gInt(i.rank, 1, 9)) continue; o.rank = i.rank; o.once = true; o.perks = gList(i.perks, 12).map(l => gText(l, 100)).filter(Boolean); const look = cleanLook(i.look); if (look) o.look = look; }
     if (i.once === true || i.kind === 'look') o.once = true;   // looks are kept for good, so a second one would waste credit
     items.push(o);
   }
@@ -61,7 +72,7 @@ export class GiftVault {
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   meta(k) { const r = this.rows('SELECT v FROM meta WHERE k=?', k)[0]; return r ? r.v : null; }
   setMeta(k, v) { this.sql.exec('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v); }
-  catalog() { const c = this.meta('catalog'), o = c ? JSON.parse(c) : null; return o && o.fmt !== GIFT_FMT ? { ...cleanCatalog({ ...o, items: o.items.map(i => ({ ...i, limitGroup: i.group })) }), fmt: 0 } : o; }
+  catalog() { const c = this.meta('catalog'), o = c ? JSON.parse(c) : null; return o && o.fmt !== GIFT_FMT ? { ...cleanCatalog({ ...o, items: o.items.map(i => ({ ...i, limitGroup: i.group, look: i.look && { ...i.look, ...Object.fromEntries(['hues', 'ready'].map(k => [k, gList(i.look[k], 24).map(h => ({ name: h[0], colors: h.slice(1) }))])) } })) }), fmt: 0 } : o; }
   open(now) { return now - (+this.meta('sync') || 0) < GIFT_STALE && !!this.meta('catalog'); }
 
   async fetch(req) {

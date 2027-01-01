@@ -1,7 +1,7 @@
 /* Store page. Prices, limits and balances always come from the server; nothing here decides what anything costs. */
 (()=>{
 const $=s=>document.getElementById(s), el=(t,p={},...k)=>{const n=document.createElement(t);for(const a in p){if(a==='class')n.className=p[a];else if(a.startsWith('on'))n.addEventListener(a.slice(2),p[a]);else if(a in n&&a!=='list')n[a]=p[a];else n.setAttribute(a,p[a])}n.append(...k.flat(9).filter(x=>x!=null&&x!==false));return n};
-const ICONS='switcher,grappling-hook,anti-build-bone,ninja-star,time-warp,berserk,pocket-bard,shadow-cloak,rocket,second-chance,antidote,focus,combo,guard-shell,web-bomb,anti-trap-beacon,key,crate,kit,tag,look,cape,stone-gaze,frost-nova,power-cut,bloodlust,sunstone,adrenaline,quick-maths,pearl-lock,tracker,flash,book,bell,blood,heart,lightning,shatter,sigil,soul,tornado,feather,ender,sparks,fireworks,gem,crown,tag-goat,tag-raider,tag-clutch,tag-sweat,tag-potgod,tag-pearl,tag-nightowl,join-warzone,join-back,join-raid,join-legend,rank-outlaw,rank-warlord,rank-evader,key-common,key-rare,common-night-vision,common-hydrated,common-autosmelt,common-magnet,common-lumberjack,rare-speed-i,legendary-speed-ii,rare-fire-resistance,rare-implants,rare-scholar,rare-soft-landing,legendary-recover,rare-hellforged-i,legendary-hellforged-ii,legendary-plunder,book-common,book-rare,book-legendary'.split(','), KIND={ability:'Ability items',book:'Enchant books',key:'Keys',kit:'Kits',crate:'Crates',look:'Looks',cosmetic:'Looks',title:'Titles',tag:'Tags',trail:'Trails',cape:'Capes'};
+const ICONS='switcher,grappling-hook,anti-build-bone,ninja-star,time-warp,berserk,pocket-bard,shadow-cloak,rocket,second-chance,antidote,focus,combo,guard-shell,web-bomb,anti-trap-beacon,key,crate,kit,tag,look,cape,stone-gaze,frost-nova,power-cut,bloodlust,sunstone,adrenaline,quick-maths,pearl-lock,tracker,flash,book,bell,blood,heart,lightning,shatter,sigil,soul,tornado,feather,ender,sparks,fireworks,gem,crown,tag-goat,tag-raider,tag-clutch,tag-sweat,tag-potgod,tag-pearl,tag-nightowl,join-warzone,join-back,join-raid,join-legend,rank-outlaw,rank-warlord,rank-evader,key-common,key-rare,common-night-vision,common-hydrated,common-autosmelt,common-magnet,common-lumberjack,rare-speed-i,legendary-speed-ii,rare-fire-resistance,rare-implants,rare-scholar,rare-soft-landing,legendary-recover,rare-hellforged-i,legendary-hellforged-ii,legendary-plunder,book-common,book-rare,book-legendary,trail-snow,trail-bubbles,trail-gold,trail-ink,kill-frost,kill-confetti,kill-goldrush,kill-shadow'.split(','), KIND={ability:'Ability items',book:'Enchant books',key:'Keys',kit:'Kits',crate:'Crates',look:'Looks',cosmetic:'Looks',title:'Titles',tag:'Tags',trail:'Trails',cape:'Capes'};
 const BY={snowball:'switcher',fishing_rod:'grappling-hook',bone:'anti-build-bone',nether_star:'ninja-star',clock:'time-warp',firework_rocket:'rocket',ender_pearl:'second-chance',ender_eye:'second-chance',cobweb:'web-bomb',beacon:'anti-trap-beacon',turtle_scute:'guard-shell',shield:'guard-shell',tripwire_hook:'key',trial_key:'key',chest:'crate',ender_chest:'crate',name_tag:'tag',enchanted_book:'book',blaze_powder:'look',cosmetic:'look',title:'tag',trail:'look'};
 const ART={package:'crate','kill-firework':'fireworks','trail-hearts':'heart','trail-notes':'pocket-bard','trail-flame':'look','trail-crimson':'feather','tag-og':'crown'};
 const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -70,20 +70,95 @@ const TIER=[['legendary','Legendary'],['rare','Rare'],['common','Common'],['','O
 function card(i,skip){const q=bask.get(i.id)||0,n=!q&&!has(i)&&cat.open?need(i):0,nm=i.kind==='book'?i.name.replace(/^(common|rare|legendary) /i,''):i.name;
   return el('li',{class:'card it'},el('div',{class:'it-p'},pic(i)),el('div',{class:'it-t'},el('h4',{},(i.qty>1?i.qty+' x ':'')+nm),...(i.text||'').split('\n').filter(Boolean).map((t,n)=>el('p',{class:n?'it-m':''},t)),limits(i).filter(l=>!skip.includes(l)).map(l=>el('p',{class:'it-l'},l)),n>0&&el('p',{class:'it-l it-n'},`You need ${num(n)} more credit`)),
     el('div',{class:'it-b'},el('span',{class:'it-c'},num(i.price),el('small',{},' credit')),q?step(i):el('button',{type:'button',class:'add','data-k':'+'+i.id,disabled:left(i)<1||n>0||!cat.open,'aria-label':`Add ${i.name}`,onclick:()=>set(i,1)},el('span',{},'Add'))))}
-/* how a rank looks in game: colors and lines as EvadeHCF writes them */
-const G=[['#FFD23B','#FF5E3B'],['#55FFFF','#4F8CFF'],['#D0FF5A','#35C46A'],['#FF9AE8','#A874FF'],['#FF5B4A','#FFC04A'],['#FFFFFF','#7FC4FF']],mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
-const tx=(t,c,b)=>el(b?'b':'span',{style:'color:'+c},t), fade=n=>[...n].map((c,i)=>tx(c,mix(G[0][0],G[0][1],n.length>1?i/(n.length-1):0)));
-const LOOK={'rank-outlaw':{pick:['#FFB347','#FF7A9C','#7CC8FF','#7DF0B4','#C9A0FF','#F0DCA0'],lines:n=>[['In chat',tx('[OUTLAW]','#FFAA00',1),' <',tx(n,'#FFB347'),'> gg']]},
-  'rank-warlord':{pick:G,lines:n=>[['In chat',tx('[WARLORD]','#FF55FF',1),' <',fade(n),'> gg'],['When you join',tx('[WARLORD]','#FF55FF',1),` ${n} `,tx('is back for more','#AAAAAA')]]},
-  'rank-evader':{lines:n=>[['In chat',tx('[','#FFE27A',1),tx('E','#FF9A4D',1),tx('VADER]','#FF4A4A',1),' <',fade(n),'> gg'],['On Tab',fade(n),' ',el('b',{class:'tabtag'},[...'[EVADER]'].map((c,i)=>el('i',{style:`--i:${i}`},c)))],['Your death message',tx(`Alex was sent home by ${n} using Diamond Sword.`,'#FFFFFF')]]}};
-function look(i){const L=LOOK[i.id];if(!L)return null;const n=view?view.name:'Steve';
-  return el('div',{class:'mc'},L.lines(n).map(([t,...k])=>[el('small',{},t),el('p',{},...k)]),L.pick&&[el('small',{},L.pick[0].map?'Name gradients to pick from':'Name colors to pick from'),el('div',{class:'picks','aria-hidden':'true'},L.pick.map(c=>el('i',{style:'background:'+(c.map?`linear-gradient(90deg,${c})`:c)})))])}
-function drawRanks(){const R=cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.rank),o=own(),p=who();$('ranks').hidden=!R.length;
+/* how a rank looks in game: colors and lines as EvadeHCF writes them. The server's list can send its own `look`; these are the ones of 2.5.0. */
+const LOOKS={1:{tag:'[OUTLAW]',tagColors:['#FFAA00'],hues:[['Amber','#FFB347'],['Rose','#FF7A9C'],['Sky','#7CC8FF'],['Mint','#7DF0B4'],['Lilac','#C9A0FF'],['Sand','#F0DCA0']],pets:['Fox','Cat','Wolf','Rabbit','Allay','Bee']},
+  2:{tag:'[WARLORD]',tagColors:['#FF55FF'],hues:[['Sunset','#FFD23B','#FF5E3B'],['Ocean','#55FFFF','#4F8CFF'],['Venom','#D0FF5A','#35C46A'],['Orchid','#FF9AE8','#A874FF'],['Ember','#FF5B4A','#FFC04A'],['Ice','#FFFFFF','#7FC4FF']],join:40},
+  3:{tag:'[EVADER]',tagColors:['#FF4A4A'],shine:['#FFE27A','#FF9A4D'],kill:30}};
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const along=(c,f)=>{if(c.length<2)return c[0];const p=Math.min(1,Math.max(0,f))*(c.length-1),s=Math.min(c.length-2,Math.floor(p));return mix(c[s],c[s+1],p-s)};
+/* too dark to read on a dark screen: lifted in steps, like the game does */
+const lum=c=>[1,3,5].reduce((s,i,k)=>{const v=parseInt(c.slice(i,i+2),16)/255;return s+[.2126,.7152,.0722][k]*(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)},0);
+const readable=c=>{let o=c;for(let k=1;lum(o)<.155&&k<51;k++)o=mix(c,'#FFFFFF',k*.02);return o};
+/* a piece of text in its look: {c: colors, move, back, bold, light}. step = null is chat, which never moves. */
+function paint(s,o,step){let c=o.c.map(readable);const ch=[...s],n=ch.length,mv=step==null?'Still':o.move||'Still';if(o.back)c=[...c].reverse();
+  const two=c.length>1?c:[c[0],mix(c[0],'#FFFFFF',.55)],loop=f=>along([...two,two[0]],((f%1)+1)%1),L=o.light||['#FFF6D8'],at=step==null?-9:step%(n+6)-3;
+  return ch.map((x,i)=>{let k=mv==='Flow'?loop((o.back?-1:1)*i/Math.max(n,8)*.8-step/16):mv==='Pulse'?loop(step/16):along(c,n>1?i/(n-1):0);
+    if(mv==='Shine'){const d=Math.abs(i-(o.back?n-1-at:at));if(d<2)k=L[1]?L[d]:mix(k,L[0],d?.4:.85)}
+    return el(o.bold?'b':'span',{style:'color:'+k},x)})}
+const white=(s,c)=>el('span',{style:'color:'+(c||'#fff')},s);
+/* what a rank can use: its own and what the ranks below it have */
+const ranks=()=>cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.rank), lookOf=i=>({...LOOKS[i.rank],...i.look});
+function looks(r){const out={hues:[],pets:[],wings:[],ready:[]};for(const i of ranks())if(i.rank<=r){const L=lookOf(i);for(const k in L)if(/^(hues|pets|wings|ready)$/.test(k))out[k].push(...L[k]);else out[k]=L[k];out.first=L.hues?.[0].slice(1)||out.first}
+  out.first=out.gradient?['#FF4A4A','#FFE27A']:out.first||['#FFFFFF'];return out}
+const PETS=['Fox','Cat','Wolf','Rabbit','Allay','Bee'];
+/* the outlines of the Hub wings, in blocks from the shoulder */
+const WINGS={Angel:'0.14,0 0.34,0.24 0.58,0.46 0.84,0.6 1.1,0.62 1.16,0.36 1.02,0.14 1.06,-0.1 0.86,-0.26 0.86,-0.5 0.62,-0.52 0.56,-0.76 0.34,-0.6 0.16,-0.36 0.42,0.06 0.68,0.2 0.9,0.34 0.44,-0.24 0.68,-0.08',Dragon:'0.14,0.05 0.32,0.32 0.52,0.58 0.74,0.82 0.98,0.7 1.2,0.5 1.4,0.24 1.12,0.16 0.98,-0.06 1.1,-0.34 0.82,-0.2 0.66,-0.34 0.66,-0.66 0.46,-0.44 0.28,-0.34 0.14,-0.3 0.8,0.52 0.88,0.22 0.62,0.26 0.64,-0.04',Butterfly:'0.12,0.04 0.28,0.34 0.5,0.6 0.78,0.72 1.02,0.62 1.1,0.38 0.98,0.14 0.7,0 0.4,-0.04 0.62,-0.18 0.82,-0.34 0.84,-0.58 0.66,-0.76 0.44,-0.7 0.28,-0.46 0.14,-0.22 0.76,0.4 0.58,-0.46'};
+const SVG='http://www.w3.org/2000/svg', sv=(t,p,...k)=>{const n=document.createElementNS(SVG,t);for(const a in p)n.setAttribute(a,p[a]);n.append(...k);return n};
+function wings(name,c){const D=(WINGS[name]||WINGS.Angel).split(' ').map(q=>q.split(',').map(Number)),col=x=>along(c,Math.min(1,x/1.2)),cut=D.findIndex(([x,y],i)=>i>9&&x>D[i-1][0]+.2),edge=D.slice(0,cut<0?D.length:cut),g=sv('svg',{viewBox:'-1.55 -.95 3.1 1.9',class:'wg'});
+  for(const s of [-1,1])g.append(sv('g',{class:s<0?'wl':'wr'},sv('path',{d:'M'+edge.map(([x,y])=>`${x*s} ${-y}`).join('L')+'Z',fill:col(.7),'fill-opacity':.2}),...D.map(([x,y])=>sv('rect',{x:x*s-.045,y:-y-.045,width:.09,height:.09,fill:col(x)}))));return g}
+const T={rank:0,name:'',skin:null,hue:{},part:{name:{c:['#FF4A4A','#FFE27A'],move:'Flow'},tag:{c:['#FF4A4A'],move:'Shine',bold:true}},tag:'',join:'is back for more',kill:'was sent home by',pet:'Fox',wing:'',tab:'name',step:0};let now=null;
+const tryName=()=>T.name||(view?view.name:'Steve');
+const nameLook=L=>L.gradient?T.part.name:{c:L.hues.find(h=>h[0]===T.hue[T.rank])?.slice(1)||L.first};
+const tagLook=L=>L.gradient?T.part.tag:{c:L.tagColors,bold:true,move:L.shine?'Shine':'Still',light:L.shine};
+const tagText=L=>L.tagText&&T.tag?`[${T.tag}]`:L.tag;
+function paintTry(){const L=now;if(!L)return;const n=tryName(),t=()=>paint(tagText(L),tagLook(L)),nm=nameLook(L);
+  $('try-lines').replaceChildren(...[
+    L.join&&el('p',{},t(),white(` ${n} `),white(T.join||'is back for more','#AAAAAA')),
+    el('p',{},white('<Alex> nice colors')),
+    el('p',{},t(),white(' <'),paint(n,nm),white('> thanks, won it at KOTH')),
+    L.kill&&el('p',{},white('Alex ','#FF5555'),white((T.kill||'was sent home by')+' ','#AAAAAA'),white(n,'#FF5555'),white('.','#AAAAAA'))].filter(Boolean));
+  const w=L.wings.includes(T.wing)?T.wing:L.wings[0];$('try-wings').replaceChildren(...(w&&T.wing!=='none'?[wings(w,nm.c.map(readable))]:[]));
+  const pn=L.pets.includes(T.pet)?T.pet:L.pets[0],pet=$('try-pet');pet.hidden=!pn||T.pet==='none';pet.style.setProperty('--n',Math.max(0,PETS.indexOf(pn)));pet.classList.toggle('fly',/allay|bee/i.test(pn||''));paintTab()}
+function paintTab(){const L=now;if(!L)return;const n=tryName(),mv=[...document.querySelectorAll('.mv')];
+  const line=()=>[L.gradient?paint(n,nameLook(L),T.step):white(n),' ',paint(tagText(L),tagLook(L),T.step)];$('try-tab').replaceChildren(...line().flat());if(!wide)$('try-mini').replaceChildren(...(L.gradient?line().flat():[...paint(tagText(L),tagLook(L)),' ',...paint(n,nameLook(L))]));mv.forEach(m=>m.replaceChildren(...paint(m.dataset.t,JSON.parse(m.dataset.o),T.step)))}
+/* the moving colors run only while somebody can see them, at the pace of the game */
+let onScreen=false;new IntersectionObserver(e=>{onScreen=e[0].isIntersecting}).observe($('ranks'));
+setInterval(()=>{if(onScreen&&!document.hidden&&!calm.matches&&now&&(now.shine||now.moves)){T.step++;paintTab()}},500);
+function skin(){const s=T.name||(view?view.uuid:'');if(T.skin===s)return;T.skin=s;$('try-skin').src=s?`https://mc-heads.net/player/${encodeURIComponent(s)}/160`:'/assets/rank-player.png';$('try-head').src=s?head(s,32):'/assets/rank-head.png'}
+function field(id,label,val,max,bad,hint,on){const i=el('input',{id,type:'text',value:val,maxLength:max,autocomplete:'off',spellcheck:false});if(hint)i.setAttribute('aria-describedby',id+'-h');
+  i.addEventListener('input',()=>{const v=i.value.replace(bad,'');if(v!==i.value)i.value=v;on(v.trim())});return el('div',{class:'tf'},el('label',{htmlFor:id},label),i,hint&&el('p',{class:'th',id:id+'-h'},hint))}
+const grad=c=>c.length>1?`linear-gradient(90deg,${c})`:c[0], W=/[^A-Za-z0-9 ,.!?'\-]/g;
+const redo=f=>()=>{f();drawTry()}, pick=(k,on,f,cls,...kids)=>el('button',{type:'button',class:cls,'aria-pressed':String(!!on),'data-k':k,onclick:redo(f)},...kids);
+const hexes=c=>c.join().toUpperCase();
+function editor(L,which){const o=T.part[which],set=()=>{const b=document.querySelector('.ed-b');if(b)b.style.background=grad(o.c);paintTry()};
+  const sel=L.ready.find(([,...c])=>hexes(c)===hexes(o.c));
+  return [L.ready.length&&el('fieldset',{class:'rd'},el('legend',{},'Ready-made ',el('small',{},sel?sel[0]:'or mix your own')),L.ready.map(([n,...c])=>pick('r'+n,sel&&sel[0]===n,()=>{o.c=[...c]},'',el('i',{style:'background:'+grad(c)}),el('span',{class:'sr'},n)))),
+    el('fieldset',{class:'own'},el('legend',{},`Your own colors `,el('small',{},`1 to ${L.gradient}`)),el('i',{class:'ed-b','aria-hidden':'true',style:'background:'+grad(o.c)}),o.c.map((x,i)=>el('input',{type:'color',value:x.toLowerCase(),'aria-label':`Color ${i+1}`,'data-k':'c'+i,oninput:e=>{o.c[i]=e.target.value;set()},onchange:redo(()=>{})})),
+      o.c.length<L.gradient&&el('button',{type:'button',class:'ab','aria-label':'Add a color','data-k':'c+',onclick:redo(()=>o.c.push(mix(o.c[o.c.length-1],'#FFFFFF',.5)))},'+'),o.c.length>1&&el('button',{type:'button',class:'ab','aria-label':'Take the last color away','data-k':'c-',onclick:redo(()=>o.c.pop())},'\u2212')),
+    L.moves&&el('fieldset',{class:'seg'},el('legend',{},'On Tab the colors '),[['Still','Stay'],['Flow','Flow'],['Pulse','Pulse'],['Shine','Shine']].map(([m,n])=>pick('m'+m,(o.move||'Still')===m,()=>{o.move=m},'',n))),
+    el('div',{class:'sws'},pick('bold',o.bold,()=>{o.bold=!o.bold},'tg','Bold'),pick('back',o.back,()=>{o.back=!o.back},'tg','Turn around'))]}
+function drawTry(){const R=ranks();if(!R.length)return;if(!R.some(i=>i.rank===T.rank))T.rank=R[R.length-1].rank;const L=now=looks(T.rank),own=L.gradient;
+  const a=document.activeElement,k=a&&$('try').contains(a)&&a.dataset.k,tabs=[['name',own?'Name':'Name color',1],['tag','Tag',L.tagText||own],['words','Messages',L.join],['hub','Hub',L.pets.length]].filter(t=>t[2]);if(!tabs.some(t=>t[0]===T.tab))T.tab='name';
+  $('try').style.setProperty('--k',L.tagColors[0]);
+  if(!$('try-name'))$('try-who').append(field('try-name','Your Minecraft name',T.name,16,/[^A-Za-z0-9_]/g,'',v=>{T.name=v;paintTry();drawNames();clearTimeout(skin.t);skin.t=setTimeout(()=>{if(v.length>2||!v)skin()},700)}));$('try-name').placeholder=view?view.name:'Steve';
+  $('try-ranks').replaceChildren(...R.map(i=>pick('t'+i.id,i.rank===T.rank,()=>{T.rank=i.rank},'',el('span',{},i.name))));
+  $('try-tabs').hidden=tabs.length<2;$('try-tabs').replaceChildren(...tabs.map(([t,n])=>pick('v'+t,t===T.tab,()=>{T.tab=t},'',n)));
+  const out=[];
+  if(T.tab==='name')out.push(...(own?editor(L,'name'):[el('fieldset',{class:'sw-l'},el('legend',{},'Pick a color'),L.hues.map(([n,...c])=>pick('h'+n,hexes(c)===hexes(nameLook(L).c),()=>{T.hue[T.rank]=n},'sw-c',el('i',{'aria-hidden':'true',style:'background:'+grad(c)}),n)))]));
+  if(T.tab==='tag')out.push(L.tagText&&field('try-tag','Text in your tag',T.tag,L.tagText,/[^A-Za-z0-9 !?+'\-]/g,`2 to ${L.tagText} letters. Leave it empty for ${L.tag}. Names of staff and other ranks don't work.`,v=>{T.tag=v.toUpperCase();paintTry()}),...(own?editor(L,'tag'):[]));
+  if(T.tab==='words')out.push(field('try-join','When you join',T.join,L.join,W,`Comes after your name. Up to ${L.join} letters.`,v=>{T.join=v;paintTry()}),L.kill&&field('try-kill','When you kill someone',T.kill,L.kill,W,`Stands between the two names. Up to ${L.kill} letters.`,v=>{T.kill=v;paintTry()}));
+  if(T.tab==='hub'){const c=nameLook(L).c.map(readable),w=L.wings.includes(T.wing)||T.wing==='none'?T.wing:L.wings[0],p=L.pets.includes(T.pet)||T.pet==='none'?T.pet:L.pets[0];
+    out.push(el('fieldset',{class:'pt-l'},el('legend',{},'A pet that follows you'),L.pets.map(n=>pick('p'+n,n===p,()=>{T.pet=p===n?'none':n},'',el('i',{class:'pt','aria-hidden':'true',style:'--n:'+Math.max(0,PETS.indexOf(n))}),n))),
+      L.wings.length&&el('fieldset',{class:'pt-l'},el('legend',{},'Wings of light in your name colors'),L.wings.map(n=>pick('w'+n,n===w,()=>{T.wing=w===n?'none':n},'',wings(n,c),n))))}
+  $('try-in').replaceChildren(...out.filter(Boolean));if(k&&!document.contains(a))key(k);skin();paintTry()}
+/* the name on the three cards follows the one typed in the preview */
+function drawNames(){document.querySelectorAll('.rk .mc-n').forEach(s=>s.replaceChildren(...paint(tryName(),{c:JSON.parse(s.dataset.c)})))}
+function look(i){const L=looks(i.rank);return el('p',{class:'mc'},paint(L.tag,{c:L.tagColors,bold:true}),white(' <'),el('span',{class:'mc-n','data-c':JSON.stringify(L.first)},paint(tryName(),{c:L.first})),white('> gg'))}
+const mv=(t,o)=>el('span',{class:'mv','data-t':t,'data-o':JSON.stringify(o)},paint(t,o,T.step));
+/* a row of pictures on each card: what this rank adds */
+function extras(i){const L=lookOf(i),rows=[];
+  if(L.hues)rows.push(el('div',{class:'picks'},L.hues.map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
+  if(L.pets)rows.push(el('div',{class:'x-p'},L.pets.map(n=>el('i',{class:'pt',style:'--n:'+Math.max(0,PETS.indexOf(n))}))));
+  if(L.wings)rows.push(el('div',{class:'x-w'},L.wings.map((n,k)=>wings(n,(L.hues||LOOKS[2].hues)[[1,0,3][k%3]]?.slice(1)||['#FFFFFF']))));
+  if(L.gradient&&L.ready)rows.push(el('div',{class:'x-m'},[['CHAMP',5,'Flow'],['YOUR TEXT',9,'Flow'],['GG',1,'Shine']].slice(1,2).map(([t,n,m])=>mv(`[${t}]`,{c:L.ready[n%L.ready.length].slice(1),move:m,bold:1})),mv('Any color',{c:L.ready[L.ready.length-1].slice(1),move:'Flow',bold:1})),el('div',{class:'picks'},L.ready.slice(0,6).map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
+  else if(L.kill)rows.push(el('p',{class:'x-k'},white('Alex ','#FF5555'),white('was sent home by ','#AAAAAA'),white('you','#FF5555')));
+  return el('div',{class:'rk-x','aria-hidden':'true'},rows)}
+function drawRanks(){const R=ranks(),o=own(),p=who();$('ranks').hidden=!R.length;if(R.length&&(!now||drawRanks.v!==view||drawRanks.c!==cat)){drawRanks.v=view;drawRanks.c=cat;drawTry()}
   $('rank-list').replaceChildren(...R.map((i,n)=>{const prev=R[n-1],has=o&&o.rank>=i.rank,up=o&&!has,inB=bask.has(i.id),miss=!has&&!inB&&cat.open?need(i):0;
-    return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name)),look(i),
-      el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.map(t=>el('li',{},t))),
+    return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name),el('button',{class:'rk-try',type:'button','data-k':'try'+i.id,'aria-label':`Try ${i.name} in the preview`,onclick:()=>{T.rank=i.rank;drawTry();$('try').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'})}},'Try it on')),look(i),
+      el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.map(t=>el('li',{},t))),extras(i),
       el('div',{class:'rk-b'},has?el('p',{class:'rk-h'},o.id===i.id?`${p.name} has this rank`:`Included in ${o.name}`):[el('p',{class:'rk-c'},num(cost(i)),el('small',{},' credit')),
-        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'You can upgrade later and pay the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
+        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'Upgrade later for the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
       !has&&(inB?el('div',{class:'rk-in'},el('a',{class:'sbtn',href:'#basket','data-k':'+'+i.id},el('span',{},'See basket')),el('button',{class:'quiet',type:'button','data-k':'-'+i.id,onclick:()=>set(i,0)},'Take it out')):
         el('button',{class:n===R.length-1?'sbtn':'ghost-btn',type:'button','data-k':'+'+i.id,disabled:!cat.open||soon(i)||miss>0,onclick:()=>set(i,1)},el('span',{},up?`Upgrade to ${i.name}`:`Get ${i.name}`)))))}))}
 function drawItems(){const things=cat.items.filter(i=>!i.rank),kinds=[...new Set(things.map(i=>KIND[i.kind]||i.kind))],k=$('kinds');k.hidden=kinds.length<2;if(first&&kinds.length){first=false;if(things.length>30)kind=kinds[0]}if(kind&&!kinds.includes(kind))kind='';
