@@ -35,11 +35,17 @@ public final class AutoClickerTest {
     }
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
-        // The Auto Clicker is only registered for the owner's account (jxmp); the test account isn't it.
+        // The Auto Clicker is only registered for allowlisted accounts (jxmp, 1qbra, notpacker); the test account isn't one.
         boolean registered = ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class) != null);
-        boolean owner = ctx.computeOnClient(c -> AutoClicker.forThisAccount());
-        check(!owner && !registered,
-                "Auto Clicker: not registered for a non-owner account (owner " + owner + ", registered " + registered + ")");
+        boolean allowed = ctx.computeOnClient(c -> AutoClicker.forThisAccount());
+        check(!allowed && !registered,
+                "Auto Clicker: not registered for an account that isn't allowlisted (allowed " + allowed + ", registered " + registered + ")");
+        check(AutoClicker.allowed(AutoClicker.OWNER)
+                        && AutoClicker.allowed(AutoClicker.ACCOUNT_1QBRA)
+                        && AutoClicker.allowed(AutoClicker.ACCOUNT_NOTPACKER)
+                        && !AutoClicker.allowed(java.util.UUID.fromString("00000000-0000-0000-0000-000000000000"))
+                        && !AutoClicker.allowed(null),
+                "Auto Clicker: jxmp, 1qbra and notpacker are allowlisted, and other UUIDs are not");
         // Add a copy just for these checks, then take it back out so the rest of the suite sees a normal account.
         AutoClicker[] added = new AutoClicker[1];
         ctx.runOnClient(c -> { added[0] = new AutoClicker(); EvadeClient.modules.registerAddon(added[0]); });

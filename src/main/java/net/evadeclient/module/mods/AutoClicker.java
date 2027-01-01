@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Clicks the attack and/or use button for you at a steady rate, never faster than {@link #MAX_CPS} clicks per second.
@@ -148,17 +149,29 @@ public class AutoClicker extends TextHudModule {
     private static String serverForTest;
 
     /**
-     * The one Minecraft account the Auto Clicker exists for: jxmp (John, Evade's owner). For every other account the
-     * module is never registered, so it isn't in the menu, search, configs, profiles or share codes, and can't click.
+     * Minecraft accounts the Auto Clicker is registered for: jxmp (Evade's owner), 1qbra and notpacker. For every
+     * other account the module is never registered, so it isn't in the menu, search, configs, profiles or share
+     * codes, and can't click.
      */
     public static final java.util.UUID OWNER = java.util.UUID.fromString("af45d274-ea90-451c-9e1e-ca97dd3f4afa");
+    /** 1qbra */
+    public static final java.util.UUID ACCOUNT_1QBRA = java.util.UUID.fromString("bd369aa2-2db9-4566-ba6e-8072c5c9ed9a");
+    /** notpacker */
+    public static final java.util.UUID ACCOUNT_NOTPACKER = java.util.UUID.fromString("acb67c6b-da1a-49a4-b5c2-11635890f5f6");
 
-    /** Whether the signed-in account is {@link #OWNER} (false while the account isn't known yet). */
+    private static final Set<java.util.UUID> ALLOWED = Set.of(OWNER, ACCOUNT_1QBRA, ACCOUNT_NOTPACKER);
+
+    /** Whether {@code id} is one of the accounts the Auto Clicker is registered for. */
+    public static boolean allowed(java.util.UUID id) {
+        return id != null && ALLOWED.contains(id);
+    }
+
+    /** Whether the signed-in account may use the Auto Clicker (false while the account isn't known yet). */
     public static boolean forThisAccount() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
             var user = mc == null ? null : mc.getUser();
-            return user != null && OWNER.equals(user.getProfileId());
+            return user != null && allowed(user.getProfileId());
         } catch (RuntimeException e) {
             return false;
         }
