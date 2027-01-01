@@ -89,15 +89,10 @@ function paint(s,o,step){let c=o.c.map(readable);const ch=[...s],n=ch.length,mv=
 const white=(s,c)=>el('span',{style:'color:'+(c||'#fff')},s);
 /* what a rank can use: its own and what the ranks below it have */
 const ranks=()=>cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.rank), lookOf=i=>({...LOOKS[i.rank],tag:`[${String(i.name).toUpperCase()}]`,...i.look});
-function looks(r){const out={hues:[],pets:[],wings:[],ready:[]};for(const i of ranks())if(i.rank<=r){const L=lookOf(i);for(const k in L)if(/^(hues|pets|wings|ready)$/.test(k))out[k].push(...L[k]);else out[k]=L[k];out.first=L.hues?.[0].slice(1)||out.first}
+function looks(r){const out={hues:[],pets:[],ready:[]};for(const i of ranks())if(i.rank<=r){const L=lookOf(i);for(const k in L)if(/^(hues|pets|ready)$/.test(k))out[k].push(...L[k]);else out[k]=L[k];out.first=L.hues?.[0].slice(1)||out.first}
   out.first=out.gradient?['#FF4A4A','#FFE27A']:out.first||['#FFFFFF'];return out}
 const PETS=['Fox','Cat','Wolf','Rabbit','Allay','Bee'];
-/* the outlines of the Hub wings, in blocks from the shoulder */
-const WINGS={Angel:'0.14,0 0.34,0.24 0.58,0.46 0.84,0.6 1.1,0.62 1.16,0.36 1.02,0.14 1.06,-0.1 0.86,-0.26 0.86,-0.5 0.62,-0.52 0.56,-0.76 0.34,-0.6 0.16,-0.36 0.42,0.06 0.68,0.2 0.9,0.34 0.44,-0.24 0.68,-0.08',Dragon:'0.14,0.05 0.32,0.32 0.52,0.58 0.74,0.82 0.98,0.7 1.2,0.5 1.4,0.24 1.12,0.16 0.98,-0.06 1.1,-0.34 0.82,-0.2 0.66,-0.34 0.66,-0.66 0.46,-0.44 0.28,-0.34 0.14,-0.3 0.8,0.52 0.88,0.22 0.62,0.26 0.64,-0.04',Butterfly:'0.12,0.04 0.28,0.34 0.5,0.6 0.78,0.72 1.02,0.62 1.1,0.38 0.98,0.14 0.7,0 0.4,-0.04 0.62,-0.18 0.82,-0.34 0.84,-0.58 0.66,-0.76 0.44,-0.7 0.28,-0.46 0.14,-0.22 0.76,0.4 0.58,-0.46'};
-const SVG='http://www.w3.org/2000/svg', sv=(t,p,...k)=>{const n=document.createElementNS(SVG,t);for(const a in p)n.setAttribute(a,p[a]);n.append(...k);return n};
-function wings(name,c){const D=(WINGS[name]||WINGS.Angel).split(' ').map(q=>q.split(',').map(Number)),col=x=>along(c,Math.min(1,x/1.2)),cut=D.findIndex(([x,y],i)=>i>9&&x>D[i-1][0]+.2),edge=D.slice(0,cut<0?D.length:cut),g=sv('svg',{viewBox:'-1.55 -.95 3.1 1.9',class:'wg'});
-  for(const s of [-1,1])g.append(sv('g',{class:s<0?'wl':'wr'},sv('path',{d:'M'+edge.map(([x,y])=>`${x*s} ${-y}`).join('L')+'Z',fill:col(.7),'fill-opacity':.2}),...D.map(([x,y])=>sv('rect',{x:x*s-.045,y:-y-.045,width:.09,height:.09,fill:col(x)}))));return g}
-const T={rank:0,name:'',skin:null,hue:{},part:{name:{c:['#FF4A4A','#FFE27A'],move:'Flow'},tag:{c:['#FF4A4A'],move:'Shine',bold:true}},tag:'',join:'is back for more',kill:'was sent home by',pet:'Fox',wing:'',tab:'name',step:0};let now=null;
+const T={rank:0,name:'',skin:null,hue:{},part:{name:{c:['#FF4A4A','#FFE27A'],move:'Flow'},tag:{c:['#FF4A4A'],move:'Shine',bold:true}},tag:'',join:'is back for more',kill:'was sent home by',pet:'Fox',tab:'name',step:0};let now=null;
 const tryName=()=>T.name||(view?view.name:'Steve');
 const nameLook=L=>L.gradient?T.part.name:{c:L.hues.find(h=>h[0]===T.hue[T.rank])?.slice(1)||L.first};
 const tagLook=L=>L.gradient?T.part.tag:{c:L.tagColors,bold:true,move:L.shine?'Shine':'Still',light:L.shine};
@@ -108,7 +103,7 @@ function paintTry(){const L=now;if(!L)return;const n=tryName(),t=()=>paint(tagTe
     el('p',{},white('<Alex> nice colors')),
     el('p',{},t(),white(' <'),paint(n,nm),white('> thanks, won it at KOTH')),
     L.kill&&el('p',{},white('Alex ','#FF5555'),white((T.kill||'was sent home by')+' ','#AAAAAA'),white(n,'#FF5555'),white('.','#AAAAAA'))].filter(Boolean));
-  const w=L.wings.includes(T.wing)?T.wing:L.wings[0];$('try-wings').replaceChildren(...(w&&T.wing!=='none'?[wings(w,nm.c.map(readable))]:[]));
+  
   const pn=L.pets.includes(T.pet)?T.pet:L.pets[0],pet=$('try-pet');pet.hidden=!pn||T.pet==='none';pet.style.setProperty('--n',Math.max(0,PETS.indexOf(pn)));pet.classList.toggle('fly',/allay|bee/i.test(pn||''));paintTab()}
 function paintTab(){const L=now;if(!L)return;const n=tryName(),mv=[...document.querySelectorAll('.mv')];
   const line=()=>[L.gradient?paint(n,nameLook(L),T.step):white(n),' ',paint(tagText(L),tagLook(L),T.step)];$('try-tab').replaceChildren(...line().flat());if(!wide)$('try-mini').replaceChildren(...(L.gradient?line().flat():[...paint(tagText(L),tagLook(L)),' ',...paint(n,nameLook(L))]));mv.forEach(m=>m.replaceChildren(...paint(m.dataset.t,JSON.parse(m.dataset.o),T.step)))}
@@ -138,9 +133,8 @@ function drawTry(){const R=ranks();if(!R.length)return;if(!R.some(i=>i.rank===T.
   if(T.tab==='name')out.push(...(own?editor(L,'name'):[el('fieldset',{class:'sw-l'},el('legend',{},'Pick a color'),L.hues.map(([n,...c])=>pick('h'+n,hexes(c)===hexes(nameLook(L).c),()=>{T.hue[T.rank]=n},'sw-c',el('i',{'aria-hidden':'true',style:'background:'+grad(c)}),n)))]));
   if(T.tab==='tag')out.push(L.tagText&&field('try-tag','Text in your tag',T.tag,L.tagText,/[^A-Za-z0-9 !?+'\-]/g,`2 to ${L.tagText} letters. Leave it empty for ${L.tag}. Names of staff and other ranks don't work.`,v=>{T.tag=v.toUpperCase();paintTry()}),...(own?editor(L,'tag'):[]));
   if(T.tab==='words')out.push(field('try-join','When you join',T.join,L.join,W,`Comes after your name. Up to ${L.join} letters.`,v=>{T.join=v;paintTry()}),L.kill&&field('try-kill','When you kill someone',T.kill,L.kill,W,`Stands between the two names. Up to ${L.kill} letters.`,v=>{T.kill=v;paintTry()}));
-  if(T.tab==='hub'){const c=nameLook(L).c.map(readable),w=L.wings.includes(T.wing)||T.wing==='none'?T.wing:L.wings[0],p=L.pets.includes(T.pet)||T.pet==='none'?T.pet:L.pets[0];
-    out.push(el('fieldset',{class:'pt-l'},el('legend',{},'A pet that follows you'),L.pets.map(n=>pick('p'+n,n===p,()=>{T.pet=p===n?'none':n},'',el('i',{class:'pt','aria-hidden':'true',style:'--n:'+Math.max(0,PETS.indexOf(n))}),n))),
-      L.wings.length&&el('fieldset',{class:'pt-l'},el('legend',{},'Wings of light in your name colors'),L.wings.map(n=>pick('w'+n,n===w,()=>{T.wing=w===n?'none':n},'',wings(n,c),n))))}
+  if(T.tab==='hub'){const p=L.pets.includes(T.pet)||T.pet==='none'?T.pet:L.pets[0];
+    out.push(el('fieldset',{class:'pt-l'},el('legend',{},'A pet that follows you'),L.pets.map(n=>pick('p'+n,n===p,()=>{T.pet=p===n?'none':n},'',el('i',{class:'pt','aria-hidden':'true',style:'--n:'+Math.max(0,PETS.indexOf(n))}),n))))}
   $('try-in').replaceChildren(...out.filter(Boolean));if(k&&!document.contains(a))key(k);skin();paintTry()}
 /* the name on the three cards follows the one typed in the preview */
 function drawNames(){document.querySelectorAll('.rk .mc-n').forEach(s=>s.replaceChildren(...paint(tryName(),{c:JSON.parse(s.dataset.c)})))}
@@ -150,14 +144,13 @@ const mv=(t,o)=>el('span',{class:'mv','data-t':t,'data-o':JSON.stringify(o)},pai
 function extras(i){const L=lookOf(i),rows=[];
   if(L.hues)rows.push(el('div',{class:'picks'},L.hues.map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
   if(L.pets)rows.push(el('div',{class:'x-p'},L.pets.map(n=>el('i',{class:'pt',style:'--n:'+Math.max(0,PETS.indexOf(n))}))));
-  if(L.wings)rows.push(el('div',{class:'x-w'},L.wings.map((n,k)=>wings(n,(L.hues||LOOKS[2].hues)[[1,0,3][k%3]]?.slice(1)||['#FFFFFF']))));
   if(L.gradient&&L.ready)rows.push(el('div',{class:'x-m'},[['CHAMP',5,'Flow'],['YOUR TEXT',9,'Flow'],['GG',1,'Shine']].slice(1,2).map(([t,n,m])=>mv(`[${t}]`,{c:L.ready[n%L.ready.length].slice(1),move:m,bold:1})),mv('Any color',{c:L.ready[L.ready.length-1].slice(1),move:'Flow',bold:1})),el('div',{class:'picks'},L.ready.slice(0,6).map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
   else if(L.kill)rows.push(el('p',{class:'x-k'},white('Alex ','#FF5555'),white('was sent home by ','#AAAAAA'),white('you','#FF5555')));
   return el('div',{class:'rk-x','aria-hidden':'true'},rows)}
 function drawRanks(){const R=ranks(),o=own(),p=who();$('ranks').hidden=!R.length;if(R.length&&(!now||drawRanks.v!==view||drawRanks.c!==cat)){drawRanks.v=view;drawRanks.c=cat;drawTry()}
   $('rank-list').replaceChildren(...R.map((i,n)=>{const prev=R[n-1],has=o&&o.rank>=i.rank,up=o&&!has,inB=bask.has(i.id),miss=!has&&!inB&&cat.open?need(i):0;
     return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name),el('button',{class:'rk-try',type:'button','data-k':'try'+i.id,'aria-label':`Try ${i.name} in the preview`,onclick:()=>{T.rank=i.rank;drawTry();$('try').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'})}},'Try it on')),look(i),
-      el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.map(t=>el('li',{},t))),extras(i),
+      el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.filter(t=>!/\bwings\b/i.test(t)).map(t=>el('li',{},t))),extras(i),
       el('div',{class:'rk-b'},has?el('p',{class:'rk-h'},o.id===i.id?`${p.name} has this rank`:`Included in ${o.name}`):[el('p',{class:'rk-c'},num(cost(i)),el('small',{},' credit')),
         el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'Upgrade later for the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
       !has&&(inB?el('div',{class:'rk-in'},el('a',{class:'sbtn',href:'#basket','data-k':'+'+i.id},el('span',{},'See basket')),el('button',{class:'quiet',type:'button','data-k':'-'+i.id,onclick:()=>set(i,0)},'Take it out')):
