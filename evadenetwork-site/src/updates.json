@@ -2,6 +2,57 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-5-0",
+   "version": "Network 2.5.0",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "Bunkers, Potion Games and store ranks",
+   "home": [
+    "New games: Bunkers and Potion Games",
+    "Everyone on a winning HCF team gets their own gift card",
+    "Three ranks in the store, for looks and fun only"
+   ],
+   "groups": [
+    {
+     "name": "New games",
+     "items": [
+      "<b>Bunkers</b>: a whole HCF map in one round, for 4 to 20 players. Each team gets a walled base with a mine and three shops. Mine ores for money, buy armor and potions, and raid the others.",
+      "In Bunkers, every death costs your team 1 DTR. At 0 the gate falls and nobody comes back. Win by being the last team standing, or by holding the KOTH in the middle for 3 minutes.",
+      "<b>Potion Games</b>: up to 30 players on their own map. You get 2 minutes to loot, then the fighting starts and the border closes in. After 6 minutes a feast lands on the temple and every chest fills up again. Last one alive wins.",
+      "Staff start both for now. Type <b>/games join</b> when you see one in chat. Your own items are put away and come back when you're out.",
+      "Winners get a Rare key, shards and an ability item, and the win counts for gift card credit."
+     ]
+    },
+    {
+     "name": "Gift cards",
+     "items": [
+      "Everyone on a winning team gets their own gift card, all worth the same. Nobody has to wait for the leader to share.",
+      "Each member of the map's top three factions gets 600, 400 or 200 credit. Each member who is there when the team wins an event gets 25 or 60.",
+      "You count as a member after 3 days on the team for the map's prize, and after an hour for an event's. Getting kicked in the last days of a map doesn't take your share away.",
+      "The winners of a map get their own greeting when they join, and keep it on every map after that. Change it in <b>/perks</b>."
+     ]
+    },
+    {
+     "name": "Store",
+     "items": [
+      "<b>Three ranks</b> for 300, 700 and 1,400 credit. They're yours for good, and an upgrade costs only the difference.",
+      "Ranks are looks and fun only: tags, name colors, trails, pets and your own messages. No kits, keys, gear, shorter cooldowns or extra homes. See them in the <a class=\"g-link\" href=\"/store\">store</a> or with <b>/perks ranks</b>.",
+      "New prices: everything is priced by how strong it is and sorted by rarity, so the best enchant books cost the most.",
+      "Each player can only buy so many strong items a map. Rare items open a day after SOTW ends and legendary ones after three days. <b>/store</b> shows what you have left.",
+      "Orders reach you at the HCF spawn or on your own land, out of combat. What you never picked up before a map ended comes back as credit."
+     ]
+    },
+    {
+     "name": "Hub and KitPvP",
+     "items": [
+      "Flying in the Hub works again as soon as you arrive, for the ranks that have it.",
+      "The eight [BOT] fighters are all on one level now, and always out in the arena. They run, turn and aim like a player, and a hit only counts when the bot is looking at you.",
+      "The <b>/bot</b> duel bots run at a player's full speed now, so every level is harder."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-4-3",
    "version": "Network 2.4.3",
    "date": "2026-12-31",

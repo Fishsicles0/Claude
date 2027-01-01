@@ -182,6 +182,6 @@
   .st-bar b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;white-space:nowrap}
   .st-orders li{grid-template-columns:1fr}.os{justify-self:start}
 }
-@media (max-width:359.98px){.bl li{grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px}.bl .px{--s:32px}.bl .qt button{width:38px}.st-basket{padding-inline:14px}}
+@media (max-width:359.98px){.it-b{flex-wrap:wrap}.it-b .add{flex:1}.bl li{grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px}.bl .px{--s:32px}.bl .qt button{width:38px}.st-basket{padding-inline:14px}}
 @keyframes bar-in{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){.px::after{display:none}.tabtag i{animation:none}.st-bar{animation:none!important}.gc.on .gc-in{animation:none}.it:hover .px{transform:none}}

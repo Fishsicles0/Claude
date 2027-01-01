@@ -83,7 +83,7 @@ function drawRanks(){const R=cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.ra
     return el('li',{class:`card rk rk-${n+1}`},el('div',{class:'rk-t'},pic(i),el('h3',{},i.name)),look(i),
       el('p',{class:'rk-i'},prev?`Everything in ${prev.name}, plus:`:'What you get:'),el('ul',{},i.perks.map(t=>el('li',{},t))),
       el('div',{class:'rk-b'},has?el('p',{class:'rk-h'},o.id===i.id?`${p.name} has this rank`:`Included in ${o.name}`):[el('p',{class:'rk-c'},num(cost(i)),el('small',{},' credit')),
-        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'You can upgrade later and pay the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
+        el('p',{class:'rk-u'},up?`Upgrade from ${o.name}. The full price is ${num(i.price)}.`:prev?`Upgrade from ${prev.name}: ${num(i.price-prev.price)}`:'Upgrade later for the difference'),miss>0&&el('p',{class:'rk-n'},`You need ${num(miss)} more credit`)],
       !has&&(inB?el('div',{class:'rk-in'},el('a',{class:'sbtn',href:'#basket','data-k':'+'+i.id},el('span',{},'See basket')),el('button',{class:'quiet',type:'button','data-k':'-'+i.id,onclick:()=>set(i,0)},'Take it out')):
         el('button',{class:n===R.length-1?'sbtn':'ghost-btn',type:'button','data-k':'+'+i.id,disabled:!cat.open||soon(i)||miss>0,onclick:()=>set(i,1)},el('span',{},up?`Upgrade to ${i.name}`:`Get ${i.name}`)))))}))}
 function drawItems(){const things=cat.items.filter(i=>!i.rank),kinds=[...new Set(things.map(i=>KIND[i.kind]||i.kind))],k=$('kinds');k.hidden=kinds.length<2;if(first&&kinds.length){first=false;if(things.length>30)kind=kinds[0]}if(kind&&!kinds.includes(kind))kind='';
