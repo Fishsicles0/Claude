@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the store's own 32x32 item pictures into one strip, site/assets/items-3.png. Own pixel art, nothing copied from the game.
+"""Draws the store's own 32x32 item pictures into one strip, site/assets/items-4.png. Own pixel art, nothing copied from the game.
 Each picture is 14x14 text: a letter = a color, a dot = empty. It is doubled with smoothed corners, then lit from the top left and outlined.
 Enchant books are a 32x32 cover in the color of their rarity, with a 12x12 picture of what the enchant does (EMB)."""
 import pathlib
@@ -824,16 +824,16 @@ A['rank-outlaw'] = """..............
 ....tttttt....
 ...ttTTTTTT...
 ...tTTTTTTT...
-...rrrrrrrr...
+...bbbbbbbb...
 .ttttttttTTTT.
 tTTTTTTTTTTTTu
 ..wwwwwwwwWW..
 ..wkkwwwkkWW..
-..rrrrrrrrrr..
-..rRRrRRrRRd..
-...rRRRRRRd...
-....rRRRRd....
-......rd......"""
+..bbbbbbbbbb..
+..bBBbBBbBBB..
+...bBBBBBBB...
+....bBBBBB....
+......bB......"""
 A['rank-warlord'] = """y............O
 yy..........YO
 .yy.gggggg.YO.
@@ -1047,7 +1047,7 @@ def finish(g, size=32, line=(16, 7, 9)):
         for x in range(size):
             if px[x, y][3] == 0 and any(0 <= x+a < size and 0 <= y+b < size and px[x+a, y+b][3] for a, b in ((1,0),(-1,0),(0,1),(0,-1))): q[x, y] = line+(255,)
     return o
-COVER = {'common': ('#14663b', '#1f9457', '#0c4527', '#8fe3b0'), 'rare': ('#1b4f9e', '#2f7bd6', '#113569', '#a9dcff'), 'legendary': ('#7a2f06', '#b8560d', '#4d1c03', '#ffd54a')}
+COVER = {'common': ('#14663b', '#1f9457', '#0c4527', '#8fe3b0'), 'rare': ('#1b4f9e', '#2f7bd6', '#113569', '#a9dcff'), 'legendary': ('#8a0f1e', '#c21d31', '#520710', '#ffd54a')}
 def book(tier, emb, level=0):
     base, hi, lo, trim = map(rgb, COVER[tier]); im = Image.new('RGBA', (32, 32)); px = im.load(); K = (16, 7, 9, 255)
     def box(x0, y0, x1, y1, c):
@@ -1196,13 +1196,7 @@ for n, t in NEW.items(): PIC[n] = finish(double(grid(t, 14)))
 names = list(PIC)
 if __name__ == '__main__':
     root = pathlib.Path(__file__).resolve().parents[2]
-    s = Image.new('RGBA', (32*len(names), 32))
-    for i, n in enumerate(names): s.paste(PIC[n], (32*i, 0))
-    s.save(root/'site/assets/items-3.png', optimize=True); print(len(names), 'items', (root/'site/assets/items-3.png').stat().st_size, 'bytes')
-    home = ['rank-evader', 'switcher', 'book-legendary', 'key-rare', 'tornado', 'sparks']   # the store part of the home page
-    h = Image.new('RGBA', (32*len(home), 32))
-    for i, n in enumerate(home): h.paste(PIC[n], (32*i, 0))
-    h.save(root/'site/assets/store-home.png', optimize=True)
+    # only a contact sheet: the page shows the 3D versions, made by ../store3d from the same pictures
     p = Image.new('RGB', (10*150, -(-len(names)//10)*150), '#1a1012')
     for i, n in enumerate(names):
         t = PIC[n].resize((128, 128), 0); p.paste(t, (i%10*150+11, i//10*150+11), t)

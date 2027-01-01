@@ -20,7 +20,7 @@ const gList = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(x => x !== null 
 const giftCode = v => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), k = c.length === 25 && c.startsWith('EVADE') ? c.slice(5) : c; return GIFT_ABC.test(k) ? k : null; };
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-const GIFT_FMT = 3;                     // raise this when cleanCatalog keeps a new field: the saved list is then asked for again
+const GIFT_FMT = 4;                     // raise this when cleanCatalog keeps a new field: the saved list is then asked for again
 // How a rank looks in game, for the preview on the store page. Every field is optional; what isn't sent falls back to the page's own list.
 function cleanLook(l) {
   if (!l || typeof l !== 'object') return null; const o = {}, hex = a => gList(a, 6).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
@@ -29,7 +29,7 @@ function cleanLook(l) {
   for (const k of ['hues', 'ready']) { const v = gList(l[k], 24).map(h => [gText(h && h.name, 20), ...hex(h && h.colors)]).filter(h => h[0] && h.length > 1); if (v.length) o[k] = v; }
   for (const k of ['pets', 'wings']) { const v = gList(l[k], 12).map(p => gText(p, 20)).filter(Boolean); if (v.length) o[k] = v; }
   for (const k of ['join', 'kill', 'tagText', 'gradient']) if (gInt(l[k], 1, 60)) o[k] = l[k];   // most letters, or most colors
-  if (l.moves === true) o.moves = true;
+  for (const k of ['moves', 'tagFollows']) if (l[k] === true) o[k] = true;   // tagFollows: the tag takes the colors picked for the name
   return Object.keys(o).length ? o : null;
 }
 function cleanCatalog(c) {
