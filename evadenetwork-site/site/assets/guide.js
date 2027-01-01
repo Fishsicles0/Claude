@@ -2,6 +2,10 @@
 (()=>{
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
+/* patch log: a link to an older update opens it */
+const openUp=()=>{const u=location.hash.length>1&&document.getElementById(location.hash.slice(1)),d=u&&$('.up-m',u);if(d&&!d.open){d.open=true;u.scrollIntoView()}};
+if($('.up-m')){openUp();addEventListener('hashchange',openUp)}
+
 const tz=$('[data-tz]');
 if(tz&&document.documentElement.classList.contains('has-times'))tz.textContent='These events start by themselves. Times are in your time zone.';
 

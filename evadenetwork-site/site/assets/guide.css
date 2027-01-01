@@ -128,12 +128,16 @@
 .up-body h3{margin:26px 0 0;font:800 17px/1.3 var(--f);color:#fff}
 .up-body ul{margin:12px 0 0;padding-left:20px;font-size:16px;line-height:1.6;color:var(--mut)}
 .up-body li{margin:9px 0}.up-body li::marker{color:var(--red)}.up-body b{color:#fff}
+.up-m summary{display:inline-flex;align-items:center;gap:12px;min-height:48px;margin-top:8px;cursor:pointer;list-style:none;font:800 16px/1.2 var(--f);color:#fff}
+.up-m summary::-webkit-details-marker{display:none}.up-m summary::after{content:"+";font:800 22px/1 var(--f);color:var(--red2)}.up-m[open] summary::after{content:"\2212"}
+.up-m summary:hover{color:var(--red2)}.up-m h3:first-of-type{margin-top:12px}
 .up:target .up-v{color:var(--red2)}
 @media (max-width:759.98px){.up{grid-template-columns:1fr;padding:34px 0}.up-side{position:static;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.up-d{margin:0}}
+.up:has(.up-m:not([open])){padding-block:24px 14px}
 
 /* KitPvP: arena pictures, event names, outposts */
 .arenas{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px 20px}
-.arenas img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.arenas img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;filter:brightness(1.38) contrast(.97);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
 .arenas h3{margin:12px 0 0;font:italic 900 20px/1.15 var(--f);text-transform:uppercase;color:#fff}
 .arenas li:nth-child(-n+2){grid-column:span 2}
 .arenas li:nth-child(-n+2) h3{font-size:26px}

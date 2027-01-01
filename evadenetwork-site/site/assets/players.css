@@ -31,7 +31,8 @@
 /* leaderboards, player and team pages (built by worker/stats.js) */
 .s-top{padding-bottom:clamp(20px,3vw,36px)}
 .s-top img{display:block;margin-bottom:20px;image-rendering:pixelated}
-.s-top h1{text-transform:none}.s-top h1 .o{text-transform:none}
+.s-top h1{text-transform:none}.s-top h1 .o{text-transform:none}.s-top h1:has(.dot),.s-top h1:has(.dot) .o{text-transform:uppercase}
+
 .s-sec{padding-block:clamp(26px,3.4vw,44px)}
 .s-sec h2{font-size:clamp(32px,4.4vw,52px)}
 .s-find{margin-top:26px;max-width:440px}

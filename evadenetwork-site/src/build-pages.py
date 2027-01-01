@@ -77,7 +77,7 @@ page('/hcf', 'Minecraft HCF Server Guide: Rules, Events, Enchants | Evade Networ
 kb = re.sub(r'\{\{i:([\w-]+)\}\}', lambda m: ICON(m[1]), (SRC/'kitpvp-body.html').read_text()); assert '{{' not in kb
 Q = '/media/photos/kitpvp-5-agora-arena'
 page('/kitpvp', 'Minecraft KitPvP and 1.8 Duels Server Guide | Evade Network',
-     'KitPvP and 1.8 duels on Evade Network: 7 free kits, 10 duel arenas, 15 duel kits with 8 ranked ladders, daily events and quests. Java 1.8 and up.',
+     'KitPvP and 1.8 duels on Evade Network: 8 free kits, 10 duel arenas, 15 duel kits with 8 ranked ladders, daily events and quests. Java 1.8 and up.',
      kb, ['guide.css'], ['schedule.js','guide.js'],
      [{"@type":"Article","headline":"Evade Network KitPvP and duels guide","url":"https://evadenetwork.com/kitpvp","dateModified":max(r['date'] for r in rel if 'date' in r),"author":{"@type":"Organization","name":"Evade Network","url":"https://evadenetwork.com/"},"image":"https://evadenetwork.com"+Q+"-1280.webp"}, crumbs('KitPvP and duels','/kitpvp')],
      preload=f'\n<link rel="preload" as="image" href="{Q}-p900.webp" media="(max-aspect-ratio: 3/4)" fetchpriority="high"><link rel="preload" as="image" href="{Q}-1920.webp" imagesrcset="{Q}-720.webp 720w, {Q}-1280.webp 1280w, {Q}-1920.webp 1920w" imagesizes="(max-aspect-ratio: 1/1) 170vh, 100vw" media="(min-aspect-ratio: 3.001/4)" fetchpriority="high">')
@@ -147,11 +147,11 @@ page('/events', 'Event Times: KOTH, Citadel and KitPvP Cups | Evade Network',
 page('/_stats', '{{TITLE}}', '{{DESC}}', '<main id="content">{{BODY}}</main>', ['guide.css','players.css'], [], [], image='og-leaderboards-2.jpg', url='{{URL}}')
 
 # ---------- /updates ----------
-def release(r):
+def release(r, i):
     g = ''.join((f'<h3>{e(x["name"])}</h3>' if x.get('name') else '') + '<ul>' + ''.join(f'<li>{i}</li>' for i in x['items']) + '</ul>' for x in r['groups'])
     return f'''<article class="up" id="{r['id']}" aria-labelledby="{r['id']}-h" data-mode="{e(r['mode'])}">
   <div class="up-side"><p class="up-v">{e(r['version'])}</p><p class="up-d">{day(r)}</p></div>
-  <div class="up-body"><h2 id="{r['id']}-h">{e(r['title'])}</h2>{g}</div>
+  <div class="up-body"><h2 id="{r['id']}-h">{e(r['title'])}</h2>{g if i < 3 else f'<details class="up-m"><summary>Show what changed</summary>{g}</details>'}</div>
 </article>'''
 ub = f'''<main id="content">
 <section class="g-hero g-short"><div class="g-bg" aria-hidden="true"><picture><source media="(max-aspect-ratio: 3/4)" srcset="/media/photos/end-4-outpost-p900.webp"><img src="/media/photos/end-4-outpost-1920.webp" srcset="/media/photos/end-4-outpost-720.webp 720w, /media/photos/end-4-outpost-1280.webp 1280w, /media/photos/end-4-outpost-1920.webp 1920w" sizes="(max-aspect-ratio: 1/1) 170vh, 100vw" alt="" width="1920" height="1200" fetchpriority="high"></picture></div><div class="wrap">
@@ -159,12 +159,12 @@ ub = f'''<main id="content">
   <p class="g-lead">What changed on the server, newest first. New here? Read the guides to <a href="/hcf">HCF</a> and <a href="/kitpvp">KitPvP and duels</a>.</p>
 </div></section>
 <div class="wrap ups">
-{chr(10).join(map(release, rel))}
+{chr(10).join(release(r, i) for i, r in enumerate(rel))}
 </div>
 </main>'''
 page('/updates', 'Patch Log: HCF, KitPvP and Network Updates | Evade Network',
-     'Every update to Evade Network, newest first: HCF 2.0 with custom enchants, abilities, the Rift and the Map Pass, new KitPvP duel arenas and tournaments.',
-     ub, ['guide.css'], [], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')], preload=pre('/media/photos/end-4-outpost'))
+     'Every update to Evade Network, newest first: the Gates of Hell, store ranks, custom enchants, new KitPvP duel arenas and tournaments.',
+     ub, ['guide.css'], ['guide.js'], [{"@type":"CollectionPage","name":"Evade Network patch log","url":"https://evadenetwork.com/updates"}, crumbs('Patch Log','/updates')], preload=pre('/media/photos/end-4-outpost'))
 
 # ---------- /store ----------
 import runpy
