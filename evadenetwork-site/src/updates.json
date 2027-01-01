@@ -2,6 +2,68 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-5-1",
+   "version": "Network 2.5.1",
+   "date": "2026-12-31",
+   "mode": "Network",
+   "title": "Make your rank your own, and a better team menu",
+   "home": [
+    "Evader ranks build their own gradient and tag",
+    "New team menu with /f menu",
+    "Auras for the top playtime ranks"
+   ],
+   "groups": [
+    {
+     "name": "Store ranks",
+     "items": [
+      "<b>Evader</b>: build your own gradient for your name and your tag with <b>/perks look</b>. Use up to 5 colors, any you like, or start from 14 ready-made sets. You see it live before you save.",
+      "Your colors can move on Tab: Flow, Pulse or Shine. In chat they stand still.",
+      "Put a short text of your own in your Evader tag with <b>/perks tag</b>. Anyone can try the look menu, and saving comes with the rank.",
+      "<b>Warlord</b>: wings of light in the Hub. Pick angel, dragon or butterfly, in the colors of your name.",
+      "Give your Hub pet a name with <b>/perks petname</b>.",
+      "The first rank is now called <b>Raider</b> instead of Outlaw. It's the same rank at the same price, and if you have it you keep it.",
+      "Try every rank on your own name and skin in the <a class=\"g-link\" href=\"/store\">store</a>."
+     ]
+    },
+    {
+     "name": "Playtime ranks",
+     "items": [
+      "What you earn by playing isn't sold anymore. The looks of Mythic, Immortal and Eternal can't be bought or picked. If you already have one from the store, you keep it.",
+      "New <b>auras</b> that others see around you in the Hub and at spawn: Mythic Orbit, Immortal Halo and Eternal Crown. Find them in <b>/rank</b>.",
+      "Flying in the Hub is earned by playing, from Legend. Immortal and Eternal fly faster.",
+      "Picked a trail or kill effect with your store rank and then earned it by playing? You get the pick back."
+     ]
+    },
+    {
+     "name": "Store",
+     "items": [
+      "New trails: Snowfall, Bubbles, Gold Dust and Ink. New kill effects: Frostbite, Confetti, Gold Rush and Shadow.",
+      "The <b>/perks</b> and <b>/store</b> menus now work in the Hub and in KitPvP too."
+     ]
+    },
+    {
+     "name": "HCF teams",
+     "items": [
+      "<b>/f menu</b> is new. Click a teammate to see their role, kills and when they were last on. The leader can promote, demote, kick or hand over the team right there, and captains can kick members.",
+      "Kicking, handing over, leaving and disbanding ask you to click twice, so nothing happens by accident.",
+      "No team yet? <b>/f menu</b> shows your invites, teams looking for players and a button to make your own.",
+      "<b>/f focus</b> works on a whole team: a red marker over every member that only your team sees, with their DTR and how many are online on the sidebar.",
+      "<b>/f home</b> never drops you into a wall, a pit or lava. If the spot is blocked you land right beside it, or it tells you to set a new one.",
+      "Land can't be claimed in the middle of a fight.",
+      "<b>/f raidlog</b> fits on your screen, with the biggest raiders first.",
+      "The castle in the Nether is lower now, so its towers don't touch the cave roof."
+     ]
+    },
+    {
+     "name": "KitPvP",
+     "items": [
+      "The [BOT] fighters don't freeze in the middle of a fight anymore. They follow you anywhere in the arena, around corners and up steps.",
+      "They fight each other now, one against one. Hit two of them and only the last one you hit stays on you."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-5-0",
    "version": "Network 2.5.0",
    "date": "2026-12-31",
