@@ -77,7 +77,7 @@
 /* the live preview */
 .try{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);margin-top:32px;border-top:5px solid var(--k,#ff4a4a);scroll-margin-top:90px;transition:border-color .2s}
 .try-v{position:relative;min-width:0;min-height:480px;background:#1a100d url(/assets/rank-hub.webp) 50% 60%/cover}
-.try-s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(rgba(8,4,5,.5),rgba(8,4,5,0) 30% 55%,rgba(8,4,5,.55))}
+.try-s{position:absolute;inset:0;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(rgba(8,4,5,.5),rgba(8,4,5,0) 30% 55%,rgba(8,4,5,.55))}
 .try-s p{margin:0}
 .try-t{display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px);margin-top:18px!important;padding:7px 12px;background:rgba(8,6,10,.8);font:700 16px/1.25 var(--f);color:#fff}
 .try-t small{margin-right:3px;font:600 14px/1 var(--f);color:#c9b9bc}.try-t img{flex:none;image-rendering:pixelated}.try-t span{min-width:0;overflow-wrap:anywhere}.try-t b{font-weight:800}
@@ -222,6 +222,7 @@
   .st-bar b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;white-space:nowrap}
   .st-orders li{grid-template-columns:1fr}.os{justify-self:start}
 }
+@media (max-width:379.98px){.x-p{--s:70px}.x-p:has(.px){--s:50px}}
 @media (max-width:359.98px){.it-b{flex-wrap:wrap}.it-b .add{flex:1}.bl li{grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px}.bl .px{--s:32px}.bl .qt button{width:38px}.st-basket{padding-inline:14px}}
 @keyframes bar-in{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){.px::after{display:none}.st-bar{animation:none!important}.gc.on .gc-in{animation:none}.it:hover .px,.rk:hover .em{transform:none!important}}
