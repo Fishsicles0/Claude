@@ -110,7 +110,10 @@ final class LookShots {
             Screenshots.save(v, out, n + "9d-" + look + "-small-settings");
             v.page = LauncherView.Page.HOME;
             Screenshots.save(v, out, n + "9e-" + look + "-small-home");
+            v.page = LauncherView.Page.VERSIONS;
+            Screenshots.save(v, out, n + "9f-" + look + "-small-versions");
             v.setUiScale(1f);
+            Screenshots.save(v, out, n + "9g-" + look + "-versions");
         }
         // accents and text size
         set(v, false, 4, 100, false);
@@ -129,6 +132,9 @@ final class LookShots {
         Screenshots.save(v, out, "84-text-130-home");
         v.page = LauncherView.Page.INSTANCES;
         Screenshots.save(v, out, "85-text-130-instances");
+        v.page = LauncherView.Page.VERSIONS;
+        v.versions.focus = "1.21.10"; // one of the longest descriptions
+        Screenshots.save(v, out, "85b-text-130-versions");
         set(v, true, 0, 115, false);
         v.page = LauncherView.Page.GAME;
         Screenshots.save(v, out, "86-light-text-115-game");
