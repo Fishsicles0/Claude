@@ -127,11 +127,11 @@ class Setup:
         # Order under the bot's role, highest first. Creating roles shifts the bot's role up,
         # so re-read positions; roles already above the bot are left where they are.
         roles_now = self.api("GET", f"/guilds/{self.gid}/roles")
-        current = {r["id"]: r["position"] for r in roles_now}
+        current = dict.fromkeys(self.roles.values(), 1) | {r["id"]: r["position"] for r in roles_now}  # a dry run's new roles aren't there
         member = self.api("GET", f"/guilds/{self.gid}/members/{self.me['id']}")
         self.my_top = max(current[r] for r in member["roles"])
         ours = [s for s in layout.ROLES if s["key"] in self.roles]
-        order = [self.roles[s["key"]] for s in ours if current.get(self.roles[s["key"]], 1) < self.my_top]
+        order = [self.roles[s["key"]] for s in ours if current[self.roles[s["key"]]] < self.my_top]
         skipped = [s["name"] for s in ours if current[self.roles[s["key"]]] >= self.my_top]
         if skipped:
             self.warn(f"{', '.join(skipped)} sit above the bot's role; drag them into place by hand if needed")
