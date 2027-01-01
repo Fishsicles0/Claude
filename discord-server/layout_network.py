@@ -66,6 +66,8 @@ ROLES = [
                "add_reactions", "use_external_emojis"]},
     # Discord's own role for boosters. Only its place in the order is ours: right above Member.
     {"key": "booster", "name": "Server Booster", "managed": True},
+    # Linked owners of HCF's top store rank. EvadeDiscord makes it when the first player needs it, and gives and takes it.
+    {"key": "evader", "name": "Evader", "color": 0xC2255C},
     # Everyone except Admins and Owners has this, from the moment they join (the join question gives it).
     {"key": "member", "name": "Member", "color": 0x99AAB5, "perms": _BASE},
     # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
