@@ -110,7 +110,8 @@ def usual(x):
     return (DAYS[x['day']] if 'day' in x else 'Daily') + ', ' + ', '.join(clock(*i) for i in t)
 # id -> what it is, the calendar entry's hour (None = no calendar file: it runs every 2 hours), minutes to block out
 EV = {'koth':('Hold the hill for 2 minutes. The winner gets gapples, diamonds, pearls and one extra prize to pick.',20,30),
-      'stairway':('Climb a 110-block tower and hold the top alone for 60 seconds.',None,0),
+      'gates':('A hall in the Nether opens for 45 minutes. Mobs, crops, ore and XP pay 2x, and everyone gets 20 minutes inside.',19,45),
+      'stairway':('Climb a 90-block tower and hold the top alone for 60 seconds.',None,0),
       'core':('A core appears at one of the event sites. The team that breaks it the most wins.',None,0),
       'citadel':('Hold the walled keep alone for 5 minutes. The winners own its treasury until the next siege.',18,60),
       'conquest':('Hold four shrines to score. The first team to 300 points wins, and each death costs your team 10.',18,60),

@@ -2,6 +2,65 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-6-0",
+   "version": "Network 2.6.0",
+   "date": "2027-01-01",
+   "mode": "Network",
+   "title": "The Gates of Hell, a new End and new Nether roads",
+   "home": [
+    "Gates of Hell: every day at 7 PM ET, with 2x mobs, crops, ore and XP",
+    "New look for the End and the Nether roads",
+    "Your name color now colors your rank tag too"
+   ],
+   "groups": [
+    {
+     "name": "Gates of Hell",
+     "items": [
+      "New every day from <b>7:00 to 7:45 PM ET</b>. The gate stands in the Nether on the west road, across from the Speed Outpost. <b>/gates</b> shows when it opens and how much time you have left.",
+      "Behind it is a hall of its own with four mob yards, four farms and four mines. Mobs, crops, ore and XP all pay <b>2x</b>.",
+      "You get <b>20 minutes</b> inside a day, and walking out stops your clock. PvP is on, and you drop your items when you die.",
+      "If more than one team is inside when the doors shut, nobody can farm until one team is left. That team gets <b>10 minutes</b> in there alone. If nobody wins in 10 minutes, everyone goes back to spawn.",
+      "You can't leave while you're in combat, and the gate never pulls anyone out of a fight."
+     ]
+    },
+    {
+     "name": "The map",
+     "items": [
+      "<b>The End</b> has a new look: one kind of tree everywhere, and a new dragon over the End Outpost with more room to fight under it.",
+      "The four <b>Nether roads</b> have new floors, walls, roofs and lights.",
+      "<b>Nights are bright</b> at spawn and in the warzone. In the wilderness it still gets dark.",
+      "The Sky Tower and the Citadel's big spire are shorter. The Stairway to Heaven climb is about 20 blocks shorter too.",
+      "The strange slabs of stone and dirt beside some roads are gone."
+     ]
+    },
+    {
+     "name": "Events",
+     "items": [
+      "Everyone who fought for the winning team at <b>Conquest</b> or the <b>Citadel</b> gets the prize, even if they fell or had to leave before the end. One minute at the event counts. Walking in at the last second doesn't.",
+      "<b>Conquest</b> runs for 90 minutes at most. If nobody has 300 points by then, the team in front wins, as long as it has half of them.",
+      "<b>/events</b> has a second page, so every event is on it again."
+     ]
+    },
+    {
+     "name": "Store ranks",
+     "items": [
+      "The color you pick for your name now colors your <b>rank tag</b> too, in chat and on Tab. Evaders can switch that off and give the tag its own colors.",
+      "<b>Raider is blue now.</b> Warlord runs from pink to purple, and Evader stays red.",
+      "Name colors show on <b>Tab</b> for every store rank, and tags and name colors always show in chat.",
+      "New menus: <b>/perks</b> has a row for each rank, <b>/perks ranks</b> shows all three side by side, and <b>/perks look</b> moves in your colors while you build them.",
+      "The Hub wings of Warlord and Evader are gone. Everything else in the ranks stays."
+     ]
+    },
+    {
+     "name": "Discord",
+     "items": [
+      "Raider, Warlord and Evader each have their own role on our Discord. Link your account with <b>/verify</b> and you get yours within a few minutes.",
+      "Evaders can also read and answer the game chat from Discord."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-5-1",
    "version": "Network 2.5.1",
    "date": "2026-12-31",

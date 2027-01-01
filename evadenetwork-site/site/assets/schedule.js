@@ -8,6 +8,7 @@ const at=(...h)=>h.map(x=>x.split(':').map(Number));
 const every2h=first=>Array.from({length:12},(_,i)=>[first+i*2,30]);
 const EVENTS=[
   {id:'koth',     name:'KOTH',                mode:'HCF',    times:at('2:00','8:00','14:00','20:00'), need:'6 players online'},
+  {id:'gates',    name:'Gates of Hell',       mode:'HCF',    times:at('19:00')},
   {id:'stairway', name:'Stairway to Heaven',  mode:'HCF',    times:every2h(0), need:'1 player on HCF', auto:true},
   {id:'core',     name:'Destroy the Core',    mode:'HCF',    times:every2h(1), need:'1 player on HCF', auto:true},
   {id:'citadel',  name:'Citadel',             mode:'HCF',    day:6, times:at('18:00')},

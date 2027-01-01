@@ -115,8 +115,8 @@ const pop=n=>{if(!calm.matches&&n.animate)n.animate([{transform:'translateY(10px
 function paintTry(){const L=now;if(!L)return;const n=tryName(),t=()=>paint(tagText(L),tagLook(L)),nm=nameLook(L);
   $('try-lines').replaceChildren(...[
     L.join&&el('p',{},t(),white(` ${n} `),white(T.join||'is back for more','#AAAAAA')),
-    el('p',{},white('<Alex> nice colors')),
-    el('p',{},t(),white(' <'),paint(n,nm),white('> thanks, won it at KOTH')),
+    el('p',{},white('Alex'),white(' » ','#555555'),white('nice colors')),
+    el('p',{},t(),' ',paint(n,nm),white(' » ','#555555'),white('thanks, won it at KOTH')),
     L.kill&&el('p',{},white('Alex ','#FF5555'),white((T.kill||'was sent home by')+' ','#AAAAAA'),white(n,'#FF5555'),white('.','#AAAAAA'))].filter(Boolean));
   
   const pn=L.pets.includes(T.pet)?T.pet:L.pets[0],pet=$('try-pet'),off=!pn||T.pet==='none',file='pet-'+(PETS.includes(pn)?pn:'Fox').toLowerCase();if(!off&&pet.dataset.f!==file){pet.dataset.f=file;pet.src=`/assets/${file}-still.webp`;pop(pet);alive(pet,file)}pet.hidden=off;pet.classList.toggle('fly',/allay|bee/i.test(pn||''));paintTab()}
@@ -154,7 +154,7 @@ function drawTry(){const R=ranks();if(!R.length)return;if(!R.some(i=>i.rank===T.
   $('try-in').replaceChildren(...out.filter(Boolean));if(k&&!document.contains(a))key(k);skin();paintTry()}
 /* the name on the three cards follows the one typed in the preview */
 function drawNames(){document.querySelectorAll('.rk .mc-n').forEach(s=>s.replaceChildren(...paint(tryName(),{c:JSON.parse(s.dataset.c)})))}
-function look(i){const L=looks(i.rank);return el('p',{class:'mc'},paint(L.tag,{c:L.tagColors,bold:true}),white(' <'),el('span',{class:'mc-n','data-c':JSON.stringify(L.first)},paint(tryName(),{c:L.first})),white('> gg'))}
+function look(i){const L=looks(i.rank);return el('p',{class:'mc'},paint(L.tag,{c:L.tagColors,bold:true}),' ',el('span',{class:'mc-n','data-c':JSON.stringify(L.first)},paint(tryName(),{c:L.first})),white(' » ','#555555'),white('gg'))}
 const mv=(t,o)=>el('span',{class:'mv','data-t':t,'data-o':JSON.stringify(o)},paint(t,o,T.step));
 /* a row of pictures on each card: what this rank adds */
 function extras(i){const L=lookOf(i),rows=[];
