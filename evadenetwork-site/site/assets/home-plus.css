@@ -351,3 +351,22 @@ body.lb-open{overflow:hidden}
 }
 @media (max-width:359.98px){.panel-box{padding-inline:16px}.panel-more{gap:0 8px}.panel-more a{font-size:13px}.panel-foot{gap:8px}.panel-foot .panel-dc,.panel-foot .panel-ip{padding:0 2px}.panel-foot .panel-dc>span,.panel-foot .panel-ip span{font-size:13px!important;gap:7px}}
 @media (hover:none){.panel-links a:hover{color:#fff;transform:none}.panel-links a:active{color:var(--red2)}}
+
+/* Jan 1: the store is easy to find (John: "Store needs easier access/ see it better") */
+.hdr-st{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px 0 14px;color:#fff;font:800 13px/1 var(--f);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;background:rgba(14,9,10,.55);border:1px solid rgba(255,255,255,.45);transform:skewX(-12deg);transition:background .2s,border-color .2s}
+.hdr-st>*{transform:skewX(12deg)}.hdr-st .ic{width:18px;height:18px}.hdr-st:hover{background:#fff;border-color:#fff;color:#0b0708}.hdr-st[aria-current]{border-color:#e11d2e;background:rgba(225,29,46,.22);color:#fff}
+.hdr-st:focus-visible,.panel-st:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hdr .hdr-st+.nav-store{margin-left:0}
+.panel-st{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;margin:4px 5px 8px;padding:8px 18px;color:#fff;text-decoration:none;background:linear-gradient(180deg,#e11d2e,#a80f1d);transform:skewX(-8deg)}
+.panel-st>*{transform:skewX(8deg)}.panel-st>span{flex:1;min-width:0}.panel-st .ic{flex:none;width:26px;height:26px}.panel-st .ic:last-child{width:18px;height:18px}
+.panel-st b{display:block;font:italic 900 24px/1.05 var(--f);text-transform:uppercase}.panel-st small{display:block;margin-top:3px;font:600 14px/1.2 var(--f)}
+.hs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:36px 56px;padding:40px 44px;background:linear-gradient(110deg,#3d0b13,#180b0e 58%);border-top:5px solid #e11d2e;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.hs h2{margin:0}.hs .sbtn{color:#fff;border-color:transparent}.hs .sbtn>span{font-size:15px;letter-spacing:.01em;text-transform:none}.hs-t p{max-width:46ch;margin:14px 0 24px;font-size:17px;line-height:1.55;color:#e6d9dc}
+.hs-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.hs-l li{display:grid;justify-items:center;gap:12px;padding:20px 8px 16px;background:rgba(11,7,8,.62);border:1px solid rgba(255,255,255,.1);font:700 15px/1.2 var(--f);color:#fff;text-align:center}
+.hs-l i{width:64px;height:64px;background:url(/assets/store-home.png) calc(-64px*var(--n)) 0/auto 64px no-repeat;image-rendering:pixelated}
+@media (min-width:920px){.hdr-in .hdr-st{margin-left:6px}}
+@media (max-width:919.98px){.hdr .hdr-st{margin-left:auto}.hdr-in{gap:12px}}
+@media (max-width:759.98px){.hs{grid-template-columns:minmax(0,1fr);padding:26px 20px 30px;gap:24px}.hs-t p{font-size:16px;margin:12px 0 20px}.hs .sbtn{width:100%;justify-content:center;text-align:center}.hs-l{gap:8px}.hs-l li{padding:14px 4px 12px;gap:8px;font-size:14px}}
+@media (max-width:389.98px){.hdr .hdr-st{width:44px;padding:0}.hdr-st span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-height:640px) and (max-width:919.98px){.pm-h{display:none!important}.panel-st{min-height:54px;margin-block:0 4px;padding-block:4px}}

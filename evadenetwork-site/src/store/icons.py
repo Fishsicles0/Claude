@@ -1199,6 +1199,10 @@ if __name__ == '__main__':
     s = Image.new('RGBA', (32*len(names), 32))
     for i, n in enumerate(names): s.paste(PIC[n], (32*i, 0))
     s.save(root/'site/assets/items-3.png', optimize=True); print(len(names), 'items', (root/'site/assets/items-3.png').stat().st_size, 'bytes')
+    home = ['rank-evader', 'switcher', 'book-legendary', 'key-rare', 'tornado', 'sparks']   # the store part of the home page
+    h = Image.new('RGBA', (32*len(home), 32))
+    for i, n in enumerate(home): h.paste(PIC[n], (32*i, 0))
+    h.save(root/'site/assets/store-home.png', optimize=True)
     p = Image.new('RGB', (10*150, -(-len(names)//10)*150), '#1a1012')
     for i, n in enumerate(names):
         t = PIC[n].resize((128, 128), 0); p.paste(t, (i%10*150+11, i//10*150+11), t)

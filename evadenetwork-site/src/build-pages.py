@@ -30,7 +30,7 @@ panel = fix(s[s.find('<div class="panel" id="panel"'):s.find('<main id="content"
 foot = fix(re.sub(r'<label class="switch">.*?</label>', '', s[s.find('<footer class="foot">'):s.find('</footer>')+9], flags=re.S))
 def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=None, robots=''):
     if image == 'og.jpg' and (SITE/'assets'/f'og-{path[1:]}.jpg').exists(): image = f'og-{path[1:]}.jpg'   # src/og/build.js
-    url = url or 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">')
+    url = url or 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">').replace(f'<a class="hdr-st" href="{path}">', f'<a class="hdr-st" href="{path}" aria-current="page">')
     out = f'''<!doctype html>
 <html lang="en">
 <head>
