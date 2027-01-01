@@ -1,5 +1,29 @@
 # EvadeAC changelog
 
+## EvadeAC 3.5.0
+
+Staff HQ gets teleports and a new home page. No check changed, no settings to change; everything stays alert only.
+
+### Teleports (with EvadeHCF)
+- `/staffhq tp` or the Teleports button: every `/goto` place on one page, sorted by world. `/staffhq tp <place>` goes straight there.
+- Live events are on top and glow. One click takes you there, also when the spot is new each time (a meteor, a boss, a care package).
+- "Back where you were" undoes your last Staff HQ teleport.
+- Needs the `evadehcf.admin` permission, the same as `/goto`. Without EvadeHCF the page isn't there.
+
+### Staff HQ
+- New home page: look things up, go somewhere, and "Needs a look": online players with an open report or fresh alerts.
+- Next player: teleports you to the player you haven't checked for the longest.
+- Open reports page (EvadeHCF): take, close, teleport, timeline.
+- Find a player, notes and block history ask for the name or text in chat. Only you see what you type.
+- A player's page has spectate, inventory, ender chest, notes, and the last 7 days from the logs.
+- The player list sorts by name, alerts or newest. The action log has filters.
+- Server health has its own page, now also for the last 21 hours.
+- Commands and teleports used from the menu are on that staff member's own timeline.
+
+### Fixed
+- The action log and "today" numbers started empty after every restart. They are read back from the last 7 days of logs.
+- One damaged line in an activity log hid the rest of that day.
+
 ## EvadeAC 3.4.4
 
 EvadeAC does less work when many players fight in one spot, and it has a sharper check for kill auras that turn the head only for the hit. No settings to change; everything stays alert only.

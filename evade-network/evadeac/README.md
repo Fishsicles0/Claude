@@ -17,7 +17,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.4.4.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.5.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
@@ -173,7 +173,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.4.4.jar`.
+The jar is `target/EvadeAC-3.5.0.jar`.
 
 ## Credits
 

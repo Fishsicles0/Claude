@@ -1,5 +1,5 @@
 name: EvadeAC
-version: 3.4.4
+version: 3.5.0
 main: com.evaderaid.guard.EvadeGuard
 api-version: '1.21'
 author: Evade Network
@@ -13,7 +13,7 @@ commands:
   staffhq:
     description: Staff HQ - player timelines, staff team, punishments, server health
     aliases: [shq, staffdash]
-    usage: /staffhq [player <name>|staff|punishments|inspect <player> [minutes]|note <player> <text>|status]
+    usage: /staffhq [tp [place]|player <name>|reports|staff|punishments|health|inspect <player> [minutes]|note <player> <text>|status]
   evadeac:
     description: EvadeAC dashboard, review queue and player inspection
     usage: /evadeac [gui|alerts|recent|stats|players|inspect <player>|review]

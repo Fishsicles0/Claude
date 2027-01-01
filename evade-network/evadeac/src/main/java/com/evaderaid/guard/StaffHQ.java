@@ -3,6 +3,7 @@ package com.evaderaid.guard;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -89,6 +90,14 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
     final Map<UUID, Long> reportCooldown = new ConcurrentHashMap<>();
     private Object lbHook, lpHook, papiHook;
     final StaffMenu menu;
+    /** 3.5.0: how far back the action log and "older days" go, from the log files. */
+    static final int ACTION_DAYS = 7;
+    final HcfLink link;
+    /** Where each staff member was before their last Staff HQ teleport, and who is on the way right now (until when). */
+    final Map<UUID, Location> backAt = new HashMap<>();
+    private final Map<UUID, Long> leaving = new HashMap<>();
+    private final Map<UUID, Map<UUID, Long>> checked = new HashMap<>();
+    private final Map<UUID, Ask> asking = new HashMap<>();
 
     StaffHQ(EvadeGuard g) {
         this.g = g;
@@ -97,6 +106,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         actDir.mkdirs();
         staffFile = new File(dir, "staff.yml");
         staff = YamlConfiguration.loadConfiguration(staffFile);
+        link = new HcfLink(g);
         menu = new StaffMenu(this);
         Bukkit.getPluginManager().registerEvents(menu, g);
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -111,6 +121,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         // were kept forever. They are deleted after keep-days now, checked at start and every 6 hours.
         long keep = g.getConfig().getLong("staffhq.keep-days", 30);
         Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, actDir, ".log", g.cl("staffhq.keep-days", keep)), 200L, 6 * 72_000L);
+        if (on()) Bukkit.getScheduler().runTaskAsynchronously(g, this::loadActions);
         Bukkit.getScheduler().runTaskLater(g, this::hooks, 40L); // after LibertyBans / LuckPerms / PAPI are up
     }
 
@@ -179,16 +190,8 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         }
         boolean auto = e.actor().startsWith("auto:");
         if (!auto && (kind == Kind.PUNISH || kind == Kind.KICK || kind == Kind.RANK || kind == Kind.REPORT)) {
-            // A punishment kicks first and reports after: keep one line for it in the action log.
-            if (kind == Kind.PUNISH && id != null)
-                actions.removeIf(o -> o.kind() == Kind.KICK && id.equals(o.player()) && e.at() - o.at() < 5000);
-            boolean dup = kind == Kind.KICK && id != null && actions.stream().anyMatch(o -> o.kind() == Kind.PUNISH && id.equals(o.player()) && e.at() - o.at() < 5000);
-            if (!dup) {
-                actions.addLast(e);
-                while (actions.size() > 1000) actions.pollFirst();
-                // With LibertyBans hooked its own event reports the kick, so Discord gets one post, not two.
-                if (!(kind == Kind.KICK && lbHook != null && e.actor().equals("plugin"))) discord(e);
-            }
+            // With LibertyBans hooked its own event reports the kick, so Discord gets one post, not two.
+            if (addAction(actions, e) && !(kind == Kind.KICK && lbHook != null && e.actor().equals("plugin"))) discord(e);
         }
         if (timeline.size() > 2000) { // forget the oldest offline players
             UUID oldest = null;
@@ -204,7 +207,63 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
                 + "\t" + e.actor() + "\t" + clean.replace('\t', ' '));
     }
 
-    private void writeLog() {
+    /** A punishment kicks first and reports after: one line for it in the action log. False = already there. */
+    private static boolean addAction(ArrayDeque<Event> to, Event e) {
+        if (e.kind() == Kind.PUNISH && e.player() != null)
+            to.removeIf(o -> o.kind() == Kind.KICK && e.player().equals(o.player()) && e.at() - o.at() < 5000);
+        if (e.kind() == Kind.KICK && e.player() != null && to.stream().anyMatch(o -> o.kind() == Kind.PUNISH && e.player().equals(o.player()) && e.at() - o.at() < 5000)) return false;
+        to.addLast(e);
+        while (to.size() > 1000) to.pollFirst();
+        return true;
+    }
+
+    /** 3.5.0: the action log used to start empty after every restart, and "today" counted from there. Off the main thread. */
+    private void loadActions() {
+        ArrayDeque<Event> old = new ArrayDeque<>();
+        long until = System.currentTimeMillis();
+        readLogs(ACTION_DAYS, p -> (p[1].equals("PUNISH") || p[1].equals("KICK") || p[1].equals("RANK") || p[1].equals("REPORT")) && !p[4].startsWith("auto:"), e -> addAction(old, e));
+        Bukkit.getScheduler().runTask(g, () -> {
+            List<Event> since = new ArrayList<>(actions);
+            long first = since.isEmpty() ? until : Math.min(until, since.get(0).at());
+            old.removeIf(e -> e.at() >= first - 999); // the log has whole seconds
+            actions.clear();
+            actions.addAll(old);
+            for (Event e : since) actions.addLast(e);
+            while (actions.size() > 1000) actions.pollFirst();
+        });
+    }
+
+    /** Lines of the last days' logs that pass the test, oldest first. Off the main thread. One bad line never stops the rest. */
+    private void readLogs(int days, java.util.function.Predicate<String[]> want, java.util.function.Consumer<Event> to) {
+        for (int d = days - 1; d >= 0; d--) {
+            File f = new File(actDir, LocalDate.now(Alerts.ZONE).minusDays(d).format(DAY) + ".log");
+            if (!f.isFile()) continue;
+            try (var r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8))) {
+                for (String line; (line = r.readLine()) != null; ) {
+                    String[] p = line.split("\t", 6);
+                    if (p.length < 6 || !want.test(p)) continue;
+                    try {
+                        long at = LocalDateTime.parse(p[0]).atZone(Alerts.ZONE).toInstant().toEpochMilli();
+                        to.accept(new Event(at, Kind.valueOf(p[1]), p[2].equals("-") ? null : UUID.fromString(p[2]), p[3], p[5], p[4]));
+                    } catch (RuntimeException bad) {
+                        // a cut-off line from a crash, or a kind from a newer version
+                    }
+                }
+            } catch (Exception e) {
+                g.getLogger().warning("Staff HQ log " + f.getName() + ": " + e.getMessage());
+            }
+        }
+    }
+
+    /** Writes what is still waiting, then goes on, both off the main thread: the log files are complete for whoever reads next. */
+    void flushLog(Runnable then) {
+        Bukkit.getScheduler().runTaskAsynchronously(g, () -> {
+            writeLog();
+            then.run();
+        });
+    }
+
+    private synchronized void writeLog() {
         if (toWrite.isEmpty()) return;
         File f = new File(actDir, LocalDate.now(Alerts.ZONE).format(DAY) + ".log");
         try (FileWriter w = new FileWriter(f, java.nio.charset.StandardCharsets.UTF_8, true)) {
@@ -218,29 +277,12 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
 
     /** Timeline for a player who isn't in memory: the last days' log files (call off the main thread). */
     List<Event> fromDisk(String name, int days, int max) {
-        List<Event> out = new ArrayList<>();
-        String low = name.toLowerCase(Locale.ROOT);
-        for (int d = days - 1; d >= 0; d--) {
-            File f = new File(actDir, LocalDate.now(Alerts.ZONE).minusDays(d).format(DAY) + ".log");
-            if (!f.isFile()) continue;
-            try {
-                for (String line : Files.readAllLines(f.toPath())) {
-                    String[] p = line.split("\t", 6);
-                    if (p.length < 6 || !p[3].toLowerCase(Locale.ROOT).equals(low)) continue;
-                    long at = LocalDateTime.parse(p[0]).atZone(Alerts.ZONE).toInstant().toEpochMilli();
-                    Kind k;
-                    try {
-                        k = Kind.valueOf(p[1]);
-                    } catch (IllegalArgumentException bad) {
-                        continue;
-                    }
-                    out.add(new Event(at, k, p[2].equals("-") ? null : UUID.fromString(p[2]), p[3], p[5], p[4]));
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        while (out.size() > max) out.remove(0);
-        return out;
+        ArrayDeque<Event> out = new ArrayDeque<>();
+        readLogs(days, p -> p[3].equalsIgnoreCase(name), e -> {
+            out.addLast(e);
+            if (out.size() > max) out.pollFirst();
+        });
+        return new ArrayList<>(out);
     }
 
     // ================================================================ events
@@ -265,6 +307,172 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         add(Kind.QUIT, p.getUniqueId(), p.getName(), "left after " + (j == null ? "?" : dur((System.currentTimeMillis() - j) / 1000)), null);
         afkNow.remove(p.getUniqueId());
         lastActive.remove(p.getUniqueId());
+        backAt.remove(p.getUniqueId());
+        leaving.remove(p.getUniqueId());
+        checked.remove(p.getUniqueId());
+        menu.sortBy.remove(p.getUniqueId());
+        Ask a = asking.get(p.getUniqueId());
+        if (a != null) a.end();
+    }
+
+    // ================================================================ 3.5.0: staff tools (teleports, patrol, typing in chat)
+
+    /** Runs a command as this staff member (so their own permissions count), and puts it on their timeline. */
+    void run(Player v, String cmd) {
+        UUID id = v.getUniqueId();
+        if (cmd.startsWith("tp ") || cmd.startsWith("goto ") || cmd.equals("hub") || cmd.equals("kitpvp")) leaving.put(id, System.currentTimeMillis() + 15_000);
+        if (cmd.equals("hub")) { // EvadeHCF answers this one only when it's typed, and then the log has it already
+            v.chat("/hub");
+            return;
+        }
+        add(Kind.CMD, id, v.getName(), "/" + cmd + " (Staff HQ)", null);
+        v.performCommand(cmd);
+    }
+
+    /** Only a teleport that really happened gives a way back. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+        Long until = leaving.remove(e.getPlayer().getUniqueId());
+        if (until != null && until >= System.currentTimeMillis()) backAt.put(e.getPlayer().getUniqueId(), e.getFrom().clone());
+    }
+
+    void back(Player v) {
+        Location l = backAt.remove(v.getUniqueId());
+        if (l == null || !l.isWorldLoaded()) {
+            v.sendMessage(Alerts.c("&3Staff HQ &8» &7There's nowhere to go back to."));
+            return;
+        }
+        v.setFallDistance(0);
+        boolean ok = v.teleport(l, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND);
+        if (ok) add(Kind.CMD, v.getUniqueId(), v.getName(), "went back to " + where(l) + " (Staff HQ)", null);
+        v.sendMessage(Alerts.c(ok ? "&3Staff HQ &8» &7Back where you were." : "&3Staff HQ &8» &cSomething stopped that teleport."));
+    }
+
+    private static String where(Location l) {
+        return l.getWorld().getName() + " " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ();
+    }
+
+    /** To a live event: its /goto place when it has one, otherwise a safe spot right at it. */
+    void goEvent(Player v, HcfLink.Ev old) {
+        if (!HcfLink.mayGo(v)) return;
+        // where it is now: a cart or a skull moves
+        HcfLink.Ev e = link.live().stream().filter(x -> x.id().equals(old.id())).findFirst().orElse(null);
+        if (e == null || e.at() == null) {
+            v.sendMessage(Alerts.c("&3Staff HQ &8» " + old.name() + " &7just ended."));
+            return;
+        }
+        HcfLink.Place p = link.near(e.at());
+        if (p != null) {
+            run(v, "goto " + p.id());
+            return;
+        }
+        Location at = e.at();
+        at.getWorld().getChunkAtAsync(at.getBlockX() >> 4, at.getBlockZ() >> 4).thenAccept(c -> Bukkit.getScheduler().runTask(g, () -> {
+            if (!v.isOnline() || !HcfLink.mayGo(v)) return;
+            Location to = HcfLink.stand(at);
+            if (to == null) {
+                v.sendMessage(Alerts.c("&3Staff HQ &8» &cNo safe spot there right now."));
+                return;
+            }
+            leaving.put(v.getUniqueId(), System.currentTimeMillis() + 1000);
+            v.setFallDistance(0);
+            if (v.teleport(to, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND)) {
+                add(Kind.CMD, v.getUniqueId(), v.getName(), "went to " + e.name() + " at " + where(to) + " (Staff HQ)", null);
+                v.sendMessage(Alerts.c("&3Staff HQ &8» &7Teleported to " + e.name() + "&7."));
+            }
+        }));
+    }
+
+    /** The player this staff member hasn't checked for the longest. Not staff, not AFK, not someone standing in the Hub. */
+    Player nextPatrol(Player v) {
+        Map<UUID, Long> seen = checked.computeIfAbsent(v.getUniqueId(), k -> new HashMap<>());
+        seen.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
+        Player best = null;
+        for (Player t : Bukkit.getOnlinePlayers()) {
+            if (t.equals(v) || isStaff(t) || afkNow.contains(t.getUniqueId()) || t.isDead() || t.getGameMode() == org.bukkit.GameMode.SPECTATOR || link.inHub(t)) continue;
+            if (best == null || seen.getOrDefault(t.getUniqueId(), 0L) < seen.getOrDefault(best.getUniqueId(), 0L)) best = t;
+        }
+        if (best != null) seen.put(best.getUniqueId(), System.currentTimeMillis());
+        return best;
+    }
+
+    /** Vanish plugins (EvadeHCF, Essentials, SuperVanish) all mark it this way. */
+    boolean vanished(Player p) {
+        for (var m : p.getMetadata("vanished")) if (m.asBoolean()) return true;
+        return false;
+    }
+
+    void note(CommandSender by, String name, String text) {
+        UUID id = names.get(name.toLowerCase(Locale.ROOT));
+        OfflinePlayer t = id != null ? Bukkit.getOfflinePlayer(id) : Bukkit.getOfflinePlayerIfCached(name);
+        add(Kind.NOTE, t == null ? null : t.getUniqueId(), t == null || t.getName() == null ? name : t.getName(), "staff note by " + by.getName() + ": " + text, by.getName());
+        by.sendMessage(Alerts.c("&3Staff HQ &8» &7Note saved on &f" + name + "&7's timeline."));
+    }
+
+    /** Closes the menu and takes this staff member's next chat line as the answer. Nobody else sees that line. */
+    void ask(Player v, String what, java.util.function.Consumer<String> then) {
+        Ask old = asking.get(v.getUniqueId());
+        if (old != null) old.end();
+        v.closeInventory();
+        Ask a = new Ask(v, then);
+        asking.put(v.getUniqueId(), a);
+        Bukkit.getPluginManager().registerEvents(a, g);
+        a.timeout = Bukkit.getScheduler().runTaskLater(g, () -> {
+            if (asking.get(v.getUniqueId()) != a) return;
+            a.end();
+            v.sendMessage(Alerts.c("&3Staff HQ &8» &7Never mind, that took too long."));
+        }, 30 * 20L);
+        v.sendMessage(Alerts.c("&3Staff HQ &8» &f" + what + " &7in chat. Only you see it. &8(cancel to stop)"));
+    }
+
+    /**
+     * Only listens while somebody is typing an answer. Both chat events: Paper calls the old one first, and a chat
+     * plugin that still uses it would send the line out before the new one comes.
+     */
+    @SuppressWarnings("deprecation")
+    final class Ask implements Listener {
+        private final Player v;
+        private final java.util.function.Consumer<String> then;
+        private final java.util.concurrent.atomic.AtomicBoolean answered = new java.util.concurrent.atomic.AtomicBoolean();
+        org.bukkit.scheduler.BukkitTask timeout;
+
+        Ask(Player v, java.util.function.Consumer<String> then) {
+            this.v = v;
+            this.then = then;
+        }
+
+        void end() {
+            org.bukkit.event.HandlerList.unregisterAll(this);
+            if (timeout != null) timeout.cancel();
+            asking.remove(v.getUniqueId(), this);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void old(org.bukkit.event.player.AsyncPlayerChatEvent e) {
+            if (!e.getPlayer().equals(v)) return;
+            e.setCancelled(true);
+            e.getRecipients().clear();
+            take(e.getMessage());
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void chat(AsyncChatEvent e) {
+            if (!e.getPlayer().equals(v)) return;
+            e.setCancelled(true);
+            e.viewers().clear();
+            take(PlainTextComponentSerializer.plainText().serialize(e.message()));
+        }
+
+        private void take(String text) {
+            if (!answered.compareAndSet(false, true)) return;
+            Bukkit.getScheduler().runTask(g, () -> {
+                end();
+                String t = text.trim();
+                if (!v.isOnline() || !(isStaff(v) || EvadeGuard.staff(v))) return;
+                if (t.isEmpty() || t.equalsIgnoreCase("cancel")) v.sendMessage(Alerts.c("&3Staff HQ &8» &7Stopped."));
+                else then.accept(t);
+            });
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -638,7 +846,20 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
                 }
             }
             case "punishments", "actions" -> {
-                if (s instanceof Player p) menu.actions(p, 0);
+                if (s instanceof Player p) menu.actions(p, 0, null);
+            }
+            case "reports" -> {
+                if (s instanceof Player p) menu.reports(p, 0);
+            }
+            case "health" -> {
+                if (s instanceof Player p) menu.health(p);
+                else s.sendMessage(status());
+            }
+            case "tp", "teleport", "goto" -> {
+                if (!(s instanceof Player p)) s.sendMessage("Players only.");
+                else if (a.length < 2) menu.teleports(p, 0);
+                else if (!HcfLink.mayGo(p)) menu.teleports(p, 0); // says why not
+                else run(p, "goto " + a[1].toLowerCase(Locale.ROOT));
             }
             case "inspect" -> inspect(s, a);
             case "note" -> {
@@ -646,11 +867,9 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
                     s.sendMessage(Alerts.c("&7Use &f/staffhq note <player> <text>"));
                     return true;
                 }
-                OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(a[1]);
-                add(Kind.NOTE, t == null ? null : t.getUniqueId(), t == null ? a[1] : t.getName(), "staff note by " + s.getName() + ": " + String.join(" ", Arrays.copyOfRange(a, 2, a.length)), s.getName());
-                s.sendMessage(Alerts.c("&3Staff HQ &8» &7Note saved on &f" + a[1] + "&7's timeline."));
+                note(s, a[1], String.join(" ", Arrays.copyOfRange(a, 2, a.length)));
             }
-            default -> s.sendMessage(Alerts.c("&3/staffhq &7menu | player <name> | staff | punishments | inspect <player> [minutes] | note <player> <text> | status"));
+            default -> s.sendMessage(Alerts.c("&3/staffhq &7menu | tp [place] | player <name> | reports | staff | punishments | health | inspect <player> [minutes] | note <player> <text> | status"));
         }
         return true;
     }
@@ -742,7 +961,9 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
-        if (a.length == 1) return filter(List.of("menu", "player", "staff", "punishments", "inspect", "note", "status"), a[0]);
+        if (a.length == 1) return filter(List.of("menu", "tp", "player", "reports", "staff", "punishments", "health", "inspect", "note", "status"), a[0]);
+        if (a.length == 2 && List.of("tp", "teleport", "goto").contains(a[0].toLowerCase(Locale.ROOT)))
+            return s instanceof Player p && HcfLink.mayGo(p) ? filter(link.places().stream().map(HcfLink.Place::id).toList(), a[1]) : List.of();
         if (a.length == 2 && !a[0].equalsIgnoreCase("menu")) {
             List<String> n = new ArrayList<>();
             for (Player p : Bukkit.getOnlinePlayers()) n.add(p.getName());
