@@ -18,6 +18,8 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"New Versions page", "Every Minecraft version has its own in-game picture of what that update added."},
+            {"Sign in with Microsoft", "Sign in once on Home and Play starts Minecraft directly. If a sign-in fails, the reason stays on screen long enough to read."},
             {"Three more 1.21 versions", "The Versions page adds Minecraft 1.21.10, 1.21.8 and 1.21.5, for servers that haven't updated."},
             {"Evade 3.9.1", "Evade Network's menus open as Evade screens, a new Wardrobe studio, Evade Shaders 3.0 and more PvP mods."},
             {"Finds more Java", "If you only play Minecraft 26, the launcher now starts with the Java that came with it."},

@@ -2,6 +2,19 @@
  "version": "3.10.1",
  "entries": [
   {
+   "id": "new-versions-page",
+   "title": "A new Versions page",
+   "date": "2027-01-01",
+   "dateText": "1 Jan 2027",
+   "summary": "Evade Launcher 2.19.0 is out. Open the launcher and press Update when it asks.",
+   "items": [
+    "Versions page: every Minecraft version has its own in-game picture of what that update added, with the details next to it.",
+    "Sign-in problems: if a Microsoft sign-in fails, the launcher comes to the front and shows the reason long enough to read.",
+    "Sign-in page: the page in your browser no longer says you're signed in before the launcher has finished."
+   ],
+   "url": "https://evadeclient.com/changelog#new-versions-page"
+  },
+  {
    "id": "microsoft-sign-in",
    "title": "Sign in with Microsoft",
    "date": "2026-12-31",
@@ -101,29 +114,6 @@
     "Launcher 2.17.1: it also finds the Java that comes with Minecraft 26, so it starts on PCs that never played an older version."
    ],
    "url": "https://evadeclient.com/changelog#v3.9.1"
-  },
-  {
-   "id": "v3.9.0",
-   "title": "Evade 3.9.0",
-   "date": "2026-12-30",
-   "dateText": "30 Dec 2026",
-   "summary": "New menus and HUD, one code for your whole setup, and two more Minecraft versions. With Evade Launcher 2.17.0 and Evade Clips 1.5.0. Everything is still free.",
-   "items": [
-    "New menus: the Evade menu, HUD Editor, Wardrobe, main menu, pause menu and server list are redesigned to match.",
-    "12 themes: Obsidian Dark, Graphite, Slate, Midnight, Crimson, Ember, Forest, Mono, OLED, Clean Light, Frost and Blush, with accent colours to match. Try them in the menu on the home page.",
-    "New HUD look: every HUD widget has the new style, and widgets with nothing to show no longer grow.",
-    "Loadout codes: one code carries your HUD layout, every mod's settings and your outfit. Copy it, send it to a friend, and they import it in one step.",
-    "Target HUD: the name, armor and distance of the player you're fighting. It's off by default, hides when you can't see them, and shows health only when the server already shows it under names.",
-    "Minecraft 26.4.1: the full Evade Client, from the launcher's Versions page.",
-    "Minecraft 1.8.9: a smaller Evade with the menu, a HUD layout and 47 mods, including Zoom, Keystrokes, Combo Counter and 1.7 Animations.",
-    "Memory: cosmetics you looked at used to stay in memory until you quit, and browsing the whole Wardrobe could crash the game. They now leave memory when they aren't shown, and so does a world after you leave it.",
-    "Other mods: Evade starts next to Better Mount HUD, and gets along better with other mods.",
-    "FPS: the game skips the full-screen glow pass while nothing glows and checks nearby blocks for particles with less work. The benchmark now names what caused each slow frame.",
-    "About 50 bugs: in saving, profiles, cloud sync, replays, schematics, chat, Streamer Mode, skins and pasting on servers.",
-    "Launcher 2.17.0: it opens faster, and a copy of an instance keeps its Minecraft version.",
-    "Evade Clips 1.5.0: a replay keeps its earlier seconds when capture restarts, sound survives a hiccup, short silent clips export, and phone uploads no longer hang on \"Preparing\"."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.9.0"
   }
  ]
 }
