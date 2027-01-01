@@ -469,7 +469,8 @@ POSTS = {
         _p("🏰 HCF events", (
             "All times are Eastern (ET). `/schedule` in game counts down to the next one.\n"
             "KOTH needs 6 players online to start. Stairway and Destroy the Core need 4."), fields=[
-            ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past", False),
+            ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past\n"
+                          "**Gates of Hell** 7:00 to 7:45 PM in the Nether: double mobs, crops, ore and XP, 20 minutes a day each. `/gates`", False),
             ("Every week", "**Faction tournament** Friday 9 PM\n**Citadel** Saturday 6 PM\n**Dragon Fight** Sunday 3 PM\n**Conquest** Sunday 6 PM", False),
             ("Any time", "**The Rift** (`/rift`): a team dungeon you can clear once a day\n**Map Pass** (`/pass`): 50 free tiers every map\n"
                          "**Missions** (`/missions`) and **weekly challenges** (`/challenges`)\n"
