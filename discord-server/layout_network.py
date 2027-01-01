@@ -512,7 +512,7 @@ POSTS = {
         ("How do I vote, and what do I get?", "Type `/vote` in game. Each site gives you a free Kit PvP Common Key, once a day.", False),
         ("What's the store?", "Nothing in it costs real money. Win HCF events or finish in a map's top 3 factions and you get gift card "
          "credit. Spend it at evadenetwork.com/store on books, ability items, keys, looks and ranks.", False),
-        ("What are Outlaw, Warlord and Evader?", "HCF ranks from the store, for looks and fun only. Own Evader and link your account, "
+        ("What are Raider, Warlord and Evader?", "HCF ranks from the store, for looks and fun only. Own Evader and link your account, "
          "and you get the Evader role here too.", False),
         ("I died on HCF and can't join", "That's a deathban. It lasts 5 minutes, or 10 if you die again within half an hour.", False),
         ("How do I link my Minecraft account?", "Type `/discord link` in game, then type `/link` and the 4-digit code here. "
