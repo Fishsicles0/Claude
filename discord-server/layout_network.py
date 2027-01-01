@@ -130,7 +130,7 @@ CATEGORIES = [
         {"key": "java", "emoji": "☕", "name": "java",
          "topic": "play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
         {"key": "link", "emoji": "🔗", "name": "link-your-account",
-         "topic": "Link your Minecraft account: type /discord link in game, then type /link and the code here on Discord."},
+         "topic": "Link your Minecraft account: type /verify in game, then type /verify and the code here on Discord."},
     ]},
     {"key": "info", "name": "📌 Important", "dynamic": True, "perms": PUBLIC_RO, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
@@ -398,9 +398,9 @@ POSTS = {
         f"**IP:** `{IP}`\n\nRestarts, maintenance and downtime are posted here. "
         "If you can't connect, check here first, then ask in #support."), image="status")],
     "link": [_p("🔗 Link your Minecraft account", (
-        "**1.** Join `" + IP + "` and type `/discord link`.\n"
-        "**2.** You get a 4-digit code. Type `/link` and the code in any channel here. Only you see the answer.\n"
-        "**3.** Done. You get the **Linked** role, and your in-game rank follows you here.\n\n"
+        "**1.** Join `" + IP + "` and type `/verify`.\n"
+        "**2.** You get a 4-digit code. Type `/verify` and the code in any channel here. Only you see the answer.\n"
+        "**3.** Done. You get the **Linked** role, and if you own Raider, Warlord or Evader, that role too.\n\n"
         "Unlink any time with `/discord unlink` in game. The code only proves the account is yours: "
         "nobody will ever ask for your password or email.\n\n"
         "**Bot commands** (best in #bot-commands)\n"
@@ -515,10 +515,10 @@ POSTS = {
         ("How do I vote, and what do I get?", "Type `/vote` in game. Each site gives you a free Kit PvP Common Key, once a day.", False),
         ("What's the store?", "Nothing in it costs real money. Win HCF events or finish in a map's top 3 factions and you get gift card "
          "credit. Spend it at evadenetwork.com/store on books, ability items, keys, looks and ranks.", False),
-        ("What are Raider, Warlord and Evader?", "HCF ranks from the store, for looks and fun only. Own Evader and link your account, "
-         "and you get the Evader role here too.", False),
+        ("What are Raider, Warlord and Evader?", "HCF ranks from the store, for looks and fun only. Link your account with `/verify` "
+         "and you get your rank's role here. Evader also opens the game chat channels.", False),
         ("I died on HCF and can't join", "That's a deathban. It lasts 5 minutes, or 10 if you die again within half an hour.", False),
-        ("How do I link my Minecraft account?", "Type `/discord link` in game, then type `/link` and the 4-digit code here. "
+        ("How do I link my Minecraft account?", "Type `/verify` in game, then type `/verify` and the 4-digit code here. "
          "You get the **Linked** role and your rank shows here.", False),
         ("How do I talk to staff privately?", "Open a ticket in #create-ticket. Only you and staff see it. "
          "Linked players can also type `/ticket <message>` in game.", False),
