@@ -131,7 +131,7 @@ class Setup:
         member = self.api("GET", f"/guilds/{self.gid}/members/{self.me['id']}")
         self.my_top = max(current[r] for r in member["roles"])
         ours = [s for s in layout.ROLES if s["key"] in self.roles]
-        order = [self.roles[s["key"]] for s in ours if current[self.roles[s["key"]]] < self.my_top]
+        order = [self.roles[s["key"]] for s in ours if current.get(self.roles[s["key"]], 1) < self.my_top]
         skipped = [s["name"] for s in ours if current[self.roles[s["key"]]] >= self.my_top]
         if skipped:
             self.warn(f"{', '.join(skipped)} sit above the bot's role; drag them into place by hand if needed")

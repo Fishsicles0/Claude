@@ -78,5 +78,5 @@ class SafeApply:
         what = body if isinstance(body, list) else (body or {}).get("name") or ((body or {}).get("embeds") or [{}])[-1].get("title", "")
         self.log.append(f"{method} {path} {what}")
         if self.dry:
-            return {"id": f"new-{next(self.fake)}", "type": 0, "pinned": True, "name": "", "position": 1, **(body if isinstance(body, dict) else {})}
+            return {"id": str(next(self.fake)), "type": 0, "pinned": True, "name": "", "position": 1, **(body if isinstance(body, dict) else {})}
         return self.api(method, path, body)

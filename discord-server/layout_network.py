@@ -469,7 +469,8 @@ POSTS = {
             ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past", False),
             ("Every week", "**Faction tournament** Friday 9 PM\n**Citadel** Saturday 6 PM\n**Dragon Fight** Sunday 3 PM\n**Conquest** Sunday 6 PM", False),
             ("Any time", "**The Rift** (`/rift`): a team dungeon you can clear once a day\n**Map Pass** (`/pass`): 50 free tiers every map\n"
-                         "**Missions** (`/missions`) and **weekly challenges** (`/challenges`)", False),
+                         "**Missions** (`/missions`) and **weekly challenges** (`/challenges`)\n"
+                         "**Bunkers** and **Potion Games**: staff start them. Type `/games join` when you see it in chat.", False),
         ]),
         _p("📜 HCF rules", (
             "The rules in #rules, plus:\n\n"
@@ -509,6 +510,10 @@ POSTS = {
         ("How do I get pinged for events or giveaways?", ROLES_HINT, False),
         ("Is the server down?", "Check #server-status. Restarts and downtime are posted there. The **Online** counter at the top of the channel list shows how many are playing.", False),
         ("How do I vote, and what do I get?", "Type `/vote` in game. Each site gives you a free Kit PvP Common Key, once a day.", False),
+        ("What's the store?", "Nothing in it costs real money. Win HCF events or finish in a map's top 3 factions and you get gift card "
+         "credit. Spend it at evadenetwork.com/store on books, ability items, keys, looks and ranks.", False),
+        ("What are Outlaw, Warlord and Evader?", "HCF ranks from the store, for looks and fun only. Own Evader and link your account, "
+         "and you get the Evader role here too.", False),
         ("I died on HCF and can't join", "That's a deathban. It lasts 5 minutes, or 10 if you die again within half an hour.", False),
         ("How do I link my Minecraft account?", "Type `/discord link` in game, then type `/link` and the 4-digit code here. "
          "You get the **Linked** role and your rank shows here.", False),
