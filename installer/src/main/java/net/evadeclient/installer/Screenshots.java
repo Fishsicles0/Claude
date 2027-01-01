@@ -173,6 +173,8 @@ final class Screenshots {
         v.hovered = null;
         v.versions.focus = GameVersions.LEGACY.id();
         save(v, out, "10x-versions-1.8.9");
+        v.versions.focus = "1.21.10"; // one of the longest descriptions
+        save(v, out, "10y-versions-1.21.10");
         v.versions.focus = null;
 
         // ---- instances

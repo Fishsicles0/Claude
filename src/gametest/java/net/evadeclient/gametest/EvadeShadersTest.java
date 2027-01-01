@@ -195,7 +195,7 @@ final class EvadeShadersTest {
         ctx.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
     }
 
-    private static final class Filming {
+    static final class Filming {
         final ClientGameTestContext ctx;
         final TestSingleplayerContext sp;
         final Path out;
