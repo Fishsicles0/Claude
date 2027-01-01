@@ -2,6 +2,19 @@
  "version": "3.10.1",
  "entries": [
   {
+   "id": "microsoft-sign-in",
+   "title": "Sign in with Microsoft",
+   "date": "2026-12-31",
+   "dateText": "31 Dec 2026",
+   "summary": "The Evade Launcher can now start Minecraft by itself. You already have it in Launcher 2.18.0, with nothing to update.",
+   "items": [
+    "One Play button: press Sign in with Microsoft on the launcher's Home page once, and from then on Play starts Minecraft directly.",
+    "Your password stays with Microsoft: you sign in on Microsoft's own page in your browser. The sign-in is kept on your computer, and Sign out deletes it.",
+    "Your choice: without it, Play opens the Minecraft Launcher as before."
+   ],
+   "url": "https://evadeclient.com/changelog#microsoft-sign-in"
+  },
+  {
    "id": "more-versions",
    "title": "Five more Minecraft versions",
    "date": "2026-12-31",
@@ -111,30 +124,6 @@
     "Evade Clips 1.5.0: a replay keeps its earlier seconds when capture restarts, sound survives a hiccup, short silent clips export, and phone uploads no longer hang on \"Preparing\"."
    ],
    "url": "https://evadeclient.com/changelog#v3.9.0"
-  },
-  {
-   "id": "new-website",
-   "title": "New website and cosmetics",
-   "date": "2026-12-30",
-   "dateText": "30 Dec 2026",
-   "summary": "31 new cosmetics, 34 redesigned ones and a rebuilt evadeclient.com. The cosmetics are already in your Wardrobe if you play on 3.8.10, with nothing to update.",
-   "items": [
-    "6 more cosmetics: a Bonsai and a Carousel to wear as hats, a Dreamcatcher for your back, a Hedgehog pet, the Dragon Circle aura and a Paintbrush item skin. All free.",
-    "23 more redesigns: seven wings (Candy, Circuit, Hologram, Shadow, Thunderbird, Tidal and Venom), eleven blades from Amethyst to Venom, and Bright Idea, Crystal Cluster, Crystal Tiara, Frost Star and Oni Mask.",
-    "25 new cosmetics: Stained Glass Wings, Koi Fins and Sword Saint Fan, a capybara, a snowy owl and a penguin, the Rose Rapier and Chef's Cleaver, hats, masks, bandanas, back items, two auras and three emotes. All free.",
-    "Alchemist, Critters and Campout: three new collections in the cosmetics gallery.",
-    "11 redesigns: Luna Moth, Fae and Mecha Wings, Heart Glasses, Star Halo, Wind-Up Key, Cyber Katana, Void Reaver, Glacier Fang, Dawnbringer and Tidecaller. If you wear one, you already have the new look.",
-    "Try the menu in your browser: the home page has a working copy of the Evade menu and HUD. Switch mods on, move the HUD around and copy your setup as a code you can import in game.",
-    "New look: evadeclient.com is redesigned in black and red, with big in-game photos on the home page and behind every page title.",
-    "3D wardrobe: type your username on the home page and try cosmetics on your own skin.",
-    "Download page: it opens on your system, with a Copy button for the SHA-256 checksum, clear steps and an FPS comparison that only shows numbers we measured.",
-    "This changelog: search every release and filter by Added, Improved or Fixed.",
-    "Guides: seven short guides on FPS, zoom, capes, clips and PvP HUDs, with help for the messages you might see while installing.",
-    "3D previews: no more dotted lines beside swords and wings.",
-    "Easier to read: on phones the docs and the privacy page fold into sections, the Clips and Discord pages say things more simply, and the launcher pictures show the current version.",
-    "On your phone: the page stays still behind the open menu and search, the photos at the top of each page are sharp, the mod and cosmetics lists open a page at a time, and the cosmetics page downloads far less."
-   ],
-   "url": "https://evadeclient.com/changelog#new-website"
   }
  ]
 }
