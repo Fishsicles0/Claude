@@ -41,6 +41,7 @@ roles:
   sync-staff: "1582242852346536077"
   linked: "1582242864174338179"      # @Linked: everyone with a linked Minecraft account (1.7.0)
   member: "1582087709244129521"      # @Member: everyone except Admins, Owners and bots (1.8.3). Empty = off
+  game-chat: "1582095735002898597"   # @Game Chat: opens the in-game chat channels. Evaders get it (1.9.0). Empty = off
   events: "1582087717661970669"      # @Events ping role (opt-in)
   duels: "1582087726537117838"       # @Duels Pings role (opt-in)
 
@@ -120,7 +121,10 @@ votes:
 hcf-roles:
   leader-name: "Faction Leader"
   champion-name: "🏆 {season} Champions"
-  evader-name: "Evader"   # HCF's top store rank (1.8.4, needs EvadeHCF 2.5.0). Empty = off
+  # Roles of HCF's store ranks (1.9.0, needs EvadeHCF 2.5.0). Empty = off
+  raider-name: "Raider"
+  warlord-name: "Warlord"
+  evader-name: "Evader"
 
 # 1.4.0: public #ban-log (player, length, reason; never the staff member). Silent bans (-s) are left out.
 ban-log:

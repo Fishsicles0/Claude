@@ -5,7 +5,7 @@ api-version: '1.21'
 description: Evade Network's Discord bridge on top of DiscordSRV (status, alerts, milestones, reports, slash commands)
 authors: [Evade Network]
 depend: [DiscordSRV]
-softdepend: [EvadeHCF, Votifier, NuVotifier]
+softdepend: [EvadeHCF, LibertyBans, Votifier, NuVotifier]
 commands:
   helpop:
     description: Ask staff for help (pings the staff on Discord too)

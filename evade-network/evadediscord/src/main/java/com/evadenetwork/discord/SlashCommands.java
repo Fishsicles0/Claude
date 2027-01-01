@@ -44,7 +44,9 @@ final class SlashCommands implements SlashCommandProvider {
                 new PluginSlashCommand(plugin, new CommandData("player", "Look up a player's Evade Network stats")
                         .addOption(OptionType.STRING, "name", "Minecraft name", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("link", "Link your Minecraft account")
-                        .addOption(OptionType.STRING, "code", "The 4-digit code from /discord link in game", false), guild),
+                        .addOption(OptionType.STRING, "code", "The 4-digit code you got in game", false), guild),
+                new PluginSlashCommand(plugin, new CommandData("verify", "Link your Minecraft account and get your rank's role")
+                        .addOption(OptionType.STRING, "code", "The 4-digit code you got in game", false), guild),
                 new PluginSlashCommand(plugin, new CommandData("lfg", "Find a duel, a 2v2 partner or an HCF team")
                         .addOptions(new OptionData(OptionType.STRING, "for", "What you're looking for", true).addChoice("A duel", "duel")
                                 .addChoice("A 2v2 partner", "2v2").addChoice("An HCF team", "team"))
@@ -147,6 +149,11 @@ final class SlashCommands implements SlashCommandProvider {
                 e.getHook().sendMessageEmbeds(em.build()).queue();
             });
         });
+    }
+
+    @SlashCommand(path = "verify")
+    public void verify(SlashCommandEvent e) {
+        link(e);
     }
 
     @SlashCommand(path = "link")

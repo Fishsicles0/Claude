@@ -1,5 +1,10 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.9.0 | A Discord role for your rank
+- **Raider**, **Warlord** and **Evader** each have their own role here now. Link your account with **/verify** and you get yours within a few minutes. Upgrade, and the role moves up with you.
+- **Evader** also opens the **game chat** channels: read and answer Hub, HCF and Kit PvP chat from Discord.
+- If you're muted in game, you can't write in game chat from Discord either.
+
 ## 1.8.4 | Evader role
 - Own the **Evader** rank in HCF? Link your account with **/discord link** and you get the **Evader** role here too.
 

@@ -66,11 +66,14 @@ ROLES = [
                "add_reactions", "use_external_emojis"]},
     # Discord's own role for boosters. Only its place in the order is ours: right above Member.
     {"key": "booster", "name": "Server Booster", "managed": True},
-    # Linked owners of HCF's top store rank. EvadeDiscord makes it when the first player needs it, and gives and takes it.
-    {"key": "evader", "name": "Evader", "color": 0xC2255C},
+    # HCF's store ranks: EvadeDiscord gives and takes them for linked players. Colors match the game (gradients are set in Discord).
+    # Evader also gets Game Chat from the bot.
+    {"key": "evader", "name": "Evader", "color": 0xFF4A4A},
+    {"key": "warlord", "name": "Warlord", "color": 0xFF55FF},
+    {"key": "raider", "name": "Raider", "color": 0x4D9DFF},
     # Everyone except Admins and Owners has this, from the moment they join (the join question gives it).
     {"key": "member", "name": "Member", "color": 0x99AAB5, "perms": _BASE},
-    # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
+    # Unlocks the 🎮 Game Chat category (linked in-game chats). EvadeDiscord gives it to Evaders.
     {"key": "game-chat", "name": "Game Chat", "color": 0xC92A2A},
     # Given by DiscordSRV when someone links their Minecraft account (/discord link in game).
     {"key": "linked", "name": "Linked", "color": 0xFFA8A8},

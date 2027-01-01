@@ -75,6 +75,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     Changelog changelog;
     Community community;
     Ranks ranks;
+    StoreRankRoles storeRanks;
     HcfFeed hcfFeed; // 1.5.0: deathban DMs + live #faction-top
     EventFeed eventFeed; // 1.7.0: events, winners and leaderboards from the game
     Lfg lfg;
@@ -102,7 +103,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         lfg = new Lfg(this);
         linking = new Linking(this);
         memberRole = new MemberRole(this);
-        new EvaderRole(this);
+        storeRanks = new StoreRankRoles(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.subscribe(linking);
@@ -176,9 +177,11 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (e.isCancelled() || e.getChannel() == null) return;
         if (DiscordSRV.getPlugin().getPluginHooks().stream().anyMatch(h -> h instanceof github.scarsz.discordsrv.hooks.chat.ChatHook)) return;
         String game = DiscordSRV.getPlugin().getDestinationGameChannelNameForTextChannel(e.getChannel());
-        if (game == null || game.equalsIgnoreCase("global")) return;
+        if (game == null) return;
+        boolean global = game.equalsIgnoreCase("global"); // DiscordSRV sends that one itself
         String label = getConfig().getString("discord-to-game." + game.toLowerCase(Locale.ROOT), "");
-        if (label.isEmpty()) return; // not a relayed channel (e.g. staff alerts)
+        if (!global && label.isEmpty()) return; // not a relayed channel (e.g. staff alerts)
+        if (GameChat.held(this, e) || global) return;
         e.setCancelled(true);
         String line = "\u00a78[\u00a7c" + label + "\u00a78] \u00a7r" + github.scarsz.discordsrv.util.MessageUtil.toLegacy(e.getMinecraftMessage());
         Bukkit.getScheduler().runTask(this, () -> {

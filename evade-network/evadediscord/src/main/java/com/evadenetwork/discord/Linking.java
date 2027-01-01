@@ -36,6 +36,11 @@ final class Linking {
         }
     }
 
+    /** What to type in game for a code: /verify comes from EvadeHCF (2.6.0+). */
+    private static String inGame() {
+        return Bukkit.getCommandMap().getCommand("verify") != null ? "`/verify`" : "`/discord link`";
+    }
+
     void command(SlashCommandEvent e, String code) {
         String me = e.getUser().getId();
         e.deferReply(true).queue(h -> Bukkit.getScheduler().runTaskAsynchronously(pl, () -> {
@@ -49,20 +54,20 @@ final class Linking {
             }
             String c = code.replaceAll("\\s", "");
             if (c.isEmpty()) {
-                h.sendMessage("**Link your Minecraft account**\n1. Join `" + pl.getConfig().getString("status.ip") + "` and type `/discord link`. You get a 4-digit code.\n"
-                        + "2. Come back here and type `/link` with that code.\n\nYou get the **Linked** role. Undo it any time with `/discord unlink` in game.").queue();
+                h.sendMessage("**Link your Minecraft account**\n1. Join `" + pl.getConfig().getString("status.ip") + "` and type " + inGame() + ". You get a 4-digit code.\n"
+                        + "2. Come back here and type `/verify` with that code.\n\nYou get the **Linked** role, and the role of your store rank if you have one. Undo it any time with `/discord unlink` in game.").queue();
                 return;
             }
             if (!c.matches("\\d{4}")) {
-                h.sendMessage("The code is 4 digits. Get one with `/discord link` in game.").queue();
+                h.sendMessage("The code is 4 digits. Get one with " + inGame() + " in game.").queue();
                 return;
             }
             if (!mayTry(tries, me, System.currentTimeMillis())) {
-                h.sendMessage("That's a lot of codes. Wait 10 minutes, then get a new one with `/discord link` in game.").queue();
+                h.sendMessage("That's a lot of codes. Wait 10 minutes, then get a new one with " + inGame() + " in game.").queue();
                 return;
             }
             if (!links.getLinkingCodes().containsKey(c)) {
-                h.sendMessage("That code isn't right, or it's already used. Get a new one with `/discord link` in game.").queue();
+                h.sendMessage("That code isn't right, or it's already used. Get a new one with " + inGame() + " in game.").queue();
                 return;
             }
             links.process(c, me);
@@ -76,7 +81,9 @@ final class Linking {
 
     @Subscribe
     public void onLinked(AccountLinkedEvent e) {
-        if (e.getUser() != null) role(e.getUser().getId());
+        if (e.getUser() == null) return;
+        role(e.getUser().getId());
+        pl.storeRanks.soon();
     }
 
     /** Gives the Linked role to one linked member who doesn't have it. Never takes it away. */
