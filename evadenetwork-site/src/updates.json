@@ -2,6 +2,67 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-9-11",
+   "version": "Network 2.9.11",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Your first hour",
+   "home": [
+    "/farming shows how deep every ore lies",
+    "/way enchant leads to the free enchanting table",
+    "First Steps now covers iron and diamond armor"
+   ],
+   "groups": [
+    {
+     "name": "Ores and enchanting",
+     "items": [
+      "<b>/farming</b> shows how deep every <b>ore</b> lies. The map was raised a while ago, so the heights you know by heart are wrong here: diamonds are at Y 20 to 70, best around Y 30.",
+      "The open hut beside the plaza at spawn has an <b>enchanting table</b> with all its bookshelves and anvils, free for everyone. Now there's a sign over it, and <b>/way enchant</b> leads you there.",
+      "The enchanting table only offers what the map allows. It used to show enchants like Thorns or Protection IV, and then you paid for less, or for nothing."
+     ]
+    },
+    {
+     "name": "Finding your way",
+     "items": [
+      "New arrows: <b>/way blaze</b>, <b>/way magma</b> and <b>/way wart</b>. They lead you to the Nether portal first and go on by themselves once you're in the Nether.",
+      "<b>First Steps</b> has two new steps, iron armor and enchanted diamond armor, and everything comes in the order you need it. Each one pays shards.",
+      "Ask in chat where the diamonds are or how to enchant, and new players get the answer right away.",
+      "On Minecraft 1.8, swords and tools in menus no longer say \"+7 Attack Damage\"."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-9-10",
+   "version": "Network 2.9.10",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Fairer kits and a better practice bot",
+   "home": [
+    "The Classic kit now has Protection I",
+    "The practice bot looks and moves like a player",
+    "You start every fight with your weapon in hand"
+   ],
+   "groups": [
+    {
+     "name": "KitPvP",
+     "items": [
+      "We let every KitPvP kit fight every other kit, well over a hundred fights. Only <b>Classic</b> was clearly too weak, so its armor has <b>Protection I</b> now.",
+      "The <b>practice bot</b> (/bot) looks and moves like a player now, not like a zombie in armor. Your healing potions no longer hurt it, and it holds the apple it eats.",
+      "New in KitPvP? You arrive holding the <b>kit selector</b>: one right-click and you're picking a kit."
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "Every kit, every duel and the HCF starter kit start with your <b>weapon in your hand</b>, not with the slot you used last.",
+      "On Minecraft 1.8, long chat messages no longer break in the middle of a word.",
+      "The boards at the HCF spawn are up to date right after a restart."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-9-9",
    "version": "Network 2.9.9",
    "date": "2027-01-02",
