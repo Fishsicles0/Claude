@@ -173,7 +173,7 @@
   {
    "name": "Invisibility",
    "on": "chestplate",
-   "text": "Invisible until you hit or get hit (10s)",
+   "text": "Invisible while you are out of combat. Your armor still shows",
    "tiers": [
     "Infernal"
    ],

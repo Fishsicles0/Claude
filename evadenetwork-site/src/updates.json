@@ -2,6 +2,67 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-9-13",
+   "version": "Network 2.9.13",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Room for sixty in one fight",
+   "home": [
+    "60 test players fought at one KOTH and the server kept up",
+    "The same fight takes about an eighth less work",
+    "No short stops when files are saved"
+   ],
+   "groups": [
+    {
+     "name": "Big fights",
+     "items": [
+      "We put 60 test players, 12 full teams, into one fight at a KOTH: pearls, potions, all armor, everyone swinging. The server kept up, and we made it lighter on top: the same fight now takes about an eighth less work.",
+      "We counted along: kills, team DTR and deathbans were right for everyone in the crowd.",
+      "When staff start a KOTH again while it runs, the fight report at the end only counts the new one."
+     ]
+    },
+    {
+     "name": "Smoother play",
+     "items": [
+      "Deaths, joining a team and ranking up no longer make the server stop for a moment to save files.",
+      "The top teams in the tab list, the combat wall at spawn and the First Steps list do their work in small bits instead of all at once."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-9-12",
+   "version": "Network 2.9.12",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Custom enchants and classes, tested in fights",
+   "home": [
+    "All 16 custom enchants measured in real fights",
+    "Scholar really gives half as much XP again",
+    "The skull or flag carrier always stays visible"
+   ],
+   "groups": [
+    {
+     "name": "Custom enchants",
+     "items": [
+      "We put all 16 <b>custom enchants</b> on gear and measured each one in real fights, with and without it. They do what they say.",
+      "<b>Scholar</b> really gives half as much XP again. Small amounts used to be rounded down, so a zombie gave a bit less than it should.",
+      "<b>Invisibility</b> now says how it works: you are invisible while you are out of combat, and your armor still shows.",
+      "Whoever carries the <b>skull</b> or the <b>flag</b> stays visible. An Invisibility chestplate or potion no longer hides them on the way."
+     ]
+    },
+    {
+     "name": "Classes and menus",
+     "items": [
+      "We played every <b>class</b> the same way. All five do what their cards in <b>/class</b> say, and two cards say more now: <b>Rogue</b> has Resistance II, and a <b>Miner</b> gets stronger with every diamond mined on the map, from Speed I at 250 to Saturation at 2,000.",
+      "Fixed how diamonds count for the Miner's rewards.",
+      "A <b>Miner</b> turns invisible below <b>Y 100</b>. The card still named the height from before the map was raised.",
+      "We read hundreds of menu cards. About twenty were so long that the Evade client cut off their last lines. They are short now, such as <b>Claims &amp; DTR</b> and <b>Combat &amp; deaths</b> in <b>/guide</b>."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-9-11",
    "version": "Network 2.9.11",
    "date": "2027-01-02",
