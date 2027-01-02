@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.10.2", "2 Jan 2027", "Evade 3.10.2: Toggle Sprint stays on while you fight.", List.of(
+                    "Pressing the sprint key while you run no longer turns sprint off",
+                    "To turn it off, tap sprint when you aren't moving forward",
+                    "Want the old way? Turn off Keep Sprint While Running in Toggle Sprint's settings")),
             new Release("v3.10.1", "31 Dec 2026", "Evade 3.10.1: Evade's look in the game is your choice. Only waypoints show by themselves.", List.of(
                     "Server Menus, Server Timers, the Team HUD, the Energy Bar and Evade's pause menu now start off",
                     "They were on by themselves before, so this update switches them off once. Turn on the ones you like",
