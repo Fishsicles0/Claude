@@ -74,7 +74,6 @@ ROLES = [
     {"key": "developer", "name": "Developer", "color": 0x9B59B6, "hoist": True,
      "perms": ["create_instant_invite", "priority_speaker"]},
     {"key": "mod", "name": "Mod", "color": 0x3498DB, "hoist": True, "perms": _MOD_PERMS},
-    {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
     {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
@@ -111,8 +110,6 @@ MEMBER_RO = {"@everyone": {"view_channel": False},
              "member": {"view_channel": True, "send_messages": False, "create_public_threads": False,
                         "send_messages_in_threads": False},
              "developer": {"send_messages": True}, "admin": {"send_messages": True}}
-BETA = {**_HIDE, **_see("beta", *STAFF)}
-BETA_RO = {**_HIDE, **_see("beta", "mod", send=False), **_see("developer", "admin")}
 STAFF_ONLY = {**_HIDE, **_see(*STAFF)}
 STAFF_RO = {**_HIDE, **_see("mod", "developer", send=False), **_see("admin")}
 DEV_ONLY = {**_HIDE, **_see("developer", *ADMINS)}
@@ -193,23 +190,6 @@ CATEGORIES = [
         {"key": "room-6", "emoji": "🎮", "name": "Room 6", "type": "voice", "user_limit": 10},
         {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
          "perms": {**MEMBER, "member": {"view_channel": True, "speak": False}}},
-    ]},
-    {"key": "join", "name": "🎮 Play on Evade Network", "perms": {
-        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
-                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
-        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
-    ]},
-    {"key": "beta", "name": "🧪 Beta Testing", "perms": BETA, "channels": [
-        {"key": "beta-announcements", "emoji": "📢", "name": "beta-announcements", "perms": BETA_RO},
-        {"key": "beta-downloads", "emoji": "📦", "name": "beta-downloads", "perms": BETA_RO,
-         "topic": "Pre-release builds. Never share them outside this channel."},
-        {"key": "beta-chat", "emoji": "💬", "name": "beta-chat"},
-        {"key": "beta-bugs", "emoji": "🐞", "name": "beta-bugs", "type": "forum",
-         "topic": "One bug per post. Include the build, what happened, steps to reproduce, your OS and GPU, "
-                  "and your latest.log or crash report. Say if it also happens on the release version.",
-         "tags": ["Crash", "Visual", "Performance", "Regression", "Fixed"]},
-        {"key": "beta-feedback", "emoji": "🗳️", "name": "beta-feedback"},
-        {"key": "beta-voice", "emoji": "🔊", "name": "Beta Testing", "type": "voice"},
     ]},
     {"key": "tickets", "name": "🎫 Open Tickets", "perms": TICKETS, "channels": []},
     {"key": "staff", "name": "🛡️ Staff", "perms": STAFF_ONLY, "channels": [
@@ -372,16 +352,6 @@ def _p(title, description, fields=()):
 
 
 POSTS = {
-    "java": [_p("➡️ Joining on Java", (
-        "**1.** Open your Java Minecraft launcher and head to **Multiplayer**.\n"
-        "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadenetwork.com` "
-        "for the **Server Address**.\n"
-        "**3.** Click **Done**, then double-click **Evade Network** in your server list to join.\n\n"
-        "**Which version?**\n"
-        "Any Java version from **1.7** up to **26.4** can join. The server runs **1.21.11**, so that's the "
-        "smoothest version to play on. On older versions, newer blocks show as the closest older block. "
-        "Versions before 1.7 can't join.\n\n"
-        "Want the client too? Grab it in #download."))],
     # ── Start Here ──
     "rules": [_p("Server Rules", (
         "**1. Be respectful.** No harassment, slurs, hate speech or personal attacks.\n\n"
@@ -395,8 +365,7 @@ POSTS = {
         "**6. Keep it SFW**, including names, avatars and bios.\n\n"
         "**7. Use the right channel.** Install questions in #download-help, problems in #support or a ticket, "
         "bugs in #bug-reports.\n\n"
-        "**8. Don't leak beta builds.**\n\n"
-        "**9. Follow Discord's Terms of Service and Community Guidelines.**\n\n"
+        "**8. Follow Discord's Terms of Service and Community Guidelines.**\n\n"
         "Staff have the final say. Punishments range from a warning to a permanent ban.\n\n"
         "When you're ready, head to #verify."))],
 
@@ -645,25 +614,6 @@ POSTS = {
         "Use bots here so other channels stay clean.\n\n"
         "**Evade bot:** `/help` lists everything, `/ticket` opens a ticket. To report a message or person, long-press "
         "(or right-click) it → **Apps** → **Report**."))],
-
-    # ── Beta ──
-    "beta-announcements": [_p("Welcome, Beta Testers", (
-        "New test builds are posted in #beta-downloads. Report crashes in #beta-bugs and everything else in #beta-feedback. "
-        "Back up `.minecraft/evade/config` before testing.\n\n"
-        "**Beta builds are confidential.** Leaking one loses you the role."))],
-    "beta-downloads": [_p("📦 Beta Downloads", (
-        "Pre-release builds are posted here by the developers. Each post says what to test.\n\n"
-        "**Installing a beta:** replace the Evade jar in `.minecraft/evade/mods` with the beta jar. To go back, reinstall "
-        "with the Evade Launcher.\n\n"
-        "Don't share these files outside this channel."))],
-    "beta-chat": [_p("💬 Beta Chat", "Talk about the current beta with other testers and the devs. Spoilers stay in the Beta channels.")],
-    "beta-bugs": [_p("🐞 Beta Bugs", (
-        "Crashes and bugs in beta builds. One bug per post.\n\n"
-        "```\nBuild:\nWhat happened:\nSteps to reproduce:\nOS / GPU:\n```\n"
-        "Attach `latest.log` or the crash report. Say if it also happens on the release version."))],
-    "beta-feedback": [_p("🗳️ Beta Feedback", (
-        "Not a bug, but not right? Tell us here: confusing settings, things that feel slow, wording, ideas for the build "
-        "you're testing. Be specific, screenshots help."))],
 
     # ── Staff ──
     "staff-announcements": [_p("📢 Staff Announcements", "Notices for the whole team from Admins. Read everything posted here.")],

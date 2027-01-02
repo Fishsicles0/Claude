@@ -18,7 +18,6 @@ versions, colour) and look over `SECURITY` before the first run.
 | ⬇️ Download | download, install-guide, known-issues (read-only), download-help | Members |
 | 🎫 Support | create-ticket, support, bug-reports, suggestions (forums) | Members |
 | 💬 Hangout | general, media, hud-setups, cosmetics, fps-and-performance, looking-for-group (off-topic and bot-commands are hidden while the server is small) | Members |
-| 🧪 Beta Testing | beta-announcements, beta-downloads, beta-chat, beta-bugs, beta-feedback, voice | Beta Tester + staff |
 | 🔊 Voice Channels | Lounge, Rooms 1, 2 and 6 (2/3/10 people; 3 to 5 are hidden while the server is small), AFK | Members |
 | 🎫 Open Tickets | created by the bot, one private channel per ticket | ticket owner + that ticket type's staff |
 | 🛡️ Staff | staff-announcements, staff-handbook, staff-chat, staff-commands, reports, appeals, voice | Mod, Developer, Admin |
@@ -26,7 +25,7 @@ versions, colour) and look over `SECURITY` before the first run.
 | 👑 Management | admin-chat, staff-applications, voice | Admin |
 | 📜 Logs | security-alerts, mod-log, message-log, member-log, ticket-transcripts, role-log, server-log | Admin (Mods see the moderation logs) |
 
-**Roles** (highest first): Founder, Owner, Admin, Bot, Developer, Mod, Beta Tester, Member.
+**Roles** (highest first): Founder, Owner, Admin, Bot, Developer, Mod, Member.
 
 ## Security
 
@@ -105,7 +104,7 @@ Members never see these commands.
    ```
    (Server ID: *User Settings* > *Advanced* > *Developer Mode*, then right-click the server > *Copy Server ID*.)
 5. **Enable Community** (*Server Settings* > *Enable Community*). Delete the plain-text `support`, `bug-reports`,
-   `suggestions` and `beta-bugs`, then run `python setup_server.py YOUR_SERVER_ID --update` to recreate them as
+   and `suggestions`, then run `python setup_server.py YOUR_SERVER_ID --update` to recreate them as
    forums and turn on the announcement channels.
 6. **Lock it down by hand** (Discord only lets the server owner do these):
    - *Server Settings* > *Safety Setup*: turn on **Require 2FA for moderator actions**, and enable the
@@ -128,7 +127,6 @@ re-applies permissions, topics and posts. It never deletes anything.
 - **GitHub feed:** an Admin creates a webhook in `#github-feed`, then adds its URL with `/github` on the end
   in your GitHub repo under *Settings* > *Webhooks* (content type `application/json`).
 - **Onboarding:** *Server Settings* > *Onboarding* can ask new members questions once they've verified.
-- **Beta Testers:** Admins give the Beta Tester role by hand. Keep the list short; leaks start there.
 
 ## Serverless bot (Cloudflare Pages)
 

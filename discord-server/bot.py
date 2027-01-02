@@ -315,7 +315,7 @@ class Bot(discord.Client):
                                  "Make sure this was intended.", ORANGE)
             # Staff also need Member to see the member channels.
             member = self.role("member")
-            if member and member not in after.roles and self.has(after, layout.STAFF + ["beta"]):
+            if member and member not in after.roles and self.has(after, layout.STAFF):
                 try:
                     await after.add_roles(member, reason="Staff and testers also get Member")
                 except discord.HTTPException:
