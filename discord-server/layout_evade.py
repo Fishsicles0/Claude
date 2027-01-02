@@ -74,7 +74,6 @@ ROLES = [
     {"key": "developer", "name": "Developer", "color": 0x9B59B6, "hoist": True,
      "perms": ["create_instant_invite", "priority_speaker"]},
     {"key": "mod", "name": "Mod", "color": 0x3498DB, "hoist": True, "perms": _MOD_PERMS},
-    {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
     {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opened 🎮︱server-chat, now hidden
@@ -366,8 +365,7 @@ POSTS = {
         "**6. Keep it SFW**, including names, avatars and bios.\n\n"
         "**7. Use the right channel.** Install questions in #download-help, problems in #support or a ticket, "
         "bugs in #bug-reports.\n\n"
-        "**8. Don't leak beta builds.**\n\n"
-        "**9. Follow Discord's Terms of Service and Community Guidelines.**\n\n"
+        "**8. Follow Discord's Terms of Service and Community Guidelines.**\n\n"
         "Staff have the final say. Punishments range from a warning to a permanent ban.\n\n"
         "When you're ready, head to #verify."))],
 
