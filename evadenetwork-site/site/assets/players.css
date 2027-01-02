@@ -63,6 +63,21 @@
 .s-mem li{display:flex;align-items:center;gap:14px}
 .s-mem a,.s-mem b{display:block;font-weight:800;font-size:17px;color:#fff}
 .s-mem span{font-size:14px;color:var(--mut)}
+/* where a team's points came from */
+.s-points{display:grid;grid-template-columns:1fr 1fr;gap:36px 48px;margin-top:26px;align-items:start}
+.s-board ul{list-style:none;margin:0;padding:0}
+.s-points li{min-height:56px;padding:8px 0;justify-content:space-between}
+.s-points li>div{min-width:0;font-weight:700;color:#fff;overflow-wrap:anywhere}
+.s-points li span,.s-points li time{font-weight:600;font-size:14px;color:var(--mut)}
+.s-points li div>span{display:block;margin-top:2px}
+.s-points b{flex:none;white-space:nowrap}
+.s-points .s-sum{border-bottom:0;border-top:2px solid rgba(255,255,255,.28);margin-top:-1px}
+.s-points .s-sum>div,.s-points .s-sum b{font-weight:800;font-size:18px}
+.s-points summary{display:flex;align-items:center;min-height:48px;width:fit-content;font-weight:700;font-size:15px;color:#fff;cursor:pointer;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px}
+.s-points details[open] summary{display:none}
+.s-points summary::-webkit-details-marker{display:none}
+.s-points .g-fine{margin-top:16px}
+@media (max-width:759.98px){.s-points{grid-template-columns:1fr}}
 @media (max-width:959.98px){.s-boards{grid-template-columns:1fr 1fr}}
 @media (max-width:639.98px){.s-boards{grid-template-columns:1fr}.s-stats{gap:22px 36px}.s-stats dd{font-size:28px}
   .g-tbl td[data-l="Rating"]::before,.g-tbl td[data-l="Won"]::before,.g-tbl td[data-l="Lost"]::before{content:attr(data-l) " "}}

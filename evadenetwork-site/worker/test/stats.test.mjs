@@ -44,6 +44,21 @@ const tm = await get('/team/wolves'); ok('team page', tm.headers.get('Location')
 ok('unknown team is 404', (await get('/team/Nope')).status === 404);
 ok('heads only for known players, fetched once', (await get('/head/Nobody.png')).status === 404 && heads === 0 && (await get('/head/Alpha.png')).status === 200 && (await get('/head/alpha.png')).status === 200 && heads === 1);
 ok('the stored file is not public', (await get('/media/_feed/stats.json')).status === 404 && (await get('/media/%5Ffeed/stats.json')).status === 404);
+// where points came from
+ok('no list sent: no points section', !(await (await get('/team/Wolves')).text()).includes('Where the points') && !(await (await get('/leaderboards')).text()).includes('Open a team'));
+const sec = Math.floor(Date.now() / 1000), team = (o) => ({ n: 'Wolves', k: 20, p: 45, w: 2, x: 1, m: [['Alpha', 2]], pb: 20, ps: [['Kills', 12, 12], ['KOTH', 20, 2], ['Lost points', -7, 1]], pl: [[sec - 60, 1, 'Kills'], [sec - 600, -7, 'Lost points']], ...o });
+const send = async o => { const a = await (await post({ v: 1, at: Date.now(), players, teams: [team(o)] })).json(); return [a, await (await get('/team/Wolves')).text()]; };
+const [a1, p1] = await send({});
+ok('points list shows sums, old points, total and changes', a1.ok && a1.unmatched === 0 && p1.includes('12 times') && p1.includes('Before this list began') && p1.includes('\u22127') && p1.includes('1 time<') && p1.includes('<div>Total</div><b>45</b>') && (p1.match(/<time /g) || []).length === 2 && !p1.includes('NaN'));
+ok('leaderboard says where to look', (await (await get('/leaderboards')).text()).includes('Open a team to see'));
+const [a2, p2] = await send({ pb: 21 });
+ok('a list that does not add up is left out and counted', a2.ok && a2.unmatched === 1 && !p2.includes('Where the points') && p2.includes('<dd>45'));
+const [a3, p3] = await send({ ps: [['<img src=x>', 25, 1]] });
+ok('odd text in a cause never reaches the page', a3.unmatched === 1 && !p3.includes('<img src=x'));
+const [a4, p4] = await send({ p: -3, pb: 0, ps: [['Lost points', -3, 1]], pl: undefined });
+ok('negative total adds up, no changes is fine', a4.unmatched === 0 && p4.includes('<b>\u22123</b>') && !p4.includes('Newest changes'));
+const [, p5] = await send({ pl: Array.from({ length: 50 }, (_, i) => [sec - i * 60, 1, 'Kills', 'Alpha']) });
+ok('at most 30 changes, 8 open', (p5.match(/<time /g) || []).length === 30 && p5.includes('Show 22 more'));
 await post({ v: 1, at: Date.now() - 4 * 864e5, players, teams });
 ok('links hide after 3 days without news', !(await (await get('/')).text()).includes('Leaderboards') && (await get('/leaderboards')).headers.get('X-Robots-Tag').includes('noindex'));
 console.log(`${n - bad} of ${n} passed`); process.exit(bad ? 1 : 0);
