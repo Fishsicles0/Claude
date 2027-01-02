@@ -189,7 +189,7 @@ re: ^import net\.minecraft\.network\.protocol\.game\.ServerboundPickItemFromBloc
 @AllContentTest.java re: c\.getItemModelResolver\(\) => c.getItemRenderer()
 @AllContentTest.java re: resolver\.updateForTopItem\(state, stack, where, false, c\.level, c\.player, 0\); => resolver.getModel(stack, c.level, c.player, 0).getTransforms().getTransform(where);
 @WorkSkipTest.java,FlightTest.java re: \.getOrThrow\(WorldPresets\.NORMAL\) => .getHolderOrThrow(WorldPresets.NORMAL)
-@WorkSkipTest.java,EvadeShadersTest.java,FlightTest.java,TenXTest.java,EvadeClientGameTest.java re: c\.options\.inactivityFpsLimit\(\)\.set\(net\.minecraft\.client\.InactivityFpsLimit\.\w+\); => ""
+@WorkSkipTest.java,EvadeShadersTest.java,FlightTest.java,SceneConsole.java,TenXTest.java,EvadeClientGameTest.java re: c\.options\.inactivityFpsLimit\(\)\.set\(net\.minecraft\.client\.InactivityFpsLimit\.\w+\); => ""
 @FpsPassTest.java re: ^\s*(var option = c\.options\.inactivityFpsLimit\(\)|var old = option\.get\(\)|option\.set\(.*\)); => ""
 @EvadeClientGameTest.java,PerfV25Test.java,FpsPassTest.java re: c\.getFramerateLimitTracker\(\) => TestCompat.limiter(c)
 @EvadeClientGameTest.java re: ^\s*check\(afk\[2\] > afk\[3\].* => ""
