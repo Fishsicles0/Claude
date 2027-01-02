@@ -494,7 +494,7 @@ POSTS = {
     "kitpvp-info": [_p("🗡️ Kit PvP & Duels", (
         "Pick a kit, drop into Agora and build a killstreak. Old 1.8 combat, and your kit is free every life.\n\n"
         "**Get there:** pick Kit PvP in the Hub, or type `/kitpvp`."), fields=[
-        ("Kits", "Fighter, Tank, Archer, Scout, Potter, Berserker, Classic and Soup. All free and evenly matched.", False),
+        ("Kits", "Fighter, Tank, Archer, Scout, Potter, Berserker, Classic and Soup. All free.", False),
         ("Duels", "`/duels` to queue or `/duel <name>` to challenge someone. 15 kits, 8 of them ranked, including NoDebuff, "
                   "Build UHC, Boxing and Sumo. Your rating is in `/elo`.", False),
         ("Every day (ET)", "**8 PM** Golden Hour: 10 minutes of double coins and XP\n**9 PM** Practice Cup: a 1v1 bracket, "
