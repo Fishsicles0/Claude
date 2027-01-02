@@ -62,7 +62,7 @@ hdr = fix(s[s.find('<header class="hdr"'):s.find('</header>')+9])
 panel = fix(s[s.find('<div class="panel" id="panel"'):s.find('<main id="content">')])
 foot = fix(re.sub(r'<label class="switch">.*?</label>', '', s[s.find('<footer class="foot">'):s.find('</footer>')+9], flags=re.S))
 def page(path, title, desc, body, css, js, ld, image='og.jpg', preload='', url=None, robots=''):
-    if image == 'og.jpg' and (SITE/'assets'/f'og-{path[1:]}.jpg').exists(): image = f'og-{path[1:]}.jpg'   # src/og/build.js
+    if image == 'og.jpg': image = next((n for n in (f'og-{path[1:]}-2.jpg', f'og-{path[1:]}.jpg') if (SITE/'assets'/n).exists()), image)   # src/og/build.js
     url = url or 'https://evadenetwork.com' + path; cur = lambda t: t.replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">').replace(f'<a class="hdr-st" href="{path}">', f'<a class="hdr-st" href="{path}" aria-current="page">')
     out = f'''<!doctype html>
 <html lang="en">
@@ -130,8 +130,8 @@ page('/join', 'How to Join Evade Network: Minecraft Server IP and Help',
 page('/what-is-hcf', 'What Is HCF in Minecraft? Hardcore Factions Explained',
      'HCF means Hardcore Factions. What DTR, raidable, SOTW, KOTH and deathban mean, how a map goes, how it differs from Factions, and tips for your first fights.',
      src('what-is-hcf'), ['guide.css','players.css'], ['guide.js'],
-     [{"@type":"Article","headline":"What is HCF in Minecraft?","url":"https://evadenetwork.com/what-is-hcf","datePublished":"2026-12-30","dateModified":"2026-12-30","author":ORG,"publisher":ORG,"image":"https://evadenetwork.com/media/photos/hcf-spawn-1-aerial-1280.webp"}, crumbs('What is HCF?','/what-is-hcf')],
-     preload=pre('/media/photos/hcf-spawn-1-aerial'))
+     [{"@type":"Article","headline":"What is HCF in Minecraft?","url":"https://evadenetwork.com/what-is-hcf","datePublished":"2026-12-30","dateModified":"2026-12-30","author":ORG,"publisher":ORG,"image":"https://evadenetwork.com/media/photos/hcf-spawn-5-aerial-1280.webp"}, crumbs('What is HCF?','/what-is-hcf')],
+     preload=pre('/media/photos/hcf-spawn-5-aerial'))
 
 # id -> what it is, the calendar entry's hour (None = no calendar file: it runs every 2 hours), minutes to block out
 EV = {'koth':('Hold the hill for 2 minutes. The winner gets gapples, diamonds, pearls and one extra prize to pick.',20,30),
@@ -209,7 +209,7 @@ page('/updates', 'Patch Log: HCF, KitPvP and Network Updates | Evade Network',
 import runpy
 icons = ','.join(runpy.run_path(str(SRC/'store/icons.py'))['names']); js = SITE/'assets/store.js'
 js.write_text((SRC/'store/store.js').read_text().replace('{{ICONS}}', icons))
-P = '/media/photos/hcf-spawn-2-plaza'
+P = '/media/photos/hcf-spawn-6-plaza'
 page('/store', 'Evade Store: Spend Your HCF Gift Card Code | Evade Network',
      'Win an HCF map or event on Evade Network, get a gift card code and spend it here on ability items and more. Nothing costs real money.',
      (SRC/'store-body.html').read_text(), ['guide.css','store.css'], ['store.js'], [crumbs('Store','/store')],

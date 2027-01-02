@@ -2,6 +2,38 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-9-9",
+   "version": "Network 2.9.9",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Fights measured against real 1.8",
+   "home": [
+    "Ender pearls fly exactly as far as in 1.8",
+    "Rod combos work again",
+    "Arrows push you like a normal hit"
+   ],
+   "groups": [
+    {
+     "name": "Fighting, in HCF, KitPvP and duels",
+     "items": [
+      "We ran the same fight on a real 1.8 server and on ours and compared them hit by hit. Damage, armor, crits, bows, healing and how many clicks count already matched. Strength stays weaker than in 1.8 on purpose.",
+      "<b>Ender pearls</b> fly exactly as far as in 1.8. They used to go about one and a half times as far.",
+      "The <b>fishing rod</b> pushes as hard as in 1.8, so rod combos work again. It had lost almost half of its push.",
+      "<b>Arrows</b>, mobs and bots push you like a normal hit. They had lost about half as well."
+     ]
+    },
+    {
+     "name": "Signs and menus",
+     "items": [
+      "On Minecraft 1.8, the floating boards in the Hub, at spawn and in KitPvP no longer show \"Armor Stand\" between their lines.",
+      "On Minecraft 1.8, the travel signs and the names over the helpers at spawn no longer overlap.",
+      "The welcome board in KitPvP is easier to read.",
+      "The guides and menus now call it the <b>End Outpost</b> everywhere."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-9-8",
    "version": "Network 2.9.8",
    "date": "2027-01-02",
