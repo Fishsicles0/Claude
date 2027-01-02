@@ -1,5 +1,9 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.9.1 | Event posts that wait too
+- A **KOTH** post in #events now says it needs **two teams** on the map. While an HCF event waits for players, its post says so and until when.
+- "Didn't start" only comes when the wait is over.
+
 ## 1.9.0 | A Discord role for your rank
 - **Raider**, **Warlord** and **Evader** each have their own role here now. Link your account with **/verify** and you get yours within a few minutes. Upgrade, and the role moves up with you.
 - **Evader** also opens the **game chat** channels: read and answer Hub, HCF and Kit PvP chat from Discord.

@@ -35,6 +35,66 @@ class EventPlanTest {
         return EventPlan.next(now, new Feed(now, online, ev, List.of(res)), s, RULES);
     }
 
+    // ---- EvadeHCF 2.9.6: a KOTH needs two teams out on the map (need = 2) and waits up to 12 minutes for the second one
+
+    private static Event teams(long at) {
+        return new Event("koth", "HCF", "KOTH Ember", false, at, 2, "", "", "");
+    }
+
+    private static String text(Post p) {
+        return EventText.post(p, "ip").build().getDescription();
+    }
+
+    @Test
+    void aKothThatWaitsForASecondTeamIsNotCalledOff() {
+        Post p = run(TWO_PM - 10 * MIN, 3, List.of(teams(TWO_PM))).steps().get(0).post();
+        assertTrue(text(p).contains("two teams"), text(p));
+        long next = TWO_PM + 360 * MIN;
+        Out w = run(TWO_PM + MIN, 3, List.of(teams(next)));
+        assertEquals(1, w.steps().size());
+        assertFalse(w.steps().get(0).ping());
+        assertEquals(Stage.SOON, p.stage);
+        assertTrue(text(p).contains("Waiting"), text(p));
+        assertTrue(text(p).contains("<t:" + (TWO_PM + 12 * MIN) / 1000 + ":t>"), text(p));
+        assertTrue(run(TWO_PM + 5 * MIN, 3, List.of(teams(next))).steps().isEmpty());
+        Step go = run(TWO_PM + 9 * MIN, 4, List.of(new Event("koth", "HCF", "KOTH Ember", true, 0, 2, "", "", ""))).steps().get(0);
+        assertSame(p, go.post());
+        assertTrue(go.ping() && !go.isNew());
+        assertEquals(Stage.LIVE, p.stage);
+    }
+
+    @Test
+    void aKothWithoutASecondTeamSaysSoAfterTheWait() {
+        Post p = run(TWO_PM - 10 * MIN, 3, List.of(teams(TWO_PM))).steps().get(0).post();
+        long next = TWO_PM + 360 * MIN;
+        run(TWO_PM + MIN, 3, List.of(teams(next)));
+        assertTrue(run(TWO_PM + 12 * MIN, 3, List.of(teams(next))).steps().isEmpty());
+        assertEquals(1, run(TWO_PM + 13 * MIN, 3, List.of(teams(next))).steps().size());
+        assertEquals(Stage.SKIPPED, p.stage);
+        assertTrue(text(p).contains("two teams"), text(p));
+    }
+
+    @Test
+    void twoPlayersAreNotTwoTeamsSoTheKothPingWaitsUntilItIsLive() {
+        assertTrue(run(TWO_PM - 14 * MIN, 1, List.of(teams(TWO_PM))).steps().isEmpty());
+        assertFalse(run(TWO_PM - 13 * MIN, 2, List.of(teams(TWO_PM))).steps().get(0).ping());
+        assertTrue(run(TWO_PM - 5 * MIN, 5, List.of(teams(TWO_PM))).steps().isEmpty());
+    }
+
+    @Test
+    void theBoardSaysTwoTeams() {
+        String b = EventText.board(new Feed(TWO_PM, 1, List.of(teams(TWO_PM + 60 * MIN)), List.of()), TWO_PM, "ip").build().getFields().get(1).getValue();
+        assertTrue(b.contains("needs two teams") && !b.contains("2 online"), b);
+    }
+
+    @Test
+    void kitPvpEventsDoNotWait() {
+        Event cup = new Event("cup", "Kit PvP", "cup", false, TWO_PM, 4, "", "", "");
+        Post p = run(TWO_PM - 10 * MIN, 3, List.of(cup)).steps().get(0).post();
+        assertEquals(1, run(TWO_PM + 3 * MIN, 3, List.of()).steps().size());
+        assertEquals(Stage.SKIPPED, p.stage);
+    }
+
     @Test
     void oneEventIsOnePostFromNoticeToResult() {
         run(TWO_PM - 60 * MIN, 5, List.of());
@@ -69,8 +129,9 @@ class EventPlanTest {
     void anEventThatNeverStartsSaysSo() {
         Post p = run(TWO_PM - 10 * MIN, 4, List.of(soon("koth", TWO_PM))).steps().get(0).post();
         long next = TWO_PM + 360 * MIN;
-        assertTrue(run(TWO_PM + MIN, 4, List.of(soon("koth", next))).steps().isEmpty());
-        assertEquals(1, run(TWO_PM + 3 * MIN, 4, List.of(soon("koth", next))).steps().size());
+        run(TWO_PM + MIN, 4, List.of(soon("koth", next))); // the post now says it's waiting
+        assertTrue(run(TWO_PM + 12 * MIN, 4, List.of(soon("koth", next))).steps().isEmpty());
+        assertEquals(1, run(TWO_PM + 13 * MIN, 4, List.of(soon("koth", next))).steps().size());
         assertEquals(Stage.SKIPPED, p.stage);
     }
 

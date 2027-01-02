@@ -469,10 +469,14 @@ POSTS = {
         ], image="hcf"),
         _p("🏰 HCF events", (
             "All times are Eastern (ET). `/schedule` in game counts down to the next one.\n"
-            "KOTH needs 6 players online to start. Stairway and Destroy the Core need 4."), fields=[
+            "KOTH starts when two teams are out on the map. Events wait up to 12 minutes for enough players."), fields=[
             ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past\n"
-                          "**Gates of Hell** 7:00 to 7:45 PM in the Nether: double mobs, crops, ore and XP, 20 minutes a day each. `/gates`", False),
-            ("Every week", "**Faction tournament** Friday 9 PM\n**Citadel** Saturday 6 PM\n**Dragon Fight** Sunday 3 PM\n**Conquest** Sunday 6 PM", False),
+                          "**Gates of Hell** 7:00 to 7:45 PM in the Nether: double mobs, crops, ore and XP, 20 minutes a day each. `/gates`\n"
+                          "**Survival Games** 1 PM\n**Skydrops** 4 PM\n**Spleef** 5 PM, then a **Treasure Hunt** at 5:10 PM\n**One in the Chamber** 11 PM", False),
+            ("Every week", "**Monday** Warzone Boss 10 PM\n**Tuesday** Egg Hunt 6 PM, Totem 10 PM\n**Wednesday** Kill the King 10 PM\n"
+                           "**Thursday** Egg Hunt 6 PM, Warzone Boss 10 PM\n"
+                           "**Friday** Kill Confirmed 6 PM, Faction Tournament 9 PM, Hot Zone 10 PM\n"
+                           "**Saturday** Citadel 6 PM, Feast 10 PM\n**Sunday** Dragon Fight 3 PM, Conquest 6 PM, Payload 10 PM", False),
             ("Where", "**Citadel** 0, -416\n**Conquest** 0, 408\n**Ember KOTH** 360, -360\n**Obsidian KOTH** -360, 360\n"
                       "**Destroy the Core** -360, -360\n**Stairway to Heaven** 360, 360", False),
             ("Any time", "**The Rift** (`/rift`): a team dungeon you can clear once a day\n**Map Pass** (`/pass`): 50 free tiers every map\n"

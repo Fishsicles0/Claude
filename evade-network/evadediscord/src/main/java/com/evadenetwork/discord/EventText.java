@@ -25,8 +25,9 @@ final class EventText {
         switch (p.stage) {
             case SOON -> {
                 e.setColor(EvadeDiscord.GOLD).setTitle("⏰ " + name + " is coming up");
-                String need = p.need == 0 ? "" : p.online >= p.need ? "" : "\nIt needs **" + p.need + "** players online to start, and **" + p.online + "** were on when this went up. Bring someone.";
-                e.setDescription("Starts <t:" + p.at / 1000 + ":R>, at <t:" + p.at / 1000 + ":t>." + go + need);
+                String need = p.teams() ? "\nIt starts when **two teams** are out on the map." : p.need == 0 ? "" : p.online >= p.need ? "" : "\nIt needs **" + p.need + "** players online to start, and **" + p.online + "** were on when this went up. Bring someone.";
+                if (p.waiting) e.setDescription("Waiting for " + (p.teams() ? "**two teams** to be out on the map" : "enough players") + ", until <t:" + (p.at + EventPlan.WAIT) / 1000 + ":t>." + go);
+                else e.setDescription("Starts <t:" + p.at / 1000 + ":R>, at <t:" + p.at / 1000 + ":t>." + go + need);
                 howPrize(e, p);
                 e.setFooter(p.realm + " · join at " + ip);
             }
@@ -43,7 +44,7 @@ final class EventText {
             }
             case OVER -> e.setColor(GREY).setTitle(name + " is over").setDescription(p.id.equals("sotw") ? "PvP is on." : p.id.equals("eotw") ? "Thanks for playing this map." : "Nobody won this one.").setFooter(p.realm + " · Evade Network");
             case SKIPPED -> e.setColor(GREY).setTitle(name + " didn't start")
-                    .setDescription(p.need > p.online ? "It needs " + p.need + " players online, and " + p.online + (p.online == 1 ? " was" : " were") + " on." : "It was called off this time.")
+                    .setDescription(p.teams() ? "It needs two teams out on the map." : p.need > p.online ? "It needs " + p.need + " players online, and " + p.online + (p.online == 1 ? " was" : " were") + " on." : "It was called off this time.")
                     .setFooter(p.realm + " · Evade Network");
         }
         return e;
@@ -77,7 +78,7 @@ final class EventText {
         for (EventPlan.Event e : soon.subList(0, Math.min(8, soon.size()))) {
             next.append("<t:").append(e.at() / 1000).append(e.at() - now < 20 * 3_600_000L ? ":t>" : ":f>").append(" (<t:").append(e.at() / 1000).append(":R>) **")
                     .append(esc(e.name())).append("** · ").append(e.realm())
-                    .append(e.need() > 0 ? " · needs " + e.need() + " online" : "").append('\n');
+                    .append(e.teams() ? " · needs two teams on the map" : e.need() > 0 ? " · needs " + e.need() + " online" : "").append('\n');
         }
         List<EventPlan.Result> last = new ArrayList<>(f.results());
         last.sort(Comparator.comparingLong(EventPlan.Result::at).reversed());

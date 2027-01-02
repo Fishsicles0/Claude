@@ -21,11 +21,15 @@ import java.util.Set;
  *     into the result. A scheduled one is only announced when enough people are on for it to have a real chance.</li>
  * <li>The opt-in role is only pinged once an event can really start: enough players are on, or it's live. If the post is already
  *     up by then, the ping is a short reply to it. At most once per event, never at night and never twice within a few hours.</li>
+ * <li>Since EvadeHCF 2.9.6 an HCF event waits up to 12 minutes for players, so its post says that it waits before it says
+ *     "didn't start". A KOTH needs two teams on the map, which a number of players online can't show: it's pinged once it's live.</li>
  * <li>Nothing that happened before the bot was first set up is posted.</li>
  * </ul>
  */
 final class EventPlan {
     private static final long MIN = 60_000L;
+    /** How long EvadeHCF holds an event for players (koth.wait-minutes, events.wait-minutes). */
+    static final long WAIT = 12 * MIN;
 
     record Rules(Set<String> big, int noticeMinutes, long pingGapMs, int quietFrom, int quietTo, ZoneId zone) {
         boolean quiet(long now) {
@@ -35,6 +39,14 @@ final class EventPlan {
     }
 
     record Event(String id, String realm, String name, boolean live, long at, int need, String where, String how, String prize) {
+        boolean teams() {
+            return twoTeams(id, need);
+        }
+    }
+
+    /** A KOTH that starts when two teams are out on the map. Before EvadeHCF 2.9.6 it needed 6 players online. */
+    private static boolean twoTeams(String id, int need) {
+        return id.equals("koth") && need == 2;
     }
 
     record Result(long at, String id, String realm, String title, String team, String player, String fight) {
@@ -55,7 +67,16 @@ final class EventPlan {
         long at, liveAt, goneAt;
         int need, online;
         boolean pingDone; // the moment to ping has come, whether or not the role could be pinged then
+        boolean waiting;  // its time has come and it waits for players
         Result result;
+
+        boolean teams() {
+            return twoTeams(id, need);
+        }
+
+        private boolean waits() {
+            return realm.equals("HCF") && !id.equals("sotw") && !id.equals("eotw");
+        }
     }
 
     /** What has to be shown again. ping: in the post itself when it's new, otherwise as a reply to it. */
@@ -116,12 +137,12 @@ final class EventPlan {
                 }
             } else if (p == null) {
                 long left = e.at() - now;
-                int enough = e.need() > 0 ? (e.need() + 1) / 2 : 2;
+                int enough = e.teams() ? 2 : e.need() > 0 ? (e.need() + 1) / 2 : 2;
                 if (left <= MIN || left > r.noticeMinutes() * MIN || f.online() < enough) continue;
                 p = post(e, Stage.SOON, now, f.online());
                 s.open.put(e.id(), p);
-                steps.add(new Step(p, true, f.online() >= e.need() && ping(p, now, s, r)));
-            } else if (p.stage == Stage.SOON && !p.pingDone && now < p.at && f.online() >= p.need) {
+                steps.add(new Step(p, true, !e.teams() && f.online() >= e.need() && ping(p, now, s, r)));
+            } else if (p.stage == Stage.SOON && !p.teams() && !p.pingDone && now < p.at && f.online() >= p.need) {
                 p.online = f.online(); // the post no longer has to ask for players
                 steps.add(new Step(p, false, ping(p, now, s, r)));
             }
@@ -131,7 +152,12 @@ final class EventPlan {
             boolean live = f.events().stream().anyMatch(e -> e.live() && e.id().equals(p.id));
             if (live) continue;
             if (p.stage == Stage.SOON) {
-                if (now < p.at + 3 * MIN) continue;
+                if (p.waits() && !p.waiting && now >= p.at + MIN && now < p.at + WAIT) {
+                    p.waiting = true;
+                    steps.add(new Step(p, false, false));
+                    continue;
+                }
+                if (now < p.at + (p.waits() ? WAIT + MIN : 3 * MIN)) continue;
                 p.stage = Stage.SKIPPED;
                 p.online = f.online();
             } else {
