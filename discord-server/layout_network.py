@@ -455,12 +455,13 @@ POSTS = {
             "**Your first 10 minutes**\n"
             "**1.** You get a starter kit when you arrive. Type `/reclaim` for a free pack on top.\n"
             "**2.** `/f create <name>`, or find a team in #faction-recruitment. `/lff` in game or `/lfg` here tells teams you're looking.\n"
-            "**3.** Walk out along one of the four roads and claim past the warzone with `/f claim`.\n"
+            "**3.** Walk out along one of the four roads and claim past the warzone, 500 blocks from spawn, with `/f claim`.\n"
             "**4.** `/f sethome`, then build. New players can't be hurt for their first hour, or until `/pvp enable`.\n\n"
             "Stuck? `/guide` opens the full help menu."), fields=[
             ("Team size", "5 players", True),
             ("Claim", "1 per team, up to 32 × 32", True),
             ("Deathban", "5 minutes", True),
+            ("Map", "The border is 1750 blocks from spawn. `/worldmap` shows all of it.", False),
             ("DTR", "5 on your own, otherwise 2 per member (10 at most). Each death costs 1. At **0** your team is **raidable**: "
                     "anyone can break in and open your chests.", False),
             ("Map kit", "Protection II, Sharpness II, Power III. `/mapkit` lists every limit.", False),
@@ -472,6 +473,8 @@ POSTS = {
             ("Every day", "**KOTH** 2 AM, 8 AM, 2 PM, 8 PM\n**Stairway to Heaven** and **Destroy the Core** take turns every hour at half past\n"
                           "**Gates of Hell** 7:00 to 7:45 PM in the Nether: double mobs, crops, ore and XP, 20 minutes a day each. `/gates`", False),
             ("Every week", "**Faction tournament** Friday 9 PM\n**Citadel** Saturday 6 PM\n**Dragon Fight** Sunday 3 PM\n**Conquest** Sunday 6 PM", False),
+            ("Where", "**Citadel** 0, -416\n**Conquest** 0, 408\n**Ember KOTH** 360, -360\n**Obsidian KOTH** -360, 360\n"
+                      "**Destroy the Core** -360, -360\n**Stairway to Heaven** 360, 360", False),
             ("Any time", "**The Rift** (`/rift`): a team dungeon you can clear once a day\n**Map Pass** (`/pass`): 50 free tiers every map\n"
                          "**Missions** (`/missions`) and **weekly challenges** (`/challenges`)\n"
                          "**Bunkers** and **Potion Games**: staff start them. Type `/games join` when you see it in chat.", False),
