@@ -579,6 +579,43 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     // ---- quality of life: Toggle Sprint, Zoom, Freelook, clicks -----------------------------------------
 
+    /**
+     * The sprint key pressed while running with sprint already on must not turn it off: the player kept running only
+     * until the next hit or bump ended the sprint, then walked (John's videos, Jan 2 2027: presses of 1 to 18 frames).
+     */
+    private void testSprintKeyWhileRunning(ClientGameTestContext ctx) {
+        for (int held : new int[] {1, 4, 12}) {
+            ctx.getInput().holdKey(o -> o.keyUp);
+            ctx.waitTicks(4);
+            ctx.getInput().holdKey(o -> o.keySprint);
+            ctx.waitTicks(held);
+            ctx.getInput().releaseKey(o -> o.keySprint);
+            ctx.waitTicks(3);
+            ctx.runOnClient(c -> c.player.setSprinting(false)); // what a landed hit does
+            ctx.waitTicks(3);
+            boolean runs = ctx.computeOnClient(c -> c.player.isSprinting());
+            ctx.getInput().releaseKey(o -> o.keyUp);
+            ctx.waitTicks(3);
+            check(runs, "ToggleSprint: pressing sprint for " + held + " ticks while running keeps sprint on after a hit");
+            ctx.runOnClient(c -> c.player.setPos(0, c.player.getY(), 0));
+        }
+        // Sprint pressed just before forward, as many players start to run.
+        ctx.getInput().holdKey(o -> o.keySprint);
+        ctx.waitTicks(2);
+        ctx.getInput().holdKey(o -> o.keyUp);
+        ctx.waitTicks(4);
+        ctx.getInput().releaseKey(o -> o.keySprint);
+        ctx.waitTicks(2);
+        ctx.runOnClient(c -> c.player.setSprinting(false));
+        ctx.waitTicks(3);
+        boolean runs = ctx.computeOnClient(c -> c.player.isSprinting());
+        ctx.getInput().releaseKey(o -> o.keyUp);
+        ctx.waitTicks(3);
+        check(runs, "ToggleSprint: pressing sprint and then forward starts a run that stays on after a hit");
+        ctx.runOnClient(c -> c.player.setPos(0, c.player.getY(), 0));
+        ctx.waitTicks(2);
+    }
+
     private void testQualityOfLife(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         sp.getServer().runCommand("kill @e[type=!player]");
         sp.getServer().runCommand("tp @a 0 -60 0 0 0");
@@ -593,6 +630,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.getInput().pressKey(o -> o.keySprint);
         ctx.waitTicks(3);
         check(ctx.computeOnClient(c -> c.player.input.keyPresses.sprint()), "ToggleSprint: a second tap toggles it back on");
+        testSprintKeyWhileRunning(ctx);
         // Inventories always let go of a toggled sprint and sneak, even with Pause In Menus off.
         var tsPause = (BooleanSetting) setting(EvadeClient.modules.get(net.evadeclient.module.mods.ToggleSprint.class), "Pause In Menus");
         ctx.runOnClient(c -> {

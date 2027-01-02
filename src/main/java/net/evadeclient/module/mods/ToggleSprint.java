@@ -39,6 +39,8 @@ public class ToggleSprint extends TextHudModule {
             .describe("Toggle: tap to start or stop sprinting. Hold: sprint only while the key is held. Always: always sprint when you can."));
     private final KeySetting toggleKey = add(new KeySetting("Toggle Key", Keys.NONE, true)
             .describe("A separate key that toggles sprint, leaving the game’s sprint key as a normal hold. None uses the sprint key itself."));
+    private final BooleanSetting keepRunning = add(new BooleanSetting("Keep Sprint While Running", true)
+            .describe("Pressing the sprint key while you run forward never turns a toggled sprint off. Tap it while you’re not moving forward to turn it off. The separate Toggle Key always toggles."));
     private final ModeSetting sprintOnJoin = add(new ModeSetting("Sprint On Join", REMEMBER, REMEMBER, ON, OFF)
             .describe("Whether sprint starts toggled on when you join a world or server. Remember keeps it as you left it."));
 
@@ -80,6 +82,8 @@ public class ToggleSprint extends TextHudModule {
 
     private boolean sprinting = true, sneaking;
     private final Tap sprintTap = new Tap(), sneakTap = new Tap();
+    /** The sprint key turned sprint off and is still down: going forward before letting go of it turns sprint back on. */
+    private boolean offByHeldKey;
 
     /** The separate Toggle Key's state at the last poll (it's polled every frame and every tick). */
     private boolean keyWasDown, keyPrimed;
@@ -111,7 +115,7 @@ public class ToggleSprint extends TextHudModule {
                 pollToggleKey();
             } else {
                 keyPrimed = false;
-                if (sprintTap.poll(mc.options.keySprint, screen)) flipSprint();
+                pollSprintKey(screen);
             }
         } else {
             sprintTap.reset();
@@ -200,6 +204,25 @@ public class ToggleSprint extends TextHudModule {
     private boolean sneakToggled() {
         if (mc.options.toggleCrouch().get()) return mc.options.keyShift.isDown();
         return sneak.get() && sneaking;
+    }
+
+    /**
+     * The sprint key as the toggle. Keep Sprint While Running: with sprint on, pressing it while going forward changes
+     * nothing, and neither does pressing it just before forward. Otherwise a press out of habit in a fight turned the
+     * toggle off unnoticed: you ran on until the next hit ended the sprint, then walked.
+     */
+    private void pollSprintKey(boolean screen) {
+        boolean forward = mc.options.keyUp.isDown();
+        boolean keep = keepRunning.get();
+        if (sprintTap.poll(mc.options.keySprint, screen) && !(keep && sprinting && forward)) {
+            flipSprint();
+            offByHeldKey = !sprinting;
+        }
+        if (!mc.options.keySprint.isDown() || screen) offByHeldKey = false;
+        else if (keep && offByHeldKey && forward) {
+            offByHeldKey = false;
+            if (!sprinting) flipSprint();
+        }
     }
 
     private void flipSprint() {

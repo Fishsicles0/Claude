@@ -413,13 +413,17 @@ public final class Huds {
 
     /** Keeps you sprinting (or sneaking) without holding the key; the same as holding it. */
     public static final class ToggleSprint extends HudModule.Text {
-        private final Setting.Bool sprint = bool("Toggle Sprint", true), sneak = bool("Toggle Sneak", false), show = bool("Show Status", true);
-        private boolean sprinting = true, sneaking, sprintHeld, sneakHeld;
+        private final Setting.Bool sprint = bool("Toggle Sprint", true), keepRunning = bool("Keep Sprint While Running", true), sneak = bool("Toggle Sneak", false), show = bool("Show Status", true);
+        private boolean sprinting = true, sneaking, sprintHeld, sneakHeld, offByHeldKey;
         public ToggleSprint() { super("Toggle Sprint", "Sprint (or sneak) without holding the key.", "sprint", true, 1, 0, 0, 36); }
         @Override public boolean visible() { return show.on() && (sprint.on() && sprinting || sneak.on() && sneaking); }
         @Override public void tick() {
             boolean s = Keys.down(mc.options.sprintKey.getCode()) && mc.currentScreen == null, n = Keys.down(mc.options.sneakKey.getCode()) && mc.currentScreen == null;
-            if (s && !sprintHeld && sprint.on()) sprinting = !sprinting;
+            // Keep Sprint While Running: the sprint key never turns sprint off while going forward, or just before it.
+            boolean keep = keepRunning.on() && mc.options.forwardKey.isPressed();
+            if (s && !sprintHeld && sprint.on() && !(keep && sprinting)) { sprinting = !sprinting; offByHeldKey = !sprinting; }
+            if (!s) offByHeldKey = false;
+            else if (keep && offByHeldKey) { sprinting = true; offByHeldKey = false; }
             if (n && !sneakHeld && sneak.on()) sneaking = !sneaking;
             sprintHeld = s; sneakHeld = n;
             if (!sneak.on() || mc.player.abilities.flying) sneaking = false;

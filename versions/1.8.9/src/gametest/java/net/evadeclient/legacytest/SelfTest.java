@@ -240,6 +240,13 @@ public final class SelfTest implements ClientModInitializer {
         ticks(10);
         check("Toggle Sprint sprints with only forward held", on(() -> mc.player.isSprinting()), null);
         shot("sprinting");
+        int sprintKey = on(() -> mc.options.sprintKey.getCode());
+        if (sprintKey == org.lwjgl.input.Keyboard.KEY_LCONTROL) {
+            robot.keyPress(KeyEvent.VK_CONTROL); ticks(4); robot.keyRelease(KeyEvent.VK_CONTROL); ticks(3);
+            run(() -> mc.player.setSprinting(false)); // what a landed hit does
+            ticks(3);
+            check("Toggle Sprint stays on when sprint is pressed while running", on(() -> mc.player.isSprinting()), null);
+        } else check("Toggle Sprint test: sprint is on Left Control", false, sprintKey);
         robot.keyRelease(KeyEvent.VK_W);
         ticks(10);
 

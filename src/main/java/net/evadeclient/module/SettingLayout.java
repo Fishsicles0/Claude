@@ -343,7 +343,7 @@ public final class SettingLayout {
                 Sky: Moon Phase, Bright Stars
                 """);
         mod("Toggle Sprint", """
-                Sprint: Sprint Mode, Sprint On Join
+                Sprint: Sprint Mode, Keep Sprint While Running<Sprint Mode=Toggle, Sprint On Join
                 Sneak: Toggle Sneak, Sneak On Join<Toggle Sneak, Release Sneak When Mounting<Toggle Sneak, Release Sneak When Flying<Toggle Sneak, Release Sneak In Water<Toggle Sneak
                 Status: Pause In Menus, Show Status, Sprint Toggled Text<Show Status, Sprint Held Text<Show Status, Sprint Vanilla Text<Show Status, Sneak Toggled Text<Show Status, Sneak Held Text<Show Status, Show When Idle<Show Status, Idle Text<Show When Idle
                 """);
