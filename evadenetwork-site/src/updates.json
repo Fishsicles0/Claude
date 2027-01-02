@@ -2,6 +2,145 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-9-3",
+   "version": "Network 2.9.3",
+   "date": "2027-01-01",
+   "mode": "Network",
+   "title": "Bases, raids and your own chests",
+   "home": [
+    "Several ways into a closed base are fixed",
+    "[Subclaim] chests stay shut for teammates who aren't on the sign",
+    "/f raidlog says what was taken from your chests"
+   ],
+   "groups": [
+    {
+     "name": "Bases and raids",
+     "items": [
+      "Several ways into a base that <b>isn't raidable</b> are fixed.",
+      "Redstone that isn't yours has to stay <b>2 blocks away</b> from a closed base. Raidable bases have no such limit.",
+      "<b>/f raidlog</b> now says what was <b>taken</b> from your chests, not only which ones were opened. The note you get after a raid while you were away says it too.",
+      "When a base stops being raidable, its chests close for raiders at once.",
+      "If you log off inside somebody's base and it closes while you're gone, you come back just outside it.",
+      "An <b>archer's mark</b> ends when you die."
+     ]
+    },
+    {
+     "name": "Your own chests",
+     "items": [
+      "<b>[Subclaim]</b> chests are fixed in a few places where a teammate who isn't on the sign could still get in.",
+      "The sign goes <b>on the chest itself</b>: on its front, a side or on top. An old sign on the wall right above a chest still works.",
+      "Copper golems leave subclaimed chests alone."
+     ]
+    },
+    {
+     "name": "Also new",
+     "items": [
+      "<b>Tall Pines</b> stands in the far northeast: a dark forest with one giant pine in the middle that you can see from far away. It is the fourth new place in the wilderness.",
+      "What you buy, win or claim is saved <b>together</b> with what you paid. If the server goes down in the middle of play, you no longer lose a shop buy, a kit or a crate prize.",
+      "A <b>care package</b> nobody has opened stays on the map, in <b>/events</b> and on your waypoints after a restart.",
+      "The glass in the Nether and End portals in the wilderness is clear again.",
+      "On 1.8, long sidebar lines go on a second line instead of being cut off.",
+      "KitPvP and the Hub: the sidebar shows the whole name of the next event and how long until it starts.",
+      "When a new map starts, you get a note that says what started over and what you keep."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-9-0",
+   "version": "Network 2.9.0",
+   "date": "2027-01-01",
+   "mode": "Network",
+   "title": "A bigger map, a new Nether and real ranks",
+   "home": [
+    "The border is at 1,750 now, and the warzone reaches 500 blocks",
+    "Four new PvP arenas on the Nether roads",
+    "Playtime ranks show in chat and on Tab"
+   ],
+   "groups": [
+    {
+     "name": "The map",
+     "items": [
+      "<b>The map is bigger.</b> The border is at <b>1,750</b> (it was 1,000), and the warzone reaches <b>500</b> blocks from spawn (it was 300).",
+      "<b>Your base moved with it.</b> Every base went farther out in the same direction, with every block, every chest and your /f home. <b>/f who</b> shows your new place.",
+      "Citadel, Conquest, both KOTHs, the Core, the Stairway and the three event islands stand farther from spawn. The <a class=\"g-link\" href=\"/hcf#map\">HCF guide</a> has a map with every new place.",
+      "New places in the wilderness: <b>Mirror Lake</b>, <b>Grey Crag</b> and <b>River Gorge</b>. You can claim there like anywhere else.",
+      "The <b>Spawn Cannon</b> flies to them too, and you can take those flights with a PvP timer.",
+      "<b>/f land</b> has a <b>[FLY THERE]</b> button at spawn. The cannon drops you at the free land it found for you."
+     ]
+    },
+    {
+     "name": "The Nether",
+     "items": [
+      "<b>A PvP arena on every Nether road.</b> North, east, south and west: round and open, with cover and a raised ring.",
+      "New paths join the four arenas in one big loop, so you can flank, chase or get away without going back to spawn.",
+      "The roads are wide open caves now, with whole tunnels where they go through rock.",
+      "All eight blaze and magma grinders are new. They spawn as fast as before.",
+      "Grinders, wart farms, outposts and the Glowstone Mountain each have a tall lit gateway with a picture and a name.",
+      "The Nether spawn is rebuilt, and the portal in the middle takes you back to the overworld when you're not in combat.",
+      "The Nether castle has roads from the north and the south too. The west exit moved to <b>-746, 50</b>, away from the Gates of Hell."
+     ]
+    },
+    {
+     "name": "Ranks",
+     "items": [
+      "<b>Playtime ranks are real ranks now</b>, free just for playing. Rookie to Eternal show in chat and on Tab. The <a class=\"g-link\" href=\"/hcf#ranks\">HCF guide</a> lists all nine.",
+      "You show one rank, the highest you have. A store rank stands above every playtime rank. <b>/rank switch</b> shows another rank you own, or hides it.",
+      "<b>Evader</b> has a new tag in a frame that no other rank has."
+     ]
+    },
+    {
+     "name": "Spawn, the End and KitPvP",
+     "items": [
+      "<b>The Crate Court</b> has a taller Nether shrine, proper roofs over the Common and Rare crates, and a lit walk up from the plaza. The crates and their chances are the same.",
+      "A new dragon stands over the <b>End Outpost</b>, and the floor of the End has no holes anymore.",
+      "KitPvP: the <b>[BOT]</b> fighters don't eat right in front of you anymore, don't get stuck on ledges, and have their healing back when you join a fight between two of them."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-7-4",
+   "version": "Network 2.7.4",
+   "date": "2027-01-01",
+   "mode": "Network",
+   "title": "The whole map for 1.8, and events that are easy to find",
+   "home": [
+    "1.8 players see the whole HCF map",
+    "Live events get their own waypoint",
+    "A bigger, calmer hall behind the Gates of Hell"
+   ],
+   "groups": [
+    {
+     "name": "The map",
+     "items": [
+      "The HCF map stands <b>80 blocks higher</b>. 1.8 can't see below Y 0, so deep places looked like holes. Now the map starts at Y 0 for everyone, and you can build up to Y 255.",
+      "Your base, chests, claims and homes moved up with it. Add 80 to an old Y. The Nether and the End didn't change.",
+      "Spawn is brighter by day. The tournament arena in the sky only stands there while a tournament runs."
+     ]
+    },
+    {
+     "name": "Events",
+     "items": [
+      "<b>Live events get their own waypoint</b> on Evade Client and Lunar Client, and it goes away when the event ends. KitPvP events have them too.",
+      "New <b>/events</b> menu: what comes up next is on top, and every event is sorted under it. Click an open game to join.",
+      "The <b>Gates of Hell</b> hall is much bigger, with open floor around every yard, farm and mine.",
+      "Mobs in there hit half as hard, and only four of them go for you at once. Creepers no longer attack or blow up."
+     ]
+    },
+    {
+     "name": "Menus and getting started",
+     "items": [
+      "<b>/enchants</b> gives every enchant its own picture, and the ones you can afford glow.",
+      "The travel signs at spawn have big names you can read from the middle of the plaza.",
+      "Your first <b>/hcf join</b> always brings you to the middle of the spawn plaza.",
+      "The timer bars on top of the screen are brighter and easier to read.",
+      "KitPvP: when every arena is in use, party fights wait in line and start by themselves. <b>/leave</b> stops it."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-6-0",
    "version": "Network 2.6.0",
    "date": "2027-01-01",

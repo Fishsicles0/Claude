@@ -226,3 +226,6 @@
 @media (max-width:359.98px){.it-b{flex-wrap:wrap}.it-b .add{flex:1}.bl li{grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px}.bl .px{--s:32px}.bl .qt button{width:38px}.st-basket{padding-inline:14px}}
 @keyframes bar-in{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){.px::after{display:none}.st-bar{animation:none!important}.gc.on .gc-in{animation:none}.it:hover .px,.rk:hover .em{transform:none!important}}
+
+/* the small mark in the Evader frame, drawn so that every phone shows the same one */
+.dm{display:inline-block;width:.72em;height:.72em;margin:0 .06em;background:currentColor;clip-path:polygon(50% 46%,27% 23%,50% 0,73% 23%,50% 46%,50% 50%,54% 50%,77% 27%,100% 50%,77% 73%,54% 50%,50% 50%,50% 54%,73% 77%,50% 100%,27% 77%,50% 54%,50% 50%,46% 50%,23% 73%,0 50%,23% 27%,46% 50%,50% 50%)}

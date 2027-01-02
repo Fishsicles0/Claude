@@ -91,11 +91,14 @@ function paint(s,o,step){let c=o.c.map(readable);const ch=[...s],n=ch.length,mv=
   const two=c.length>1?c:[c[0],mix(c[0],'#FFFFFF',.55)],loop=f=>along([...two,two[0]],((f%1)+1)%1),L=o.light||['#FFF6D8'],at=step==null?-9:step%(n+6)-3;
   return ch.map((x,i)=>{let k=mv==='Flow'?loop((o.back?-1:1)*i/Math.max(n,8)*.8-step/16):mv==='Pulse'?loop(step/16):along(c,n>1?i/(n-1):0);
     if(mv==='Shine'){const d=Math.abs(i-(o.back?n-1-at:at));if(d<2)k=L[1]?L[d]:mix(k,L[0],d?.4:.85)}
-    return el(o.bold?'b':'span',{style:'color:'+k},x)})}
+    return x==='❖'?el('i',{class:'dm',style:'color:'+k}):el(o.bold?'b':'span',{style:'color:'+k},x)})}
 const white=(s,c)=>el('span',{style:'color:'+(c||'#fff')},s);
 /* what a rank can use: its own and what the ranks below it have */
 const ranks=()=>cat.items.filter(i=>i.rank).sort((a,b)=>a.rank-b.rank), lookOf=i=>({...LOOKS[i.rank],tag:`[${String(i.name).toUpperCase()}]`,...i.look});
+const frame=t=>`«❖ ${t} ❖»`;
 function looks(r){const out={hues:[],pets:[],ready:[]};for(const i of ranks())if(i.rank<=r){const L=lookOf(i);for(const k in L)if(/^(hues|pets|ready)$/.test(k))out[k].push(...L[k]);else out[k]=L[k];out.first=L.hues?.[0].slice(1)||out.first}
+  /* since 2.9.0 the top rank has a frame round its tag, red with a white-hot middle */
+  if(out.gradient){out.tag=frame('EVADER');if(out.tagColors.length<2)out.tagColors=['#FF2E43','#FFE3E8','#FF2E43']}
   out.first=out.gradient?['#FF4A4A',out.tagFollows?'#FFC2CC':'#FFE27A']:out.first||['#FFFFFF'];return out}
 /* the color of a card. Orange is only the old Raider tag, until the server is on 2.6.0. */
 const accent=L=>L.tagColors[0].toUpperCase()==='#FFAA00'?'#3F8CFF':L.tagColors[0];
@@ -108,7 +111,7 @@ const listed=(L,c)=>L.ready.some(([,...x])=>hexes(x)===hexes(c));
 const tagLook=L=>{const plain={c:L.tagColors,bold:true,move:L.shine?'Shine':'Still',light:L.shine};if(!L.tagFollows)return L.gradient?T.part.tag:plain;
   if(!L.gradient)return T.hue[T.rank]?{...plain,c:nameLook(L).c}:plain;if(!T.like)return T.part.tag;
   return T.own?{...T.part.name,bold:T.part.tag.bold,move:listed(L,T.part.name.c)?'Shine':T.part.name.move}:{...plain,bold:T.part.tag.bold}};
-const tagText=L=>L.tagText&&T.tag?`[${T.tag}]`:L.tag;
+const tagText=L=>L.tagText&&T.tag?frame(T.tag):L.tag;
 /* a still picture first; the moving one (from storage) takes its place once it is loaded and near the screen */
 function alive(im,f){if(calm.matches)return;new IntersectionObserver((e,o)=>{if(!e.some(x=>x.isIntersecting))return;o.disconnect();const m=new Image;m.src=`/media/store/${f}.avif`;m.decode().then(()=>{if(im.dataset.f===f)im.src=m.src},()=>{})},{rootMargin:'80px'}).observe(im)}
 const pop=n=>{if(!calm.matches&&n.animate)n.animate([{transform:'translateY(10px) scale(.72)',opacity:0},{transform:'translateY(-7px) scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'})};
@@ -147,7 +150,7 @@ function drawTry(){const R=ranks();if(!R.length)return;if(!R.some(i=>i.rank===T.
   $('try-tabs').hidden=tabs.length<2;$('try-tabs').replaceChildren(...tabs.map(([t,n])=>pick('v'+t,t===T.tab,()=>{T.tab=t},'',n)));
   const out=[];
   if(T.tab==='name')out.push(...(own?editor(L,'name'):[el('fieldset',{class:'sw-l'},el('legend',{},'Pick a color'),L.hues.map(([n,...c])=>pick('h'+n,hexes(c)===hexes(nameLook(L).c),()=>{T.hue[T.rank]=n},'sw-c',el('i',{'aria-hidden':'true',style:'background:'+grad(c)}),n)))]));
-  if(T.tab==='tag')out.push(L.tagText&&field('try-tag','Text in your tag',T.tag,L.tagText,/[^A-Za-z0-9 !?+'\-]/g,`2 to ${L.tagText} letters. Leave it empty for ${L.tag}. Names of staff and other ranks don't work.`,v=>{T.tag=v.toUpperCase();paintTry()}),...(own?[L.tagFollows&&el('div',{class:'sws'},pick('like',T.like,()=>{T.like=!T.like},'tg','Same colors as my name'),T.like&&pick('bold',T.part.tag.bold,()=>{T.part.tag.bold=!T.part.tag.bold},'tg','Bold')),...(L.tagFollows&&T.like?[]:editor(L,'tag'))]:[]));
+  if(T.tab==='tag')out.push(L.tagText&&field('try-tag','Text in your tag',T.tag,L.tagText,/[^A-Za-z0-9 !?+'\-]/g,`2 to ${L.tagText} letters. Leave it empty for EVADER. Names of staff and other ranks don't work.`,v=>{T.tag=v.toUpperCase();paintTry()}),...(own?[L.tagFollows&&el('div',{class:'sws'},pick('like',T.like,()=>{T.like=!T.like},'tg','Same colors as my name'),T.like&&pick('bold',T.part.tag.bold,()=>{T.part.tag.bold=!T.part.tag.bold},'tg','Bold')),...(L.tagFollows&&T.like?[]:editor(L,'tag'))]:[]));
   if(T.tab==='words')out.push(field('try-join','When you join',T.join,L.join,W,`Comes after your name. Up to ${L.join} letters.`,v=>{T.join=v;paintTry()}),L.kill&&field('try-kill','When you kill someone',T.kill,L.kill,W,`Stands between the two names. Up to ${L.kill} letters.`,v=>{T.kill=v;paintTry()}));
   if(T.tab==='hub'){const p=L.pets.includes(T.pet)||T.pet==='none'?T.pet:L.pets[0];
     out.push(el('fieldset',{class:'pt-l'},el('legend',{},'A pet that follows you'),L.pets.map(n=>pick('p'+n,n===p,()=>{T.pet=p===n?'none':n},'',el('i',{class:'pt','aria-hidden':'true',style:'--n:'+Math.max(0,PETS.indexOf(n))}),n))))}
@@ -160,7 +163,7 @@ const mv=(t,o)=>el('span',{class:'mv','data-t':t,'data-o':JSON.stringify(o)},pai
 function extras(i){const L=lookOf(i),rows=[];
   if(L.hues)rows.push(el('div',{class:'picks'},L.hues.map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
   if(L.pets)rows.push(el('div',{class:'x-p'},L.pets.map(n=>el('i',{class:'pt',style:'--n:'+Math.max(0,PETS.indexOf(n))}))));
-  if(L.gradient&&L.ready)rows.push(el('div',{class:'x-m'},[['CHAMP',5,'Flow'],['YOUR TEXT',9,'Flow'],['GG',1,'Shine']].slice(1,2).map(([t,n,m])=>mv(`[${t}]`,{c:L.ready[n%L.ready.length].slice(1),move:m,bold:1})),mv('Any color',{c:L.ready[L.ready.length-1].slice(1),move:'Flow',bold:1})),el('div',{class:'picks'},L.ready.slice(0,6).map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
+  if(L.gradient&&L.ready)rows.push(el('div',{class:'x-m'},[['CHAMP',5,'Flow'],['YOUR TEXT',9,'Flow'],['GG',1,'Shine']].slice(1,2).map(([t,n,m])=>mv(`«❖ ${t} ❖»`,{c:L.ready[n%L.ready.length].slice(1),move:m,bold:1})),mv('Any color',{c:L.ready[L.ready.length-1].slice(1),move:'Flow',bold:1})),el('div',{class:'picks'},L.ready.slice(0,6).map(([,...c])=>el('i',{style:'background:'+grad(c)}))));
   if(L.join){const k=cat.items.filter(o=>/^kill-/.test(o.id)).slice(0,4);if(k.length)rows.push(el('div',{class:'x-p'},k.map(pic)))}
   if(!L.gradient&&L.kill)rows.push(el('p',{class:'x-k'},white('Alex ','#FF5555'),white('was sent home by ','#AAAAAA'),white('you','#FF5555')));
   return el('div',{class:'rk-x','aria-hidden':'true'},rows)}

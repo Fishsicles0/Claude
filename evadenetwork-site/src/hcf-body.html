@@ -11,7 +11,7 @@
   </div>
 </section>
 
-<nav class="g-nav" aria-label="On this page"><div class="wrap"><a href="#start">First hour</a><a href="#dtr">DTR</a><a href="#events">Events</a><a href="#classes">Classes</a><a href="#enchants">Enchants</a><a href="#abilities">Abilities</a><a href="#more">More to do</a><a href="#rules">Map rules</a><a href="#commands">Commands</a></div></nav>
+<nav class="g-nav" aria-label="On this page"><div class="wrap"><a href="#start">First hour</a><a href="#dtr">DTR</a><a href="#events">Events</a><a href="#map">Map</a><a href="#classes">Classes</a><a href="#enchants">Enchants</a><a href="#abilities">Abilities</a><a href="#more">More to do</a><a href="#ranks">Ranks</a><a href="#rules">Map rules</a><a href="#commands">Commands</a></div></nav>
 
 <section class="sec" id="start" aria-labelledby="start-h"><div class="wrap">
   <h2 id="start-h">Your first <span class="o">hour</span><span class="dot">.</span></h2>
@@ -20,7 +20,7 @@
     <li><h3>Take your kit</h3><p>Your first trip to HCF gives you stone tools, 32 steak and 16 logs. <code>/starterkit</code> works once every map.</p></li>
     <li><h3>Make a team</h3><p><code>/f create</code> and a name. Invite friends with <code>/f invite</code>, or type <code>/f find</code> to see every team with room.</p></li>
     <li><h3>Leave spawn</h3><p>Take one of the four roads past the warzone, the fighting ring round spawn where nobody can build.</p></li>
-    <li><h3>Claim your land</h3><p><code>/f land</code> points you to the closest free land, and <code>/f claim here</code> claims the square around you. To pick your own shape, <code>/f claim</code> gives you a wand: click two corners, up to 32 by 32 blocks. Green pillars mean you can take it: sneak and left-click the air to claim.</p></li>
+    <li><h3>Claim your land</h3><p><code>/f land</code> points you to the closest free land, and the spawn cannon can fly you there, and <code>/f claim here</code> claims the square around you. To pick your own shape, <code>/f claim</code> gives you a wand: click two corners, up to 32 by 32 blocks. Green pillars mean you can take it: sneak and left-click the air to claim.</p></li>
     <li><h3>Set your home</h3><p>Stand in your claim and type <code>/f sethome</code>. Your team can come back with <code>/f home</code>.</p></li>
   </ol>
 </div></section>
@@ -71,6 +71,20 @@
   </dl>
 </div></section>
 
+<section class="sec" id="map" aria-labelledby="map-h"><div class="wrap">
+  <h2 id="map-h">Find your way on the <span class="o">map</span><span class="dot">.</span></h2>
+  <p class="g-lead">The border is 1,750 blocks from spawn in every direction. The warzone covers the first 500, and past it you can claim. Places are written as X, Z.</p>
+  <div class="g-map">
+    <div class="mapbox" role="img" aria-label="Map of the land around spawn. The places and their coordinates are in the list next to it."><span class="m-road m-h"></span><span class="m-road m-v"></span><span class="m-war"><em>Warzone</em></span><span class="mp mp-spawn mp-ls" style="left:50.00%;top:50.00%"><b>Spawn</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:26.89%"><b>Citadel</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:72.67%"><b>Conquest</b></span><span class="mp mp-ev mp-ls" style="left:70.00%;top:30.00%"><b>Ember<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:70.00%"><b>Obsidian<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:30.00%"><b>The Core</b></span><span class="mp mp-ev mp-ln" style="left:70.00%;top:70.00%"><b>Stairway</b></span><span class="mp mp-isle mp-ln" style="left:81.11%;top:64.44%"><b>Harvest<i> Isle</i></b></span><span class="mp mp-isle mp-le" style="left:35.56%;top:81.11%"><b>Hunter's<i> Isle</i></b></span><span class="mp mp-isle mp-ls" style="left:18.89%;top:35.56%"><b>Miner's<i> Isle</i></b></span><span class="mp mp-wild mp-ln" style="left:18.89%;top:16.67%"><b>Mirror Lake</b></span><span class="mp mp-wild mp-ln" style="left:82.22%;top:18.89%"><b>Tall Pines</b></span><span class="mp mp-wild mp-ls" style="left:76.67%;top:78.89%"><b>Grey Crag</b></span><span class="mp mp-wild mp-ls" style="left:16.67%;top:81.11%"><b>River Gorge</b></span><span class="mp mp-port mp-ls" style="left:11.11%;top:50.00%"><b>Nether</b></span><span class="mp mp-port mp-ls" style="left:94.44%;top:55.56%"><b>End</b></span><span class="m-n">North</span></div>
+    <div class="g-places">
+      <h3 class="k-ev">Events</h3><dl><div><dt>Citadel</dt><dd><b>0, -416</b></dd></div><div><dt>Conquest</dt><dd><b>0, 408</b></dd></div><div><dt>Ember KOTH</dt><dd><b>360, -360</b></dd></div><div><dt>Obsidian KOTH</dt><dd><b>-360, 360</b></dd></div><div><dt>The Core</dt><dd><b>-360, -360</b></dd></div><div><dt>Stairway to Heaven</dt><dd><b>360, 360</b></dd></div></dl>
+      <h3 class="k-isle">Event islands</h3><dl><div><dt>Harvest Isle</dt><dd><b>560, 260</b><span class="w">Crops in your claim grow faster</span></dd></div><div><dt>Hunter's Isle</dt><dd><b>-260, 560</b><span class="w">Double mob drops and XP</span></dd></div><div><dt>Miner's Isle</dt><dd><b>-560, -260</b><span class="w">Haste I and extra ore drops</span></dd></div></dl>
+      <h3 class="k-wild">In the wilderness</h3><dl><div><dt>Mirror Lake</dt><dd><b>-560, -600</b><span class="w">Deep water and a jetty to fish from</span></dd></div><div><dt>Tall Pines</dt><dd><b>580, -560</b><span class="w">A dark forest round one giant pine</span></dd></div><div><dt>Grey Crag</dt><dd><b>480, 520</b><span class="w">A rock mountain with a tunnel through it</span></dd></div><div><dt>River Gorge</dt><dd><b>-600, 560</b><span class="w">Cliffs, a waterfall and two stone bridges</span></dd></div></dl>
+    </div>
+  </div>
+  <p class="g-fine">The map shows the land around spawn, and the border is farther out. The team that holds an island gets its bonus. <code>/cannon</code> flies you from spawn to most of these places, and <code>/worldmap</code> puts the whole map in your hands.</p>
+</div></section>
+
 <section class="sec" id="classes" aria-labelledby="classes-h"><div class="wrap">
   <h2 id="classes-h">Pick a <span class="o">class</span><span class="dot">.</span></h2>
   <p class="g-lead">Wear the full set and the effects start. Class kits come from crates. A team can run one Bard, one Archer, one Mage and two Rogues at a time.</p>
@@ -112,11 +126,20 @@
   </dl>
 </div></section>
 
+<section class="sec" id="ranks" aria-labelledby="ranks-h"><div class="wrap">
+  <h2 id="ranks-h">Ranks you earn by <span class="o">playing</span><span class="dot">.</span></h2>
+  <p class="g-lead">Nine free ranks that show in chat and on Tab. Your time in the Hub, HCF and KitPvP counts together. They change how you look and never give an edge in a fight.</p>
+  <table class="g-tbl g-rk"><caption class="sr">The nine playtime ranks</caption><thead><tr><th scope="col">Rank</th><th scope="col">Playtime</th><th scope="col">What it adds</th></tr></thead><tbody><tr><th scope="row" style="color:#AAAAAA">Rookie</th><td data-l="Playtime">3 hours</td><td data-l="What it does">Two chat colors and a greeting when you join</td></tr><tr><th scope="row" style="color:#55FF55">Regular</th><td data-l="Playtime">1 day</td><td data-l="What it does">More colors and your first Hub trails</td></tr><tr><th scope="row" style="color:#FFFF55">Dedicated</th><td data-l="Playtime">3 days</td><td data-l="What it does">Your name in italics</td></tr><tr><th scope="row" style="color:#55FFFF">Veteran</th><td data-l="Playtime">1 week</td><td data-l="What it does">Bold name, double jump in the Hub and a kill effect</td></tr><tr><th scope="row" style="color:#3fc43f">Elite</th><td data-l="Playtime">2 weeks</td><td data-l="What it does">Your first gradient</td></tr><tr><th scope="row" style="color:#FFC93C">Legend</th><td data-l="Playtime">30 days</td><td data-l="What it does">Flying in the Hub, a fanfare when you join and lightning kills</td></tr><tr><th scope="row" style="color:#FF55FF">Mythic</th><td data-l="Playtime">45 days</td><td data-l="What it does">The Mythic Orbit aura and two more gradients</td></tr><tr><th scope="row" style="color:#FF5555">Immortal</th><td data-l="Playtime">60 days</td><td data-l="What it does">The Immortal Halo aura and faster flying in the Hub</td></tr><tr><th scope="row" style="color:#FFFFFF">Eternal</th><td data-l="Playtime">180 days</td><td data-l="What it does">The Eternal Crown aura and a rainbow chat color and trail</td></tr></tbody></table>
+  <p class="g-fine">You show the highest rank you have. A rank from the <a href="/store">store</a> stands above these, and <code>/rank switch</code> lets you show another one or none. <code>/rank</code> shows how far you are.</p>
+</div></section>
+
 <section class="sec" id="rules" aria-labelledby="rules-h"><div class="wrap">
   <h2 id="rules-h">Map <span class="o">rules</span><span class="dot">.</span></h2>
   <dl class="g-facts">
     <div><dt>Team size</dt><dd>5 players</dd></div>
     <div><dt>Land</dt><dd>1 claim per team, up to 32 by 32</dd></div>
+    <div><dt>Map size</dt><dd>1,750 blocks from spawn to the border, with a 500-block warzone</dd></div>
+    <div><dt>Height</dt><dd>Y 0 to Y 255, so 1.8 sees all of it</dd></div>
     <div><dt>Deathban</dt><dd>5 minutes, or 10 if you die again within 30 minutes</dd></div>
     <div><dt>Combat tag</dt><dd>30 seconds. Log out while tagged and a villager stays behind. If it is killed, you die.</dd></div>
     <div><dt>Best enchants</dt><dd>Protection II, Sharpness II, Power III</dd></div>
@@ -137,10 +160,11 @@
     <div><dt>/f who</dt><dd>Your team or another one: members, kills, who is online and when DTR is full</dd></div>
     <div><dt>/tutorial</dt><dd>A walk through spawn in seven stops</dd></div>
     <div><dt>/worldmap</dt><dd>The whole map in your hands, with your land and every live event</dd></div>
-    <div><dt>/cannon</dt><dd>Fly from spawn to a big place on the map</dd></div>
+    <div><dt>/cannon</dt><dd>Fly from spawn to a big place, a wilderness landmark or the free land /f land found for you</dd></div>
     <div><dt>/f map</dt><dd>Claims near you</dd></div>
     <div><dt>/f chat</dt><dd>Talk to your team only. /f c hello sends one line without switching</dd></div>
     <div><dt>/f invites</dt><dd>Teams that invited you</dd></div>
+    <div><dt>/f raidlog</dt><dd>Who got into your base and what they took</dd></div>
     <div><dt>/f stuck</dt><dd>Get out of enemy land after 60 seconds</dd></div>
     <div><dt>/f top</dt><dd>The best teams this map</dd></div>
     <div><dt>/tl</dt><dd>Send your coordinates to your team</dd></div>
@@ -155,6 +179,7 @@
     <div><dt>/lives</dt><dd>Your lives, and reviving a teammate. /lives use ends your own deathban. They don't work during the End of the World</dd></div>
     <div><dt>/store</dt><dd>Your gift card code and what you can spend it on</dd></div>
     <div><dt>/perks</dt><dd>Your rank, tags and messages. /perks ranks shows what each store rank has, and /perks look lets you try your own gradient</dd></div>
+    <div><dt>/rank</dt><dd>Your playtime rank and what comes next. /rank switch picks the rank you show</dd></div>
     <div><dt>/verify</dt><dd>Link your Discord. Store ranks get their role there</dd></div>
     <div><dt>/logout</dt><dd>Leave safely after 30 seconds</dd></div>
   </dl>
