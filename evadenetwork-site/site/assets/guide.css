@@ -215,3 +215,23 @@
 @media (max-width:859.98px){.g-map{grid-template-columns:1fr}}
 @media (max-width:620px){.mp b{font-size:13px;font-weight:700}.mp i{display:none}}
 @media (max-width:480px){.mapbox{margin:0 -20px;border-inline:0;clip-path:none}}
+.g-places .k-port::before{width:8px;height:12px;box-sizing:content-box;border:3px solid #cf9bff;margin:-3px 0}
+@media (max-width:389.98px){.mp-hv b{left:0;top:12px;transform:translateX(-50%)}}
+
+/* the event week: one row per day, today marked by schedule.js */
+.wk{width:100%;max-width:860px;margin-top:30px;border-collapse:collapse;font-size:16px;line-height:1.4}
+.wk thead th{padding:0 16px 12px;text-align:left;font:700 14px/1 var(--f);color:var(--mut)}
+.wk tbody tr{border-top:1px solid var(--line)}
+.wk tbody th,.wk td{padding:15px 16px;text-align:left;vertical-align:top}
+.wk tbody th{width:26%;font-weight:700;color:var(--mut)}
+.wk td{width:37%;font-weight:800;color:#fff}
+.wk-x{display:block;margin-top:4px;font-weight:600;font-size:14px;color:var(--mut)}
+.wk-no{font-weight:500;font-size:15px;color:var(--mut)}
+.wk .today{background:linear-gradient(90deg,rgba(225,29,46,.24),rgba(225,29,46,.05))}
+.wk .today th{color:#fff}.wk .today .wk-x{color:#ffb3b9}
+.wk+.g-defs,.g-defs+.g-sub{margin-top:44px}
+@media (max-width:480px){.wk{font-size:15px}.wk thead th,.wk tbody th,.wk td{padding-inline:10px}.wk tbody th{padding-right:4px}}
+@media (max-width:389.98px){.wk-d{display:none}.wk tbody th{width:18%}.wk td{width:41%}}
+.ev-rows.cut li:nth-child(n+9){display:none}
+.ev-more{margin-top:24px}
+@media (min-width:960px){.g-brew{grid-template-columns:repeat(4,1fr)}}

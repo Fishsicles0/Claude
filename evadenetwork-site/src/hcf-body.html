@@ -11,7 +11,7 @@
   </div>
 </section>
 
-<nav class="g-nav" aria-label="On this page"><div class="wrap"><a href="#start">First hour</a><a href="#dtr">DTR</a><a href="#events">Events</a><a href="#map">Map</a><a href="#classes">Classes</a><a href="#enchants">Enchants</a><a href="#abilities">Abilities</a><a href="#more">More to do</a><a href="#ranks">Ranks</a><a href="#rules">Map rules</a><a href="#commands">Commands</a></div></nav>
+<nav class="g-nav" aria-label="On this page"><div class="wrap"><a href="#start">First hour</a><a href="#dtr">DTR</a><a href="#events">Events</a><a href="#map">Map</a><a href="#classes">Classes</a><a href="#enchants">Enchants</a><a href="#abilities">Abilities</a><a href="#farming">Farming</a><a href="#more">More to do</a><a href="#ranks">Ranks</a><a href="#rules">Map rules</a><a href="#commands">Commands</a></div></nav>
 
 <section class="sec" id="start" aria-labelledby="start-h"><div class="wrap">
   <h2 id="start-h">Your first <span class="o">hour</span><span class="dot">.</span></h2>
@@ -49,7 +49,7 @@
   <h2 id="events-h">What's <span class="o">on</span><span class="dot">.</span></h2>
   <p class="g-lead" data-tz>These events start by themselves. Times are US Eastern.</p>
   <ul class="ev-rows">
-    <li data-event="koth"><div class="ev-n"><h3>KOTH</h3><p>Hold the hill for 2 minutes. The keeps take turns, and the winner gets gapples, diamonds, pearls and one extra prize to pick. Needs 6 players online.</p></div><p class="ev-t"><time data-when>Daily, 2 AM, 8 AM, 2 PM, 8 PM</time><span data-until></span></p></li>
+    <li data-event="koth"><div class="ev-n"><h3>KOTH</h3><p>Hold the hill for 2 minutes. The keeps take turns, and the winner gets gapples, diamonds, pearls and one extra prize to pick. It starts when two teams are out on the map, and waits 12 minutes for the second one.</p></div><p class="ev-t"><time data-when>Daily, 2 AM, 8 AM, 2 PM, 8 PM</time><span data-until></span></p></li>
     <li data-event="gates"><div class="ev-n"><h3>Gates of Hell</h3><p>A hall behind a gate on the west Nether road opens for 45 minutes. Mobs, crops, ore and XP pay 2x. You get 20 minutes inside, and PvP is on.</p></div><p class="ev-t"><time data-when>Daily, 7 PM</time><span data-until></span></p></li>
     <li data-event="stairway"><div class="ev-n"><h3>Stairway to Heaven</h3><p>Climb a 90-block tower and hold the top alone for 60 seconds. One player on the map is enough to start it.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 12:30 AM</time><span data-until></span></p></li>
     <li data-event="core"><div class="ev-n"><h3>Destroy the Core</h3><p>A core appears at one of the event sites. The team that breaks it the most wins. One player on the map is enough to start it.</p></div><p class="ev-t"><time data-when>Every 2 hours, from 1:30 AM</time><span data-until></span></p></li>
@@ -57,14 +57,32 @@
     <li data-event="citadel"><div class="ev-n"><h3>Citadel</h3><p>Hold the walled keep alone for 5 minutes. The winners own its treasury, which refills every day, until the next siege. Everyone who fought for the winners gets the prize.</p></div><p class="ev-t"><time data-when>Saturday, 6 PM</time><span data-until></span></p></li>
     <li data-event="conquest"><div class="ev-n"><h3>Conquest</h3><p>Four shrines are live at once. Hold them to score, and the first team to 300 points wins. Each death costs your team 10. Everyone who fought for the winners gets the prize.</p></div><p class="ev-t"><time data-when>Sunday, 6 PM</time><span data-until></span></p></li>
   </ul>
-  <p class="g-fine">A slot is skipped if too few players are online or another event is running. If nobody could have fought you for it, you win a smaller prize: a Common key and 10 shards, up to 3 a day. <code>/events</code> opens a menu with every event. Click one and an arrow leads you there.</p>
+  <p class="g-fine">If not enough players are out yet, or another event is still running, an event waits up to 12 minutes before it is skipped. If nobody could have fought you for it, you win a smaller prize: a Common key and 10 shards, up to 3 a day. <code>/schedule</code> lists what comes next. <code>/events</code> opens a menu with every event. Click one and an arrow leads you there.</p>
+  <h3 class="g-sub">The week</h3>
+  <p class="g-lead">Every evening has its own event. This table is in US Eastern time.</p>
+{{WEEK}}
+  <dl class="g-defs">
+    <div><dt>Egg Hunt</dt><dd>Glowing eggs are hidden round the warzone for 10 minutes. Each one pays shards, and the most eggs wins a key.</dd></div>
+    <div><dt>Kill Confirmed</dt><dd>Every kill drops a dog tag for 20 minutes. Pick up an enemy's tag to score, or a teammate's to deny it.</dd></div>
+    <div><dt>Warzone Boss</dt><dd>A boss and its guards. The most damage wins team points, and the last hit gets a Rare key.</dd></div>
+    <div><dt>Totem</dt><dd>A pillar in the warzone where every block breaks in one hit. The team that breaks the last one wins.</dd></div>
+    <div><dt>Kill the King</dt><dd>One player is the King for 15 minutes, and everyone sees where they are. Kill them, or survive as King, to win.</dd></div>
+    <div><dt>Hot Zone</dt><dd>Hold a zone that keeps moving round the warzone.</dd></div>
+    <div><dt>Feast</dt><dd>Five loaded chests land in the wild and unlock when a timer runs out.</dd></div>
+    <div><dt>Payload</dt><dd>Stand by the cart to push it down the road to spawn. The team that pushed it furthest wins.</dd></div>
+    <div><dt>Dragon Fight</dt><dd>A dragon circles over the End. The winners take the Dragon Egg home.</dd></div>
+  </dl>
+  <h3 class="g-sub">Every afternoon and night</h3>
+  <dl class="g-defs">
+    <div><dt>Survival Games</dt><dd>1 PM ET. Loot the chests, then fight. The last one standing wins. Your own items are kept safe.</dd></div>
+    <div><dt>Skydrops</dt><dd>4 PM ET. Supply crates fall all over the warzone. <code>/drops</code> shows how many are left.</dd></div>
+    <div><dt>Spleef</dt><dd>5 PM ET. Punch the floor out from under everyone. The last one standing wins.</dd></div>
+    <div><dt>Treasure Hunt</dt><dd>5:10 PM ET. One chest is hidden in the warzone. After 5 minutes you get a box to search in, and it keeps shrinking.</dd></div>
+    <div><dt>One in the Chamber</dt><dd>11 PM ET. One arrow kills, and a kill gives your arrow back. First to 12 kills wins.</dd></div>
+  </dl>
   <h3 class="g-sub">Started by staff</h3>
   <p class="g-lead">These have no set time. Watch the <a href="https://discord.gg/KPJ3TwpQdm" rel="noopener">Discord</a> for when one is coming.</p>
   <dl class="g-defs">
-    <div><dt>Skydrops</dt><dd>Loot crates parachute into the warzone. <code>/drops</code> shows where they are.</dd></div>
-    <div><dt>Feast</dt><dd>Five loaded chests land in the wild and unlock when a timer runs out.</dd></div>
-    <div><dt>Payload</dt><dd>Stand by the cart to push it down the road to spawn. The team that pushed it furthest wins.</dd></div>
-    <div><dt>Hot Zone</dt><dd>Hold a zone that keeps moving round the warzone.</dd></div>
     <div><dt>Golden Skull</dt><dd>Pick it up in the warzone and score for every second you carry it. Everyone sees where you are.</dd></div>
     <div><dt>Capture the Flag</dt><dd>Take the flag, run it to your own land and get out of combat.</dd></div>
     <div><dt>Battle for the Gate</dt><dd>Hold one of the road gates alone for a minute to earn a mark. First to five wins.</dd></div>
@@ -75,10 +93,11 @@
   <h2 id="map-h">Find your way on the <span class="o">map</span><span class="dot">.</span></h2>
   <p class="g-lead">The border is 1,750 blocks from spawn in every direction. The warzone covers the first 500, and past it you can claim. Places are written as X, Z.</p>
   <div class="g-map">
-    <div class="mapbox" role="img" aria-label="Map of the land around spawn. The places and their coordinates are in the list next to it."><span class="m-road m-h"></span><span class="m-road m-v"></span><span class="m-war"><em>Warzone</em></span><span class="mp mp-spawn mp-ls" style="left:50.00%;top:50.00%"><b>Spawn</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:26.89%"><b>Citadel</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:72.67%"><b>Conquest</b></span><span class="mp mp-ev mp-ls" style="left:70.00%;top:30.00%"><b>Ember<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:70.00%"><b>Obsidian<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:30.00%"><b>The Core</b></span><span class="mp mp-ev mp-ln" style="left:70.00%;top:70.00%"><b>Stairway</b></span><span class="mp mp-isle mp-ln" style="left:81.11%;top:64.44%"><b>Harvest<i> Isle</i></b></span><span class="mp mp-isle mp-le" style="left:35.56%;top:81.11%"><b>Hunter's<i> Isle</i></b></span><span class="mp mp-isle mp-ls" style="left:18.89%;top:35.56%"><b>Miner's<i> Isle</i></b></span><span class="mp mp-wild mp-ln" style="left:18.89%;top:16.67%"><b>Mirror Lake</b></span><span class="mp mp-wild mp-ln" style="left:82.22%;top:18.89%"><b>Tall Pines</b></span><span class="mp mp-wild mp-ls" style="left:76.67%;top:78.89%"><b>Grey Crag</b></span><span class="mp mp-wild mp-ls" style="left:16.67%;top:81.11%"><b>River Gorge</b></span><span class="mp mp-port mp-ls" style="left:11.11%;top:50.00%"><b>Nether</b></span><span class="mp mp-port mp-ls" style="left:94.44%;top:55.56%"><b>End</b></span><span class="m-n">North</span></div>
+    <div class="mapbox" role="img" aria-label="Map of the land around spawn. The places and their coordinates are in the list next to it."><span class="m-road m-h"></span><span class="m-road m-v"></span><span class="m-war"><em>Warzone</em></span><span class="mp mp-spawn mp-ls" style="left:50.00%;top:50.00%"><b>Spawn</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:26.89%"><b>Citadel</b></span><span class="mp mp-ev mp-ln" style="left:50.00%;top:72.67%"><b>Conquest</b></span><span class="mp mp-ev mp-ls" style="left:70.00%;top:30.00%"><b>Ember<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:70.00%"><b>Obsidian<i> KOTH</i></b></span><span class="mp mp-ev mp-ls" style="left:30.00%;top:30.00%"><b>The Core</b></span><span class="mp mp-ev mp-ln" style="left:70.00%;top:70.00%"><b>Stairway</b></span><span class="mp mp-isle mp-le mp-hv" style="left:81.11%;top:64.44%"><b>Harvest<i> Isle</i></b></span><span class="mp mp-isle mp-le" style="left:35.56%;top:81.11%"><b>Hunter's<i> Isle</i></b></span><span class="mp mp-isle mp-ls" style="left:18.89%;top:35.56%"><b>Miner's<i> Isle</i></b></span><span class="mp mp-wild mp-ln" style="left:18.89%;top:16.67%"><b>Mirror Lake</b></span><span class="mp mp-wild mp-ln" style="left:82.22%;top:18.89%"><b>Tall Pines</b></span><span class="mp mp-wild mp-ls" style="left:76.67%;top:78.89%"><b>Grey Crag</b></span><span class="mp mp-wild mp-ls" style="left:16.67%;top:81.11%"><b>River Gorge</b></span><span class="mp mp-port mp-ls" style="left:14.94%;top:51.78%"><b>Nether</b></span><span class="mp mp-port mp-ln" style="left:85.06%;top:56.44%"><b>End</b></span><span class="m-n">North</span></div>
     <div class="g-places">
       <h3 class="k-ev">Events</h3><dl><div><dt>Citadel</dt><dd><b>0, -416</b></dd></div><div><dt>Conquest</dt><dd><b>0, 408</b></dd></div><div><dt>Ember KOTH</dt><dd><b>360, -360</b></dd></div><div><dt>Obsidian KOTH</dt><dd><b>-360, 360</b></dd></div><div><dt>The Core</dt><dd><b>-360, -360</b></dd></div><div><dt>Stairway to Heaven</dt><dd><b>360, 360</b></dd></div></dl>
       <h3 class="k-isle">Event islands</h3><dl><div><dt>Harvest Isle</dt><dd><b>560, 260</b><span class="w">Crops in your claim grow faster</span></dd></div><div><dt>Hunter's Isle</dt><dd><b>-260, 560</b><span class="w">Double mob drops and XP</span></dd></div><div><dt>Miner's Isle</dt><dd><b>-560, -260</b><span class="w">Haste I and extra ore drops</span></dd></div></dl>
+      <h3 class="k-port">Portals</h3><dl><div><dt>Nether portal</dt><dd><b>-631, 32</b></dd></div><div><dt>End portal</dt><dd><b>631, 116</b></dd></div></dl>
       <h3 class="k-wild">In the wilderness</h3><dl><div><dt>Mirror Lake</dt><dd><b>-560, -600</b><span class="w">Deep water and a jetty to fish from</span></dd></div><div><dt>Tall Pines</dt><dd><b>580, -560</b><span class="w">A dark forest round one giant pine</span></dd></div><div><dt>Grey Crag</dt><dd><b>480, 520</b><span class="w">A rock mountain with a tunnel through it</span></dd></div><div><dt>River Gorge</dt><dd><b>-600, 560</b><span class="w">Cliffs, a waterfall and two stone bridges</span></dd></div></dl>
     </div>
   </div>
@@ -113,13 +132,36 @@
   </tbody></table>
 </div></section>
 
+<section class="sec" id="farming" aria-labelledby="farm-h"><div class="wrap">
+  <h2 id="farm-h">Farm and <span class="o">brew</span><span class="dot">.</span></h2>
+  <p class="g-lead">Type <code>/farming</code> for this list in game. Click a place there and an arrow leads you to it.</p>
+  <dl class="g-defs">
+    <div><dt>Blaze rods</dt><dd>Fast blaze spawners stand beside the north road in the Nether, from 620 blocks out.</dd></div>
+    <div><dt>Magma cream</dt><dd>Magma cube spawners stand beside the south road in the Nether, from 620 blocks out.</dd></div>
+    <div><dt>Nether wart</dt><dd>Ripe farms lie beside every Nether road, about 850 blocks out. Broken wart grows back in 2 minutes.</dd></div>
+    <div><dt>Glowstone</dt><dd>Glowstone Mountain in the Nether refills every 30 minutes.</dd></div>
+    <div><dt>Pearls and gunpowder</dt><dd>The End has enderman and creeper spawners.</dd></div>
+    <div><dt>Ores</dt><dd>Iron, gold, diamond and emerald grow back on Ore Mountain in the warzone.</dd></div>
+    <div><dt>Your own spawners</dt><dd>Buy a crowbar from the Merchant for 200 shards. In the wilderness it points to the nearest free spawner. Right-click one to take it, then place it in your claim. A claim holds up to 8.</dd></div>
+    <div><dt>Auto brewer</dt><dd>Put a chest beside a brewing stand on your claim, then sneak and click the stand with an empty hand. It brews from the chest by itself. Each team can have 5.</dd></div>
+  </dl>
+  <h3 class="g-sub">Brew a splash Healing II</h3>
+  <p class="g-lead">Put three water bottles in a brewing stand with blaze powder, then add these one at a time. No melons grow on this map, so buy Melon Seeds from the Merchant and plant them at home.</p>
+  <ol class="g-steps g-brew">
+    <li><h3>Nether wart</h3><p>Starts the potion.</p></li>
+    <li><h3>Glistering melon</h3><p>Makes it heal. Craft it from a melon slice and gold nuggets.</p></li>
+    <li><h3>Glowstone dust</h3><p>Makes it level II.</p></li>
+    <li><h3>Gunpowder</h3><p>Makes it a splash potion you can throw.</p></li>
+  </ol>
+</div></section>
+
 <section class="sec" id="more" aria-labelledby="more-h"><div class="wrap">
   <h2 id="more-h">More to <span class="o">do</span><span class="dot">.</span></h2>
   <dl class="g-defs">
     <div><dt>The Rift <code>/rift</code></dt><dd>A team dungeon with five halls and a boss, the Rift Warden. You have 12 minutes, you can't lose anything inside, and it pays once a day.</dd></div>
     <div><dt>Map Pass <code>/pass</code></dt><dd>50 tiers of keys, shards, pearls and enchant books. It is free for everyone and starts over each map.</dd></div>
     <div><dt>Daily missions <code>/missions</code></dt><dd>Four new missions every day. Each pays shards, and any three give a Common key.</dd></div>
-    <div><dt>Minigames <code>/games</code></dt><dd>Bunkers, Potion Games, One in the Chamber, Spleef and Survival Games, when staff open one. Type /games join. Your own items are kept safe.</dd></div>
+    <div><dt>Minigames <code>/games</code></dt><dd>Survival Games, Spleef and One in the Chamber run every day. Staff open Bunkers and Potion Games. Type /games join. Your own items are kept safe.</dd></div>
     <div><dt>Build-Off <code>/buildoff</code></dt><dd>Enter your team's base and vote on the others. Visitors walk round a copy, so your base stays secret.</dd></div>
     <div><dt>Hub Hunt <code>/hunt</code></dt><dd>40 small chests are hidden round the Hub. Find them all for the Treasure Hunter title.</dd></div>
     <div><dt>Hub Dash <code>/dash</code></dt><dd>A timed run past six places in the Hub. The best three times hang on a board.</dd></div>
@@ -141,12 +183,12 @@
     <div><dt>Map size</dt><dd>1,750 blocks from spawn to the border, with a 500-block warzone</dd></div>
     <div><dt>Height</dt><dd>Y 0 to Y 255, so 1.8 sees all of it</dd></div>
     <div><dt>Deathban</dt><dd>5 minutes, or 10 if you die again within 30 minutes</dd></div>
-    <div><dt>Combat tag</dt><dd>30 seconds. Log out while tagged and a villager stays behind. If it is killed, you die.</dd></div>
+    <div><dt>Combat tag</dt><dd>30 seconds. Log out while tagged and a villager stays behind. If it is killed, you die. Come back in time and you are in the same fight.</dd></div>
     <div><dt>Best enchants</dt><dd>Protection II, Sharpness II, Power III</dd></div>
     <div><dt>Ender pearls</dt><dd>16-second cooldown</dd></div>
     <div><dt>Golden apples</dt><dd>60-second cooldown, 1 hour for enchanted ones</dd></div>
-    <div><dt>Nether portal</dt><dd>About 700 blocks west of spawn. <code>/nether</code> points the way.</dd></div>
-    <div><dt>End portal</dt><dd>About 800 blocks east of spawn. <code>/end</code> points the way.</dd></div>
+    <div><dt>Nether portal</dt><dd>At -631, 32, west of spawn. <code>/nether</code> points the way.</dd></div>
+    <div><dt>End portal</dt><dd>At 631, 116, east of spawn. <code>/end</code> points the way.</dd></div>
     <div><dt>Turned off</dt><dd>Shields, elytra, maces, tridents, crossbows, wind charges, totems, end crystals, respawn anchors, and netherite armor, swords and axes</dd></div>
   </dl>
   <p class="g-fine"><code>/mapkit</code> lists every limit in game.</p>
@@ -173,12 +215,15 @@
     <div><dt>/f focus</dt><dd>Mark an enemy team. /f focus and a team name puts a red marker over each member that only your team sees</dd></div>
     <div><dt>/f lockclaim</dt><dd>Keep strangers out of your claim during SOTW</dd></div>
     <div><dt>/events</dt><dd>What's on, what's next, where it is and what you win</dd></div>
+    <div><dt>/schedule</dt><dd>The next events and when they start</dd></div>
+    <div><dt>/farming</dt><dd>Where to farm what, how to brew and how to get spawners</dd></div>
     <div><dt>/gates</dt><dd>When the Gates of Hell open, where they are and how much time you have left</dd></div>
     <div><dt>/way</dt><dd>An arrow to a place: /way home, /way spawn, /way koth or /way 300 -40. /way off hides it</dd></div>
     <div><dt>/claim</dt><dd>Collect rewards that came while you were away, at spawn or in your claim</dd></div>
     <div><dt>/lives</dt><dd>Your lives, and reviving a teammate. /lives use ends your own deathban. They don't work during the End of the World</dd></div>
     <div><dt>/store</dt><dd>Your gift card code and what you can spend it on</dd></div>
     <div><dt>/perks</dt><dd>Your rank, tags and messages. /perks ranks shows what each store rank has, and /perks look lets you try your own gradient</dd></div>
+    <div><dt>/hall</dt><dd>The winners of past maps, with each map's top killer and KOTH king</dd></div>
     <div><dt>/rank</dt><dd>Your playtime rank and what comes next. /rank switch picks the rank you show</dd></div>
     <div><dt>/verify</dt><dd>Link your Discord. Store ranks get their role there</dd></div>
     <div><dt>/logout</dt><dd>Leave safely after 30 seconds</dd></div>

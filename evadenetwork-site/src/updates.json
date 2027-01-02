@@ -2,6 +2,111 @@
  "note": "Player-facing notes, newest first. Only versions that are live on the server. 'home' = the short list on the home page. A 'when' without a day is used where the exact install day isn't recorded.",
  "releases": [
   {
+   "id": "network-2-9-8",
+   "version": "Network 2.9.8",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Farming, brewing and your own spawners",
+   "home": [
+    "/farming shows where to find what and how to brew",
+    "A crowbar points to the nearest free spawner",
+    "Melon Seeds at the Merchant, for Healing potions"
+   ],
+   "groups": [
+    {
+     "name": "Farming and brewing",
+     "items": [
+      "<b>/farming</b> is a new help page: where to find blazes, magma cubes, wart, glowstone, pearls, gunpowder and ores, how to brew Healing potions and how to get spawners for your base. Click a place and the arrow leads you there.",
+      "The <b>Merchant</b> sells <b>Melon Seeds</b>, 4 for 4 shards. Healing potions need melons and none grow on this map, so now you can farm the whole potion at home.",
+      "Hold a <b>crowbar</b> in the wilderness and it points to the nearest free spawner within 48 blocks: which mob, how far, which way and how deep. It never shows one in somebody's base.",
+      "A spawner you take goes straight into your inventory. It no longer drops on the ground."
+     ]
+    },
+    {
+     "name": "From one map to the next",
+     "items": [
+      "A new map starts empty for everyone. Whatever still lies on the ground at spawn, in the Nether or in the End is cleared with it.",
+      "The Citadel's treasury chests stay in place. Only the team that owned them changes.",
+      "The team that wins a map goes into the <b>/hall</b> right away, with the map's top killer and KOTH king.",
+      "If staff turn PvP off for a while in the middle of a map, your Map Pass, points and store limits stay as they were.",
+      "<b>/f who</b> no longer shows a time until full DTR during the End of the World, because DTR doesn't come back then."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-9-6",
+   "version": "Network 2.9.6",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "Events every day",
+   "home": [
+    "A new event every evening, all week",
+    "KOTH starts with two teams on the map, not 6 players",
+    "Events wait up to 12 minutes for players"
+   ],
+   "groups": [
+    {
+     "name": "New event times",
+     "items": [
+      "Every day: <b>Survival Games</b> at 1 PM, <b>Skydrops</b> at 4 PM, <b>Spleef</b> at 5 PM and <b>One in the Chamber</b> at 11 PM. The <b>Treasure Hunt</b> follows Spleef at 5:10 PM.",
+      "At 6 PM: <b>Egg Hunt</b> on Tuesday and Thursday, and <b>Kill Confirmed</b> on Friday.",
+      "At 10 PM: <b>Warzone Boss</b> on Monday and Thursday, <b>Totem</b> on Tuesday, <b>Kill the King</b> on Wednesday, <b>Hot Zone</b> on Friday, <b>Feast</b> on Saturday and <b>Payload</b> on Sunday.",
+      "These times are US Eastern. <b>/schedule</b> and <b>/events</b> show what's next, and the <a href=\"/events\">events page</a> shows it in your own time."
+     ]
+    },
+    {
+     "name": "Starting an event",
+     "items": [
+      "<b>KOTH</b> no longer needs 6 players online. It starts when <b>two teams</b> are out on the map, and waits 12 minutes for the second one.",
+      "Other events wait too, up to 12 minutes, for a second team, for anyone to be out on the map or for another event to finish. Minigames wait 8.",
+      "KOTH, Conquest and Citadel pay the <b>smaller prize</b> when there was no other team to beat, like all other events."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "network-2-9-5",
+   "version": "Network 2.9.5",
+   "date": "2027-01-02",
+   "mode": "Network",
+   "title": "A cleaner spawn and closer map portals",
+   "home": [
+    "Both map portals stand closer to spawn",
+    "A cleaner spawn with stone brick walls",
+    "Log out in a fight and you come back to the same fight"
+   ],
+   "groups": [
+    {
+     "name": "The map",
+     "items": [
+      "The <b>Nether portal</b> moved from 700 to <b>631</b> blocks west of spawn (-631, 32), and the <b>End portal</b> from 800 to <b>631</b> blocks east (631, 116). The land where they stood before is free to claim.",
+      "<b>Spawn</b> is tidied up. The lantern strings over the plaza and the roads are gone, and so are the loose bits and half flowers.",
+      "The town walls and towers are <b>stone brick</b> now, the same as the streets, and the gaps in fences, walls and windows are closed.",
+      "The pictures over every Nether gateway are redrawn and almost twice as big, so you can see from the road what is behind them. Both ways out say <b>EXIT</b> in big letters."
+     ]
+    },
+    {
+     "name": "Logging out in a fight",
+     "items": [
+      "Log out in combat and come back while your villager stands, and you're <b>back in the same fight</b>, still combat tagged.",
+      "The villager falls to the ground if you left in mid-air, and your <b>Protection</b> counts for it, not only your armor.",
+      "Nobody can move it with a boat or a fishing rod, and a mob that kills it counts like any other death."
+     ]
+    },
+    {
+     "name": "Fair play",
+     "items": [
+      "Fixed a gap in the <b>anti-clean</b> rule, which keeps a third team out of a real fight between two. One fight keeps others out for 5 minutes at most.",
+      "A <b>team quest</b> pays each player once a week, also if you change teams.",
+      "Killing your own second account, or somebody who was on your team today, doesn't count on the <b>kill boards</b>.",
+      "The rules for players who just left a team are kept over a server restart.",
+      "A leader can't disband while a teammate's combat villager is still out there."
+     ]
+    }
+   ]
+  },
+  {
    "id": "network-2-9-3",
    "version": "Network 2.9.3",
    "date": "2027-01-01",

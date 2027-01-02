@@ -14,11 +14,44 @@ def day(r):
     if 'date' not in r: return e(r['when'])
     d = datetime.date.fromisoformat(r['date']); return f'<time datetime="{r["date"]}">{d:%b} {d.day}, {d.year}</time>'
 
+# Event times come from assets/schedule.js, so the page, the calendar files and the home page can't disagree.
+SCHED = json.loads(subprocess.check_output(['node', '-e', "global.window={};global.document={querySelector:()=>null,querySelectorAll:()=>[]};eval(require('fs').readFileSync(process.argv[1],'utf8'));console.log(JSON.stringify(window.EVADE_SCHEDULE.EVENTS))", str(SITE/'assets/schedule.js')]))
+DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+def clock(h, m): return f'{h%12 or 12}{f":{m:02d}" if m else ""} {"AM" if h < 12 else "PM"}'
+def usual(x):
+    t = x['times']
+    if len(t) == 12: return f'Every 2 hours, from {clock(*t[0])}'
+    return (' and '.join(DAYS[d] for d in days(x)) or 'Daily') + ', ' + ', '.join(clock(*i) for i in t)
+def days(x): return [] if x.get('day') is None else x['day'] if isinstance(x['day'], list) else [x['day']]
+def week():
+    # one row per day: the 6 PM and the 10 PM event, and anything else that runs on that day only
+    at = lambda d, h: [x for x in SCHED if x['mode'] == 'HCF' and d in days(x) and x['times'][0][0] == h]
+    row = ''
+    for d in (1, 2, 3, 4, 5, 6, 0):
+        rest = [x for x in SCHED if d in days(x) and x['times'][0][0] not in (18, 22)]
+        cell = lambda h: ''.join(e(x['name']) for x in at(d, h)) or '<span class="wk-no">No event</span>'
+        more = ''.join(f'<span class="wk-x">{e(x["name"])} at {clock(*x["times"][0])}</span>' for x in rest)
+        row += f'<tr data-day="{d}"><th scope="row">{DAYS[d][:3]}<span class="wk-d">{DAYS[d][3:]}</span></th><td>{cell(18)}{more if d == 0 else ""}</td><td>{cell(22)}{more if d else ""}</td></tr>'
+    return f'<table class="wk" data-week><caption class="sr">HCF events by day of the week, US Eastern time</caption><thead><tr><th scope="col">Day</th><th scope="col">6 PM ET</th><th scope="col">10 PM ET</th></tr></thead><tbody>{row}</tbody></table>'
+
 # ---------- home page: patch log cards, between the build markers ----------
 idx = (SITE/'index.html').read_text()
 cards = ''.join(f'''<article class="card note"><div class="note-top"><span class="tag">{e(r['mode'])}</span><h3><a href="/updates#{r['id']}">{e(r['version'])}</a></h3><span class="meta">{day(r)}</span></div><ul>{''.join(f'<li>{x}</li>' for x in r['home'])}</ul></article>''' for r in [r for r in rel if r.get('home')][:3])
 idx, n = re.subn(r'(<!-- build:notes -->).*?(<!-- /build:notes -->)', lambda m: m[1]+cards+m[2], idx, flags=re.S)
 assert n == 1, 'notes marker missing in index.html'
+# ---------- home page: event cards (schedule.js sorts them, the page shows the next eight) ----------
+SHORT = {'koth':'Hold the hill for 2 minutes. Starts when two teams are out.','gates':'A hall in the Nether opens. Mobs, crops and ore pay 2x.','stairway':'Hold the top of the tower for 60 seconds.','core':'Break the core more than any other team.',
+         'citadel':'Hold the keep for 5 minutes to own its treasury.','conquest':'Four zones at once. First team to 300 points wins.','teams':'Team against team. Needs 4 teams.',
+         'sg':'Loot the chests, then fight. Last one standing wins.','skydrops':'Supply crates fall all over the warzone.','spleef':'Punch the floor out from under everyone.','treasure':'Find the one chest hidden in the warzone.',
+         'oitc':'One arrow kills. First to 12 kills wins.','egghunt':'Find glowing eggs in the warzone.','killconfirmed':"Kill, then pick up the dog tag to score.",'boss':'Kill the boss and its guards in the warzone.',
+         'totem':'The team that breaks the last block wins.','king':'One player is the King. Kill them to win.','hotzone':'Hold a zone that keeps moving.','feast':'Five loaded chests unlock in the wild.','payload':'Push the cart down the road to spawn.',
+         'dragon':'Kill the dragon and take its egg home.','golden':'Double coins and XP for 10 minutes.','cup':'A 1v1 bracket. Needs 4 players.'}
+assert set(SHORT) == {x['id'] for x in SCHED}, 'schedule.js and SHORT in build-pages.py list different events'
+order = ['koth','stairway','gates','teams','golden','cup','citadel','conquest']   # the eight shown without JavaScript
+evc = ''.join(f'<article class="card evt" data-event="{x["id"]}"><div><h3>{e(x["name"])}</h3><p>{e(SHORT[x["id"]])}</p></div><div class="evt-t"><span class="tag">{x["mode"]}</span><time data-when>{usual(x)} ET</time><span data-until></span></div></article>'
+              for x in sorted(SCHED, key=lambda x: order.index(x['id']) if x['id'] in order else 99))
+idx, n = re.subn(r'(<!-- build:events -->).*?(<!-- /build:events -->)', lambda m: m[1]+evc+m[2], idx, flags=re.S)
+assert n == 1, 'events marker missing in index.html'
 (SITE/'index.html').write_text(idx)
 
 # ---------- shared shell ----------
@@ -63,7 +96,7 @@ def ench(x):
     return f'<tr><th scope="row">{e(lead)}</th><td data-l="What it does">{e(x["text"])}</td><td data-l="Goes on">{e(x["on"].capitalize())}</td><td data-l="Tier">{tier}</td><td data-l="Price" class="num">{lv + " levels" if lv else "Events only"}</td></tr>'
 def abil(x):
     return f'<tr><th scope="row">{e(x["name"])}</th><td data-l="What it does">{e(x["text"])}</td><td data-l="Cooldown" class="num">{x["cd"]} s</td><td data-l="Price" class="num">{x["cost"]} shards</td></tr>'
-body = (SRC/'hcf-body.html').read_text().replace('{{ENCHANTS}}', '\n'.join(map(ench, hcf['enchants']))).replace('{{ABILITIES}}', '\n'.join(map(abil, hcf['abilities'])))
+body = (SRC/'hcf-body.html').read_text().replace('{{WEEK}}', week()).replace('{{ENCHANTS}}', '\n'.join(map(ench, hcf['enchants']))).replace('{{ABILITIES}}', '\n'.join(map(abil, hcf['abilities'])))
 body = re.sub(r'\{\{i:([\w-]+)\}\}', lambda m: ICON(m[1]), body)
 assert '{{' not in body
 P = '/media/photos/nether-2-koth'
@@ -100,14 +133,6 @@ page('/what-is-hcf', 'What Is HCF in Minecraft? Hardcore Factions Explained',
      [{"@type":"Article","headline":"What is HCF in Minecraft?","url":"https://evadenetwork.com/what-is-hcf","datePublished":"2026-12-30","dateModified":"2026-12-30","author":ORG,"publisher":ORG,"image":"https://evadenetwork.com/media/photos/hcf-spawn-1-aerial-1280.webp"}, crumbs('What is HCF?','/what-is-hcf')],
      preload=pre('/media/photos/hcf-spawn-1-aerial'))
 
-# Event times come from assets/schedule.js, so the page, the calendar files and the home page can't disagree.
-SCHED = json.loads(subprocess.check_output(['node', '-e', "global.window={};global.document={querySelector:()=>null,querySelectorAll:()=>[]};eval(require('fs').readFileSync(process.argv[1],'utf8'));console.log(JSON.stringify(window.EVADE_SCHEDULE.EVENTS))", str(SITE/'assets/schedule.js')]))
-DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-def clock(h, m): return f'{h%12 or 12}{f":{m:02d}" if m else ""} {"AM" if h < 12 else "PM"}'
-def usual(x):
-    t = x['times']
-    if len(t) == 12: return f'Every 2 hours, from {clock(*t[0])}'
-    return (DAYS[x['day']] if 'day' in x else 'Daily') + ', ' + ', '.join(clock(*i) for i in t)
 # id -> what it is, the calendar entry's hour (None = no calendar file: it runs every 2 hours), minutes to block out
 EV = {'koth':('Hold the hill for 2 minutes. The winner gets gapples, diamonds, pearls and one extra prize to pick.',20,30),
       'gates':('A hall in the Nether opens for 45 minutes. Mobs, crops, ore and XP pay 2x, and everyone gets 20 minutes inside.',19,45),
@@ -116,6 +141,20 @@ EV = {'koth':('Hold the hill for 2 minutes. The winner gets gapples, diamonds, p
       'citadel':('Hold the walled keep alone for 5 minutes. The winners own its treasury until the next siege.',18,60),
       'conquest':('Hold four shrines to score. The first team to 300 points wins, and each death costs your team 10.',18,60),
       'teams':('Team against team, in a bracket.',21,60),
+      'sg':('Loot the chests, then fight. The last one standing wins. Type <code>/games join</code>, and your own items are kept safe.',13,30),
+      'skydrops':('Supply crates fall all over the warzone. Get to one first for potions, pearls, abilities, enchant books and keys.',16,15),
+      'spleef':('Punch the floor out from under everyone. The last one standing wins. Type <code>/games join</code>.',17,10),
+      'treasure':('One chest is hidden in the warzone. After 5 minutes you get a box to search in, and it keeps shrinking.',17,30),
+      'oitc':('One arrow kills, and a kill gives your arrow back. First to 12 kills wins. Type <code>/games join</code>.',23,10),
+      'egghunt':('Glowing eggs are hidden round the warzone for 10 minutes. Each one pays shards, and the most eggs wins.',18,10),
+      'killconfirmed':("Every kill drops a dog tag for 20 minutes. Pick up an enemy's tag to score, or a teammate's to deny it.",18,20),
+      'boss':('A boss and its guards stand in the warzone. The most damage wins team points, and the last hit gets a Rare key.',22,15),
+      'totem':('A pillar goes up in the warzone. Every block breaks in one hit, and the team that breaks the last one wins.',22,20),
+      'king':('One player is the King for 15 minutes and everyone sees where they are. Kill them, or survive as King, to win.',22,15),
+      'hotzone':('Hold a zone that keeps moving round the warzone.',22,15),
+      'feast':('Five loaded chests land in the wild and unlock when a timer runs out.',22,10),
+      'payload':('Stand by the cart to push it down the road to spawn. The team that pushed it furthest wins.',22,15),
+      'dragon':('A dragon circles over the End. The winners take the Dragon Egg home.',15,20),
       'golden':('Double coins and XP on every KitPvP kill for 10 minutes.',20,10),
       'cup':('A 1v1 bracket anyone can enter with <code>/ptourney join</code>. The kit changes every day.',21,45)}
 assert set(EV) == {x['id'] for x in SCHED}, 'schedule.js and EV in build-pages.py list different events'
@@ -126,8 +165,8 @@ def ics(x):
     text, hour, mins = EV[x['id']]
     if hour is None: return ''
     hm = next(t for t in x['times'] if t[0] == hour); first = datetime.date(2026, 12, 27)  # a Sunday
-    if 'day' in x: first += datetime.timedelta(days=x['day'])
-    rule = 'FREQ=WEEKLY;BYDAY=' + DAYS[x['day']][:2].upper() if 'day' in x else 'FREQ=DAILY'
+    if days(x): first += datetime.timedelta(days=days(x)[0])
+    rule = 'FREQ=WEEKLY;BYDAY=' + ','.join(DAYS[d][:2].upper() for d in days(x)) if days(x) else 'FREQ=DAILY'
     need = f' Needs {x["need"]}.' if x.get('need') else ''
     desc = (re.sub('<[^>]+>', '', text) + need + ' Join at play.evadenetwork.com. Times can change: https://evadenetwork.com/events').replace(',', '\\,').replace(';', '\\;')
     lines = ['BEGIN:VEVENT', f'UID:{x["id"]}@evadenetwork.com', 'DTSTAMP:20261230T000000Z', f'DTSTART;TZID=America/New_York:{first:%Y%m%d}T{hm[0]:02d}{hm[1]:02d}00', f'DURATION:PT{mins}M', 'RRULE:'+rule,
@@ -141,7 +180,7 @@ def evrow(x):
     return f'    <li data-event="{x["id"]}"><div class="ev-n"><h3>{e(x["name"])} <span class="p-mode">{x["mode"]}</span></h3><p>{EV[x["id"]][0]}{need}</p>{ics(x)}</div><p class="ev-t"><time data-when>{usual(x)}</time><span data-until></span></p></li>'
 page('/events', 'Event Times: KOTH, Citadel and KitPvP Cups | Evade Network',
      'When the next KOTH, Citadel, Conquest, Golden Hour and Practice Cup start on Evade Network, in your own time zone. Add them to your calendar.',
-     src('events', EVENTS='\n'.join(map(evrow, SCHED))), ['guide.css','players.css'], ['schedule.js','players.js'], [crumbs('Events','/events')], preload=pre('/media/photos/events-1-citadel'))
+     src('events', EVENTS='\n'.join(map(evrow, SCHED)), WEEK=week()), ['guide.css','players.css'], ['schedule.js','players.js'], [crumbs('Events','/events')], preload=pre('/media/photos/events-1-citadel'))
 
 # Shell for /leaderboards, /player and /team: worker/stats.js fills the {{...}} parts with the live numbers.
 page('/_stats', '{{TITLE}}', '{{DESC}}', '<main id="content">{{BODY}}</main>', ['guide.css','players.css'], [], [], image='og-leaderboards-2.jpg', url='{{URL}}')

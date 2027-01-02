@@ -309,7 +309,7 @@ body.lb-open{overflow:hidden}
 .fresh .notes{align-content:stretch;grid-auto-rows:1fr}
 .fresh .note{display:flex;flex-direction:column;justify-content:center}
 .fresh .note ul{font-size:15px}
-.events{grid-template-columns:1fr 1fr}
+.events{grid-template-columns:1fr 1fr}.events .evt:nth-child(n+9){display:none}
 @media (max-width:859.98px){.events{grid-template-columns:1fr}}
 
 /* Dec 31: phone view. The menu fits above Safari's bar; pictures stay bright at the top and text sits on solid dark */
